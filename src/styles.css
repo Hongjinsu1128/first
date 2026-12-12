@@ -26,3 +26,17 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .hud-time-controls button { padding: 6px 7px; }
   .hud-game-time { font-size: 12px; }
 }
+
+.hud-side { overflow-y: auto; min-height: 0; }
+.hud-section { padding: 12px 0; border-bottom: 1px solid #35465c; }
+.hud-section h3 { margin: 4px 0 10px; font-size: 15px; }
+.hud-list { padding-left: 18px; margin: 8px 0; color: #c6d2e1; font-size: 13px; }
+.hud-action-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+.hud-action-list button { min-width: 0; padding: 7px 6px; font-size: 12px; text-align: left; }
+.hud-section label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.hud-section input { width: 76px; border: 1px solid #52627a; border-radius: 5px; padding: 6px; background: #111c2b; color: #e5e7eb; }
+.hud-feedback { padding: 9px; border-radius: 6px; background: #263a4e; color: #e5e7eb; font-size: 13px; }
+@media (max-width: 900px) {
+  .hud-root { grid-template-columns: minmax(0, 1fr) 240px; }
+  .hud-side { padding: 12px; font-size: 13px; }
+}
