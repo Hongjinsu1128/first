@@ -4,9 +4,9 @@
  * adds the Store (getSnapshot/subscribe/dispatch) and the save/load ports on top of them.
  */
 import type { GameSpeed } from "./economy";
-import type { GameState } from "./storage";
+import type { GameState, VictoryState } from "./storage";
 
-export type { GameState };
+export type { GameState, VictoryState };
 
 export type Command =
   /** Advances simulated time. Runtime supplies elapsed seconds/speed; Core validates limits and splits the work into bounded simulation steps. */
