@@ -1,6 +1,6 @@
 import type { ImperialLegacyDefinition } from "./types";
 import { establishVassalage, requestJointAttack } from "./aiFactions";
-import type { Command, CommandResult, GameState, GameStore } from "./api";
+import type { BattleResolvedEvent, Command, CommandReport, CommandResult, GameState, GameStore } from "./api";
 import { performCoronation } from "./kingdom";
 import { tickSimulation } from "./simulation";
 import { isGameState } from "./storage";
@@ -20,7 +20,7 @@ function reduce(
   state: GameState,
   command: Command,
   imperialLegacies: readonly ImperialLegacyDefinition[],
-): { state: GameState; report?: CommandResult extends infer _T ? import("./api").CommandReport : never } | { error: CommandResult & { ok: false } } {
+): { state: GameState; report?: CommandReport } | { error: CommandResult & { ok: false } } {
   try {
     switch (command.type) {
       case "AdvanceTick": {
@@ -37,7 +37,7 @@ function reduce(
         }
         // Speed is folded into game seconds here; each step is bounded so the result does not depend on frame size or speed.
         let next = state;
-        const events: import("./api").BattleResolvedEvent[] = [];
+        const events: BattleResolvedEvent[] = [];
         for (const stepSeconds of planSimulationSteps(gameSeconds)) {
           const tick = tickSimulation(next, { dtSeconds: stepSeconds, speed: 1, imperialLegacies });
           next = tick.state;
