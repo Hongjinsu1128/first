@@ -21,7 +21,7 @@
 
 ### T-013 — Frontend 앱 셸
 - 담당: Claude 2
-- 상태: READY
+- 상태: PARTIAL — 범위 1~4 완료(앱 셸·HUD·placeholder·mock 격리), 범위 5~6은 T-012 Core 구현 대기. 상세는 `docs/AI_WORK_STATE.md` §9. 코드 commit `9584eb6`
 - 기준: `docs/architecture/FRONTEND_ARCHITECTURE.md`, `docs/architecture/CORE_ARCHITECTURE.md`
 - 브랜치: `feat/T-013-frontend-shell-v2` (coordination branch에서 분기)
 - 범위:

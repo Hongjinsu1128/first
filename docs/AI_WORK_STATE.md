@@ -55,7 +55,7 @@
 | T-006 | 총괄/PM | DONE | 기록 참조 | 기술 스택 승인 |
 | T-011 | PM | DONE | docs/T-011-architecture-integration | A~F 전체 승인 |
 | T-012 | Claude 1 | READY | feat/T-012-core-foundation-v2 | Core 기반 + GAMEPLAY_MVP.md |
-| T-013 | Claude 2 | IN_PROGRESS | feat/T-013-frontend-shell-v2 | 시작 2026-12-12. 앱 셸(Vite/React/Pixi)+HUD 구현 중. 중단 시: 브랜치 HEAD와 이 표를 확인하고 미완 항목은 §9 참조 |
+| T-013 | Claude 2 | PARTIAL | feat/T-013-frontend-shell-v2 | 앱 셸+HUD 완료(코드 `9584eb6`). Core 연결·IndexedDB·Runtime 저장 조립은 T-012 대기 → §9 |
 | T-014 | PM | BLOCKED | 미생성 | T-012/T-013 후 통합·S2 |
 
 ## 6. 최신 커밋 / 파일
@@ -78,4 +78,31 @@
 - main은 변경하지 않는다.
 
 ## 9. T-013 진행 기록 (Claude 2)
-- 2026-12-12 시작. 브랜치: `feat/T-013-frontend-shell-v2` (기준 `d9903ed`). 미완 항목은 작업 종료 시 이 절에 최종 갱신.
+- 브랜치: `feat/T-013-frontend-shell-v2` (기준 `d9903ed`). 코드 commit: `9584eb6`. 상태: **PARTIAL**.
+
+### 완료 (범위 1~4)
+- Vite 8 + TypeScript 7 + React 19 + PixiJS 8 앱 기초. 추가 의존성 없음(`@vitejs/plugin-react` 미사용, JSX는 Vite 내장 변환).
+- 구조: `src/app/{App,runtime}`, `src/ui/{hud,hooks}`, `src/rendering/pixi`, `src/ui-state`, `src/dev-mocks`.
+- HUD: 상단 바 / 중앙 Pixi 영역 / 우측 패널. 캔버스 위 겹침 없음.
+- Pixi: 단색 배경 + 텍스트 placeholder만. 좌표계·격자·지도 데이터 가정 없음. 생성/정리·구독 해제 짝 보장(StrictMode 이중 마운트 확인).
+- 상태 연결: `useSyncExternalStore` 전체 스냅샷 훅 1개(`useStoreSnapshot`)를 Core Store와 `ui-state`가 공용. Runtime이 Store를 React 밖에서 한 번 생성해 React(Context)와 Pixi(인자)에 같은 인스턴스 전달. Pixi는 ticker에서 스냅샷 참조 비교로 갱신.
+- mock 격리: `src/dev-mocks/mockCore.ts`(Mock* 이름, Core 타입 복제 없음) + 단일 이음새 `src/app/runtime/coreSeam.ts`. 교체 지점은 coreSeam의 TODO(T-012) 3곳.
+
+### 검사
+- S1 tsc `--noEmit`: PASS. `vite build`: PASS(500kB 청크 경고만, pixi 포함 번들).
+- 브라우저 실행 확인(Playwright, 프로덕션 preview + dev StrictMode): 캔버스 1개, 콘솔 오류 0, mock dispatch가 상단 바(React)와 Pixi 텍스트에 반영, 거점 선택(ui-state)이 패널과 Pixi에 반영.
+- S2: NOT RUN (Core 실제 API 없음, mock만 연결됨). 단위 테스트: 없음(테스트 도구 미승인, U9).
+
+### 미완 (T-012 Core 완료 후)
+1. `coreSeam.ts`를 `src/core/index.ts`로 교체: `GameStore`/`GameState`/`Command`, `loadGame`/`createInitialState`/`createGameStore`. 이후 `src/dev-mocks/`와 `MOCK_PULSE`, HUD의 mock 문구 삭제.
+2. `src/infrastructure/persistence/indexeddb/`: Core `SaveAdapter` 포트 구현(Core 타입이 없어 미작성. 타입 복제 금지 때문).
+3. Runtime 부트 흐름: `loadGame` 5종 결과 화면, 자동 저장 게이트, `SaveResult` UI 전달.
+4. S2 연결구조 검사.
+
+### OPEN (임의 구현하지 않음)
+- 진행 틱 스케줄러: 틱 간격·일시정지·배속 미확정이라 미구현. Pixi ticker는 렌더 전용 유지.
+- 지도 좌표계·타일 구조·시야, 아트/타일 크기, 반응형·터치, 테스트 도구, 경계 강제 도구(U9).
+
+### 다음 AI 즉시 할 일
+1. `git fetch` 후 `feat/T-012-core-foundation-v2`에 `src/core`가 있는지 확인. 있으면 위 미완 1→2→3 순서로 진행(본 브랜치에 Core 병합/체리픽 방법은 PM 지시 확인, 없으면 Core 브랜치를 본 브랜치로 병합하지 말고 PM에 문의).
+2. 없으면 T-013 추가 작업 없음. T-012 완료 대기.
