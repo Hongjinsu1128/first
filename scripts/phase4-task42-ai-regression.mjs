@@ -8,6 +8,8 @@ try {
     await server.ssrLoadModule("/src/core/aiFactions.ts");
   const { tickSimulation } = await server.ssrLoadModule("/src/core/simulation.ts");
   const { isGameState } = await server.ssrLoadModule("/src/core/storage.ts");
+  const { checkCoronationEligibility, performCoronation, getWorldRegionId } = await server.ssrLoadModule("/src/core/kingdom.ts");
+  const { generateWorld } = await server.ssrLoadModule("/src/core/worldGen.ts");
 
   const initial = createInitialState({ seed: "phase4-task42-ai-regression" });
   const player = initial.factions.find((f) => !f.aiControlled);
@@ -63,7 +65,46 @@ try {
     "joint-attack march must target the requested territory");
 
   assert.ok(isGameState(joint.state), "AI/vassal state must remain serializable and valid");
-  console.log("PASS: AI initialization, autonomous production, tribute, joint attack, and state validation");
+
+  const world = generateWorld(initial.worldSeed);
+  const regionA = getWorldRegionId(1, 1, world.width, world.height);
+  const regionB = getWorldRegionId(world.width - 2, world.height - 2, world.width, world.height);
+  const coronationTerritories = Array.from({ length: 8 }, (_, index) => ({
+    id: "coronation_" + index,
+    ownerFactionId: player.id,
+    position: index < 4
+      ? { x: 1 + index, y: 1 }
+      : { x: world.width - 2 - (index - 4), y: world.height - 2 },
+    kind: index === 0 ? "capital" : "village",
+  }));
+  assert.notEqual(regionA, regionB, "coronation fixture must span two regions");
+  const coronationFaction = {
+    ...player,
+    prestige: 1200,
+    legacyProgress: {
+      houseLegacyLevels: Object.fromEntries(Array.from({ length: 5 }, (_, i) => ["house_" + String(i + 1).padStart(2, "0"), 1])),
+      imperialLegacyIds: ["imperial_legacy_01", "imperial_legacy_02"],
+    },
+  };
+  const coronationState = {
+    ...initial,
+    factions: initial.factions.map((f) => f.id === player.id ? coronationFaction : f),
+    territories: coronationTerritories,
+  };
+  const eligibility = checkCoronationEligibility(coronationState, player.id);
+  assert.equal(eligibility.eligible, true, "CORE SPEC thresholds must permit coronation at exact limits");
+  const crowned = performCoronation(coronationState, player.id);
+  assert.equal(crowned.factions.find((f) => f.id === player.id).isKing, true,
+    "eligible faction must be crowned");
+  assert.equal(crowned.factions.find((f) => f.id === player.id).resources.gold,
+    coronationFaction.resources.gold, "CORE SPEC coronation does not define an undocumented ceremony cost");
+  const belowPrestige = {
+    ...coronationState,
+    factions: coronationState.factions.map((f) => f.id === player.id ? { ...f, prestige: 1199 } : f),
+  };
+  assert.equal(checkCoronationEligibility(belowPrestige, player.id).eligible, false,
+    "one point below the prestige threshold must block coronation");
+  console.log("PASS: AI initialization, autonomous production, tribute, joint attack, coronation thresholds, and state validation");
 } finally {
   await server.close();
 }
