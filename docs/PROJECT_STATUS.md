@@ -1,7 +1,7 @@
 # PROJECT_STATUS.md — ELDORIA 개발 현황
 
 - 갱신: 2026-12-12
-- 단계: **Phase 1 — 첫 수직 단면 구현 및 검증**
+- 단계: **Phase 1 — 첫 수직 단면 브라우저 검증**
 - 저장소: `Hongjinsu1128/first`
 - 운영 브랜치: `ops/T-012-ai-work-coordination`
 - main 직접 수정 금지.
@@ -24,17 +24,16 @@
 - [x] T-013 Core API 연결 및 mock 제거
 - [x] T-013 IndexedDB adapter 및 Runtime load/new-game/manual-save 구현
 - [x] T-014 통합 후보 브랜치 생성
-- [x] S2 수동 경계/API 검토
-- [ ] T-014 S1 TypeScript/build 실행 검사
-- [ ] IndexedDB 새 게임→저장→새로고침→로드 브라우저 검증
-- [ ] 오류 저장 데이터 보호 검증
-- [ ] S3 통합 검증 및 통합 후보 승인
+- [x] S1: GitHub Actions `npm ci` + `npm run build` PASS
+- [x] S2 수동: Core 공개 API/import 경계/동일 Store 연결 검토 PASS
+- [ ] 브라우저 IndexedDB 새 게임→저장→새로고침→로드 검증
+- [ ] 손상/미지원 저장 데이터 보호 검증
+- [ ] 브라우저 검증 후 T-014 완료 판정
 
 ## 활성 브랜치
 - Core: `feat/T-012-core-foundation-v2` — `a0ded572f92e2a44d457a3804f379d5419e571f3`.
 - Frontend: `feat/T-013-frontend-shell-v2` — `f00d439526db52c5037e685f690cb153dd8f5f0b`.
-- Integration candidate: `integration/T-014-first-vertical-slice` — `c0455a3e8965c7fe1b8e707f52e349be28aea472`.
-- 운영 문서: `ops/T-012-ai-work-coordination`.
+- Integration: `integration/T-014-first-vertical-slice` — `c0455a3e8965c7fe1b8e707f52e349be28aea472`.
 
 ## 구현 범위 원칙
 1. 설정집 v0.4에 명시된 사실만 확정 규칙으로 사용한다.
