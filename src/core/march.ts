@@ -159,13 +159,36 @@ export function tickMarches(
   const gameSeconds = dtSeconds * speed;
   const events: MarchArrivalEvent[] = [];
   const nextMarches: MarchState[] = [];
+  const returnedUnits = new Map<string, Record<string, number>>();
+  const returnedCargo = new Map<string, Partial<ResourceAmounts>>();
+
+  const recordReturn = (march: MarchState): void => {
+    events.push({
+      marchId: march.id,
+      factionId: march.factionId,
+      kind: "returned_home",
+      position: { ...march.origin },
+      units: { ...march.units },
+      cargo: cloneCargo(march.cargo),
+    });
+    const units = returnedUnits.get(march.factionId) ?? {};
+    for (const [unitType, count] of Object.entries(march.units)) {
+      units[unitType] = (units[unitType] ?? 0) + (count ?? 0);
+    }
+    returnedUnits.set(march.factionId, units);
+    const cargo = returnedCargo.get(march.factionId) ?? {};
+    for (const resource of RESOURCE_KEYS) {
+      cargo[resource] = (cargo[resource] ?? 0) + (march.cargo?.[resource] ?? 0);
+    }
+    returnedCargo.set(march.factionId, cargo);
+  };
 
   for (const march of state.marches) {
     const faction = state.factions.find((item) => item.id === march.factionId);
     if (!faction) throw new Error(`March references unknown faction: ${march.factionId}.`);
-    const remaining = Math.max(0, march.remainingSeconds - gameSeconds);
-    if (remaining > 0) {
-      nextMarches.push({ ...march, remainingSeconds: remaining });
+    let unusedSeconds = Math.max(0, gameSeconds - march.remainingSeconds);
+    if (gameSeconds < march.remainingSeconds) {
+      nextMarches.push({ ...march, remainingSeconds: march.remainingSeconds - gameSeconds });
       continue;
     }
 
@@ -179,43 +202,19 @@ export function tickMarches(
         cargo: cloneCargo(march.cargo),
       });
       const returnTime = travelSeconds(march.destination, march.origin, march.units, faction);
-      nextMarches.push({
-        ...march,
-        origin: { ...march.origin },
-        destination: { ...march.destination },
-        status: "returning",
-        remainingSeconds: returnTime,
-      });
+      if (unusedSeconds >= returnTime) {
+        unusedSeconds -= returnTime;
+        recordReturn({ ...march, status: "returning", remainingSeconds: 0 });
+      } else {
+        nextMarches.push({
+          ...march,
+          status: "returning",
+          remainingSeconds: returnTime - unusedSeconds,
+        });
+      }
     } else {
-      events.push({
-        marchId: march.id,
-        factionId: march.factionId,
-        kind: "returned_home",
-        position: { ...march.origin },
-        units: { ...march.units },
-        cargo: cloneCargo(march.cargo),
-      });
+      recordReturn({ ...march, remainingSeconds: 0 });
     }
-  }
-
-  const returnedIds = new Set(events
-    .filter((event) => event.kind === "returned_home")
-    .map((event) => event.marchId));
-  const returned = state.marches.filter((march) => returnedIds.has(march.id));
-  const returnedUnits = new Map<string, Record<string, number>>();
-  const returnedCargo = new Map<string, Partial<ResourceAmounts>>();
-  for (const march of returned) {
-    const units = returnedUnits.get(march.factionId) ?? {};
-    for (const [unitType, count] of Object.entries(march.units)) {
-      units[unitType] = (units[unitType] ?? 0) + (count ?? 0);
-    }
-    returnedUnits.set(march.factionId, units);
-
-    const cargo = returnedCargo.get(march.factionId) ?? {};
-    for (const resource of RESOURCE_KEYS) {
-      cargo[resource] = (cargo[resource] ?? 0) + (march.cargo?.[resource] ?? 0);
-    }
-    returnedCargo.set(march.factionId, cargo);
   }
 
   const factions = state.factions.map((faction) => {
@@ -233,13 +232,10 @@ export function tickMarches(
     return { ...faction, units: nextUnits, resources };
   });
 
+  // elapsedSeconds is advanced by the central simulation clock (economy tick),
+  // so this subsystem only advances its own timers.
   return {
-    state: {
-      ...state,
-      elapsedSeconds: state.elapsedSeconds + gameSeconds,
-      factions,
-      marches: nextMarches,
-    },
+    state: { ...state, factions, marches: nextMarches },
     events,
   };
 }
