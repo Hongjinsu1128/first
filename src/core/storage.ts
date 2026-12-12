@@ -122,7 +122,7 @@ function isBuildingQueue(value: unknown): value is BuildingQueueEntry[] {
   return Array.isArray(value) && value.every((entry) =>
     isRecord(entry)
     && typeof entry.id === "string"
-    && typeof entry.buildingType === "string"
+    && ["lumber_mill", "quarry", "iron_mine", "farm", "trading_post", "barracks", "stable", "siege_workshop", "wall", "legacy_hall"].includes(entry.buildingType)
     && Number.isSafeInteger(entry.targetLevel)
     && (entry.targetLevel as number) > 0
     && isFiniteNonNegative(entry.remainingSeconds),
@@ -160,7 +160,7 @@ function isFaction(value: unknown): value is FactionGameState {
     && Object.values(value.units).every(isFiniteNonNegative)
     && (value.buildings === undefined || isRecord(value.buildings)
       && Object.entries(value.buildings).every(([building, level]) =>
-        ["lumber_mill", "quarry", "iron_mine", "farm", "trading_post"].includes(building)
+        ["lumber_mill", "quarry", "iron_mine", "farm", "trading_post", "barracks", "stable", "siege_workshop", "wall", "legacy_hall"].includes(building)
         && Number.isSafeInteger(level)
         && (level as number) >= 0));
 }
