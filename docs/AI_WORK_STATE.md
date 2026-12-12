@@ -55,7 +55,7 @@
 | T-006 | 총괄/PM | DONE | 기록 참조 | 기술 스택 승인 |
 | T-011 | PM | DONE | docs/T-011-architecture-integration | A~F 전체 승인 |
 | T-012 | Claude 1 | READY | feat/T-012-core-foundation-v2 | Core 기반 + GAMEPLAY_MVP.md |
-| T-013 | Claude 2 | READY | feat/T-013-frontend-shell-v2 | Vite/React/Pixi 앱 셸 + HUD |
+| T-013 | Claude 2 | IN_PROGRESS | feat/T-013-frontend-shell-v2 | 시작 2026-12-12. 앱 셸(Vite/React/Pixi)+HUD 구현 중. 중단 시: 브랜치 HEAD와 이 표를 확인하고 미완 항목은 §9 참조 |
 | T-014 | PM | BLOCKED | 미생성 | T-012/T-013 후 통합·S2 |
 
 ## 6. 최신 커밋 / 파일
@@ -76,3 +76,6 @@
 - 실제 실행하지 않은 검사는 NOT RUN.
 - 구현하지 않은 기능을 완료라고 쓰지 않는다.
 - main은 변경하지 않는다.
+
+## 9. T-013 진행 기록 (Claude 2)
+- 2026-12-12 시작. 브랜치: `feat/T-013-frontend-shell-v2` (기준 `d9903ed`). 미완 항목은 작업 종료 시 이 절에 최종 갱신.
