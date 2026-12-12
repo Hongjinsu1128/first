@@ -324,7 +324,7 @@ Core §8.2 포트 스케치(`read`/`write(string)`/`clear`와 결과 값)를 따
 
 ```text
 프로파일: S2
-범위: T-011_INTEGRATION_DECISION.md(351b3a0) §3~§6 / CORE_ARCHITECTURE.md v0.2(9d2e93b) §4.1, §5, §5.2, §8.2~§8.7, §9 / 본 문서 전체
+범위: T-011_INTEGRATION_DECISION.md (A~F approved) §3~§6 / CORE_ARCHITECTURE.md v0.3 (coordination baseline) §4.1, §5, §5.2, §8.2~§8.7, §9 / 본 문서 전체
 실행: 수동 대조(승인 A~F ↔ 본 문서 반영 위치, Core §4.1 공개 API ↔ §4.1, 구독·알림 규칙, LoadResult/SaveResult kind 명칭, 저장 경계·소유, 지도 보류) + 문서 정적 점검(코드펜스 짝, 상호참조 ID, 폐기 항목 잔존 여부)
 결과: PASS (문서 계약 교차검토)
 발견: 중대 충돌 없음. 폐기·변경 반영: SaveEnvelope 공개 요구 제거, GameCommand 별칭 제거, revision 요구 제거, IndexedDB 소유 Frontend 확정, 지도 구현 보류 명시. 잔여: Core v0.3과 API·저장 경계·revision·Command 명칭·IndexedDB 담당·구조적 공유 원칙이 정합함. 지도 세부 모델과 실패 코드별 상세 목록은 구현 범위 확정 시 결정
