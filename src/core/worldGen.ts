@@ -123,7 +123,6 @@ function pick<T>(items: readonly T[], random: () => number): T {
 function createImperialLegacy(index: number, regionIndex: number): ImperialLegacyDefinition {
   const suffix = String(index + 1).padStart(2, "0");
   const region = CLIMATE_ZONES[regionIndex % CLIMATE_ZONES.length];
-  const relicSuffix = String(regionIndex + 1).padStart(2, "0");
   return {
     id: `imperial_legacy_${suffix}`,
     name: IMPERIAL_LEGACY_NAMES[regionIndex % IMPERIAL_LEGACY_NAMES.length],
