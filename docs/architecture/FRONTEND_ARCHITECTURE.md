@@ -156,7 +156,7 @@ src/
 | ICF-02 | 전체 스냅샷 vs selector | ✅ | Phase 1은 전체 스냅샷 구독. selector는 성능 측정 후, R-2 범위 확정 후 |
 | ICF-03 | 파생 값 계산 위치 | ✅ (T-011 F) | 규칙·검증용은 Core, 표시 전용(서식·색·그룹)은 Frontend. 이중 계산 금지. 둘 다 쓰는 도메인 파생 값의 공통 query는 Core D4 ❓ |
 | ICF-04 | 이벤트 채널 | ✅ (T-011 F) | Phase 1 미도입. 필요 사례 확인 후 별도 승인(도입 시: 스냅샷 확정 **이후** 전달, 재생 없음, 상태 대체 금지). 프론트 독자 이벤트 타입 금지 |
-| ICF-05 | 시간 진행 | ❓ 미결정 유지 | Pixi ticker는 렌더 전용. 시간 모델 확정 전 구현 보류 (§7) |
+| ICF-05 | 시간 진행 | 설정집 v0.4: 실시간/틱 기반 확정 | Runtime이 `AdvanceTick`을 dispatch. Pixi ticker는 렌더 전용. 실제 간격·일시정지·속도 조절은 OPEN (§7) |
 | ICF-06 | `getServerSnapshot` | ✅ | 미사용. SSR 도입 시 재검토 |
 | ICF-07 | 로드 실패 UI | ✅ (T-011 §3.2) | Core 5종 `LoadResult` + `SaveResult` 채택. 오류 문구·복구 UI는 Frontend (§8) |
 | ICF-08 | `src/core/` 위치 | ✅ | 수용. 나머지 구조 §3 |
@@ -173,9 +173,9 @@ src/
 
 ## 7. 시간 진행과 ticker (ICF-05, ❓)
 
-- 시간 모델(실시간/턴제/혼합)은 미결정(Core D2). 확정 전 스케줄러는 **구현하지 않고** 구조만 남긴다. 아래는 확정 후에만 유효한 제안이다.
+- 게임은 설정집 v0.4에 따라 실시간/틱 기반이다. Core는 `AdvanceTick` 명령만 처리하며 벽시계를 읽지 않는다. Runtime 스케줄러의 실제 간격·일시정지·속도 조절은 미결정이다.
 - Pixi ticker delta를 게임 시간으로 취급하지 않는다. 렌더 프레임과 게임 진행 주기를 묶지 않는다.
-- 실시간이면 `app/runtime` 스케줄러가 시간 입력을 관리하고 Core가 정한 진행 Command를 dispatch한다. 턴제면 플레이어 입력만이 진행 Command를 보낸다.
+- `app/runtime` 스케줄러가 게임 틱을 관리하고 Core의 `AdvanceTick` Command를 dispatch한다. Pixi ticker는 렌더링 전용이다.
 - 미결정: 진행 단위, 주기, 일시정지·배속, 비활성 탭 정책, 오프라인 진행 여부.
 
 ## 8. 저장/로드와 앱 시작 흐름 (F-05, F-07)
@@ -297,7 +297,7 @@ Core §8.2 포트 스케치(`read`/`write(string)`/`clear`와 결과 값)를 따
 | U1 | 하위 객체 참조 유지 **범위** (R-2, M-7, Core D16) | 원칙만 채택, 범위 ❓ | 지도 설계 |
 | U2 | 공통 도메인 파생 값 query 소유 (Core D4) | ❓ | Claude 1 / 통합 |
 | U3 | 이벤트 채널 | Phase 1 미도입으로 정리, 도입 사례 확인 시 재결정 | 총괄 |
-| U4 | 시간 모델·스케줄러 (Core D2) | ❓ | 게임 설계 |
+| U4 | 틱 간격·일시정지·속도 조절 | ❓ | PM/Frontend |
 | U5 | 자동 저장 시점 (Core D6), `migratedFrom` 안내 여부 | ❓ | Claude 1 / PM |
 | U6 | 좌표계·맵 데이터 형태·시야·맵 크기·정적 지도 저장(D11) | ❓ → 지도 구현 보류 | 게임 설계 + Claude 1 |
 | U7 | Context vs 전역 싱글턴 | 권장: Context | 최종 승인 |
