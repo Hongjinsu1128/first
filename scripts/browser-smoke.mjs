@@ -7,7 +7,7 @@ const pageErrors = [];
 page.on("pageerror", (error) => pageErrors.push(error.message));
 
 function readGameSeconds(text) {
-  const match = text.match(/게임 시간 (\d+)시간 (\d+)분 (\d+)초/);
+  const match = text.match(/(?:게임 시간\s*)?(?:⌛\s*)?(\d+)시간\s*(\d+)분\s*(\d+)초/);
   if (!match) throw new Error("Unexpected game-time label: " + text);
   return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
 }
