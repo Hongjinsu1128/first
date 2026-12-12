@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { BUILDING_DEFINITIONS, UNIT_DEFINITIONS } from "../../core/constants";
-import type { BuildingType, UnitType } from "../../core/types";
+import { BUILDING_DEFINITIONS, UNIT_DEFINITIONS } from "../../core";
+import type { BuildingType, UnitType, Command } from "../../core";
 import { useUiState, useGameSnapshot } from "../hooks/useGame";
 import { useRuntime } from "../../app/runtime/RuntimeContext";
 import { useStoreSnapshot } from "../hooks/useStoreSnapshot";
@@ -23,7 +23,7 @@ export function SidePanel() {
   const selectedTerritory = selectedPosition && selectedPosition.length === 2 ? snapshot.territories.find(t => t.position.x === selectedPosition[0] && t.position.y === selectedPosition[1]) : undefined;
   const playerTerritories = snapshot.territories.filter(t => t.ownerFactionId === player.id).length;
   const targetFaction = selectedTerritory?.ownerFactionId ? snapshot.factions.find(f => f.id === selectedTerritory.ownerFactionId) : undefined;
-  const run = (command: Parameters<typeof runtimeState.core.dispatch>[0]) => {
+  const run = (command: Command) => {
     const result = runtimeState.core!.dispatch(command);
     setMessage(result.ok ? "명령을 실행했습니다." : result.detail ?? "명령을 실행하지 못했습니다.");
   };
