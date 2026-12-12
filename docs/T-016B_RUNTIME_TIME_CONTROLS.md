@@ -20,7 +20,8 @@ Runtime-side automatic time progression and player controls, implemented on top 
 - No game balance values or world rules were changed.
 
 ## Verification
-- Static review of the changed Runtime/UI code: performed in this implementation pass.
-- TypeScript check and production build: NOT RUN in this environment.
-- Browser timing/pause/speed/refresh behavior: NOT RUN.
-- GitHub Actions: check the PR head for workflow runs; do not infer PASS if no run exists.
+- Static review of the changed Runtime/UI code: performed.
+- TypeScript Check: PASS on browser-smoke PR head (`48988954907`).
+- Build and Production Validation: PASS on browser-smoke PR head (`48988954892`).
+- Chromium Browser Smoke Test: PASS (`48988954888`). Verified new game, 1x progression, pause, 5x/20x speed, manual save, reload restore, default controls after reload, and absence of uncaught page errors.
+- Not covered: background-tab throttling/clamp behavior, long-duration soak, repeated save/load races, and full gameplay scenarios.
