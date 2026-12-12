@@ -202,16 +202,13 @@ export function tickMarches(
         cargo: cloneCargo(march.cargo),
       });
       const returnTime = travelSeconds(march.destination, march.origin, march.units, faction);
-      if (unusedSeconds >= returnTime) {
-        unusedSeconds -= returnTime;
-        recordReturn({ ...march, status: "returning", remainingSeconds: 0 });
-      } else {
-        nextMarches.push({
-          ...march,
-          status: "returning",
-          remainingSeconds: returnTime - unusedSeconds,
-        });
-      }
+      // Pause at the destination for one simulation boundary so the orchestration
+      // layer can resolve combat/capture before any return leg is advanced.
+      nextMarches.push({
+        ...march,
+        status: "returning",
+        remainingSeconds: returnTime,
+      });
     } else {
       recordReturn({ ...march, remainingSeconds: 0 });
     }
