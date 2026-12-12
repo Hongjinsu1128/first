@@ -23,3 +23,7 @@ export { loadGame, saveGame } from "./persistence";
 
 export { checkHegemonyVictory } from "./victory";
 export type { HegemonyVictoryEligibility } from "./victory";
+
+export { RESOURCE_DEFINITIONS, BUILDING_DEFINITIONS, UNIT_DEFINITIONS } from "./constants";
+export type { BuildingType, UnitType } from "./types";
+export type { Command } from "./api";
