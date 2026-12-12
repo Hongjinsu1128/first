@@ -3,7 +3,7 @@
 - 작업 ID: T-010B 정본 + T-011 A~F 승인 반영
 - 작업 브랜치: `docs/T-010B-frontend-canonical` (main 미수정)
 - 작성 담당: Claude 2 (React HUD/UI, PixiJS 렌더링, 앱 런타임 조립, IndexedDB adapter, `useSyncExternalStore` 연결, 입력 처리)
-- 상태: **T-011 A~F 승인 반영본 — PM 정본 대조 및 총괄 최종 승인 대기. 구현 착수 전 코드 작성 금지**
+- 상태: **T-011 A~F 승인 반영본 — PM 교차검토 완료 대기. 구현 착수 전 코드 작성 금지**
 - 검사 프로파일: **S2** (연결구조·인터페이스 정합성). 전체 검사 아님.
 - 범위: 설계 문서만. 구현 코드 없음. 승인 스택 변경 없음.
 
@@ -12,7 +12,7 @@
 | 문서 | 위치 | 용도 |
 |---|---|---|
 | T-011 통합 결정안 | `docs/architecture/T-011_INTEGRATION_DECISION.md` @ `docs/T-011-architecture-integration` (`351b3a0`) | 승인된 결정 A~F의 근거 |
-| Core 설계 v0.2 | `docs/architecture/CORE_ARCHITECTURE.md` @ `docs/T-007A-core-architecture` (`9d2e93b`) | **공개 API 명칭·시그니처의 단일 기준(§4.1)**. 구현 전 타입 선언으로 구체화 |
+| Core 설계 v0.3 | `docs/architecture/CORE_ARCHITECTURE.md` @ `docs/T-007A-core-architecture` (`4af7525`) | **공개 API 명칭·시그니처의 단일 기준(§4.1)**. T-011 A~F 승인 반영본 |
 | 갭 분석 | `INTEGRATION_REVIEW.md` @ `docs/T-009-architecture-integration` | F-01~F-08 |
 | 이전 초안 | Claude 2 원본 `docs/FRONTEND_ARCHITECTURE.md` @ `docs/phase1-frontend-architecture`, PM 보완본 @ `docs/T-007B-frontend-architecture` | 덮어쓰지 않고 보존. superseded 표시는 PM |
 
