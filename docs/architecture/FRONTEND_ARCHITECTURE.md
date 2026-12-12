@@ -1,7 +1,7 @@
 # ELDORIA Web — 프론트엔드 아키텍처 설계 (Phase 1, 정본)
 
 - 작업 ID: T-010B (T-007B 통합본)
-- 작업 브랜치: `docs/T-010B-frontend-canonical` (기준: `docs/T-007B-frontend-architecture` @ `0b67257`, main 미수정)
+- 작업 브랜치: `docs/T-007B-frontend-architecture` (T-010B 통합본 반영, 기준: PM 보완본 `0b67257`, main 미수정)
 - 작성 담당: Claude 2 (React HUD/UI, PixiJS 렌더링, 앱 런타임 조립, `useSyncExternalStore` 연결, 입력 처리)
 - 상태: **통합 초안 — PM(T-011) 통합 및 총괄 매니저 승인 대기**
 - 검사 프로파일: **S2** (연결구조·인터페이스 정합성). 전체 검사 아님.
