@@ -215,8 +215,8 @@ export function SidePanel() {
                 <span>{march.status === "outbound" ? "진격 중" : "귀환 중"} · {formatDuration(march.remainingSeconds)}</span>
               </li>)}</ul>}
             <h4>최근 전투 알림</h4>
-            {runtime.state.getSnapshot().battleNotifications.length === 0 ? <p className="hud-muted">새로운 전투 알림이 없습니다.</p> :
-              <ul className="hud-queue">{runtime.state.getSnapshot().battleNotifications.map((event) => <li key={event.marchId}>
+            {runtime.state.getSnapshot().battleHistory.length === 0 ? <p className="hud-muted">새로운 전투 알림이 없습니다.</p> :
+              <ul className="hud-queue">{runtime.state.getSnapshot().battleHistory.slice(-20).map((event) => <li key={event.marchId}>
                 <strong>{event.territoryId}</strong><span>{event.winner === "attacker" ? "공격군 승리" : "방어군 승리"}{event.captured ? " · 점령" : ""}</span>
               </li>)}</ul>}
           </section>
