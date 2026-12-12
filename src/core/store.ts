@@ -1,4 +1,4 @@
-import type { ImperialLegacyDefinition, BuildingType, UnitType } from "./types";
+import type { ImperialLegacyDefinition } from "./types";
 import { establishVassalage, requestJointAttack } from "./aiFactions";
 import type { BattleResolvedEvent, Command, CommandReport, CommandResult, GameState, GameStore } from "./api";
 import { performCoronation } from "./kingdom";
