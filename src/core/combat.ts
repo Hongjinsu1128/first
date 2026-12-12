@@ -360,4 +360,38 @@ export function resolveMarchBattle(
   state: GameState,
   options: ResolveMarchBattleOptions,
 ): MarchBattleResult {
-  const march = state
+  const march = state.marches.find((item) => item.id === options.marchId);
+  if (!march) throw new Error(`Unknown march: ${options.marchId}.`);
+  if (march.status !== "returning") {
+    throw new Error("A march can only fight after it has reached its destination.");
+  }
+  const attacker = state.factions.find((item) => item.id === march.factionId);
+  if (!attacker) throw new Error(`March references unknown faction: ${march.factionId}.`);
+
+  const territory = state.territories.find((item) =>
+    item.position.x === march.destination.x && item.position.y === march.destination.y);
+  const defenderFactionId = options.defenderFactionId !== undefined
+    ? options.defenderFactionId
+    : territory?.ownerFactionId ?? null;
+  if (defenderFactionId === attacker.id) throw new Error("A faction cannot attack its own territory.");
+  const defender = defenderFactionId === null
+    ? null
+    : state.factions.find((item) => item.id === defenderFactionId);
+  if (defender === undefined) throw new Error(`Unknown faction: ${defenderFactionId}.`);
+
+  if (!defender && !options.defenderUnits) {
+    throw new Error("Neutral defenders require explicit defender units.");
+  }
+  const defenderUnits = options.defenderUnits ?? defender?.units ?? {};
+  const wallLevel = options.wallLevel
+    ?? (defender && territory?.ownerFactionId === defender.id
+      && (WALLED_TERRITORY_KINDS as readonly string[]).includes(territory.kind)
+      ? defender.buildings?.wall ?? 0
+      : 0);
+
+  const report = resolveBattle({
+    attacker: { faction: attacker, units: march.units },
+    defender: { faction: defender, units: defenderUnits, wallLevel, lootable: options.lootable },
+  });
+  return { state: applyBattleReport(state, report, options.marchId), report };
+}
