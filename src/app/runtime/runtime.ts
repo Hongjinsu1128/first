@@ -14,6 +14,7 @@ import { createUiStore, type UiStore } from "../../ui-state/uiState";
 
 export type RuntimeScreen = "loading" | "new-game" | "ready" | "error";
 export type RuntimeSaveStatus = "idle" | "saving" | "saved" | "failed";
+export type RuntimeGameSpeed = 1 | 5 | 20;
 
 export interface RuntimeState {
   readonly screen: RuntimeScreen;
@@ -21,6 +22,8 @@ export interface RuntimeState {
   readonly loadResult: LoadResult | null;
   readonly saveStatus: RuntimeSaveStatus;
   readonly saveResult: SaveResult | null;
+  readonly paused: boolean;
+  readonly speed: RuntimeGameSpeed;
 }
 
 export interface Runtime {
@@ -29,7 +32,12 @@ export interface Runtime {
   boot(): Promise<void>;
   startNewGame(): void;
   save(): Promise<SaveResult | null>;
+  setPaused(paused: boolean): void;
+  setSpeed(speed: RuntimeGameSpeed): void;
 }
+
+const MAX_FRAME_DELTA_SECONDS = 5;
+const FRAME_DISPATCH_INTERVAL_SECONDS = 0.25;
 
 // 새 게임 시드는 Runtime이 정한다(Core는 시계/난수에 접근하지 않음).
 function createWorldSeed(): string {
@@ -43,18 +51,120 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
     loadResult: null,
     saveStatus: "idle",
     saveResult: null,
+    paused: false,
+    speed: 1,
   });
   const ui = createUiStore();
 
+  let frameHandle: number | null = null;
+  let lastFrameTimestamp: number | null = null;
+  let accumulatedRealSeconds = 0;
+  let loopCore: GameStore | null = null;
+
+  const stopTimeLoop = (): void => {
+    if (frameHandle !== null && typeof window !== "undefined") {
+      window.cancelAnimationFrame(frameHandle);
+    }
+    frameHandle = null;
+    lastFrameTimestamp = null;
+    accumulatedRealSeconds = 0;
+    loopCore = null;
+  };
+
+  const ensureTimeLoop = (): void => {
+    const initial = state.getSnapshot();
+    if (initial.screen !== "ready" || !initial.core || typeof window === "undefined") {
+      stopTimeLoop();
+      return;
+    }
+    if (loopCore !== initial.core) {
+      stopTimeLoop();
+      loopCore = initial.core;
+    }
+    if (frameHandle !== null) return;
+
+    const onFrame = (timestamp: number): void => {
+      frameHandle = null;
+      const current = state.getSnapshot();
+      if (current.screen !== "ready" || !current.core || current.core !== loopCore) {
+        stopTimeLoop();
+        return;
+      }
+
+      if (lastFrameTimestamp === null) {
+        lastFrameTimestamp = timestamp;
+      } else {
+        const frameDelta = Math.max(
+          0,
+          Math.min((timestamp - lastFrameTimestamp) / 1000, MAX_FRAME_DELTA_SECONDS),
+        );
+        lastFrameTimestamp = timestamp;
+
+        if (current.paused) {
+          accumulatedRealSeconds = 0;
+        } else {
+          accumulatedRealSeconds += frameDelta;
+          if (accumulatedRealSeconds >= FRAME_DISPATCH_INTERVAL_SECONDS) {
+            const dtSeconds = accumulatedRealSeconds;
+            accumulatedRealSeconds = 0;
+            current.core.dispatch({
+              type: "AdvanceTick",
+              dtSeconds,
+              speed: current.speed,
+            });
+          }
+        }
+      }
+
+      frameHandle = window.requestAnimationFrame(onFrame);
+    };
+
+    frameHandle = window.requestAnimationFrame(onFrame);
+  };
+
   const boot = async (): Promise<void> => {
-    state.set({ screen: "loading", core: null, loadResult: null, saveStatus: "idle", saveResult: null });
+    stopTimeLoop();
+    state.set({
+      screen: "loading",
+      core: null,
+      loadResult: null,
+      saveStatus: "idle",
+      saveResult: null,
+      paused: false,
+      speed: 1,
+    });
     const result = await loadGame(adapter);
     if (result.kind === "loaded") {
-      state.set({ screen: "ready", core: createGameStore(result.state), loadResult: result, saveStatus: "idle", saveResult: null });
+      state.set({
+        screen: "ready",
+        core: createGameStore(result.state),
+        loadResult: result,
+        saveStatus: "idle",
+        saveResult: null,
+        paused: false,
+        speed: 1,
+      });
+      ensureTimeLoop();
     } else if (result.kind === "not_found") {
-      state.set({ screen: "new-game", core: null, loadResult: result, saveStatus: "idle", saveResult: null });
+      state.set({
+        screen: "new-game",
+        core: null,
+        loadResult: result,
+        saveStatus: "idle",
+        saveResult: null,
+        paused: false,
+        speed: 1,
+      });
     } else {
-      state.set({ screen: "error", core: null, loadResult: result, saveStatus: "idle", saveResult: null });
+      state.set({
+        screen: "error",
+        core: null,
+        loadResult: result,
+        saveStatus: "idle",
+        saveResult: null,
+        paused: false,
+        speed: 1,
+      });
     }
   };
 
@@ -66,7 +176,30 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
       loadResult: { kind: "not_found" },
       saveStatus: "idle",
       saveResult: null,
+      paused: false,
+      speed: 1,
     });
+    ensureTimeLoop();
+  };
+
+  const setPaused = (paused: boolean): void => {
+    const current = state.getSnapshot();
+    if (current.screen !== "ready" || current.paused === paused) return;
+    state.set({ ...current, paused });
+    // Do not count the time spent between the control click and the next animation frame.
+    lastFrameTimestamp = null;
+    accumulatedRealSeconds = 0;
+    ensureTimeLoop();
+  };
+
+  const setSpeed = (speed: RuntimeGameSpeed): void => {
+    if (speed !== 1 && speed !== 5 && speed !== 20) return;
+    const current = state.getSnapshot();
+    if (current.screen !== "ready" || current.speed === speed) return;
+    state.set({ ...current, speed });
+    lastFrameTimestamp = null;
+    accumulatedRealSeconds = 0;
+    ensureTimeLoop();
   };
 
   const save = async (): Promise<SaveResult | null> => {
@@ -84,5 +217,5 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
     return result;
   };
 
-  return { state, ui, boot, startNewGame, save };
+  return { state, ui, boot, startNewGame, save, setPaused, setSpeed };
 }
