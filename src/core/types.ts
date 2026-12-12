@@ -53,6 +53,7 @@ export interface HouseLegacyDefinition {
 }
 
 export type ImperialRelicEffectType =
+  | "resource_production"
   | "unit_attack"
   | "unit_defense"
   | "march_speed"
