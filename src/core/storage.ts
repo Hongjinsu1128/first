@@ -82,6 +82,8 @@ export interface GameState {
   factions: FactionGameState[];
   marches: MarchState[];
   territories: TerritoryState[];
+  /** Optional for backwards compatibility with saves created before Phase 4.2. */
+  vassalRelations?: VassalRelationState[];
 }
 
 export interface StorageLike {
