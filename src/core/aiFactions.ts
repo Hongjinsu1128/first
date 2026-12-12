@@ -69,7 +69,8 @@ export function establishVassalage(
 ): GameState {
   if (overlordFactionId === vassalFactionId) throw new Error("A faction cannot become its own vassal.");
   const overlord = factionById(state, overlordFactionId);
-  factionById(state, vassalFactionId);
+  const vassal = factionById(state, vassalFactionId);
+  if (vassal.isKing) throw new Error("A crowned king cannot become a vassal.");
   if (!overlord.isKing) throw new Error("Only a crowned king can establish vassalage.");
   const relations = state.vassalRelations ?? [];
   if (relations.some((relation) => relation.vassalFactionId === vassalFactionId)) {
@@ -81,6 +82,9 @@ export function establishVassalage(
   const now = state.elapsedSeconds;
   return {
     ...state,
+    factions: state.factions.map((item) => item.id === vassalFactionId
+      ? { ...item, aiControlled: true }
+      : item),
     vassalRelations: [...relations, {
       overlordFactionId,
       vassalFactionId,
@@ -101,6 +105,9 @@ export function requestJointAttack(
   if (!target) throw new Error(`Unknown target territory: ${targetTerritoryId}.`);
   if (target.ownerFactionId === null || target.ownerFactionId === overlordFactionId) {
     throw new Error("Joint attacks require a territory owned by another faction.");
+  }
+  if (!factionById(state, overlordFactionId).isKing) {
+    throw new Error("Only a crowned king can issue joint attack orders.");
   }
   const matching = (state.vassalRelations ?? []).filter((relation) =>
     relation.overlordFactionId === overlordFactionId);
@@ -191,8 +198,8 @@ function dispatchVassalAttack(
       vassalFactionId: relation.vassalFactionId, targetTerritoryId } };
   }
   const units: Record<string, number> = {};
-  for (const [unitType, count] of Object.entries(vassal.units)) {
-    const amount = Math.floor((count ?? 0) * AI_FACTION_RULES.jointAttackGarrisonShare);
+  for (const unitType of ["spearman", "archer", "heavy_cavalry", "siege_engine"]) {
+    const amount = Math.floor((vassal.units[unitType] ?? 0) * AI_FACTION_RULES.jointAttackGarrisonShare);
     if (amount > 0) units[unitType] = amount;
   }
   if (Object.keys(units).length === 0) {
