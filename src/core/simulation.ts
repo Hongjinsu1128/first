@@ -57,6 +57,10 @@ export function tickSimulation(
 
     if (territory.ownerFactionId === null
       && (territory.kind === "village" || territory.kind === "ruin")) {
+      if (territory.kind === "ruin"
+        && !options.imperialLegacies?.some((legacy) => legacy.id === territory.imperialLegacyId)) {
+        continue;
+      }
       const result = conquerNeutralTerritory(state, {
         marchId: arrival.marchId,
         imperialLegacies: options.imperialLegacies,
