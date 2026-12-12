@@ -1,11 +1,5 @@
 # ELDORIA (엘도리아) 게임플레이 시스템 개발 로드맵 & 작업 체크리스트
 
-> **사용법 (총괄 매니저 지시 템플릿)**
-> AI 작업자에게 지시할 때는 아래 한 줄만 복사해서 전달하십시오.
-> * `"docs/eldoria_setting_v04.md와 docs/eldoria_dev_roadmap.md를 읽고, 현재 미완료된 첫 번째 [Phase X - Task X.X] 목표 작업을 수행해."`
-
----
-
 ## 0. 아키텍처 및 작업 원칙
 * **기술 스택:** Pure TypeScript (게임 코어/상태/직렬화) + Vite + PixiJS (월드맵 렌더러) + React (HUD/UI)
 * **코어/뷰 분리 원칙:** 모든 게임 연산(자원, 건설, 행군, 전투, 유산 판정, AI 틱)은 순수 TypeScript(`src/core/`)에서 처리하며, UI(`src/ui/`)와 맵(`src/map/`)은 상태를 구독해 렌더링만 수행합니다.
