@@ -1,6 +1,8 @@
 // The only import path allowed for UI/Pixi/Runtime code. Rule modules (economy, march, combat, ...) stay internal.
 export type {
+  BattleResolvedEvent,
   Command,
+  CommandReport,
   CommandResult,
   GameState,
   GameStore,
