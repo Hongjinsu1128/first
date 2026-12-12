@@ -179,6 +179,29 @@ function randomFreePosition(
   throw new Error("Unable to find an unoccupied world position.");
 }
 
+function randomFreePositionInZone(
+  zone: ClimateZone,
+  width: number,
+  height: number,
+  random: () => number,
+  occupied: Set<string>,
+): WorldCoordinate {
+  const candidates: WorldCoordinate[] = [];
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (climateAt(x, y, width, height) === zone && !occupied.has(`${x},${y}`)) {
+        candidates.push({ x, y });
+      }
+    }
+  }
+  if (candidates.length === 0) {
+    throw new Error(`No unoccupied tile remains in the ${zone} region.`);
+  }
+  const position = pick(candidates, random);
+  occupied.add(`${position.x},${position.y}`);
+  return position;
+}
+
 /**
  * Generates a complete world from a seed. Identical inputs produce identical
  * terrain, legacy assignments, locations, and faction spawn coordinates.
@@ -256,9 +279,9 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Gene
 
   const ruins: AncientRuin[] = [];
   for (let index = 0; index < ruinCount; index += 1) {
-    const position = randomFreePosition(width, height, random, occupied);
-    const zone = climateAt(position.x, position.y, width, height);
-    const regionIndex = CLIMATE_ZONES.indexOf(zone);
+    const regionIndex = index % CLIMATE_ZONES.length;
+    const zone = CLIMATE_ZONES[regionIndex];
+    const position = randomFreePositionInZone(zone, width, height, random, occupied);
     ruins.push({
       id: `ancient_ruin_${String(index + 1).padStart(3, "0")}`,
       position,
