@@ -205,6 +205,10 @@ function dispatchVassalAttack(
   now: number,
 ): { state: GameState; event: AIFactionEvent } {
   const vassal = factionById(state, relation.vassalFactionId);
+  if (state.marches.some((march) => march.factionId === relation.vassalFactionId)) {
+    return { state, event: { kind: "joint_attack_unavailable", overlordFactionId: relation.overlordFactionId,
+      vassalFactionId: relation.vassalFactionId, targetTerritoryId } };
+  }
   const target = state.territories.find((territory) => territory.id === targetTerritoryId);
   if (!target || target.ownerFactionId === null || target.ownerFactionId === relation.overlordFactionId) {
     return { state, event: { kind: "joint_attack_unavailable", overlordFactionId: relation.overlordFactionId,
