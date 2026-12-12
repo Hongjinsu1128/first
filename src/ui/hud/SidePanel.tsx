@@ -169,12 +169,13 @@ export function SidePanel() {
             <h3>왕 즉위</h3>
             {player.isKing ? <p className="hud-success">왕위에 올랐습니다.</p> : coronation ? (
               <>
-                <p className="hud-muted">즉위 조건 · 세력 점수 {coronation.powerScore.toLocaleString("ko-KR")}</p>
+                <p className="hud-muted">CORE SPEC v1.0 기준 즉위 요건</p>
                 <ul className="hud-requirements">
                   {Object.entries(coronation.requirements).map(([key, requirement]) => {
-                    const label = key === "territories" ? "거점" : key === "houseLegacies" ? "가문 유산" : key === "imperialLegacies" ? "황실 유산" : key === "powerScore" ? "세력 점수" : "의식 자원";
-                    const current = key === "ceremonyResources" ? formatCost(requirement.current as Record<string, number>) : requirement.current;
-                    const required = key === "ceremonyResources" ? formatCost(requirement.required as Record<string, number>) : requirement.required;
+                    const labels: Record<string, string> = { settlements: "거점", regionsControlled: "통제 권역", prestige: "명성", houseLegacies: "가문 유산", imperialLegacies: "황실 유산" };
+                    const label = labels[key] ?? key;
+                    const current = requirement.current;
+                    const required = requirement.required;
                     return <li key={key}><span>{label}</span><strong className={requirement.met ? "is-met" : ""}>{String(current)} / {String(required)}</strong></li>;
                   })}
                 </ul>
