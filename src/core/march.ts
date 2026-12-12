@@ -133,6 +133,7 @@ export function dispatchMarch(state: GameState, options: DispatchMarchOptions): 
     status: "outbound",
     remainingSeconds,
     cargo: {},
+    nextSupplyUpkeepAt: state.elapsedSeconds + 3600,
   };
 
   return {
@@ -186,8 +187,9 @@ export function tickMarches(
   for (const march of state.marches) {
     const faction = state.factions.find((item) => item.id === march.factionId);
     if (!faction) throw new Error(`March references unknown faction: ${march.factionId}.`);
-    if (gameSeconds < march.remainingSeconds) {
-      nextMarches.push({ ...march, remainingSeconds: march.remainingSeconds - gameSeconds });
+    const marchGameSeconds = gameSeconds * (march.supplyPenaltyActive ? 0.5 : 1);
+    if (marchGameSeconds < march.remainingSeconds) {
+      nextMarches.push({ ...march, remainingSeconds: march.remainingSeconds - marchGameSeconds });
       continue;
     }
 
