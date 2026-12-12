@@ -36,7 +36,7 @@
 
 총괄 매니저가 A~F 전체를 승인했다. 본 문서의 권고는 Phase 1 아키텍처 계약으로 확정한다. 미결정 게임 규칙은 설정집과 후속 게임 규칙 문서에서 구체화한다.
 
-## 3. 계약별 통합 권고
+## 3. 승인된 계약
 
 ### 3.1 F-04 — revision
 
@@ -55,7 +55,7 @@
 
 ### 3.2 F-05 — LoadResult / SaveResult
 
-**권고: Core T-010A §8.4~8.5의 5종 LoadResult와 SaveResult를 채택한다.**
+**승인 결정: Core T-010A §8.4~8.5의 5종 LoadResult와 SaveResult를 채택한다.**
 
 - `loaded`, `not_found`, `corrupt`, `unsupported_version`, `storage_unavailable` 구분 유지.
 - 결과는 직렬화 가능한 값이며 IndexedDB 예외 객체를 노출하지 않는다.
@@ -75,7 +75,7 @@ Phase 1 공개 API 제안:
 - 지도 타입은 지도 도메인 결정 후 확정한다.
 - `rules/`, Store 내부 구현, 직렬화·마이그레이션 내부 함수는 비공개.
 
-**SaveEnvelope 공개 여부: 비공개 권고.**
+**SaveEnvelope 공개 여부: 비공개 확정.**
 - Frontend 정본 §2·§12는 공개 후보로 기재했지만, Runtime이 실제로 사용하는 것은 `loadGame/saveGame`와 포트 계약이다.
 - Core가 envelope를 파싱·검증·마이그레이션하므로 프론트가 직접 소비할 필요가 없다.
 - 백업 내보내기·가져오기 요구가 생기면 별도 공개 API로 설계한다.
@@ -118,18 +118,18 @@ Phase 1 공개 API 제안:
 - 지도 정적 데이터의 저장 위치·재구성 정책을 정하기 전에는 지도 전체가 GameState에 포함된다고 확정하지 않는다.
 - 지도 구현은 위 결정 완료 전까지 금지한다.
 
-## 4. 추가 연결 계약 권고
+## 4. 추가 승인 연결 계약
 
-| 항목 | 통합 권고 | 상태 |
+| 항목 | 승인 결정 | 상태 |
 |---|---|---|
-| Store API | `getSnapshot()`, `subscribe(listener)`, `dispatch(command)` | 채택 권고 |
-| 알림 | 상태 확정 후 동기 알림, 알림 시점에 새 snapshot 조회 가능 | 채택 권고 |
-| unsubscribe | 중복 호출 안전 | 채택 권고 |
-| listener 재진입 | listener 안에서 dispatch 금지 | 채택 권고 |
-| 이벤트 채널 | Phase 1 미도입. 필요 사례 확인 후 별도 승인 | 채택 권고 |
-| 파생 데이터 | 규칙·검증용은 Core, 표시 전용은 Frontend | 채택 권고 |
+| Store API | `getSnapshot()`, `subscribe(listener)`, `dispatch(command)` | 승인 |
+| 알림 | 상태 확정 후 동기 알림, 알림 시점에 새 snapshot 조회 가능 | 승인 |
+| unsubscribe | 중복 호출 안전 | 승인 |
+| listener 재진입 | listener 안에서 dispatch 금지 | 승인 |
+| 이벤트 채널 | Phase 1 미도입. 필요 사례 확인 후 별도 승인 | 승인 |
+| 파생 데이터 | 규칙·검증용은 Core, 표시 전용은 Frontend | 승인 |
 | 시간 진행 | 시간 모델 확정 전 구현 보류. Pixi ticker는 렌더 전용 | 미결정 유지 |
-| UI 공유 상태 | 선택·카메라·패널 등 표현 상태만 `ui-state`에서 관리 | 채택 권고 |
+| UI 공유 상태 | 선택·카메라·패널 등 표현 상태만 `ui-state`에서 관리 | 승인 |
 
 ## 5. 승인 후 문서 정리 계획
 
@@ -152,7 +152,7 @@ A~F 승인 이후 다음 순서로 진행한다.
 | C | Command 명칭 | `Command` |
 | D | IndexedDB adapter 구현 담당 | Claude 2 |
 | E | 지도 구조적 공유 범위 | 불변 스냅샷 + 변경 없는 하위 객체 참조 유지 원칙, 상세 범위는 지도 설계 시 확정 |
-| F | 나머지 연결 계약(Store 알림·unsubscribe·이벤트 미도입·UI state) | §4 권고 채택 |
+| F | 나머지 연결 계약(Store 알림·unsubscribe·이벤트 미도입·UI state) | §4 전체 승인 |
 
 **확정된 제한:** main 직접 수정·병합, 기능 코드 구현, 좌표계·맵 생성·시간 모델 임의 확정, 새 라이브러리 도입.
 
