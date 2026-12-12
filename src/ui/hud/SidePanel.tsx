@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   BUILDING_DEFINITIONS, BUILDING_QUEUE_RULES, UNIT_DEFINITIONS, UNIT_QUEUE_RULES,
-  checkCoronationEligibility, type BuildingType, type UnitType,
+  checkCoronationEligibility, type BuildingType, type UnitType, type Command,
 } from "../../core";
 import { useRuntime } from "../../app/runtime/RuntimeContext";
 import { useUiState, useGameSnapshot } from "../hooks/useGame";
@@ -50,7 +50,7 @@ export function SidePanel() {
     try { return checkCoronationEligibility(snapshot, player.id); } catch { return null; }
   }, [snapshot, player]);
 
-  const runCommand = (command: Parameters<NonNullable<typeof player> extends never ? never : typeof runtime.state.getSnapshot>[0] extends never ? never : any, success: string) => {
+  const runCommand = (command: Command, success: string) => {
     const core = runtime.state.getSnapshot().core;
     if (!core) return;
     const result = core.dispatch(command);
@@ -125,7 +125,7 @@ export function SidePanel() {
             <label className="hud-field">훈련 수량
               <input type="number" min="1" max="100" value={quantity} onChange={(event) => setQuantity(Math.max(1, Math.min(100, Number(event.target.value) || 1)))} />
             </label>
-            <p className="hud-cost">{formatCost(Object.fromEntries(Object.entries(UNIT_QUEUE_RULES[unitType].cost).map(([key, value]) => [key, (value ?? 0) * quantity])))}</p>
+            <p className="hud-cost">{formatCost(Object.fromEntries(Object.entries(UNIT_QUEUE_RULES[unitType].cost).map(([key, value]) => [key, (value ?? 0) * quantity])) as Record<string, number>)}</p>
             <p className="hud-muted">예상 훈련 시간 {formatDuration(UNIT_QUEUE_RULES[unitType].durationSeconds * quantity)} · 병종별 건물 및 유산 해금 조건 적용</p>
             <button type="button" className="hud-primary" onClick={submitTraining}>훈련 시작</button>
             <h3>보유 병력</h3>
@@ -173,8 +173,8 @@ export function SidePanel() {
                 <ul className="hud-requirements">
                   {Object.entries(coronation.requirements).map(([key, requirement]) => {
                     const label = key === "territories" ? "거점" : key === "houseLegacies" ? "가문 유산" : key === "imperialLegacies" ? "황실 유산" : key === "powerScore" ? "세력 점수" : "의식 자원";
-                    const current = key === "ceremonyResources" ? formatCost(requirement.current) : requirement.current;
-                    const required = key === "ceremonyResources" ? formatCost(requirement.required) : requirement.required;
+                    const current = key === "ceremonyResources" ? formatCost(requirement.current as Record<string, number>) : requirement.current;
+                    const required = key === "ceremonyResources" ? formatCost(requirement.required as Record<string, number>) : requirement.required;
                     return <li key={key}><span>{label}</span><strong className={requirement.met ? "is-met" : ""}>{String(current)} / {String(required)}</strong></li>;
                   })}
                 </ul>
