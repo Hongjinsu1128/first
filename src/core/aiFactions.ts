@@ -260,7 +260,7 @@ export function tickAIFactions(state: GameState, dtSeconds: number): AIFactionTi
   };
 
   for (const faction of [...next.factions]) {
-    if (!faction.aiControlled || hasRelation(next, faction.id)) continue;
+    if (!faction.aiControlled) continue;
     const lastDecision = faction.nextAiDecisionAt ?? 0;
     if (now < lastDecision) continue;
     const result = queueAutonomousDecision(next, faction.id, now);
