@@ -109,6 +109,18 @@ export function establishVassalage(
 }
 
 /** Queues a joint attack request; the vassal remains an independently controlled faction. */
+function isFriendlyTerritory(
+  state: GameState,
+  overlordFactionId: string,
+  ownerFactionId: string | null,
+): boolean {
+  if (ownerFactionId === null) return false;
+  if (ownerFactionId === overlordFactionId) return true;
+  return (state.vassalRelations ?? []).some((relation) =>
+    relation.overlordFactionId === overlordFactionId
+    && relation.vassalFactionId === ownerFactionId);
+}
+
 export function requestJointAttack(
   state: GameState,
   overlordFactionId: string,
@@ -116,8 +128,8 @@ export function requestJointAttack(
 ): GameState {
   const target = state.territories.find((territory) => territory.id === targetTerritoryId);
   if (!target) throw new Error(`Unknown target territory: ${targetTerritoryId}.`);
-  if (target.ownerFactionId === null || target.ownerFactionId === overlordFactionId) {
-    throw new Error("Joint attacks require a territory owned by another faction.");
+  if (target.ownerFactionId === null || isFriendlyTerritory(state, overlordFactionId, target.ownerFactionId)) {
+    throw new Error("Joint attacks require a territory owned by a hostile faction.");
   }
   if (!factionById(state, overlordFactionId).isKing) {
     throw new Error("Only a crowned king can issue joint attack orders.");
@@ -210,7 +222,8 @@ function dispatchVassalAttack(
       vassalFactionId: relation.vassalFactionId, targetTerritoryId } };
   }
   const target = state.territories.find((territory) => territory.id === targetTerritoryId);
-  if (!target || target.ownerFactionId === null || target.ownerFactionId === relation.overlordFactionId) {
+  if (!target || target.ownerFactionId === null
+    || isFriendlyTerritory(state, relation.overlordFactionId, target.ownerFactionId)) {
     return { state, event: { kind: "joint_attack_unavailable", overlordFactionId: relation.overlordFactionId,
       vassalFactionId: relation.vassalFactionId, targetTerritoryId } };
   }
