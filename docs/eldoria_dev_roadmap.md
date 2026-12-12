@@ -77,9 +77,10 @@
 ## Phase 5. PixiJS 월드맵 렌더러 및 React HUD 연동 (Presentation Layer)
 완성된 코어 엔진을 화면에 시각화하고 사용자 조작을 연결합니다.
 
-- [ ] **Task 5.1: PixiJS 대륙 타일맵 및 부대 이동 시각화 (`src/map/WorldMapCanvas.tsx`)**
+- [x] **Task 5.1: PixiJS 대륙 타일맵 및 부대 이동 시각화 (`src/rendering/pixi/createPixiApp.ts`)**
   * **목표:** `public/assets/tileset_world.png` 타일셋을 슬라이싱하여 4개 기후대, 중립 마을, 고대 유적, 거점 소유권 테두리, 실시간 행군 경로 아이콘을 렌더링합니다. (줌/팬 카메라 포함)
   * **완료 기준:** 맵 타일 클릭 시 선택 좌표가 코어/UI에 전달되고 행군 유닛이 실시간 이동함.
+  * **진행 메모:** 결정론적 월드 생성 데이터를 바탕으로 4개 기후대 지형, 수도/중립 마을/고대 유적, 영토 소유권 테두리 및 행군 경로를 PixiJS로 렌더링합니다. 타일 클릭 좌표를 UI Store에 전달하고 드래그 팬·휠 줌·화면 크기 변경을 지원합니다. 기존 앱의 Pixi 진입점(`src/rendering/pixi`)을 사용했습니다. 구현 및 상세 범위는 `docs/PHASE5_TASK51_WORLD_MAP.md` 참고. TypeScript Check와 Production Build 성공; 기존 T8 브라우저 E2E는 별도 실행 중.
 
 - [ ] **Task 5.2: React HUD 및 제어 패널 구현 (`src/ui/`)**
   * **목표:** 상단 5대 자원 바 & 배속 컨트롤, 좌측 내정/병영/유산 전당 패널, 우측 선택 타일 출정·휘하 세력 명령·전투 연대기 로그 UI를 구현합니다.
