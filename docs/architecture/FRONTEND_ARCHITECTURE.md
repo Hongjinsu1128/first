@@ -1,248 +1,280 @@
-# ELDORIA Web — 프론트엔드 아키텍처 설계 (Phase 1)
+# ELDORIA Web — 프론트엔드 아키텍처 설계 (Phase 1, 정본)
 
-- 작업 ID: T-007B
-- 브랜치: \`docs/T-007B-frontend-architecture\` (기준: \`main\`)
-- 담당: Claude 2 영역의 프론트엔드·UI·렌더링 설계
-- 상태: **PM 보완 초안 — Claude 2 원본 파일/커밋은 원격 브랜치에서 확인되지 않아, Claude 1 코어 계약을 기준으로 누락분을 작성**
-- 범위: 설계 문서만. 게임 기능 코드 및 실제 UI 구현 없음.
+- 작업 ID: T-010B (T-007B 통합본)
+- 작업 브랜치: `docs/T-010B-frontend-canonical` (기준: `docs/T-007B-frontend-architecture` @ `0b67257`, main 미수정)
+- 작성 담당: Claude 2 (React HUD/UI, PixiJS 렌더링, 앱 런타임 조립, `useSyncExternalStore` 연결, 입력 처리)
+- 상태: **통합 초안 — PM(T-011) 통합 및 총괄 매니저 승인 대기**
+- 검사 프로파일: **S2** (연결구조·인터페이스 정합성). 전체 검사 아님.
+- 범위: 설계 문서만. 구현 코드 없음. 승인 스택 변경 없음.
 
-표기:
-- **권장**: Phase 1 구현을 위한 프론트엔드 측 권장안. 통합 승인 전 확정 아님.
-- **미결정**: 게임 규칙/운영 정책 결정이 필요함.
-- **ICF**: Claude 1 코어 문서의 인터페이스 충돌 가능 항목.
+통합 출처 (원본은 삭제·덮어쓰지 않았고 별도 보존)
+
+| 출처 | 위치 | 반영 방식 |
+|---|---|---|
+| Claude 2 원본 | `docs/FRONTEND_ARCHITECTURE.md` @ `docs/phase1-frontend-architecture` (`13fe67c`) | 요구사항(IC-1~11) 보존 → §11 추적표 |
+| Claude 2 T-007B 초안 | 미푸시(로컬), 본 통합에 반영 | ICF 판정, UI 상태 스토어, 부트 흐름 |
+| PM 보완본 | `docs/architecture/FRONTEND_ARCHITECTURE.md` @ `docs/T-007B-frontend-architecture` (`0b67257`) | 폴더 구조, React/Pixi 생명주기, 저장 오류 UI |
+| 통합 갭 분석 | `docs/architecture/INTEGRATION_REVIEW.md` @ `docs/T-009-architecture-integration` | F-01~F-08 반영 기준 |
+
+표기 규칙
+
+- **권장** = 프론트 측 권장안. 승인 전 확정 아님.
+- **요청** = Claude 1(Core) 소유 사항에 대해 프론트가 필요로 하는 소비 요구. Core 계약을 프론트가 정의하는 것이 아님.
+- ⚠ **충돌 가능** / 🔶 **조건부** / ✅ **호환** / ❓ **미결정** (미결정은 확정된 것처럼 읽지 않는다).
+- `T-010A`(Claude 1 Core 보완) 결과는 이 문서 작성 시점에 원격에 없다. 아래 F-04~F-08의 Core 측 형태는 **전부 미확정**이며 이름·필드는 예시가 아니다.
 
 ---
 
-## 1. 승인된 기술 스택과 설계 원칙
+## 1. 전제와 원칙
 
-승인된 스택(변경 금지): Vite + TypeScript + React + PixiJS. React 상태 연결은 \`useSyncExternalStore\` 기반 external store 구독을 사용한다.
-
-책임 원칙:
+승인 스택(변경 금지): Vite, TypeScript, React, PixiJS, React 상태 연결은 `useSyncExternalStore`.
 
 1. Core는 순수 TypeScript이며 React, PixiJS, DOM을 import하지 않는다.
-2. React는 HUD, 메뉴, 패널, 모달, 폼 등 DOM 기반 UI를 담당한다.
-3. PixiJS는 지도, 타일, 월드 레이어, 애니메이션 및 시각 효과를 담당한다.
-4. React와 PixiJS는 같은 Core Store를 각각 구독한다. React가 Pixi 객체를 소유하거나 Pixi 객체를 React state에 넣지 않는다.
-5. 게임 상태의 단일 진실 원천은 Core의 \`GameState\`다. UI/Pixi 내부 상태는 선택 상태·포커스·애니메이션 진행 등 표현에 필요한 임시 상태로 제한한다.
-6. 프론트엔드는 Core 계약을 소비하며 GameState/Command/Event 타입을 별도로 재정의하지 않는다.
+2. React는 HUD·메뉴·패널·모달 등 DOM UI, PixiJS는 지도·월드 레이어·시각 효과를 담당한다.
+3. React와 Pixi는 **같은 Core Store 인스턴스**를 각각 구독한다. React가 Pixi 객체를 소유하지 않고 Pixi 객체를 React state나 Core 상태에 넣지 않는다.
+4. 게임 상태의 단일 진실 원천은 Core `GameState`다. 프론트 내부 상태는 표현용(선택, 카메라, 패널, 애니메이션 진행)으로 한정한다.
+5. 프론트는 Core 타입(`GameState`/`Command`/`CommandResult` 등)을 재정의·복제하지 않는다.
+6. 초기 버전은 복잡도를 최소화한다. 새 런타임 의존성(상태관리 라이브러리, 라우터, UI 키트, 테스트 러너, 린트 도구)은 승인 전 도입하지 않는다.
 
-## 2. 권장 디렉터리 구조
+비범위: 게임 규칙·좌표계·맵 생성·데이터 스키마·명령 목록(Core/게임 설계), 아트 에셋 제작, 서버 통신, 사운드, 모바일 전용 레이아웃.
 
-프로젝트 루트 구조의 프론트엔드 제안이다. Core 내부 파일 구성은 Claude 1의 문서를 따른다.
+## 2. 책임 경계
 
-\`\`\`text
+| 항목 | 담당 | 비고 |
+|---|---|---|
+| `GameState`/`Command`/`GameEvent`/`CommandResult`/`SaveEnvelope`/`LoadResult` 타입, 스토어 계약, 저장 포트·마이그레이션 | Claude 1 | 프론트는 `core/index.ts`로 import만 |
+| 지도 도메인 모델(좌표계, 타일/지역 데이터, 인접, 시야 규칙) | Claude 1 + 게임 설계 결정 | 프론트가 임의 확정하지 않음 (§9) |
+| Vite 설정, 폴더 구조(`src/core` 제외) | Claude 2 | §3 |
+| 앱 런타임 조립(스토어·저장 어댑터 연결, 생명주기) | Claude 2 | §3, §8 |
+| IndexedDB adapter 구현 | 총괄 승인 후 역할표에 반영 (F-07) | 위치만 §3에 표기, 소유 ❓ |
+| React 훅·HUD·패널·오류 화면 | Claude 2 | §4, §8 |
+| Pixi 렌더링·카메라·입력 변환 | Claude 2 | §5, §9, §10 |
+| 표시용 문자열·서식·UI 메시지 | Claude 2 | FE-04 |
+
+## 3. 디렉터리 구조 (권장)
+
+```text
 src/
-  core/                         # Claude 1 소유: 순수 TS 게임 코어
-    index.ts
-    types/
-    store/
-    rules/
-    persistence/
-
+  core/                       # Claude 1 소유 (내부 구성은 Core 문서를 따름)
+    index.ts                  # 외부에 허용된 유일한 import 경로
   app/
-    main.tsx                    # React 앱 진입
-    App.tsx                     # 앱 셸/화면 전환
-    runtime/
-      createGameRuntime.ts      # Core Store 및 adapter 조립
-      gameLifecycle.ts          # 초기화/종료/구독 해제
-      gameScheduler.ts          # 시간 진행 정책 확정 후 연결
-
-  ui/
-    hooks/
-      useGameSnapshot.ts        # useSyncExternalStore adapter
-    components/                 # 공통 UI
-    hud/
-    panels/
-    menus/
-    modals/
-    screens/
-
-  rendering/
-    pixi/
-      createPixiApp.ts          # Pixi Application 생성/해제
-      GameCanvas.tsx            # React-Pixi 생명주기 연결 경계
-      scenes/
-      layers/
-      systems/
-      assets/
-
+    main.tsx / App.tsx        # 진입, 화면 전환 (부트/오류/게임)
+    runtime/                  # Core Store + 저장 adapter 조립, 생명주기, (확정 후) 진행 스케줄러
+  ui/                         # React: hooks/, components/, hud/, panels/, menus/, modals/, screens/
+  rendering/pixi/             # createPixiApp, GameCanvas(React 경계), layers/, systems/, assets/
+  ui-state/                   # 프론트 전용 공유 표현 상태 (선택, 카메라 등) — §4.3
   infrastructure/
-    persistence/
-      indexeddb/                # IndexedDB SaveAdapter 구현
-\`\`\`
+    persistence/indexeddb/    # IndexedDB SaveAdapter 구현 (브라우저 API 접근은 여기서만)
+```
 
-- \`src/core/\`는 Claude 1 문서의 위치 제안을 채택하는 방향을 권장한다. 프로젝트 루트 구조와 최종 폴더 확정은 통합 승인 대상이다.
-- React 컴포넌트는 \`core/index.ts\` 공개 API만 import한다. Core 내부 경로 직접 import 금지.
-- Pixi 모듈도 Core 공개 API만 사용한다.
-- \`ui/\`와 \`rendering/pixi/\` 사이에 서로의 내부 구현을 참조하는 의존성을 만들지 않는다.
-- Pixi 관련 모듈은 React 컴포넌트 트리에서 관리되는 생명주기 경계만 공유한다. Pixi Container/Sprite/Texture 등 객체는 Core Store에 저장하지 않는다.
+의존 규칙
 
-## 3. Core Runtime 연결 계약
+- `ui`, `rendering`, `ui-state`, `app`, `infrastructure` → `core`(공개 진입점만). Core는 어느 것도 import하지 않는다.
+- `ui`와 `rendering`은 서로의 내부를 import하지 않는다. 공유가 필요한 표현 상태는 `ui-state`로, 게임 상태는 Core Store로만 주고받는다.
+- 다른 폴더는 `app`을 import하지 않는다. `app/runtime`만 Core 포트와 IndexedDB adapter를 조립한다 (F-07).
+- 별도 `bridge` 계층은 두지 않는다 (Core Store 계약이 훅에 바로 연결됨).
+- 경계 강제는 폴더 규칙과 리뷰로 한다. 린트 도구는 승인 스택 밖 ❓ (U9).
+- 최종 루트 구조와 공개 API 명칭은 통합 승인 대상 ❓.
 
-프론트엔드는 Claude 1이 소유하는 Store 계약을 소비한다. 아래는 소비 관점 예시이며 Core API를 새로 정의하는 것이 아니다.
+## 4. Core Store 소비 (React)
 
-\`\`\`ts
-interface GameStore {
-  getSnapshot(): GameState;
-  subscribe(listener: () => void): () => void;
-  dispatch(command: Command): CommandResult;
-}
-\`\`\`
+### 4.1 소비하는 계약 (소비 관점, Core가 정의)
 
-- Store 인스턴스는 앱 런타임에서 한 번 생성하고 React와 Pixi에 동일 인스턴스를 전달한다.
-- 컴포넌트별로 Store를 새로 생성하지 않는다.
-- 상태 변경은 \`dispatch(command)\`를 통해서만 요청한다.
-- \`getSnapshot()\`은 변경이 없을 때 동일 참조를 반환해야 한다. 변경 시 새 불변 스냅샷을 제공한다.
-- 구독자는 사용 종료 시 반드시 unsubscribe 한다.
-- React adapter는 Store를 감싸는 얇은 연결 계층이며 게임 규칙이나 상태 복제 로직을 포함하지 않는다.
+- `getSnapshot()`: 변경이 없으면 **동일 참조**, 변경 시 새 불변 스냅샷.
+- `subscribe(listener)`: 해제 함수를 반환.
+- `dispatch(command)`: 동기 검증·적용, `CommandResult` 반환 (코어 문서 §5, §6.1).
+- Store 인스턴스는 `app/runtime`에서 **한 번** 생성하고 React(Context)와 Pixi(생성 인자)에 같은 인스턴스를 전달한다. 컴포넌트별 생성 금지. Context vs 전역 싱글턴 최종 선택은 승인 대상 ❓ (U7), 기본 권장은 Context + 명시적 인자 전달.
 
-## 4. React 상태 구독
+### 4.2 훅과 구독 방식
 
-권장 훅 형태:
+- Phase 1 기본: 전체 스냅샷 구독 훅 1개(`useGameSnapshot`) — 내부는 `useSyncExternalStore(subscribe, getSnapshot)`.
+- `subscribe`/`getSnapshot` 참조는 렌더마다 새로 만들지 않는다. 메서드 `this` 바인딩 여부는 구현 시 확인한다(Store가 안정된 함수 참조를 제공하거나 adapter에서 안전하게 바인딩).
+- 스냅샷은 읽기 전용으로 취급하고 코어 상태를 React `useState`로 복제하지 않는다. `getServerSnapshot`은 사용하지 않는다 (ICF-06).
+- **selector 구독은 초기 범위 제외.** 성능이 측정된 뒤 별도 설계한다. 도입 시 전제는 §6 ICF-02의 참조 유지 보장이다.
+- 도메인과 무관한 UI 상태(폼 입력 중 값, 모달, hover)는 해당 UI의 로컬 state로 둔다. 게임에 저장돼야 하는 결과는 로컬 state가 아니라 Command로 반영한다.
 
-\`\`\`ts
-function useGameSnapshot(store: GameStore): GameState {
-  return useSyncExternalStore(
-    store.subscribe,
-    store.getSnapshot
-  );
-}
-\`\`\`
+### 4.3 프론트 전용 공유 상태 (`ui-state`)
 
-- 실제 구현 시 메서드의 \`this\` 바인딩 여부를 확인한다. 필요하면 Store가 안정된 함수 참조를 제공하거나 adapter에서 안전하게 바인딩한다.
-- \`subscribe\`와 \`getSnapshot\` 함수 참조는 렌더마다 새로 만들지 않는다.
-- 초기 버전은 전체 \`GameState\` 스냅샷 구독을 권장한다. Selector 기반 구독은 실제 성능 문제가 확인된 후 별도 설계한다.
-- React 컴포넌트는 읽은 스냅샷을 직접 수정하지 않는다.
-- 입력 폼의 미확정 값, 모달 열림, 선택 탭, hover 등 게임 도메인에 속하지 않는 UI 상태는 해당 UI 계층의 로컬 state로 관리한다.
-- 게임에 저장되어야 하는 선택/명령 결과는 UI 로컬 state만으로 유지하지 않고 Core Command로 반영한다.
+- 필요 이유: Pixi에서 선택한 대상을 React 상세 패널이 보여주고, 반대로 패널 동작이 지도 선택을 바꾼다. 두 계층이 서로를 import하지 않고 공유하려면 중립 저장소가 필요하다. (PM 보완본의 "UI 로컬 state만" 방침으로는 이 교차 공유를 표현할 수 없어 최소한으로 추가.)
+- 내용: 선택된 대상 식별자, 카메라 위치·줌, 지도 오버레이 표시 모드, 패널 열림 등 **표현 상태만**. 규칙에 영향을 주는 값은 넣지 않는다.
+- 구현 방식: Core Store와 같은 `subscribe`/`getSnapshot` 규약의 작은 외부 스토어 + 같은 방식의 훅. 새 라이브러리 없음.
+- 저장 대상 아님. Phase 1에서 카메라·UI 설정 영속화 없음.
+- 선택 대상이 게임 규칙에 영향을 주는지(예: 선택 유닛이 명령 문맥) ❓ — 영향이 있어도 선택 자체는 UI 상태이며, 명령은 대상 식별자를 담아 `dispatch`한다.
 
-## 5. PixiJS 상태 연결 및 생명주기
+## 5. PixiJS 연결과 생명주기
 
-- Pixi Runtime은 React와 별도로 Core Store의 \`subscribe\` 및 \`getSnapshot\`을 사용한다.
-- Core 상태 변경 시 Pixi renderer는 필요한 월드/레이어만 갱신한다.
-- Pixi 객체 참조를 GameState에 저장하지 않는다.
-- Pixi 객체 생성·파괴, ticker, texture, event listener는 Pixi Runtime이 소유한다.
-- 화면/앱 종료 시 Store 구독, ticker callback, pointer listener, Pixi Application을 정리한다.
-- Pixi 렌더링은 Core 상태를 표시하는 소비자다. Pixi ticker에서 게임 상태를 직접 변경하지 않는다. 게임 진행이 필요하면 명시된 Command를 dispatch한다.
-- React와 Pixi가 같은 변경을 각각 구독하므로 두 계층의 시각 갱신 타이밍이 달라도 게임 상태의 진실 원천은 Core 하나로 유지한다.
+- Pixi Runtime은 React와 별도로 Core Store의 `subscribe`/`getSnapshot`을 사용한다. React 컴포넌트(`GameCanvas`)는 호스트 DOM 연결과 생성/정리 경계만 맡는다.
+- Pixi 객체(Container/Sprite/Texture)·ticker·이벤트 리스너는 Pixi Runtime이 소유한다. Core 상태나 React state에 넣지 않는다.
+- 초기화가 비동기일 수 있다(Pixi 메이저 버전 확정 ❓ U11). 마운트/언마운트가 빠르게 반복돼도(개발 모드 이중 마운트 포함) 정리(destroy)·구독 해제·리스너 제거가 **항상 짝이 맞게** 한다.
+- 갱신(권장)
+  1. `subscribe` 콜백은 "더티 표시"만 한다. 콜백 안에서 렌더하거나 `dispatch`하지 않는다 (FE-01).
+  2. Pixi ticker 프레임에서 `getSnapshot()` 참조(또는 F-04 `revision` 제공 시 그 값)가 마지막 렌더와 다를 때만 갱신한다.
+  3. 하위 영역만 갱신(정적 지형 캐시 등)하려면 Core가 변경 없는 하위 객체의 참조를 유지해야 한다 (ICF-02, F-08). 보장이 없으면 레이어 전체를 갱신하고, 청크·가상화·셰이더 최적화는 성능이 측정되기 전까지 도입하지 않는다.
+- Pixi ticker는 렌더링·시각 애니메이션 전용이다. ticker에서 게임 상태를 직접 바꾸지 않고, 진행이 필요하면 명시된 Command를 dispatch한다.
+- React와 Pixi의 갱신 타이밍이 달라도 진실 원천은 Core 하나다.
+- 초기 레이어: 지형 / 영역 오버레이 / 개체 / 선택 표시. 안개 레이어는 F-08 시야 결정 후 추가.
+- 픽셀 표현: 정수 배율 줌, 보간 없는 스케일링 기본. 아틀라스 매핑은 JSON 설정 파일로 둔다(하드코딩 금지). 아트 에셋과 타일 픽셀 크기는 범위 밖이며 좌표계 결정에 종속될 수 있다 ❓.
 
-## 6. 명령(Command)과 이벤트(Event) 소비
+## 6. ICF-01 ~ ICF-08 호환성 판정
 
-### Command
-
-- React UI의 사용자 액션은 Core Command로 변환해 \`dispatch\`한다.
-- 성공/실패는 Core의 \`CommandResult\`로 처리한다.
-- UI는 도메인 규칙을 재구현하지 않는다. 예: 자원 부족 여부, 건설 가능 여부를 UI에서 최종 판정하지 않고 Core 결과를 따른다.
-- 실패 사유는 사용자에게 표시할 수 있는 UI 메시지로 매핑한다. 도메인 오류와 예기치 않은 시스템 오류는 구분한다.
-
-### Event
-
-- Claude 1 문서에서는 Event 채널 분리가 미결정이다.
-- 권장 초기안: 우선 상태 스냅샷만으로 UI를 갱신하고 별도 이벤트 버스는 도입하지 않는다.
-- 특정 순간에만 필요한 애니메이션/사운드/토스트가 상태만으로 표현 불가능하다는 요구가 확인되면 Core의 GameEvent 계약과 전달·소비·중복 처리 규칙을 먼저 합의한다.
-- 프론트엔드가 독자적인 도메인 이벤트 타입을 만들어 Core 이벤트와 이중 관리하지 않는다.
-
-## 7. 파생 데이터와 렌더링 최적화
-
-권장 책임 분리:
-
-- 게임 규칙·도메인 불변식에 영향을 주는 계산: Core 소유.
-- 화면 표시 전용 계산(문자열 포맷, 색상, UI 표시용 그룹핑): UI/Pixi 계층에서 순수 함수로 처리.
-- React와 Pixi가 공통으로 사용해야 하는 도메인 파생 데이터는 Core 공개 selector/query로 제공할지 통합 단계에서 결정한다.
-- 파생 객체를 매 렌더마다 무조건 새로 생성해 snapshot 안정성을 깨뜨리지 않는다.
-- 초기에는 전체 스냅샷 구독으로 단순하게 시작한다. 성능 문제가 측정되면 selector/memoization을 별도 작업으로 추가한다.
-
-## 8. 저장/로드와 앱 시작 흐름
-
-IndexedDB 구현은 Infrastructure 계층에 둔다. UI는 IndexedDB API를 직접 호출하지 않고 Runtime이 제공하는 저장 기능을 사용한다.
-
-권장 시작 흐름:
-
-1. 앱 진입 및 Runtime 생성.
-2. 저장 어댑터에서 저장 데이터 조회.
-3. 저장 데이터가 있으면 Core의 검증/마이그레이션 경로를 거쳐 로드.
-4. 저장 데이터가 없으면 새 게임 시작 여부를 사용자에게 제시.
-5. 로드 성공 후 React와 Pixi에 동일 Store 연결.
-6. 로드 실패 시 오류 유형에 맞는 복구 UI 표시. 실패 데이터를 자동으로 덮어쓰지 않는다.
-
-오류 UI 구분(표시 정책 권장):
-
-- 저장 데이터 없음: 새 게임 시작 선택지.
-- 손상/파싱 실패: 재시도 또는 데이터 초기화 전 확인.
-- 지원하지 않는 미래 schemaVersion: 현재 앱으로 덮어쓰지 않고 업데이트/백업 안내.
-- IndexedDB 접근 실패: 저장 기능 사용 불가 안내 및 가능한 대체 조치 안내.
-
-자동 저장 시점은 Claude 1 문서의 D6 미결정 사항이다. 프론트엔드가 임의로 저장 주기를 확정하지 않는다. 저장 완료/실패 상태는 UI에 표시할 수 있도록 Runtime 경계를 둔다.
-
-## 9. 시간 진행과 ticker
-
-게임이 실시간/턴제/혼합 중 무엇인지는 미결정이다.
-
-- Pixi ticker는 기본적으로 렌더링/시각 애니메이션에 사용한다.
-- Pixi ticker delta를 곧바로 게임 시간으로 간주하지 않는다.
-- 게임 진행이 실시간으로 확정될 경우 Runtime Scheduler가 시간 입력을 관리하고 Core가 정한 진행 Command를 dispatch하는 구조를 권장한다.
-- 턴제라면 사용자 액션/턴 완료 등 명시적 Command만으로 진행한다.
-- 프레임률 변동, 탭 비활성화, 브라우저 throttling이 게임 규칙에 직접 영향을 주지 않도록 한다.
-- 진행 단위, 주기, 오프라인 진행 여부는 게임 시간 모델 결정 후 확정한다.
-
-## 10. 오류 및 경계 처리
-
-- Command 실패는 사용자 액션과 연결된 UI 위치에서 설명한다.
-- 초기화/로드/저장 실패는 Runtime 경계에서 포착하고 화면 상태로 전달한다.
-- 예상하지 못한 렌더링 오류는 UI 오류 경계 또는 Pixi Runtime 오류 처리 경계에서 격리한다.
-- 오류 처리 과정에서 Core GameState를 UI가 직접 수정하지 않는다.
-- 저장 실패를 성공으로 표시하지 않는다. 저장 중/성공/실패 UI 상태는 게임 도메인 상태와 분리한다.
-
-## 11. ICF-01~08 비교 및 권장 결론
-
-아래는 Claude 1의 \`CORE_ARCHITECTURE.md\`와 본 프론트엔드 설계 간 대조 결과다. 권장 결론은 통합 제안이며 사용자 승인 전 최종 확정이 아니다.
-
-| ID | Core 문서의 쟁점 | Frontend 측 권장안 | 상태 |
+| ID | Core 쟁점 | 판정 | 프론트 입장 / 조건 |
 |---|---|---|---|
-| ICF-01 | Core 외부 import 경계 | React/Pixi 모두 \`core/index.ts\` 공개 API만 import. 내부 경로 직접 참조 금지. | 호환 |
-| ICF-02 | 전체 스냅샷 vs selector 구독 | Phase 1은 전체 스냅샷 단일 구독. selector는 성능 측정 후 확장. | 권장안 일치 |
-| ICF-03 | 파생 데이터 계산 위치 | 도메인 규칙은 Core, 표현 전용 계산은 UI/Pixi. 공통 도메인 selector는 추후 합의. | 부분 미결정 |
-| ICF-04 | 별도 GameEvent 채널 | 초기에는 상태 구독만. 실제 연출 요구가 확인될 때 이벤트 계약을 공동 설계. | 부분 미결정 |
-| ICF-05 | 시간 진행 주체·주기 | Pixi ticker는 렌더링 전용. 게임 시간은 별도 Runtime Scheduler/명시적 Command 경계. 진행 방식·주기는 게임 모델 확정 후. | 미결정 유지 |
-| ICF-06 | getServerSnapshot 필요 여부 | Vite SPA, SSR 미사용 전제에서는 불필요. SSR 도입 시 재검토. | 전제부 호환 |
-| ICF-07 | 로드 실패 UI | 없음/손상/미래 버전/저장소 접근 실패를 구분하고 자동 덮어쓰기 금지. | 프론트엔드 제안 |
-| ICF-08 | src/core 위치 | Core 제안인 \`src/core/\`를 수용하고 나머지 UI/Pixi 구조를 분리. | 권장안 일치 |
+| ICF-01 | `core/index.ts`만 import | ✅ 호환 | React·Pixi 모두 공개 진입점만 사용. export 목록은 F-06 |
+| ICF-02 | 전체 스냅샷 vs selector | ✅ Phase 1 / 🔶 확장 시 | Phase 1은 전체 스냅샷 구독. selector·하위 갱신은 **하위 트리 참조 유지 보장**(요청 R-2)이 있어야 성립 |
+| ICF-03 | 파생 값 계산 위치 | 🔶 ❓ | 규칙·불변식·명령 검증용 값은 Core, 표시 전용(서식·색·그룹)은 UI/Pixi 순수 함수. 둘 다 쓰는 도메인 파생 값은 Core 공개 query 여부를 통합 단계에서 결정. 이중 계산 금지 |
+| ICF-04 | 이벤트 채널 | ✅ Phase 1 / ❓ | 초기에는 스냅샷 구독만. 일회성 연출 요구가 확인되면 도입 합의: 이벤트는 스냅샷 확정 **이후** 전달, 재생 없음, 상태 대체 금지. 프론트 독자 이벤트 타입 금지 |
+| ICF-05 | 시간 진행 주체·주기·단위 | ⚠ ❓ | Pixi ticker는 렌더 전용. 실시간이면 `app/runtime` 스케줄러가 시간 입력을 관리하고 Core 진행 Command를 dispatch, 턴제면 스케줄러 없음. 시간 모델(Core D2) 확정 전 스케줄러는 구조만 두고 ticker 연결 금지 (§7) |
+| ICF-06 | `getServerSnapshot` | ✅ 호환 | Vite SPA, SSR 없음 → 불필요. SSR 도입 시 재검토 |
+| ICF-07 | 로드 실패 UI | 🔶 | 5종 구분 UI를 프론트가 담당. 결과 타입·조립 주체는 F-05/F-07 |
+| ICF-08 | `src/core/` 위치 | ✅ 호환 | 수용. 나머지 구조는 §3 |
 
-### 통합 시 확인할 사항
+추가 소비 요구 (Core 문서 대비 프론트가 필요로 하는 것)
 
-1. ICF-01: Core 공개 API export 목록 및 내부 import 제한을 양측 문서에 동일하게 반영.
-2. ICF-02: Store 메서드명과 참조 안정성 보장에 합의. selector는 초기 범위에서 제외.
-3. ICF-03: 도메인 계산과 표현 계산의 경계 및 공통 selector 소유자를 결정.
-4. ICF-04: 이벤트 채널은 초기 제외를 권장하되, 연출 요구가 생기면 별도 결정.
-5. ICF-05: 게임 시간 모델(D2)이 정해지기 전 Scheduler는 구조만 두고 실제 ticker 연결 금지.
-6. ICF-06: 현재 SPA 전제에서는 \`getServerSnapshot\` 미사용. SSR 여부가 바뀌면 재검토.
-7. ICF-07: Core의 LoadResult 오류 타입과 UI 표시 상태 간 매핑 계약을 정한다.
-8. ICF-08: \`src/core/\` 위치를 공통 기준으로 사용하되 최종 루트 구조는 통합 승인한다.
+| ID | 내용 | 상태 |
+|---|---|---|
+| R-1 | `subscribe` 해제 함수는 중복 호출에 안전. 알림이 `dispatch` 내부에서 동기인지 명시. 프론트는 리스너 안에서 `dispatch`하지 않는다 (FE-01) | ⚠ 합의 필요 |
+| R-2 | 변경 없는 하위 객체는 이전 참조 유지 (ICF-02, F-08) | ⚠ 합의 필요 |
+| R-3 | 알림 시점에 `getSnapshot()`은 이미 새 스냅샷을 반환 (FE-03) | ⚠ 합의 필요 |
+| R-4 | `CommandResult` 실패는 표시 문장이 아닌 **코드(+선택 인자)**. UI가 사용자 메시지를 소유 (FE-02, FE-04) | ⚠ 합의 필요 |
+| R-5 | 도메인 오류(규칙 거부)와 예기치 않은 시스템 오류를 구분 가능 | 🔶 |
 
-## 12. 미결정 및 사용자 승인 필요 사항
+## 7. 시간 진행과 ticker (ICF-05, ❓)
 
-- 게임 시간 모델 및 진행 정책: Claude 1 D2 / ICF-05.
-- Event 채널 필요성: Claude 1 D3 / ICF-04.
-- 파생 도메인 데이터의 공통 selector/query 소유 위치: Claude 1 D4 / ICF-03.
-- LoadResult의 구체 오류 타입과 UI 복구 동선: ICF-07.
-- 저장 자동화 시점: Claude 1 D6.
-- SSR 도입 여부: 현재 Vite SPA 전제로 제외 권장. 도입 시 ICF-06 재검토.
-- 최종 폴더 구조 및 공개 API 명칭: 통합 승인 필요.
+- 시간 모델(실시간/턴제/혼합)은 미결정(Core D2). 아래는 모델 확정 후에만 유효한 구조 제안이다.
+- Pixi ticker delta를 게임 시간으로 취급하지 않는다. 렌더 프레임과 게임 진행 주기를 묶지 않는다.
+- 실시간이라면: `app/runtime` 스케줄러가 시간 입력을 관리하고 Core가 정한 진행 Command를 dispatch한다. 탭 비활성·throttling이 게임 규칙에 영향을 주지 않게 한다.
+- 턴제라면: 플레이어 입력(턴 종료 등)만이 진행 Command를 보낸다. 스케줄러 없음.
+- 미결정: 진행 단위(1틱/가변), 주기, 일시정지·배속, 비활성 탭 정책(정지 vs 복귀 시 누적 진행), 오프라인 진행 여부.
 
-## 13. 검증 범위
+## 8. 저장/로드 소비와 앱 시작 흐름 (F-05, F-07)
 
-- 검사 프로파일: S2 — 연결구조 검사.
-- 확인한 기준: Claude 1의 \`CORE_ARCHITECTURE.md\`, \`CHECK_RULES.md\`, 승인된 기술 스택.
-- 수행: 문서 간 인터페이스·책임 경계·ICF-01~08 정합성 검토.
-- 미수행: 코드 빌드, 타입 검사, 테스트, 브라우저 런타임 검증. 실제 구현 코드가 없으므로 대상 아님.
-- 결과: 문서 수준의 호환성 검토 완료. 아래 미결정 사항은 통합 승인 전까지 확정하지 않는다.
+### 8.1 소비 요구
 
-## 14. Phase 1 범위 밖
+- **F-05 요청:** Core가 직렬화 가능한 `LoadResult`를 공개한다. 프론트가 필요로 하는 구분은 최소 5종이다 — 성공 / 저장 없음 / 손상·파싱 실패 / 지원하지 않는 상위 버전 / 저장소 접근 실패. 타입명·오류 코드명은 Core가 정한다 ❓. IndexedDB 예외 객체를 Core 공개 타입에 노출하지 않는다. UI 메시지 매핑은 프론트 소유.
+- **F-07 경계 (T-009 권고 수용, 승인 대기):** Core `persistence/`는 포트·`SaveEnvelope`/`LoadResult`·순수 직렬화·마이그레이션 규칙을, `infrastructure/persistence/indexeddb/`는 IndexedDB 구현을 소유한다. `app/runtime`이 둘을 조립한다. 구현 파일 소유 담당은 총괄 승인 후 확정 ❓.
+- 저장 완료·실패 상태(저장 중/성공/실패)는 게임 도메인 상태와 분리된 런타임 상태로 UI에 전달한다. 저장 실패를 성공으로 표시하지 않는다. 저장 실패 통지 경로(비동기)는 포트가 제공해야 한다 ❓ (요청).
 
-멀티플레이어, 서버 동기화, SSR, Web Worker 렌더링, 복잡한 상태관리 라이브러리, 별도 이벤트 버스, selector 기반 최적화, 플러그인/모드 시스템은 현재 도입하지 않는다. 필요성이 확인되면 별도 승인 작업으로 진행한다.
+### 8.2 시작 흐름 (권장)
 
-## 15. 변경 이력
+1. 앱 진입 → Runtime 생성 → 부트 상태 `loading`.
+2. 저장 어댑터로 조회(비동기) → Core 검증·마이그레이션 경로로 로드.
+3. 성공: Store 생성 후 React와 Pixi에 **같은 인스턴스** 연결. 이후에만 게임 화면(Provider) 마운트 — 로드 전 `getSnapshot()` 값 문제를 Core 계약 변경 없이 회피.
+4. 실패: 종류별 복구 UI, 실패 데이터를 자동으로 덮어쓰지 않는다.
+
+| LoadResult 구분 | UI 동작 (프론트 권장) |
+|---|---|
+| 저장 없음 | 새 게임 시작 선택지 |
+| 손상/파싱 실패 | 재시도 또는 데이터 초기화 — 초기화는 명시적 확인 후에만 |
+| 미지원 상위 버전 | 현재 앱으로 덮어쓰지 않음, 업데이트/백업 안내 (백업·내보내기 기능 제공 여부 ❓) |
+| 저장소 접근 실패 | 저장 불가 안내 및 가능한 대체 조치(예: 저장 없이 플레이 여부는 ❓) |
+
+- **자동 저장 게이트(런타임 규칙):** 로드가 성공했거나 사용자가 명시적으로 새 게임을 선택하기 전에는 자동 저장을 활성화하지 않는다(기존 저장 덮어쓰기 방지). 자동 저장 시점 자체는 Core D6 ❓ — 프론트가 주기를 확정하지 않는다.
+- 오류 격리: Command 실패는 사용자 액션 위치에서 설명, 초기화/로드/저장 실패는 Runtime 경계에서 잡아 화면 상태로 전달, 렌더 예외는 UI 오류 경계·Pixi Runtime 경계에서 격리. 오류 처리가 `GameState`를 직접 수정하지 않는다.
+
+## 9. 지도 렌더 요구사항 (F-08, 좌표계 미확정)
+
+**전제:** 좌표계(정사각/헥스), 맵 생성 방식, 시야(visibility) 규칙, 지도 크기는 게임 설계 결정이다. 이 문서는 **확정하지 않으며**, 아래는 Core가 공개해야 렌더를 설계할 수 있는 *요구*이다. 좌표계가 정해지기 전에 지도 렌더 구현을 시작하지 않는다.
+
+### 9.1 렌더가 Core read model에 요구하는 것 (요청)
+
+| ID | 요구 | 비고 |
+|---|---|---|
+| M-1 | 안정적이고 직렬화 가능한 **타일/지역 식별자**와 좌표 표현 | 표현 형태(좌표 vs id)는 Core 결정 ❓ |
+| M-2 | 맵 경계·크기를 알 수 있는 정보 | 카메라 범위 제한·컬링에 필요 |
+| M-3 | 타일별 **지형 종류 식별자**(불투명 코드) | 아트 매핑(식별자→스프라이트)은 프론트 JSON 설정 |
+| M-4 | 지역 소속(타일→지역) | 영역 오버레이용. 이를 프론트가 추론하지 않음 |
+| M-5 | 개체(유닛·도시 등)의 위치 참조 | 개체 종류·규칙은 Core 정의 |
+| M-6 | 시야 상태(타일별 가시/탐색됨/미탐색 등) **제공 주체** | Core 제공 vs 프론트 계산 ❓. Core 제공 시 렌더는 표시만 |
+| M-7 | **정적 지도 데이터(지형)와 동적 데이터(소유·시야·개체)의 분리**, 정적 부분은 턴/틱을 넘어 참조 유지 | 지형 캐시 렌더에 필요 (R-2) |
+| M-8 | 인접·이동 가능 판정은 Core 제공. 프론트가 규칙을 재계산하지 않음 | 하이라이트 표시만 담당 |
+
+### 9.2 프론트가 소유하는 것
+
+- 좌표 ↔ 화면 변환을 **하나의 어댑터 인터페이스 뒤에** 둔다: (a) 타일/지역 식별자 → 월드 위치, (b) 월드 위치 → 식별자(포인터 역변환). 구현은 좌표계 확정 후 작성하며 지금은 설계하지 않는다.
+- 카메라(이동·줌), 컬링, 레이어 구성, 선택/호버 표시, 안개 표현(M-6 확정 후).
+- 정수 배율 줌, 보간 없는 스케일링. 지형 정적 레이어는 M-7 보장 시 캐시, 보장이 없으면 전체 갱신(성능 측정 전까지 최적화 금지).
+- 임시 목업이 필요하면 `mock`으로 명확히 격리하고 Core 공개 타입으로 오인되지 않게 한다(core/ 하위 금지, 타입을 계약으로 export하지 않음).
+
+## 10. 입력 요구사항
+
+1. Pixi 포인터 이벤트 → 화면 좌표 → (§9.2 어댑터) → 타일/지역 식별자. 어댑터 확정 전 미구현.
+2. 지도 상호작용: 호버, 선택, 드래그 이동, 휠/버튼 줌(정수 단계 권장). 터치·키보드 단축키 범위는 ❓ (U10, 데스크톱 우선).
+3. HUD 패널이 지도 위에 겹칠 때 포인터 이벤트가 캔버스로 새지 않게 DOM이 이벤트를 소비한다.
+4. **UI 의도**(선택, 패널, 카메라)는 `ui-state`만 갱신한다.
+5. **게임 명령**은 어디서든 `dispatch(command)`로 전달하고 결과(`CommandResult`)를 UI가 표시한다. 낙관적 갱신 없음(초기 버전). 프론트가 결과를 예측해 상태를 바꾸지 않는다.
+6. 지도 상호작용에 쓰는 Command 종류는 Core 정의 ❓ (게임 규칙 미확정).
+7. 규칙 판정(건설 가능 여부 등)은 UI가 최종 판정하지 않고 Core 결과를 따른다.
+
+## 11. 원본 요구사항 추적 (Claude 2 원본 IC-1~11 → 정본)
+
+| 원본 | 내용 요약 | 정본 위치 / 상태 |
+|---|---|---|
+| IC-1 | 코어 진입점 1개 | §4.1, ICF-01 / F-06 |
+| IC-2 | 불변 스냅샷, 변경 시 새 참조·무변경 시 동일 참조 | §4.1, R-3, ICF-02 |
+| IC-3 | 단조 증가 `revision` | F-04 (아래 §12) |
+| IC-4 | 명령 타입·결과 표현은 Core 정의 | §6 R-4, §10 |
+| IC-5 | 실행 위치 (동기/Worker/서버) | 동기 Core 전제(T-009 §6). Worker/서버는 Phase 1 제외, 변경 시 계약 재검토 |
+| IC-6 | 좌표계 | §9 ❓ (확정 금지) |
+| IC-7 | 지도 데이터 노출 방식 | §9.1 M-1~M-5 |
+| IC-8 | 시야 계산 주체 | §9.1 M-6 ❓ |
+| IC-9 | 시간 모델 | §7, ICF-05 ❓ |
+| IC-10 | 표시 문자열·서식 소유 | FE-04: 원본 값·ID는 Core, 표시 서식·메시지는 UI |
+| IC-11 | 문서 불일치(ADR-003 등) | T-009 §7, PM 처리 |
+
+## 12. F-04 ~ F-08 소비 요구 요약
+
+| ID | 프론트 소비 요구 | Core 측 확정 상태 |
+|---|---|---|
+| F-04 | 변경 감지 신호가 필요하다. **기준선은 스냅샷 참조 비교**(ICF-02 계약만으로 성립)이며 프론트 정확성은 `revision`에 의존하지 않는다. `revision`이 제공되면 Pixi 갱신 판단·디버깅에 사용: 변경 시 증가, 무변경 시 유지, 같은 참조에는 같은 값. React/Pixi는 자체 revision을 만들지 않는다. 저장/로드·새 게임 시 값의 의미(저장 포함 여부, 로드 후 시작값)는 Core가 정의하고 프론트는 저장하지 않는다 | 위치·타입 ❓ (Claude 1 제안 대기) |
+| F-05 | §8.1 — 5종 구분 `LoadResult`, 직렬화 가능, 예외 객체 비노출 | 타입·코드 ❓ |
+| F-06 | 프론트가 import하는 최소 공개 목록: 상태/스냅샷 타입, `Command`, `CommandResult`, Store 계약, `SaveEnvelope`/`LoadResult`, 저장 포트 타입. rules/store 내부 구현은 비공개 | 목록 ❓ (Core 소유) |
+| F-07 | §8.1 — 포트는 Core, IndexedDB 구현은 `infrastructure`, 조립은 `app/runtime` | 역할 소유 승인 대기 |
+| F-08 | §9 — 지도 read model 요구 M-1~M-8, 렌더·입력 요구 §9.2, §10 | 좌표계·시야·맵 생성 ❓ (게임 설계 결정) |
+
+## 13. 미결정 사항
+
+| ID | 내용 | 영향 | 결정 주체 |
+|---|---|---|---|
+| U1 | 하위 객체 참조 유지 보장 (R-2, M-7) | selector·지형 캐시 | Claude 1 / 통합 |
+| U2 | 파생 값 경계, 공통 query 소유 (ICF-03, D4) | 셀렉터·표시 설계 | Claude 1 / 통합 |
+| U3 | 이벤트 채널 (ICF-04, D3) | Pixi 연출 | 통합 |
+| U4 | 시간 모델·스케줄러 (ICF-05, D2) | `app/runtime` | 게임 설계 |
+| U5 | `LoadResult` 타입, 저장 실패 통지, 자동 저장 시점 (F-05, D6) | 부트·오류 UI | Claude 1 |
+| U6 | 좌표계·맵 데이터 형태·시야·맵 크기 (F-08) | 지도 렌더·입력 전체 | 게임 설계 + Claude 1 |
+| U7 | Context vs 전역 싱글턴 | 구성·테스트 | 통합 승인 |
+| U8 | `revision` 도입 여부와 위치 (F-04) | Pixi 갱신 판단 | Claude 1 |
+| U9 | 경계 강제 도구, 프론트 테스트 도구 | 검증 방식 (승인 스택 밖) | 총괄 승인 |
+| U10 | 반응형/모바일/터치 범위, 키보드 | HUD·입력 | 총괄/PM |
+| U11 | Pixi 메이저 버전 | 초기화·API | 총괄 승인 |
+| U12 | IndexedDB adapter 구현 소유 (F-07), 백업·내보내기 제공 여부 | 역할표·오류 UI | 총괄 승인 |
+
+**구현 착수 전 최소 확정 필요:** 지도 — U6 / 부트·저장 — U5·F-06·F-07 / 갱신 — R-1~R-3, U1·U8.
+
+## 14. 초기 HUD 범위 (최소)
+
+- 상단 바(요약), 중앙 지도, 우측 상세 패널. 표시 항목은 Core 스냅샷 정의 확정 후 결정. 하단 로그, 가문·유산 등 추가 패널은 후속 페이즈.
+- 데스크톱 우선. 패널은 `useGameSnapshot`의 스냅샷에서 필요한 값을 읽고, 쓰기는 §10 경로(Command 또는 `ui-state`)만 사용한다.
+
+## 15. Phase 1에서 하지 않는 것
+
+멀티플레이어, 서버 동기화, SSR, Web Worker 렌더링·코어 분리, 상태관리 라이브러리, 별도 이벤트 버스, selector 기반 최적화, 청크/가상화 렌더링, 낙관적 업데이트, PWA/오프라인, 사운드, i18n, UI 설정 영속화, 워크스페이스 분리, 플러그인/모드 시스템. 필요성이 확인되면 별도 승인 작업으로 진행한다.
+
+## 16. S2 검사 보고
+
+```text
+프로파일: S2
+범위: CORE_ARCHITECTURE.md(90ecdf3) §2·§5~§8·§10·§11 / INTEGRATION_REVIEW.md(c969718) F-01~F-08, §6 / PM 보완본(0b67257) 전체 / Claude 2 원본(13fe67c) IC-1~11 / CHECK_RULES.md §2~§3, §5 / 본 문서 전체
+실행: 수동 대조(ICF-01~08, F-04~F-08, IC-1~11, 폴더 의존 방향, 구독/해제·부트·저장 흐름) + 문서 정적 점검(코드펜스 짝, 상호참조 ID 존재, 좌표계 확정 표현 부재, 이스케이프 백틱 부재)
+결과: PARTIAL
+발견: 중대 충돌 없음. 합의 필요 R-1~R-5(⚠), 조건부 ICF-03/07, 미결정 U1~U12. PM 보완본의 이스케이프 백틱(\`)은 정본에서 정정. PM 보완본의 "UI 로컬 state만" 방침은 Pixi↔React 선택 공유를 표현할 수 없어 `ui-state` 추가(§4.3, 승인 필요)
+미검사: T-010A(Core 보완) 결과와의 정합성 — 원격에 아직 없음. import 방향 실검증·타입 검사·테스트·제한 빌드 — NOT RUN (코드·프로젝트 설정 없음). S3 전체 검증 미수행(미요청)
+영향받는 파일: docs/architecture/FRONTEND_ARCHITECTURE.md (PM 보완본 대체, 정본). 구 문서(docs/FRONTEND_ARCHITECTURE.md, 구 T-007B 내용)는 수정하지 않았으며 superseded 표시는 PM(T-011) 처리
+```
+
+## 17. 변경 이력
 
 | 날짜 | 변경 | 작성 |
 |---|---|---|
-| 2026-12-11 | Claude 1 코어 계약 기준 프론트엔드 설계 보완 초안 | ChatGPT PM |
+| 2026-12-11 | Claude 2 원본 초안 (IC-1~11) | Claude 2 |
+| 2026-12-11 | 프론트엔드 보완 초안 | ChatGPT PM |
+| 2026-12-12 | T-010B: 원본·보완본 통합 정본, F-04~F-08 소비 요구, 지도 렌더·입력 요구 반영 | Claude 2 |
