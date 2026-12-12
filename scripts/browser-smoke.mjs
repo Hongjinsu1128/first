@@ -46,14 +46,16 @@ try {
   const twentyXEnd = await gameSeconds();
   if (twentyXEnd - twentyXStart < 10) throw new Error("20x speed too slow: " + (twentyXEnd - twentyXStart) + "s in 1.2s");
 
+  await page.getByRole("button", { name: "일시정지" }).click();
+  await page.getByRole("button", { name: "재개" }).waitFor();
+  const savedTime = await gameSeconds();
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await page.getByText("저장 완료", { exact: true }).waitFor({ timeout: 5000 });
-  const savedTime = await gameSeconds();
 
   await page.reload({ waitUntil: "networkidle" });
   await page.locator(".hud-game-time").waitFor();
   const restoredTime = await gameSeconds();
-  if (restoredTime < savedTime) throw new Error("Save restore lost elapsed time: saved " + savedTime + ", restored " + restoredTime);
+  if (restoredTime !== savedTime) throw new Error("Save restore mismatch: saved " + savedTime + ", restored " + restoredTime);
 
   await page.getByRole("button", { name: "일시정지" }).waitFor();
   await page.getByRole("button", { name: "1x" }).waitFor();
