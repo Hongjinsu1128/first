@@ -32,6 +32,8 @@ export const AI_FACTION_RULES = {
   tributeIntervalSeconds: 3600,
   jointAttackGarrisonShare: 0.5,
   trainingBatchSize: 5,
+  maxVassals: 8,
+  minimumAcceptanceScore: 100,
 } as const;
 
 const RESOURCE_KEYS: readonly ResourceType[] = ["wood", "stone", "iron", "food", "gold"];
@@ -74,6 +76,45 @@ function wouldCreateCycle(
   }
 }
 
+/**
+ * Provisional diplomacy score based on CORE SPEC v1.0.
+ * Army strength is the sum of deployed unit counts; adjacency uses cardinally
+ * neighboring owned tiles. Shared-enemy pressure is represented by both sides
+ * currently marching against the same hostile faction.
+ */
+export function calculateVassalAcceptanceScore(
+  state: GameState,
+  overlordFactionId: string,
+  vassalFactionId: string,
+): number {
+  const overlord = factionById(state, overlordFactionId);
+  const vassal = factionById(state, vassalFactionId);
+  const army = (faction: FactionGameState) =>
+    Object.values(faction.units).reduce<number>((sum, count) => sum + (count ?? 0), 0);
+  const overlordArmy = army(overlord);
+  const vassalArmy = army(vassal);
+  const powerRatio = vassalArmy > 0 ? overlordArmy / vassalArmy : overlordArmy > 0 ? 3 : 0;
+  const overlordTiles = state.territories.filter((t) => t.ownerFactionId === overlordFactionId);
+  const vassalTiles = state.territories.filter((t) => t.ownerFactionId === vassalFactionId);
+  const isAdjacent = overlordTiles.some((a) => vassalTiles.some((b) =>
+    Math.abs(a.position.x - b.position.x) + Math.abs(a.position.y - b.position.y) === 1));
+  const targetIds = (factionId: string) => new Set(state.marches
+    .filter((march) => march.factionId === factionId)
+    .map((march) => state.territories.find((t) =>
+      t.position.x === march.destination.x && t.position.y === march.destination.y)?.ownerFactionId)
+    .filter((id): id is string => !!id && id !== overlordFactionId && id !== vassalFactionId));
+  const overlordTargets = targetIds(overlordFactionId);
+  const sharesEnemy = [...targetIds(vassalFactionId)].some((id) => overlordTargets.has(id));
+  const powerScore = Math.min(75, Math.max(0, powerRatio * 25));
+  const rankBonus = overlord.isKing ? 45 : 0;
+  const geoScore = (isAdjacent ? 15 : 0) + (sharesEnemy ? 15 : 0);
+  const existingOverlord = (state.vassalRelations ?? []).find((r) => r.vassalFactionId === vassalFactionId);
+  const overlordPenalty = existingOverlord
+    ? (factionById(state, existingOverlord.overlordFactionId).isKing ? -20 : -40)
+    : 0;
+  return Math.round(powerScore + rankBonus + geoScore + overlordPenalty);
+}
+
 /** Establishes a separate vassal faction; territory, troops and identity are not absorbed. */
 export function establishVassalage(
   state: GameState,
@@ -88,6 +129,13 @@ export function establishVassalage(
   const relations = state.vassalRelations ?? [];
   if (relations.some((relation) => relation.vassalFactionId === vassalFactionId)) {
     throw new Error("Faction is already a vassal.");
+  }
+  if (relations.filter((relation) => relation.overlordFactionId === overlordFactionId).length >= AI_FACTION_RULES.maxVassals) {
+    throw new Error(`A king may have at most ${AI_FACTION_RULES.maxVassals} direct vassals.`);
+  }
+  const acceptanceScore = calculateVassalAcceptanceScore(state, overlordFactionId, vassalFactionId);
+  if (acceptanceScore < AI_FACTION_RULES.minimumAcceptanceScore) {
+    throw new Error(`Vassal acceptance score ${acceptanceScore} is below the required ${AI_FACTION_RULES.minimumAcceptanceScore}.`);
   }
   if (wouldCreateCycle(relations, overlordFactionId, vassalFactionId)) {
     throw new Error("Vassalage would create a hierarchy cycle.");
