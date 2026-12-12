@@ -45,6 +45,19 @@ function factionById(state: GameState, factionId: string): FactionGameState {
   return faction;
 }
 
+/** Marks every non-player faction as independently simulated AI. */
+export function initializeAIFactions(state: GameState, playerFactionId: string): GameState {
+  if (!state.factions.some((faction) => faction.id === playerFactionId)) {
+    throw new Error(`Unknown player faction: ${playerFactionId}.`);
+  }
+  return {
+    ...state,
+    factions: state.factions.map((faction) => faction.id === playerFactionId
+      ? { ...faction, aiControlled: false, nextAiDecisionAt: undefined }
+      : { ...faction, aiControlled: true, nextAiDecisionAt: state.elapsedSeconds }),
+  };
+}
+
 function wouldCreateCycle(
   relations: readonly VassalRelation[],
   overlordFactionId: string,
@@ -238,13 +251,20 @@ function dispatchAutonomousExpansion(
   const capital = state.territories.find((territory) =>
     territory.ownerFactionId === factionId && territory.kind === "capital");
   if (!capital) return state;
-  const target = state.territories
-    .filter((territory) => territory.ownerFactionId === null)
-    .sort((a, b) => {
-      const da = Math.hypot(a.position.x - capital.position.x, a.position.y - capital.position.y);
-      const db = Math.hypot(b.position.x - capital.position.x, b.position.y - capital.position.y);
-      return da - db || a.id.localeCompare(b.id);
-    })[0];
+
+  const overlordId = (state.vassalRelations ?? []).find((relation) =>
+    relation.vassalFactionId === factionId)?.overlordFactionId;
+  const distance = (territory: GameState["territories"][number]): number =>
+    Math.hypot(territory.position.x - capital.position.x, territory.position.y - capital.position.y);
+  const neutralTargets = state.territories.filter((territory) =>
+    territory.ownerFactionId === null && (territory.kind === "village" || territory.kind === "ruin"));
+  const hostileTargets = state.territories.filter((territory) =>
+    territory.ownerFactionId !== null
+    && territory.ownerFactionId !== factionId
+    && territory.ownerFactionId !== overlordId);
+  const candidates = neutralTargets.length > 0 ? neutralTargets : hostileTargets;
+  const target = [...candidates].sort((a, b) => distance(a) - distance(b)
+    || a.id.localeCompare(b.id))[0];
   if (!target) return state;
 
   const units: Record<string, number> = {};
