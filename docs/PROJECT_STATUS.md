@@ -1,39 +1,46 @@
 # PROJECT_STATUS.md — ELDORIA 개발 현황
 
 - 갱신: 2026-12-12
-- 단계: **Phase 1 — 웹 게임 기반 구현**
+- 단계: **Phase 1 — 첫 수직 단면 구현 및 검증**
 - 저장소: `Hongjinsu1128/first`
-- 기준 브랜치: `main` (직접 수정 금지)
-- 현재 작업 브랜치: `ops/T-012-ai-work-coordination`
-- 게임 설정 기준: `docs/eldoria_setting_v04.md` (세계관·기능 기준, 수치 미정은 확정 금지)
+- 운영 브랜치: `ops/T-012-ai-work-coordination`
+- main 직접 수정 금지.
+- 게임 설정 기준: `docs/eldoria_setting_v04.md`.
 
 ## 승인된 기술 / 구조
-- Vite + TypeScript + React + PixiJS
-- React Core 구독: `useSyncExternalStore`
-- 순수 TypeScript Core, React/Pixi → Core 단방향 의존
-- React와 Pixi는 같은 Core Store 인스턴스 소비
-- IndexedDB adapter 및 Runtime 조립: Claude 2
-- Core 규칙·상태·저장 포트: Claude 1
+- Vite + TypeScript + React + PixiJS.
+- React Core 구독: `useSyncExternalStore`.
+- 순수 TypeScript Core, React/Pixi → Core 단방향 의존.
+- React와 Pixi는 동일 Core Store 인스턴스를 구독.
+- IndexedDB adapter 및 Runtime 조립은 Frontend 담당.
 - T-011 A~F 전체 승인 완료. 통합 기준 문서는 `docs/architecture/` 아래 세 문서.
 
 ## 현재 상태
 - [x] 웹 기술 스택 승인 (T-006)
 - [x] T-011 아키텍처 A~F 승인
 - [x] 설정집 v0.4 저장소 반영
-- [x] Core/Frontend/T-011 통합 기준을 작업 브랜치에 집결
-- [x] AI 작업상황·인수인계 문서 생성
-- [ ] Claude 1: Core 기반 구현 및 게임 규칙 미결정 목록 작성
-- [ ] Claude 2: Vite/React/Pixi 앱 셸 및 기본 HUD 구현
-- [ ] PM: 두 구현 브랜치 통합, S2 연결검사
-- [ ] 첫 플레이 가능 세로 단면(새 게임 → 월드 표시 → 기본 상태 확인) 완성
+- [x] AI 작업상황·인수인계 및 작업보드 정리
+- [x] T-012 Core 최소 기반 구현 (S1 실행 검증 PASS)
+- [x] T-013 앱 셸/HUD/Pixi placeholder 구현
+- [x] T-013 Core API 연결 및 mock 제거
+- [x] T-013 IndexedDB SaveAdapter 및 Runtime load/new-game/save 구현
+- [ ] T-013 최신 변경분 S1 실행 검사 (TypeScript/build)
+- [ ] T-014 S2 연결구조·API·import 경계 검증
+- [ ] 새 게임 → 저장 → 새로고침 → 불러오기 브라우저 검증
+- [ ] 통합 브랜치 생성 및 첫 수직 단면 통합
+
+## 활성 브랜치
+- Core: `feat/T-012-core-foundation-v2` — `a0ded572f92e2a44d457a3804f379d5419e571f3`.
+- Frontend: `feat/T-013-frontend-shell-v2` — `f00d439526db52c5037e685f690cb153dd8f5f0b`.
+- 운영 문서: `ops/T-012-ai-work-coordination`.
 
 ## 구현 범위 원칙
 1. 설정집 v0.4에 명시된 사실만 확정 규칙으로 사용한다.
-2. 지도 좌표계·크기·생성 알고리즘, 자원 생산량, 틱 간격, 병종 능력치·전투식, AI 행동 수치 등 미기재 값은 임의 확정하지 않는다. 제안은 `docs/GAMEPLAY_MVP.md`에 별도 표기한다.
-3. 먼저 Core Store/API와 프론트 앱 셸을 병렬 구현하고, 이후 연결한다.
-4. 지도 세부 구현은 지도 계약이 정해지기 전까지 플레이스홀더만 허용한다.
-5. 구현은 작업 브랜치에서만 한다. `main` 직접 수정·커밋 금지.
-6. 실제 실행한 검사만 통과로 기록한다. 검사 프로파일은 S1/S2/S3.
+2. 지도 좌표계·크기·생성, 생산량, 틱 간격, 병종 능력치·전투식, AI 수치 등 미기재 값은 임의 확정하지 않는다.
+3. 지도 세부 구현은 계약 확정 전까지 placeholder만 허용한다.
+4. 자동 저장·틱 스케줄러는 정책 미결정으로 미도입. 수동 저장만 구현.
+5. main 직접 수정·커밋 금지. 통합은 별도 integration branch.
+6. 실제 실행한 검사만 PASS로 기록. S1/S2/S3을 구분하고 미실행은 NOT RUN.
 
 ## 작업 이어받기
-가장 최신 상태는 `docs/AI_WORK_STATE.md`, 담당별 지시는 `docs/TASK_BOARD.md`를 확인한다. 이 두 문서만으로 이어받을 수 있게 매 작업 후 갱신한다.
+최신 세부 상황은 `docs/AI_WORK_STATE.md`, 실행 순서는 `docs/TASK_BOARD.md`. 매 작업 후 두 문서와 본 문서를 함께 갱신한다.
