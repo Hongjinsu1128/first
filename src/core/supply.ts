@@ -126,10 +126,10 @@ export function refreshMarchSupply(state: GameState, nowSeconds: number): GameSt
   if (!Number.isFinite(nowSeconds) || nowSeconds < 0) {
     throw new Error("Supply clock must be a finite, non-negative number of seconds.");
   }
-  const resourcesByFaction = new Map(state.factions.map((faction) => [
-    faction.id,
-    { ...faction.resources },
-  ]));
+  const resourcesByFaction = new Map<string, GameState["factions"][number]["resources"]>();
+  for (const faction of state.factions) {
+    resourcesByFaction.set(faction.id, { ...faction.resources });
+  }
   const marches = state.marches.map((march) => {
     const path = findSupplyPath(state, march.factionId, march.origin, march.destination);
     const connected = path !== null;
