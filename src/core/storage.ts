@@ -122,6 +122,7 @@ function isBuildingQueue(value: unknown): value is BuildingQueueEntry[] {
   return Array.isArray(value) && value.every((entry) =>
     isRecord(entry)
     && typeof entry.id === "string"
+    && typeof entry.buildingType === "string"
     && ["lumber_mill", "quarry", "iron_mine", "farm", "trading_post", "barracks", "stable", "siege_workshop", "wall", "legacy_hall"].includes(entry.buildingType)
     && Number.isSafeInteger(entry.targetLevel)
     && (entry.targetLevel as number) > 0
