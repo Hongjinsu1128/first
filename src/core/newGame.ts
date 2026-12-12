@@ -28,6 +28,7 @@ export function createInitialState(options: NewGameOptions): GameState {
     id: spawn.factionId,
     // House names are undefined in the setting doc; use the ID until they are defined.
     name: spawn.factionId,
+    prestige: 0,
     resources: { ...PROVISIONAL_START_RESOURCES },
     queues: { buildings: [], units: [] },
     legacyProgress: { houseLegacyLevels: {}, imperialLegacyIds: [] },
