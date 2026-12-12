@@ -47,11 +47,23 @@ export interface TerritoryState {
   imperialLegacyId?: string;
 }
 
-export interface VassalRelationState {\n  overlordFactionId: string;\n  vassalFactionId: string;\n  tributeRate: number;\n  tributeIntervalSeconds: number;\n  nextTributeAt: number;\n  pendingAttackTargetTerritoryId?: string;\n}\n\nexport interface FactionGameState {
+export interface VassalRelationState {
+  overlordFactionId: string;
+  vassalFactionId: string;
+  tributeRate: number;
+  tributeIntervalSeconds: number;
+  nextTributeAt: number;
+  pendingAttackTargetTerritoryId?: string;
+}
+
+export interface FactionGameState {
   id: string;
   name: string;
   /** Set only after a successful coronation. */
-  isKing?: boolean;\n  /** Marks a non-player faction for deterministic autonomous decisions. */\n  aiControlled?: boolean;\n  nextAiDecisionAt?: number;
+  isKing?: boolean;
+  /** Marks a non-player faction for deterministic autonomous decisions. */
+  aiControlled?: boolean;
+  nextAiDecisionAt?: number;
   resources: FactionResources;
   queues: FactionQueues;
   legacyProgress: LegacyProgress;
@@ -148,7 +160,9 @@ function isFaction(value: unknown): value is FactionGameState {
   return typeof value.id === "string"
     && value.id.length > 0
     && typeof value.name === "string"
-    && (value.isKing === undefined || typeof value.isKing === "boolean")\n    && (value.aiControlled === undefined || typeof value.aiControlled === "boolean")\n    && (value.nextAiDecisionAt === undefined || isFiniteNonNegative(value.nextAiDecisionAt))
+    && (value.isKing === undefined || typeof value.isKing === "boolean")
+    && (value.aiControlled === undefined || typeof value.aiControlled === "boolean")
+    && (value.nextAiDecisionAt === undefined || isFiniteNonNegative(value.nextAiDecisionAt))
     && isResourceAmounts(value.resources)
     && isBuildingQueue(value.queues.buildings)
     && isUnitQueue(value.queues.units)
@@ -204,7 +218,18 @@ export function isGameState(value: unknown): value is GameState {
     && Array.isArray(value.marches)
     && value.marches.every(isMarch)
     && Array.isArray(value.territories)
-    && value.territories.every(isTerritory)\n    && (value.vassalRelations === undefined || Array.isArray(value.vassalRelations)\n      && value.vassalRelations.every((relation) => isRecord(relation)\n        && typeof relation.overlordFactionId === "string" && relation.overlordFactionId.length > 0\n        && typeof relation.vassalFactionId === "string" && relation.vassalFactionId.length > 0\n        && relation.overlordFactionId !== relation.vassalFactionId\n        && typeof relation.tributeRate === "number" && Number.isFinite(relation.tributeRate)\n        && relation.tributeRate >= 0 && relation.tributeRate <= 1\n        && isFiniteNonNegative(relation.tributeIntervalSeconds) && relation.tributeIntervalSeconds > 0\n        && isFiniteNonNegative(relation.nextTributeAt)\n        && (relation.pendingAttackTargetTerritoryId === undefined\n          || typeof relation.pendingAttackTargetTerritoryId === "string")));
+    && value.territories.every(isTerritory)
+    && (value.vassalRelations === undefined || Array.isArray(value.vassalRelations)
+      && value.vassalRelations.every((relation) => isRecord(relation)
+        && typeof relation.overlordFactionId === "string" && relation.overlordFactionId.length > 0
+        && typeof relation.vassalFactionId === "string" && relation.vassalFactionId.length > 0
+        && relation.overlordFactionId !== relation.vassalFactionId
+        && typeof relation.tributeRate === "number" && Number.isFinite(relation.tributeRate)
+        && relation.tributeRate >= 0 && relation.tributeRate <= 1
+        && isFiniteNonNegative(relation.tributeIntervalSeconds) && relation.tributeIntervalSeconds > 0
+        && isFiniteNonNegative(relation.nextTributeAt)
+        && (relation.pendingAttackTargetTerritoryId === undefined
+          || typeof relation.pendingAttackTargetTerritoryId === "string")));
 }
 
 function cloneJson<T>(value: T): T {
