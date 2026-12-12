@@ -4,7 +4,8 @@
   "private": true,
   "description": "ELDORIA web game",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsc --module commonjs --moduleResolution node --target ES2022 --rootDir src --outDir .test-dist src/core/worldGen.ts src/core/queues.ts && node --test tests/imperial-ruin-unlock.test.cjs"
   },
   "devDependencies": {
     "typescript": "^5.8.3"
