@@ -10,7 +10,7 @@
 ## Phase 1. 코어 데이터 구조 및 월드 생성기 (Core Foundation)
 게임의 뼈대가 되는 데이터 타입과 4개 기후대 기반 월드맵 생성 로직을 구축합니다.
 
-- [ ] **Task 1.1: 기본 데이터 모델 및 상수 정의 (`src/core/types.ts`, `src/core/constants.ts`)**
+- [x] **Task 1.1: 기본 데이터 모델 및 상수 정의 (`src/core/types.ts`, `src/core/constants.ts`)**
   * **목표:** `eldoria_setting_v04.md` 기준으로 5대 자원(목재·석재·철광·식량·금화), 건물 목록, 기본 병종(창병·궁수·중기병·공성병기), 18개 가문 유산 데이터 틀, 제국 황실 유산(특수 병종+유물 버프) 타입을 정의합니다.
   * **완료 기준:** TypeScript 컴파일 에러 없이 모든 엔티티 인터페이스와 마스터 데이터 테이블이 export 됨.
 
