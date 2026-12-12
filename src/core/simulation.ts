@@ -20,6 +20,8 @@ export interface SimulationTickResult {
   resolvedBattles: Array<{
     marchId: string;
     territoryId: string;
+    attackerFactionId: string;
+    defenderFactionId: string | null;
     winner: "attacker" | "defender";
     captured: boolean;
   }>;
@@ -69,6 +71,8 @@ export function tickSimulation(
       resolvedBattles.push({
         marchId: arrival.marchId,
         territoryId: territory.id,
+        attackerFactionId: arrival.factionId,
+        defenderFactionId: null,
         winner: result.report.winner,
         captured: result.claim !== null,
       });
@@ -91,6 +95,8 @@ export function tickSimulation(
       resolvedBattles.push({
         marchId: arrival.marchId,
         territoryId: territory.id,
+        attackerFactionId: arrival.factionId,
+        defenderFactionId: territory.ownerFactionId,
         winner: result.report.winner,
         captured,
       });

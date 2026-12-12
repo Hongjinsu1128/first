@@ -3,6 +3,7 @@ import {
   createInitialState,
   loadGame,
   saveGame,
+  type BattleResolvedEvent,
   type GameStore,
   type LoadResult,
   type SaveAdapter,
@@ -24,6 +25,7 @@ export interface RuntimeState {
   readonly saveResult: SaveResult | null;
   readonly paused: boolean;
   readonly speed: RuntimeGameSpeed;
+  readonly battleNotifications: readonly BattleResolvedEvent[];
 }
 
 export interface Runtime {
@@ -34,6 +36,7 @@ export interface Runtime {
   save(): Promise<SaveResult | null>;
   setPaused(paused: boolean): void;
   setSpeed(speed: RuntimeGameSpeed): void;
+  clearBattleNotifications(): void;
 }
 
 const MAX_FRAME_DELTA_SECONDS = 5;
@@ -53,6 +56,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
     saveResult: null,
     paused: false,
     speed: 1,
+    battleNotifications: [],
   });
   const ui = createUiStore();
 
@@ -107,11 +111,22 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
           if (accumulatedRealSeconds >= FRAME_DISPATCH_INTERVAL_SECONDS) {
             const dtSeconds = accumulatedRealSeconds;
             accumulatedRealSeconds = 0;
-            current.core.dispatch({
+            const result = current.core.dispatch({
               type: "AdvanceTick",
               dtSeconds,
               speed: current.speed,
             });
+            if (current.speed === 20 && result.ok && result.report?.events.length) {
+              const latest = state.getSnapshot();
+              state.set({
+                ...latest,
+                paused: true,
+                battleNotifications: [...latest.battleNotifications, ...result.report.events],
+              });
+              // Do not accumulate wall-clock time while the automatic pause is being applied.
+              lastFrameTimestamp = null;
+              accumulatedRealSeconds = 0;
+            }
           }
         }
       }
@@ -132,6 +147,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
       saveResult: null,
       paused: false,
       speed: 1,
+      battleNotifications: [],
     });
     const result = await loadGame(adapter);
     if (result.kind === "loaded") {
@@ -143,6 +159,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
         saveResult: null,
         paused: false,
         speed: 1,
+        battleNotifications: [],
       });
       ensureTimeLoop();
     } else if (result.kind === "not_found") {
@@ -154,6 +171,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
         saveResult: null,
         paused: false,
         speed: 1,
+        battleNotifications: [],
       });
     } else {
       state.set({
@@ -164,6 +182,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
         saveResult: null,
         paused: false,
         speed: 1,
+        battleNotifications: [],
       });
     }
   };
@@ -178,6 +197,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
       saveResult: null,
       paused: false,
       speed: 1,
+      battleNotifications: [],
     });
     ensureTimeLoop();
   };
@@ -217,5 +237,11 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
     return result;
   };
 
-  return { state, ui, boot, startNewGame, save, setPaused, setSpeed };
+  const clearBattleNotifications = (): void => {
+    const current = state.getSnapshot();
+    if (current.battleNotifications.length === 0) return;
+    state.set({ ...current, battleNotifications: [] });
+  };
+
+  return { state, ui, boot, startNewGame, save, setPaused, setSpeed, clearBattleNotifications };
 }

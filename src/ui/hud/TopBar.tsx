@@ -52,6 +52,20 @@ export function TopBar() {
       <button type="button" onClick={() => void runtime.save()} disabled={runtimeState.saveStatus === "saving"}>
         저장
       </button>
+      {runtimeState.battleNotifications.length > 0 && (
+        <section className="hud-battle-alert" role="alert" aria-live="assertive">
+          <strong>전투 발생 — 게임이 자동 일시정지되었습니다.</strong>
+          <ul>
+            {runtimeState.battleNotifications.map((event) => (
+              <li key={event.marchId}>
+                {event.territoryId}: {event.winner === "attacker" ? "공격군 승리" : "방어군 승리"}
+                {event.captured ? " · 영토 점령" : ""}
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={runtime.clearBattleNotifications}>알림 닫기</button>
+        </section>
+      )}
     </header>
   );
 }

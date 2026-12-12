@@ -15,8 +15,23 @@ export type Command =
   | { readonly type: "EstablishVassalage"; readonly overlordFactionId: string; readonly vassalFactionId: string }
   | { readonly type: "RequestJointAttack"; readonly overlordFactionId: string; readonly targetTerritoryId: string };
 
+export interface BattleResolvedEvent {
+  readonly type: "battle_resolved";
+  readonly marchId: string;
+  readonly territoryId: string;
+  readonly attackerFactionId: string;
+  /** Null when the defeated/defending force is neutral rather than a player faction. */
+  readonly defenderFactionId: string | null;
+  readonly winner: "attacker" | "defender";
+  readonly captured: boolean;
+}
+
+export interface CommandReport {
+  readonly events: readonly BattleResolvedEvent[];
+}
+
 export type CommandResult =
-  | { readonly ok: true }
+  | { readonly ok: true; readonly report?: CommandReport }
   | {
     readonly ok: false;
     /** `rejected`: a game rule refused the command. `detail` is diagnostic text, not a UI message (OPEN: stable rejection codes). */

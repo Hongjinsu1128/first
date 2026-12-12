@@ -1,6 +1,6 @@
 import type { ImperialLegacyDefinition } from "./types";
 import { establishVassalage, requestJointAttack } from "./aiFactions";
-import type { Command, CommandResult, GameState, GameStore } from "./api";
+import type { BattleResolvedEvent, Command, CommandReport, CommandResult, GameState, GameStore } from "./api";
 import { performCoronation } from "./kingdom";
 import { tickSimulation } from "./simulation";
 import { isGameState } from "./storage";
@@ -20,7 +20,7 @@ function reduce(
   state: GameState,
   command: Command,
   imperialLegacies: readonly ImperialLegacyDefinition[],
-): { state: GameState } | { error: CommandResult & { ok: false } } {
+): { state: GameState; report?: CommandReport } | { error: CommandResult & { ok: false } } {
   try {
     switch (command.type) {
       case "AdvanceTick": {
@@ -37,10 +37,23 @@ function reduce(
         }
         // Speed is folded into game seconds here; each step is bounded so the result does not depend on frame size or speed.
         let next = state;
+        const events: BattleResolvedEvent[] = [];
         for (const stepSeconds of planSimulationSteps(gameSeconds)) {
-          next = tickSimulation(next, { dtSeconds: stepSeconds, speed: 1, imperialLegacies }).state;
+          const tick = tickSimulation(next, { dtSeconds: stepSeconds, speed: 1, imperialLegacies });
+          next = tick.state;
+          for (const battle of tick.resolvedBattles) {
+            events.push({
+              type: "battle_resolved",
+              marchId: battle.marchId,
+              territoryId: battle.territoryId,
+              attackerFactionId: battle.attackerFactionId,
+              defenderFactionId: battle.defenderFactionId,
+              winner: battle.winner,
+              captured: battle.captured,
+            });
+          }
         }
-        return { state: next };
+        return { state: next, ...(events.length > 0 ? { report: { events } } : {}) };
       }
       case "Coronate":
         return { state: performCoronation(state, command.factionId) };
@@ -90,7 +103,9 @@ export function createGameStore(initialState: GameState): GameStore {
     if (!isValidGameState(outcome.state)) {
       return { ok: false, reason: "invalid_state", detail: "Rule result failed GameState validation." };
     }
-    if (outcome.state === snapshot) return { ok: true };
+    if (outcome.state === snapshot) {
+      return { ok: true, ...("report" in outcome && outcome.report ? { report: outcome.report } : {}) };
+    }
 
     snapshot = freezeSnapshot(outcome.state);
     notifying = true;
@@ -107,7 +122,7 @@ export function createGameStore(initialState: GameState): GameStore {
       notifying = false;
     }
     if (firstError !== undefined) throw firstError;
-    return { ok: true };
+    return { ok: true, ...("report" in outcome && outcome.report ? { report: outcome.report } : {}) };
   };
 
   return Object.freeze({ getSnapshot, subscribe, dispatch });
