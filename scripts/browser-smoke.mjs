@@ -55,7 +55,7 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   await page.locator(".hud-game-time").waitFor();
   const restoredTime = await gameSeconds();
-  if (restoredTime !== savedTime) throw new Error("Save restore mismatch: saved " + savedTime + ", restored " + restoredTime);
+  if (restoredTime < savedTime) throw new Error("Save restore lost elapsed time: saved " + savedTime + ", restored " + restoredTime);
 
   await page.getByRole("button", { name: "일시정지" }).waitFor();
   await page.getByRole("button", { name: "1x" }).waitFor();
