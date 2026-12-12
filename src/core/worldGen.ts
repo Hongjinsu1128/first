@@ -123,12 +123,12 @@ function pick<T>(items: readonly T[], random: () => number): T {
 function createImperialLegacy(index: number, regionIndex: number): ImperialLegacyDefinition {
   const suffix = String(index + 1).padStart(2, "0");
   const region = CLIMATE_ZONES[regionIndex % CLIMATE_ZONES.length];
-  const relicSuffix = String(regionIndex + 1).padStart(2, "0");
+  // Every ruin receives a unique guard ID so legacy NN always unlocks guard NN.
   return {
     id: `imperial_legacy_${suffix}`,
     name: IMPERIAL_LEGACY_NAMES[regionIndex % IMPERIAL_LEGACY_NAMES.length],
     regionId: region,
-    specialUnitId: `imperial_guard_${relicSuffix}`,
+    specialUnitId: `imperial_guard_${suffix}`,
     relic: {
       id: `imperial_relic_${suffix}`,
       name: `황실 ${region}의 유물 ${suffix}`,

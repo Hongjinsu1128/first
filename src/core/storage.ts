@@ -50,6 +50,8 @@ export interface TerritoryState {
 export interface FactionGameState {
   id: string;
   name: string;
+  /** Set only after a successful coronation. */
+  isKing?: boolean;
   resources: FactionResources;
   queues: FactionQueues;
   legacyProgress: LegacyProgress;
@@ -146,6 +148,7 @@ function isFaction(value: unknown): value is FactionGameState {
   return typeof value.id === "string"
     && value.id.length > 0
     && typeof value.name === "string"
+    && (value.isKing === undefined || typeof value.isKing === "boolean")
     && isResourceAmounts(value.resources)
     && isBuildingQueue(value.queues.buildings)
     && isUnitQueue(value.queues.units)
