@@ -3,7 +3,7 @@
 > 세션 변경·사용량 종료 시 다음 AI가 이어받는 단일 요약. 주요 작업 후 갱신한다.
 
 - 갱신일: 2026-12-12
-- 상태: **T-012 Core 기반 구현 완료 / T-013 Frontend 작업 대기**
+- 상태: **T-012 Core 완료(S1 PASS), T-013 앱 셸 부분 완료·Core 연결 재개 가능**
 - 기준 저장소: `Hongjinsu1128/first`
 - 운영 문서 브랜치: `ops/T-012-ai-work-coordination`
 - main 기준: `e5ae8cc849c5eb3f4579fd30316d75164f5dd59a`
@@ -51,48 +51,37 @@
 | T-006 | PM/사용자 승인 | DONE | 기록 참조 | 기술 스택 승인 |
 | T-011 | PM | DONE | docs/T-011-architecture-integration | A~F 전체 승인 |
 | T-012 | ChatGPT PM (Claude 1 사용량 종료로 인계) | DONE | feat/T-012-core-foundation-v2 | Core 최소 기반 구현 및 S1 통과 |
-| T-013 | Claude 2 | READY | feat/T-013-frontend-shell-v2 | 앱 셸·HUD·Pixi·Runtime·IndexedDB |
-| T-014 | ChatGPT PM | BLOCKED | 미생성 | T-013 완료 후 통합·S2 |
+| T-013 | Claude 2 | PARTIAL | feat/T-013-frontend-shell-v2 | 앱 셸/HUD/Pixi/mock 완료. Core 연결·IndexedDB·Runtime 저장 조립 재개 가능 |
+| T-014 | ChatGPT PM | BLOCKED | 미생성 | T-013 완료 후 통합·S2/S3 |
 
 ## 6. T-012 완료 기록
-- 구현 브랜치: `feat/T-012-core-foundation-v2`
-- 구현 커밋: `a0ded572f92e2a44d457a3804f379d5419e571f3`
-- 변경 파일:
-  - `src/core/types.ts`
-  - `src/core/store.ts`
-  - `src/core/persistence.ts`
-  - `src/core/index.ts`
-  - `docs/GAMEPLAY_MVP.md`
-- 구현:
-  - 최소 `GameState`는 `tick`만 포함. 초기값 0.
-  - `AdvanceTick` dispatch, immutable snapshot, 동기 구독 알림, idempotent unsubscribe.
-  - listener 내부 재진입 dispatch는 예외로 차단.
-  - Core 소유 SaveAdapter 포트, LoadResult 5종, SaveResult, schema v1 직렬화·검증·로드.
-  - 이전 schema migration 경로는 아직 없으므로 낮은 버전은 `corrupt/migrate`.
-  - 게임 규칙·미확정 값은 `docs/GAMEPLAY_MVP.md`에서 OPEN으로 분리.
-- 검사:
-  - S1 TypeScript strict 정적 검사: PASS (`tsc --noEmit --strict --target ES2020 --moduleResolution bundler --module ESNext`).
-  - 실행 검증: Store 초기값/스냅샷 참조 안정성/동기 알림/unsubscribe 중복 호출/reentrant dispatch/save-load 왕복/corrupt/future schema 케이스 PASS.
-  - S2 통합 검사: NOT RUN (T-013 연결 전).
-  - S3 전체 빌드: NOT RUN (프로젝트 앱 셸 미완성).
-- 주의:
-  - 실제 게임 엔티티·경제·지도·전투는 의도적으로 미구현.
-  - `createInitialState()`는 옵션 없이 최소 상태를 만든다. 옵션 내용은 도메인 계약 승인 전 OPEN.
-  - Runtime은 `AdvanceTick`을 dispatch해야 하며 Core에 타이머/벽시계 기능을 추가하지 않는다.
+- 브랜치: `feat/T-012-core-foundation-v2`
+- 커밋: `a0ded572f92e2a44d457a3804f379d5419e571f3`
+- 파일: `src/core/types.ts`, `store.ts`, `persistence.ts`, `index.ts`, `docs/GAMEPLAY_MVP.md`.
+- 구현: 최소 GameState(tick), createInitialState, createGameStore, AdvanceTick, immutable snapshot, 동기 구독 알림, idempotent unsubscribe, listener 재진입 dispatch 차단, SaveAdapter, LoadResult 5종, SaveResult, schema v1 save/load.
+- 낮은 schema version은 migration 경로가 아직 없어 `corrupt/migrate` 반환. 높은 버전은 `unsupported_version`.
+- S1 strict TypeScript 검사 PASS.
+- Store 초기값/참조 안정성/동기 알림/unsubscribe/재진입/save-load/corrupt/future schema 실행 검증 PASS.
+- S2 NOT RUN (Frontend 연결 전), S3 NOT RUN (앱 셸 통합 전).
+- 게임 엔티티·지도·경제·전투·밸런스는 계약 미승인으로 의도적 미구현.
+- `createInitialState()`는 현재 옵션 없이 최소 상태 생성. 옵션 계약은 OPEN.
 
-## 7. 활성 브랜치 / 다음 액션
-- Core 구현 브랜치: `feat/T-012-core-foundation-v2` — 위 커밋까지 반영.
-- Frontend 구현 브랜치: `feat/T-013-frontend-shell-v2` — Claude 2 작업 이어서 진행.
-- 운영 문서 브랜치: `ops/T-012-ai-work-coordination`.
-- 다음 AI/PM:
-  1. `AI_START_HERE.md`, 본 문서, `TASK_BOARD.md`를 읽는다.
-  2. T-013 브랜치의 실제 파일·커밋을 확인한다.
-  3. Core API 사용 시 `src/core/index.ts`만 import하도록 확인한다.
-  4. T-013 완료 후 T-014에서 두 브랜치 diff/API/import 방향/빌드·테스트를 검증한다.
-  5. Core 타입 변경이 필요하면 Frontend와 계약을 먼저 맞춘다.
-- 이전 브랜치 `feat/T-012-core-foundation`, `feat/T-013-frontend-shell`은 사용하지 않는다.
+## 7. T-013 부분 완료 기록
+- 브랜치: `feat/T-013-frontend-shell-v2`
+- 최신 문서 커밋: `d8c2f8a53f1a92c1d2df335f224d1562f690b3ed`; 앱 코드 커밋은 Claude 문서에 `9584eb6`로 기록.
+- 완료: Vite/TS/React/Pixi 앱 셸, HUD, placeholder 캔버스, useSyncExternalStore 훅, 동일 Store 전달 구조, 격리된 dev mock.
+- T-013 S1 기록: TypeScript 검사 및 Vite build PASS. Playwright에서 캔버스 1개·콘솔 오류 0·mock 상태 반영 확인.
+- 미완: Core 실제 API 연결, mock 제거, IndexedDB SaveAdapter 구현, Runtime load/save 부트 및 저장 게이트, S2.
+- Core가 준비됐으므로 이제 T-013의 미완 작업을 진행할 수 있다. 단, Core feature commit을 Frontend 브랜치에 통합하는 방식은 PM 지시를 따르고 main에는 반영하지 않는다.
+- 틱 스케줄러는 간격·일시정지·배속 미결정으로 구현 보류. Pixi ticker는 렌더 전용.
 
-## 8. 공통 운영·검사 규칙
+## 8. 다음 액션
+1. Claude 2가 `feat/T-013-frontend-shell-v2`에서 T-013 미완 1→2→3을 수행한다: Core seam 교체 → IndexedDB adapter → Runtime load/save.
+2. Core public API는 `src/core/index.ts`에서만 import한다. Core 타입 복제 금지.
+3. Core와 Frontend 브랜치의 통합/병합은 PM이 별도 통합 브랜치에서 검토한다.
+4. T-013 완료 후 T-014에서 두 브랜치 diff/API/import 방향/실제 빌드·테스트를 검증한다.
+
+## 9. 공통 운영·검사 규칙
 - main 직접 수정 금지. 작업은 지정 feature branch에서만 수행.
 - 새 라이브러리·스택 변경은 사용자 승인 전 금지.
 - 작업 범위와 직접 연결된 파일만 읽고 수정.
