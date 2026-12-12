@@ -4,7 +4,7 @@ import { createServer } from "vite";
 const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
 try {
   const { createInitialState } = await server.ssrLoadModule("/src/core/newGame.ts");
-  const { initializeAIFactions, establishVassalage, requestJointAttack, tickAIFactions } =
+  const { initializeAIFactions, establishVassalage, requestJointAttack, tickAIFactions, calculateVassalAcceptanceScore } =
     await server.ssrLoadModule("/src/core/aiFactions.ts");
   const { tickSimulation } = await server.ssrLoadModule("/src/core/simulation.ts");
   const { isGameState } = await server.ssrLoadModule("/src/core/storage.ts");
@@ -24,11 +24,19 @@ try {
     "AI factions must enqueue autonomous production");
 
   const factions = initial.factions.map((f) => f.id === player.id
-    ? { ...f, isKing: true }
+    ? { ...f, isKing: true, units: { ...f.units, spearman: 100 } }
     : { ...f, units: { ...f.units, spearman: 20 } });
   const hostile = initial.factions.find((f) => f.id !== player.id);
   assert.ok(hostile, "fixture needs a hostile faction");
-  let vassalState = { ...initial, factions };
+  const playerCapital = initial.territories.find((t) => t.ownerFactionId === player.id && t.kind === "capital");
+  const hostileCapital = initial.territories.find((t) => t.ownerFactionId === hostile.id && t.kind === "capital");
+  assert.ok(playerCapital && hostileCapital, "fixture needs both capitals");
+  const territories = initial.territories.map((t) => t.id === hostileCapital.id
+    ? { ...t, position: { x: playerCapital.position.x + 1, y: playerCapital.position.y } }
+    : t);
+  let vassalState = { ...initial, factions, territories };
+  assert.ok(calculateVassalAcceptanceScore(vassalState, player.id, hostile.id) >= 100,
+    "strong adjacent vassal candidate must meet the provisional acceptance threshold");
   vassalState = establishVassalage(vassalState, player.id, hostile.id);
   vassalState = {
     ...vassalState,
