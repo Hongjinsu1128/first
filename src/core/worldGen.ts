@@ -1,4 +1,5 @@
-import { HOUSE_LEGACY_DEFINITIONS } from "./constants";\nimport { CLIMATE_ZONES } from "./types";
+import { HOUSE_LEGACY_DEFINITIONS } from "./constants";
+import { CLIMATE_ZONES } from "./types";
 import type {
   ClimateZone,
   HouseLegacyDefinition,
