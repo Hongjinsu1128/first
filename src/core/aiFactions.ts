@@ -90,8 +90,10 @@ export function calculateVassalAcceptanceScore(
   const overlord = factionById(state, overlordFactionId);
   const vassal = factionById(state, vassalFactionId);
   const army = (faction: FactionGameState) =>
-    Object.values(faction.units).reduce((sum, count) => sum + (count ?? 0), 0);
-  const powerRatio = army(vassal) > 0 ? army(overlord) / army(vassal) : army(overlord) > 0 ? 3 : 0;
+    Object.values(faction.units).reduce<number>((sum, count) => sum + (count ?? 0), 0);
+  const overlordArmy = army(overlord);
+  const vassalArmy = army(vassal);
+  const powerRatio = vassalArmy > 0 ? overlordArmy / vassalArmy : overlordArmy > 0 ? 3 : 0;
   const overlordTiles = state.territories.filter((t) => t.ownerFactionId === overlordFactionId);
   const vassalTiles = state.territories.filter((t) => t.ownerFactionId === vassalFactionId);
   const isAdjacent = overlordTiles.some((a) => vassalTiles.some((b) =>
