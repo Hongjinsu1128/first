@@ -5,6 +5,7 @@ import { tickMarches, type MarchArrivalEvent } from "./march";
 import { conquerNeutralTerritory } from "./legacy";
 import { resolveMarchBattle } from "./combat";
 import { tickAIFactions, type AIFactionEvent } from "./aiFactions";
+import { recordHegemonyVictory } from "./victory";
 import type { GameState } from "./storage";
 
 export interface SimulationTickOptions {
@@ -105,7 +106,7 @@ export function tickSimulation(
 
   const ai = tickAIFactions(state, 0);
   return {
-    state: ai.state,
+    state: recordHegemonyVictory(ai.state),
     aiEvents: ai.events,
     arrivals: marches.events,
     resolvedBattles,

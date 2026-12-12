@@ -6,6 +6,7 @@ export type {
   CommandResult,
   GameState,
   GameStore,
+  VictoryState,
   LoadResult,
   SaveAdapter,
   SaveResult,
@@ -19,3 +20,6 @@ export type { NewGameOptions } from "./newGame";
 export { createGameStore, isValidGameState } from "./store";
 export { createInitialState, PROVISIONAL_START_RESOURCES } from "./newGame";
 export { loadGame, saveGame } from "./persistence";
+
+export { checkHegemonyVictory } from "./victory";
+export type { HegemonyVictoryEligibility } from "./victory";
