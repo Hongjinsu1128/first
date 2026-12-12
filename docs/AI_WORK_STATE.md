@@ -3,7 +3,7 @@
 > 이 문서는 ChatGPT 사용량 종료, Claude 사용량 종료, 세션 변경 시 다음 AI가 작업을 이어받기 위한 단일 요약이다. 매 작업 시작·종료 때 갱신한다.
 
 - 갱신일: 2026-12-12
-- 상태: **Phase 1 구현 착수 준비 완료**
+- 상태: **Phase 1 구현 작업 배정 완료**
 - 기준 저장소: `Hongjinsu1128/first`
 - 현재 통합 작업 브랜치: `ops/T-012-ai-work-coordination`
 - main: `e5ae8cc849c5eb3f4579fd30316d75164f5dd59a` (사용자 설정집 v0.4 포함)
@@ -54,15 +54,15 @@
 |---|---|---|---|---|
 | T-006 | 총괄/PM | DONE | 기록 참조 | 기술 스택 승인 |
 | T-011 | PM | DONE | docs/T-011-architecture-integration | A~F 전체 승인 |
-| T-012 | Claude 1 | READY | feat/T-012-core-foundation | Core 기반 + GAMEPLAY_MVP.md |
-| T-013 | Claude 2 | READY | feat/T-013-frontend-shell | Vite/React/Pixi 앱 셸 + HUD |
+| T-012 | Claude 1 | READY | feat/T-012-core-foundation-v2 | Core 기반 + GAMEPLAY_MVP.md |
+| T-013 | Claude 2 | READY | feat/T-013-frontend-shell-v2 | Vite/React/Pixi 앱 셸 + HUD |
 | T-014 | PM | BLOCKED | 미생성 | T-012/T-013 후 통합·S2 |
 
 ## 6. 최신 커밋 / 파일
 - 운영 통합 브랜치: `ops/T-012-ai-work-coordination`
-- 아키텍처 문서는 기존 Claude 브랜치의 T-011 반영본을 이 브랜치에 복사·통합 중.
+- 아키텍처 기준 문서 3종을 coordination branch에 집결했고, Core/Frontend 간 승인 계약을 갱신했다.
 - 코드 소스는 아직 main에 없음. 구현 작업은 T-012/T-013 feature branches에서 시작.
-- 이 문서가 갱신되면 여기에 커밋 SHA와 변경 파일을 기록한다.
+- 최신 coordination commit: 아래 링크의 브랜치 HEAD 확인. 변경 파일: AI_START_HERE.md, docs/AI_WORK_STATE.md, docs/DECISIONS.md, docs/PROJECT_STATUS.md, docs/TASK_BOARD.md, docs/architecture/* 3종.
 
 ## 7. 다음 AI가 즉시 할 일
 1. 이 문서와 `docs/TASK_BOARD.md`에서 본인 태스크 확인.
