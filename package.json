@@ -1,12 +1,23 @@
 {
-  "name": "eldoria",
-  "version": "0.1.0",
+  "name": "eldoria-web",
   "private": true,
-  "description": "ELDORIA web game",
+  "version": "0.0.0",
+  "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "pixi.js": "8.23.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "typescript": "^5.8.3"
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
   }
 }

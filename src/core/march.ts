@@ -186,7 +186,6 @@ export function tickMarches(
   for (const march of state.marches) {
     const faction = state.factions.find((item) => item.id === march.factionId);
     if (!faction) throw new Error(`March references unknown faction: ${march.factionId}.`);
-    let unusedSeconds = Math.max(0, gameSeconds - march.remainingSeconds);
     if (gameSeconds < march.remainingSeconds) {
       nextMarches.push({ ...march, remainingSeconds: march.remainingSeconds - gameSeconds });
       continue;
@@ -202,16 +201,13 @@ export function tickMarches(
         cargo: cloneCargo(march.cargo),
       });
       const returnTime = travelSeconds(march.destination, march.origin, march.units, faction);
-      if (unusedSeconds >= returnTime) {
-        unusedSeconds -= returnTime;
-        recordReturn({ ...march, status: "returning", remainingSeconds: 0 });
-      } else {
-        nextMarches.push({
-          ...march,
-          status: "returning",
-          remainingSeconds: returnTime - unusedSeconds,
-        });
-      }
+      // Pause at the destination for one simulation boundary so the orchestration
+      // layer can resolve combat/capture before any return leg is advanced.
+      nextMarches.push({
+        ...march,
+        status: "returning",
+        remainingSeconds: returnTime,
+      });
     } else {
       recordReturn({ ...march, remainingSeconds: 0 });
     }
