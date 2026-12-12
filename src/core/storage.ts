@@ -56,6 +56,8 @@ export interface FactionGameState {
   /** Effects are persisted as acquired relic state, not recalculated or discarded. */
   relicEffects: ImperialRelicEffect[];
   units: Partial<Record<UnitType | string, number>>;
+  /** Resource building levels; omitted in older saves and treated as level zero. */
+  buildings?: Partial<Record<BuildingType, number>>;
 }
 
 /** Complete serializable simulation snapshot. All timers are stored in seconds. */
@@ -155,7 +157,12 @@ function isFaction(value: unknown): value is FactionGameState {
       && Number.isFinite(effect.value),
     )
     && isRecord(value.units)
-    && Object.values(value.units).every(isFiniteNonNegative);
+    && Object.values(value.units).every(isFiniteNonNegative)
+    && (value.buildings === undefined || isRecord(value.buildings)
+      && Object.entries(value.buildings).every(([building, level]) =>
+        ["lumber_mill", "quarry", "iron_mine", "farm", "trading_post"].includes(building)
+        && Number.isSafeInteger(level)
+        && (level as number) >= 0));
 }
 
 function isMarch(value: unknown): value is MarchState {
