@@ -1,0 +1,58 @@
+/**
+ * Public store/persistence contract for UI and runtime consumers (T-011 A~F).
+ * The rules in the other `src/core/*.ts` files stay pure functions; this layer only
+ * adds the Store (getSnapshot/subscribe/dispatch) and the save/load ports on top of them.
+ */
+import type { GameSpeed } from "./economy";
+import type { GameState } from "./storage";
+
+export type { GameState };
+
+export type Command =
+  /** Advances simulated time. The tick interval/pacing is chosen by the Runtime (OPEN in the setting doc). */
+  | { readonly type: "AdvanceTick"; readonly dtSeconds: number; readonly speed?: GameSpeed }
+  | { readonly type: "Coronate"; readonly factionId: string }
+  | { readonly type: "EstablishVassalage"; readonly overlordFactionId: string; readonly vassalFactionId: string }
+  | { readonly type: "RequestJointAttack"; readonly overlordFactionId: string; readonly targetTerritoryId: string };
+
+export type CommandResult =
+  | { readonly ok: true }
+  | {
+    readonly ok: false;
+    /** `rejected`: a game rule refused the command. `detail` is diagnostic text, not a UI message (OPEN: stable rejection codes). */
+    readonly reason: "invalid_command" | "invalid_state" | "rejected";
+    readonly detail?: string;
+  };
+
+export interface GameStore {
+  getSnapshot(): GameState;
+  subscribe(listener: () => void): () => void;
+  dispatch(command: Command): CommandResult;
+}
+
+export type StorageReadResult =
+  | { readonly kind: "found"; readonly data: string }
+  | { readonly kind: "empty" }
+  | { readonly kind: "unavailable" };
+
+export type StorageWriteResult =
+  | { readonly kind: "ok" }
+  | { readonly kind: "failed"; readonly reason: "quota" | "unavailable" | "unknown" };
+
+/** Port implemented by the Frontend (IndexedDB). It stores/returns an opaque string and never interprets it. */
+export interface SaveAdapter {
+  read(): Promise<StorageReadResult>;
+  write(data: string): Promise<StorageWriteResult>;
+  clear(): Promise<StorageWriteResult>;
+}
+
+export type LoadResult =
+  | { readonly kind: "loaded"; readonly state: GameState; readonly migratedFrom?: number }
+  | { readonly kind: "not_found" }
+  | { readonly kind: "corrupt"; readonly stage: "parse" | "validate" | "migrate" }
+  | { readonly kind: "unsupported_version"; readonly found: number; readonly supportedMax: number }
+  | { readonly kind: "storage_unavailable" };
+
+export type SaveResult =
+  | { readonly kind: "saved" }
+  | { readonly kind: "failed"; readonly reason: "serialize" | "quota" | "storage_unavailable" | "unknown" };

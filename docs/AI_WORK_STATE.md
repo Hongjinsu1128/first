@@ -43,3 +43,14 @@ Last updated: 2026-12-12
 
 ## Next recommended implementation step
 Design and implement the map adjacency / march waypoint / supply relay domain model as a separately reviewed decision, then add automated Core tests for AI initialization, tribute, joint attacks, neutral conquest, hostile conquest, and march arrival/return behavior. Only after that connect the Core tick to the actual runtime when the app layer exists.
+
+## 2026-12-12 Core unification (option 2: rules core is canonical) — branch `integration/T-015-rules-core-store`
+- Decision (user): keep the Phase 1~4 **rules core** (`src/core/*` on PR #4) as the canonical Core and put the Store/ports on top of it. The T-014 thin core (`GameState = { tick }`) is superseded; `integration/T-014-first-vertical-slice` is left untouched for reference.
+- Added in `src/core`: `api.ts` (Command/CommandResult/GameStore/SaveAdapter/LoadResult/SaveResult), `store.ts` (`createGameStore`, sync notify, idempotent unsubscribe, no dispatch inside listeners, same ref when unchanged), `newGame.ts` (`createInitialState({ seed })` from `generateWorld`), `persistence.ts` (`loadGame`/`saveGame`, 5-kind LoadResult, envelope stays private), `index.ts` (only public import path).
+- Commands: `AdvanceTick{dtSeconds,speed?}` (→ `tickSimulation`), `Coronate`, `EstablishVassalage`, `RequestJointAttack`. Rule violations return `{ok:false, reason:"rejected", detail}`; `detail` is diagnostic text, not a UI message (stable rejection codes are OPEN).
+- Frontend (T-013/T-014 app layer) ported onto the new core: Runtime takes the seed (`Date.now`/random, outside Core), HUD shows game time, player resources and territory counts, plus a **manual** "+60s advance" button. No automatic tick scheduler (interval/pause/speed are OPEN in the setting doc).
+- Verification: `tsc --noEmit` PASS; `npm run build` PASS; ad-hoc Core scenario 25/25 (scratch script, not committed: store contract, new-game determinism, 400-tick run with AI barracks/training, save/load round-trip and all LoadResult/SaveResult branches); browser flow PASS (new game → 3 manual advances → save → reload → time/resources restored → continues). NOT RUN: unit-test suite (none configured), CI on this branch, any map rendering.
+- PROVISIONAL/OPEN: `PROVISIONAL_START_RESOURCES` (500/300/200/300/100) is a placeholder; faction display names are IDs (house names undefined); snapshot is shallow-frozen only (deep freeze = Core D7); `generateWorld` uses default size/counts and imperial ruin definitions are re-derived from `worldSeed` (so world options cannot yet be customized without storing them).
+- Architecture docs (`CORE_ARCHITECTURE.md` / `FRONTEND_ARCHITECTURE.md` on the T-0xx branches) still describe the thin core; PM should update them to this lineage.
+- Next: Phase 5 UI (map, build/train/march/coronation panels) and an automatic tick scheduler once pacing is decided; resolve vassal supply-relay design (see above) and a test-runner decision.
+

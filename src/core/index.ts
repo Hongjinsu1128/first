@@ -1,0 +1,19 @@
+// The only import path allowed for UI/Pixi/Runtime code. Rule modules (economy, march, combat, ...) stay internal.
+export type {
+  Command,
+  CommandResult,
+  GameState,
+  GameStore,
+  LoadResult,
+  SaveAdapter,
+  SaveResult,
+  StorageReadResult,
+  StorageWriteResult,
+} from "./api";
+
+export type { FactionGameState, TerritoryState, VassalRelationState } from "./storage";
+export type { NewGameOptions } from "./newGame";
+
+export { createGameStore, isValidGameState } from "./store";
+export { createInitialState, PROVISIONAL_START_RESOURCES } from "./newGame";
+export { loadGame, saveGame } from "./persistence";
