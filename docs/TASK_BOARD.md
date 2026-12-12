@@ -8,7 +8,7 @@
 - 담당: Claude 1
 - 상태: READY
 - 기준: `docs/architecture/CORE_ARCHITECTURE.md`, `docs/eldoria_setting_v04.md`
-- 브랜치: `feat/T-012-core-foundation` (coordination branch에서 분기)
+- 브랜치: `feat/T-012-core-foundation-v2` (coordination branch에서 분기)
 - 범위:
   1. `src/core`에 공개 API의 최소 실행 가능한 기반 구현: GameState, Command, CommandResult, GameStore, createGameStore, createInitialState.
   2. 불변 snapshot, getSnapshot/subscribe/dispatch, 동기 알림, 재진입 dispatch 금지 구현.
@@ -23,7 +23,7 @@
 - 담당: Claude 2
 - 상태: READY
 - 기준: `docs/architecture/FRONTEND_ARCHITECTURE.md`, `docs/architecture/CORE_ARCHITECTURE.md`
-- 브랜치: `feat/T-013-frontend-shell` (coordination branch에서 분기)
+- 브랜치: `feat/T-013-frontend-shell-v2` (coordination branch에서 분기)
 - 범위:
   1. Vite + TypeScript + React + PixiJS 앱 기초 구성.
   2. React HUD 레이아웃과 Pixi 캔버스 영역을 분리.
