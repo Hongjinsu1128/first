@@ -1,0 +1,174 @@
+import { SPECIAL_UNIT_UPKEEP_PER_HOUR, UNIT_UPKEEP_PER_HOUR } from "./economy";
+import type { GameState, MarchState, TerritoryState } from "./storage";
+import type { UnitType } from "./types";
+
+const CARDINAL_OFFSETS = [
+  { x: 0, y: -1 },
+  { x: -1, y: 0 },
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+] as const;
+const SUPPLY_INTERVAL_SECONDS = 3600;
+
+function positionKey(position: { x: number; y: number }): string {
+  return String(position.x) + "," + String(position.y);
+}
+
+function compareTerritories(a: TerritoryState, b: TerritoryState): number {
+  return a.position.y - b.position.y
+    || a.position.x - b.position.x
+    || a.id.localeCompare(b.id);
+}
+
+/**
+ * A faction's supply network includes its own territory and only its direct
+ * overlord/direct vassals. Sibling vassals and nested vassals are not shared.
+ */
+export function getSupplyNetworkFactionIds(state: GameState, factionId: string): Set<string> {
+  const ids = new Set<string>([factionId]);
+  const relations = state.vassalRelations ?? [];
+  const parent = relations.find((relation) => relation.vassalFactionId === factionId);
+  if (parent) ids.add(parent.overlordFactionId);
+  for (const relation of relations) {
+    if (relation.overlordFactionId === factionId) ids.add(relation.vassalFactionId);
+  }
+  return ids;
+}
+
+/**
+ * Finds a deterministic four-direction BFS route through owned territory.
+ * For hostile/neutral destinations, the route ends at the nearest friendly
+ * tile adjacent to the destination; the destination itself is never treated
+ * as a supplied tile.
+ */
+export function findSupplyPath(
+  state: GameState,
+  factionId: string,
+  origin: { x: number; y: number },
+  destination: { x: number; y: number },
+): string[] | null {
+  const networkFactionIds = getSupplyNetworkFactionIds(state, factionId);
+  const passable = state.territories
+    .filter((territory) => territory.ownerFactionId !== null
+      && networkFactionIds.has(territory.ownerFactionId))
+    .sort(compareTerritories);
+  const byPosition = new Map(passable.map((territory) => [positionKey(territory.position), territory]));
+  const start = byPosition.get(positionKey(origin));
+  if (!start) return null;
+
+  const destinationTerritory = state.territories.find((territory) =>
+    positionKey(territory.position) === positionKey(destination));
+  const goals = new Set<string>();
+  if (destinationTerritory && destinationTerritory.ownerFactionId !== null
+    && networkFactionIds.has(destinationTerritory.ownerFactionId)) {
+    goals.add(destinationTerritory.id);
+  } else {
+    for (const offset of CARDINAL_OFFSETS) {
+      const neighbor = byPosition.get(positionKey({
+        x: destination.x + offset.x,
+        y: destination.y + offset.y,
+      }));
+      if (neighbor) goals.add(neighbor.id);
+    }
+  }
+  if (goals.size === 0) return null;
+
+  const queue: TerritoryState[] = [start];
+  const visited = new Set<string>([start.id]);
+  const previous = new Map<string, string | null>([[start.id, null]]);
+  let reached: TerritoryState | undefined;
+
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    const current = queue[cursor];
+    if (goals.has(current.id)) {
+      reached = current;
+      break;
+    }
+    const neighbors = CARDINAL_OFFSETS
+      .map((offset) => byPosition.get(positionKey({
+        x: current.position.x + offset.x,
+        y: current.position.y + offset.y,
+      })))
+      .filter((territory): territory is TerritoryState => territory !== undefined)
+      .sort(compareTerritories);
+    for (const neighbor of neighbors) {
+      if (visited.has(neighbor.id)) continue;
+      visited.add(neighbor.id);
+      previous.set(neighbor.id, current.id);
+      queue.push(neighbor);
+    }
+  }
+
+  if (!reached) return null;
+  const path: string[] = [];
+  let currentId: string | null = reached.id;
+  while (currentId !== null) {
+    path.push(currentId);
+    currentId = previous.get(currentId) ?? null;
+  }
+  return path.reverse();
+}
+
+function foodDemandPerHour(march: MarchState): number {
+  return Object.entries(march.units).reduce((total, [unitType, quantity]) => {
+    if (!quantity || quantity <= 0) return total;
+    const upkeep = UNIT_UPKEEP_PER_HOUR[unitType as UnitType] ?? SPECIAL_UNIT_UPKEEP_PER_HOUR;
+    return total + quantity * upkeep.food;
+  }, 0);
+}
+
+/**
+ * Re-evaluates supply routes and charges one additional field ration per
+ * marching unit each game-hour while disconnected. If the faction cannot pay
+ * the full ration, the march is marked for half-speed movement.
+ */
+export function refreshMarchSupply(state: GameState, nowSeconds: number): GameState {
+  if (!Number.isFinite(nowSeconds) || nowSeconds < 0) {
+    throw new Error("Supply clock must be a finite, non-negative number of seconds.");
+  }
+  const resourcesByFaction = new Map(state.factions.map((faction) => [
+    faction.id,
+    { ...faction.resources },
+  ]));
+  const marches = state.marches.map((march) => {
+    const path = findSupplyPath(state, march.factionId, march.origin, march.destination);
+    const connected = path !== null;
+    let nextSupplyUpkeepAt = march.nextSupplyUpkeepAt;
+    if (nextSupplyUpkeepAt === undefined) nextSupplyUpkeepAt = nowSeconds + SUPPLY_INTERVAL_SECONDS;
+    if (!Number.isFinite(nextSupplyUpkeepAt) || nextSupplyUpkeepAt < 0) {
+      throw new Error("Invalid supply upkeep time for march " + march.id + ".");
+    }
+
+    let supplyPenaltyActive = connected ? false : (march.supplyPenaltyActive ?? false);
+    while (nowSeconds >= nextSupplyUpkeepAt) {
+      if (!connected) {
+        const resources = resourcesByFaction.get(march.factionId);
+        if (!resources) throw new Error("March references unknown faction: " + march.factionId + ".");
+        const requiredFood = foodDemandPerHour(march);
+        const consumedFood = Math.min(resources.food, requiredFood);
+        resources.food = Math.max(0, resources.food - consumedFood);
+        supplyPenaltyActive = consumedFood + Number.EPSILON < requiredFood;
+      } else {
+        supplyPenaltyActive = false;
+      }
+      nextSupplyUpkeepAt += SUPPLY_INTERVAL_SECONDS;
+    }
+
+    return {
+      ...march,
+      supplyPathTerritoryIds: path ?? [],
+      supplyConnected: connected,
+      supplyPenaltyActive,
+      nextSupplyUpkeepAt,
+    };
+  });
+
+  return {
+    ...state,
+    factions: state.factions.map((faction) => {
+      const resources = resourcesByFaction.get(faction.id);
+      return resources ? { ...faction, resources } : faction;
+    }),
+    marches,
+  };
+}
