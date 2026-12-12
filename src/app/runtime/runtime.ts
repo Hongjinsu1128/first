@@ -26,6 +26,7 @@ export interface RuntimeState {
   readonly paused: boolean;
   readonly speed: RuntimeGameSpeed;
   readonly battleNotifications: readonly BattleResolvedEvent[];
+  readonly battleHistory: readonly BattleResolvedEvent[];
 }
 
 export interface Runtime {
@@ -57,6 +58,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
     paused: false,
     speed: 1,
     battleNotifications: [],
+    battleHistory: [],
   });
   const ui = createUiStore();
 
@@ -116,16 +118,22 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
               dtSeconds,
               speed: current.speed,
             });
-            if (current.speed === 20 && result.ok && result.report?.events.length) {
+            if (result.ok && result.report?.events.length) {
               const latest = state.getSnapshot();
+              const autoPause = current.speed === 20;
               state.set({
                 ...latest,
-                paused: true,
-                battleNotifications: [...latest.battleNotifications, ...result.report.events],
+                battleHistory: [...latest.battleHistory, ...result.report.events],
+                ...(autoPause ? {
+                  paused: true,
+                  battleNotifications: [...latest.battleNotifications, ...result.report.events],
+                } : {}),
               });
-              // Do not accumulate wall-clock time while the automatic pause is being applied.
-              lastFrameTimestamp = null;
-              accumulatedRealSeconds = 0;
+              if (autoPause) {
+                // Do not accumulate wall-clock time while the automatic pause is being applied.
+                lastFrameTimestamp = null;
+                accumulatedRealSeconds = 0;
+              }
             }
           }
         }
@@ -148,6 +156,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
       paused: false,
       speed: 1,
       battleNotifications: [],
+    battleHistory: [],
     });
     const result = await loadGame(adapter);
     if (result.kind === "loaded") {
@@ -160,6 +169,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
         paused: false,
         speed: 1,
         battleNotifications: [],
+    battleHistory: [],
       });
       ensureTimeLoop();
     } else if (result.kind === "not_found") {
@@ -172,6 +182,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
         paused: false,
         speed: 1,
         battleNotifications: [],
+    battleHistory: [],
       });
     } else {
       state.set({
@@ -183,6 +194,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
         paused: false,
         speed: 1,
         battleNotifications: [],
+    battleHistory: [],
       });
     }
   };
@@ -198,6 +210,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
       paused: false,
       speed: 1,
       battleNotifications: [],
+    battleHistory: [],
     });
     ensureTimeLoop();
   };
