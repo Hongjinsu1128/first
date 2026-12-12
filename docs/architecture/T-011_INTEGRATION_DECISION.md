@@ -11,7 +11,7 @@
 
 | 문서 | 기준 브랜치 | 확인된 파일 |
 |---|---|---|
-| Core T-010A v0.2 | `docs/T-007A-core-architecture` | `docs/architecture/CORE_ARCHITECTURE.md` |
+| Core T-010A v0.3 (T-011 승인 반영) | `docs/T-007A-core-architecture` | `docs/architecture/CORE_ARCHITECTURE.md` |
 | Frontend T-010B 정본 | `docs/T-010B-frontend-canonical` (동일 내용이 `docs/T-007B-frontend-architecture`에도 존재) | `docs/architecture/FRONTEND_ARCHITECTURE.md` |
 | 갭 분석 | `docs/T-009-architecture-integration` | `docs/architecture/INTEGRATION_REVIEW.md` |
 | 검사 규칙 | `docs/T-008-check-rules` | `docs/CHECK_RULES.md` |
@@ -24,7 +24,7 @@
 
 ## 2. 종합 판정
 
-**PARTIAL — 설계 방향과 주요 경계는 일치하나, 일부 계약의 의미·범위가 서로 모순되거나 승인되지 않았다.**
+**최종 상태: A~F 전체 승인.** 본 절의 PARTIAL은 1차 검토 시점의 역사적 판정이며, §9에서 총괄 승인 결과를 기록한다.
 
 일치 확인:
 1. 승인 스택은 Vite + TypeScript + React + PixiJS이며 React 연결은 `useSyncExternalStore`.
@@ -40,7 +40,7 @@
 
 ### 3.1 F-04 — revision
 
-**권고: Phase 1에서는 revision을 공개 GameState 필드로 넣지 않는다.**
+**승인 결정: Phase 1에서는 revision을 공개 GameState 필드로 넣지 않는다.**
 
 근거:
 - 두 문서 모두 스냅샷 참조 동일성으로 변경 감지가 가능하다는 데 동의한다.
@@ -92,7 +92,7 @@ Phase 1 공개 API 제안:
 | `src/infrastructure/persistence/indexeddb/` | IndexedDB API와 DB/object store 접근, 포트 구현 |
 | `src/app/runtime/` | Core와 adapter 조립, 부트·저장 생명주기, 자동 저장 게이트 |
 
-권고 담당:
+확정 담당:
 - Claude 1: Core 포트·저장 스키마·마이그레이션.
 - Claude 2: Runtime 조립·부트 UI.
 - IndexedDB adapter 구현: **Claude 2 담당 확정** (브라우저 인프라 영역).
@@ -145,7 +145,7 @@ A~F 승인 이후 다음 순서로 진행한다.
 
 **결과: A~F 전체 승인 (2026-12-12).** 아래 표는 확정된 결정이다.
 
-| ID | 결정 | PM 권고 |
+| ID | 결정 | 승인 결정 |
 |---|---|---|
 | A | Phase 1 revision | 미도입 |
 | B | SaveEnvelope | Core 내부 비공개 |
@@ -156,7 +156,7 @@ A~F 승인 이후 다음 순서로 진행한다.
 
 **확정된 제한:** main 직접 수정·병합, 기능 코드 구현, 좌표계·맵 생성·시간 모델 임의 확정, 새 라이브러리 도입.
 
-## 7. S2 검사 기록
+## 7. 최초 검토 시점의 S2 검사 기록
 
 ```text
 프로파일: S2
@@ -181,3 +181,14 @@ A~F 승인 이후 다음 순서로 진행한다.
 | 날짜 | 변경 |
 |---|---|
 | 2026-12-12 | T-011 통합 검토 및 A~F 승인 반영 |
+
+
+## 9. 최종 승인 및 현재 적용 상태
+
+- 승인자: 총괄 매니저(사용자)
+- 승인일: 2026-12-12
+- 승인 범위: A~F 전체 승인
+- 현재 기준: 본 문서의 A~F 승인 결정 + Core v0.3 + Frontend T-011 반영본.
+- 구현 원칙: 확정된 아키텍처 계약과 설정집 v0.4에 근거한 범위부터 병렬 구현한다. 미확정 게임 수치는 `docs/AI_WORK_STATE.md`와 `docs/GAMEPLAY_MVP.md`에 OPEN으로 기록한다.
+- 제한: main 직접 수정 금지, 승인 스택 외 의존성 추가 금지, 지도 세부 규칙 임의 확정 금지.
+
