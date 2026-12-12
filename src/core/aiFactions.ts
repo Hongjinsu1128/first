@@ -45,11 +45,6 @@ function factionById(state: GameState, factionId: string): FactionGameState {
   return faction;
 }
 
-function hasRelation(state: GameState, factionId: string): boolean {
-  return (state.vassalRelations ?? []).some((relation) =>
-    relation.vassalFactionId === factionId);
-}
-
 function wouldCreateCycle(
   relations: readonly VassalRelation[],
   overlordFactionId: string,
@@ -226,6 +221,43 @@ function dispatchVassalAttack(
  * Advances deterministic AI decisions and vassal services using game time.
  * Call from the central simulation tick alongside economy, queues and marches.
  */
+function dispatchAutonomousExpansion(
+  state: GameState,
+  factionId: string,
+  now: number,
+): GameState {
+  if (state.marches.some((march) => march.factionId === factionId)) return state;
+  const faction = factionById(state, factionId);
+  const capital = state.territories.find((territory) =>
+    territory.ownerFactionId === factionId && territory.kind === "capital");
+  if (!capital) return state;
+  const target = state.territories
+    .filter((territory) => territory.ownerFactionId === null)
+    .sort((a, b) => {
+      const da = Math.hypot(a.position.x - capital.position.x, a.position.y - capital.position.y);
+      const db = Math.hypot(b.position.x - capital.position.x, b.position.y - capital.position.y);
+      return da - db || a.id.localeCompare(b.id);
+    })[0];
+  if (!target) return state;
+
+  const units: Record<string, number> = {};
+  for (const unitType of ["spearman", "archer", "heavy_cavalry", "siege_engine"]) {
+    const amount = Math.floor((faction.units[unitType] ?? 0) * AI_FACTION_RULES.jointAttackGarrisonShare);
+    if (amount > 0) units[unitType] = amount;
+  }
+  if (Object.values(units).reduce((sum, count) => sum + count, 0) < 5) return state;
+  try {
+    return dispatchMarch(state, {
+      id: `ai-expansion-${factionId}-${target.id}-${Math.floor(now)}`,
+      factionId,
+      destination: target.position,
+      units,
+    });
+  } catch {
+    return state;
+  }
+}
+
 export function tickAIFactions(state: GameState, dtSeconds: number): AIFactionTickResult {
   if (!Number.isFinite(dtSeconds) || dtSeconds < 0) {
     throw new Error("AI tick delta must be a finite, non-negative number of seconds.");
@@ -233,13 +265,15 @@ export function tickAIFactions(state: GameState, dtSeconds: number): AIFactionTi
   const now = state.elapsedSeconds + dtSeconds;
   let next: GameState = { ...state };
   const events: AIFactionEvent[] = [];
+  const dueRelations = (next.vassalRelations ?? []).map((relation) => ({ ...relation }));
 
-  for (const relation of next.vassalRelations ?? []) {
-    if (now >= relation.nextTributeAt) {
+  for (const relation of dueRelations) {
+    while (now >= relation.nextTributeAt) {
       const result = payTribute(next, relation);
       next = result.state;
       events.push({ kind: "tribute_paid", overlordFactionId: relation.overlordFactionId,
         vassalFactionId: relation.vassalFactionId, resources: result.paid });
+      relation.nextTributeAt += relation.tributeIntervalSeconds;
     }
     if (relation.pendingAttackTargetTerritoryId) {
       const result = dispatchVassalAttack(next, relation, relation.pendingAttackTargetTerritoryId, now);
@@ -250,11 +284,8 @@ export function tickAIFactions(state: GameState, dtSeconds: number): AIFactionTi
 
   next = {
     ...next,
-    vassalRelations: (next.vassalRelations ?? []).map((relation) => ({
+    vassalRelations: dueRelations.map((relation) => ({
       ...relation,
-      nextTributeAt: now >= relation.nextTributeAt
-        ? relation.nextTributeAt + relation.tributeIntervalSeconds
-        : relation.nextTributeAt,
       pendingAttackTargetTerritoryId: undefined,
     })),
   };
@@ -270,6 +301,7 @@ export function tickAIFactions(state: GameState, dtSeconds: number): AIFactionTi
         ? { ...item, nextAiDecisionAt: now + AI_FACTION_RULES.decisionIntervalSeconds }
         : item),
     };
+    next = dispatchAutonomousExpansion(next, faction.id, now);
     events.push(...result.events);
   }
 
