@@ -1,17 +1,17 @@
 # ELDORIA Web — 코어 아키텍처 설계 (Phase 1)
 
-- 작업 ID: T-007A (초안) → T-010A (개정 v0.2)
+- 작업 ID: T-007A → T-010A (v0.2) → T-011 (승인 반영 v0.3)
 - 작업 브랜치: `docs/T-007A-core-architecture` (기준: `main`, main 직접 수정 금지)
 - 작성 담당: Claude 1 (코어/도메인 로직, 상태 스토어, 명령·이벤트 인터페이스, 저장/로드)
-- 상태: **개정 초안 v0.2 — 총괄 매니저 승인 및 Claude 2(T-010B) 소비 계약 확인 대기**
-- 개정 근거: `docs/T-009-architecture-integration`의 `INTEGRATION_REVIEW.md` F-04~F-08 (revision, LoadResult, 공개 API, 저장 경계, 지도 read model)와 Claude 2 정본 `FRONTEND_ARCHITECTURE.md`(`docs/T-010B-frontend-canonical`, 41b5dbf)의 소비 요구(R-1~R-5, M-1~M-8). 아래 개정 내용은 모두 **제안**이며 승인 전 확정이 아니다.
+- 상태: **T-011 A~F 승인 반영본 v0.3 — 문서 통합 검토 대기**
+- 개정 근거: T-011 A~F 총괄 승인(2026-12-12) 및 Claude 2 정본 `FRONTEND_ARCHITECTURE.md`의 소비 계약. 승인된 계약은 본문에서 확정으로 표기하고, 게임 규칙 등 미결정 사항만 별도로 남긴다.
 - 범위: 설계 문서만. 게임 기능 코드는 포함하지 않는다.
 
 표기 규칙
 
-- ⚠ **충돌 가능** = Claude 2 영역과 맞닿는 인터페이스. 합의 전까지 확정 아님.
+- ⚠ **연동 주의** = 구현 시 양쪽이 준수해야 할 계약 또는 남은 세부사항.
 - ❓ **미결정** = 결정되지 않은 사항. 본문의 해당 부분은 "제안"으로만 읽는다.
-- 표기가 없는 항목은 본 담당 영역 안에서 이 문서가 제안하는 내용이며, 검토 후 확정된다.
+- 본 문서의 Phase 1 아키텍처 계약은 T-011 승인 범위에서 확정한다. ❓ 표시는 여전히 미결정인 게임·구현 세부사항이다.
 
 ---
 
@@ -68,26 +68,25 @@ src/infrastructure/persistence/indexeddb/   # (코어 밖) IndexedDB 어댑터. 
 - 의존 방향: `adapter → core(포트 타입만)`, `runtime → core, adapter`. **core는 infrastructure, UI, Pixi를 import하지 않는다.**
 - `src/infrastructure/` 경로는 PM 보완본(T-007B)의 제안을 차용한 것이며 Claude 2 원본에는 없다. ⚠ (ICF-10)
 
-### 4.1 공개 API 목록 (T-009 F-06 대응, 제안)
+### 4.1 공개 API 목록 (T-011 F-06 승인)
 
-외부(UI/Pixi/런타임)는 `core/index.ts`가 내보내는 항목만 사용한다. 이름은 제안이며 확정이 아니다.
+외부(UI/Pixi/런타임)는 `core/index.ts`가 내보내는 항목만 사용한다.
 
 | 구분 | 항목 | 설명 |
 |---|---|---|
-| 스토어 | `createGameStore(initialState)`, `GameStore` | 런타임이 스토어를 한 번 생성한다. 초기 상태는 새 게임 또는 로드 결과의 상태 |
-| 새 게임 | `createInitialState(options?)` | 새 게임 초기 상태 생성. `options` 내용은 ❓ D1 |
-| 저장/로드 | `loadGame(adapter)` → `LoadResult`, `saveGame(adapter, state)` → `SaveResult` | 비동기. §8 |
-| 타입 | `GameState`, `Command`, `CommandResult`, `GameStore`, `LoadResult`, `SaveResult`, `SaveAdapter`(포트), 포트 결과 타입, 지도 read model 타입(§14) | 소비자는 복제 정의하지 않는다 |
-| 예약 | `GameEvent` | 이벤트 채널(D3) 결정 전에는 공개하지 않는다 |
-| **비공개** | `rules/` 모듈, `store/` 내부, 저장 형식(envelope), 직렬화·검증·개별 마이그레이션 함수 | 외부 import 금지 |
+| 스토어 | `createGameStore(initialState)`, `GameStore` | 런타임이 단일 Core Store 인스턴스를 생성·공유 |
+| 새 게임 | `createInitialState(options?)` | 새 게임 초기 상태 생성. `options` 내용은 게임 도메인 확정 후 결정 |
+| 저장/로드 | `loadGame(adapter)` → `LoadResult`, `saveGame(adapter, state)` → `SaveResult` | 비동기 유스케이스. §8 |
+| 공개 타입 | `GameState`, `Command`, `CommandResult`, `GameStore`, `LoadResult`, `SaveResult`, `SaveAdapter`, 포트 결과 타입 | Core가 단일 정의·소유 |
+| 지도 | 구체 타입과 조회 API | 지도 도메인 결정 후 별도 계약으로 확정. 구현 전 합의 필수 |
+| 비공개 | Store 내부 구현, rules 모듈, 저장 envelope, 직렬화·검증·마이그레이션 내부 함수 | 외부 import 금지 |
 
-규칙과 주의
+- `Command`를 유일한 명칭으로 사용한다. `GameCommand` 별칭은 만들지 않는다.
+- `SaveEnvelope`는 Core 내부 구현으로 비공개다. 백업 내보내기·가져오기 요구가 생기면 별도 공개 API로 설계한다.
+- `GameEvent`는 Phase 1 공개 API에 포함하지 않는다.
+- 일반 흐름: `loadGame` → `loaded`이면 해당 상태로 Store 생성, `not_found`이면 사용자 선택 후 `createInitialState` → Store 생성. 화면 전환은 Frontend 소유.
+- `getSnapshot`, `subscribe`, `dispatch`는 `this` 없이 호출 가능한 안정된 함수 참조로 제공한다.
 
-- 공개 목록의 변경은 §9의 변경 절차를 따른다.
-- 일반 흐름(Core API 관점): `loadGame` → `loaded`이면 그 상태로 `createGameStore`, `not_found`이면 사용자 선택 후 `createInitialState` → `createGameStore`. 화면 전환과 UI 흐름은 Claude 2 영역이다.
-- `GameStore`의 `subscribe`, `getSnapshot`, `dispatch`는 `this` 없이 호출 가능한 **안정된 함수 참조**로 제공한다 (보완본 §4의 확인 사항 대응).
-- ⚠ 명칭 차이: T-009는 `GameCommand`, 두 프론트 문서와 본 문서는 `Command`를 사용한다. 최종 명칭은 통합 승인에서 확정한다. ❓
-- ⚠ `SaveEnvelope`: T-009와 정본(§12 F-06)은 공개 검토 항목으로 올렸으나, 프론트가 실제로 소비하는 것은 `LoadResult`이고 포트가 문자열 기반이라 어댑터도 envelope를 알 필요가 없어 **비공개를 제안**한다. 정본의 공개 목록과 다르므로 승인 시 확정한다. 백업 내보내기 같은 요구가 생기면 재검토한다.
 
 ## 5. 상태 스토어 계약
 
@@ -114,34 +113,26 @@ interface GameStore {
 - 스토어 단위로 쪼갤지, 전체 스냅샷 하나로 구독할지: Claude 2가 선택자(selector) 기반 부분 구독을 원하면 코어 계약 확장이 필요하다. 초기안은 **전체 스냅샷 단일 구독**이다.
 - 선택자 사용 시 파생 객체를 새로 만들면 매번 참조가 달라져 불필요한 렌더가 생긴다. 파생 값 계산 위치(코어 vs UI)는 ❓ (§11-D4).
 
-### 5.1 revision (T-009 F-04 대응, 제안)
+### 5.1 revision (T-011 A 승인)
 
-배경: Claude 2 원본이 단조 증가 `revision`을 요구했다(IC-3). 정본(§12 F-04)은 **스냅샷 참조 비교를 기준선**으로 두고 프론트 정확성이 revision에 의존하지 않는다고 정리했다. 따라서 선택지는 ⓪ 미포함, 안 A, 안 B 세 가지이며 승인 대상이다. ICF-09
+Phase 1에는 `revision` 필드를 도입하지 않는다.
 
-**안 A (포함하는 경우 권장): `GameState` 최상위에 `revision`(정수) 필드를 둔다.**
+- 변경 없음: `getSnapshot()`은 이전과 같은 객체 참조를 반환한다.
+- 상태 변경: 새 스냅샷 참조를 반환한다.
+- React/Pixi는 참조 동일성으로 변경을 감지한다. revision을 요구·생성·저장하지 않는다.
+- 성능 계측이나 디버깅상 필요성이 확인되면 별도 승인으로 재검토한다.
 
-- 증가 규칙: 상태가 실제로 바뀐 `dispatch`가 적용될 때 정확히 1 증가한다. 실패한 Command와 상태가 바뀌지 않은 Command는 revision도 스냅샷 참조도 바뀌지 않는다. 따라서 "참조가 같다 ⇔ revision이 같다"가 항상 성립한다.
-- 소비 규칙: 소비자는 이전에 본 값과 같은지만 비교한다(동등 비교). 대소 비교, 저장, 의미 부여는 하지 않는다. React/Pixi는 변경 여부를 자체 계산하지 않고 이 값을 사용한다.
-- 저장하지 않는다. revision은 스토어 수명 동안의 변경 카운터이며 저장 데이터(§8.3)에서 제외한다. 새 스토어의 시작값은 구현 시 정한다.
-- 게임 중 상태를 통째로 교체하는 경우(불러오기), 교체도 "바뀜"으로 보고 revision을 증가시킨다. 교체 방식(기존 스토어 교체 vs 새 스토어 생성)은 ❓ D10.
 
-**안 B: `getSnapshot()`이 `{ revision, state }` 형태의 Snapshot envelope를 반환한다.**
+### 5.2 구독·알림 규칙 (T-011 F 승인)
 
-- 장점: revision이 게임 데이터와 분리되어 저장 제외 처리가 필요 없다.
-- 단점: 두 프론트 문서가 전제한 `getSnapshot(): GameState` 시그니처와 모든 소비 지점이 바뀐다. ⚠
+- `subscribe(listener)`는 해제 함수를 반환한다. 해제 함수는 여러 번 호출해도 안전하다.
+- 상태 변경이 확정된 직후 `dispatch` 호출 안에서 구독자에게 동기 알림을 보낸다.
+- 알림 시점에 `getSnapshot()`은 이미 새 스냅샷을 반환한다.
+- listener 내부에서 `dispatch`를 재호출하는 것은 금지한다. 큐 처리 방식은 도입하지 않는다.
+- 상태가 바뀌지 않은 Command는 새 스냅샷을 만들거나 알림을 보내지 않는다.
+- 변경되지 않은 하위 객체의 참조를 유지하는 구조적 공유를 원칙으로 한다. 구체적인 보장 범위는 지도 모델 및 성능 요구 확정 후 결정한다. 전체 하위 트리의 참조 유지나 지도 캐시 보장을 지금 약속하지 않는다.
+- Phase 1은 전체 스냅샷 단일 구독이다. selector 기반 구독은 범위 밖이다.
 
-포함하는 경우 안 A를 권장하는 이유: 계약 변경이 필드 하나로 끝난다. 참조 비교로 정확성은 성립하므로 revision은 Pixi 갱신 판단과 디버깅을 위한 보조 값이다. 정본이 요구한 의미(변경 시 증가, 무변경 시 유지, 같은 참조에는 같은 값)는 안 A가 충족한다. 저장·로드·새 게임에서의 값 의미는 본 절이 정의하며(저장하지 않음), 프론트는 revision을 저장하거나 자체 생성하지 않는다. 포함 여부와 위치는 승인 대상이다. ❓ D13
-
-### 5.2 구독·알림 규칙 (정본 R-1~R-3 대응, 제안)
-
-| 정본 요청 | 제안 |
-|---|---|
-| R-1 해제·알림 방식 | `subscribe`가 돌려준 해제 함수는 여러 번 호출해도 안전하다. 알림은 `dispatch`가 상태를 확정한 뒤 `dispatch` 호출 안에서 **동기적으로** 전달한다 |
-| R-3 알림 시점 | 알림이 전달되는 시점에 `getSnapshot()`은 이미 새 스냅샷을 반환한다 |
-| 재진입 | 리스너 안에서 `dispatch`를 호출하는 것은 지원하지 않는다. 프론트가 리스너에서 `dispatch`하지 않기로 했으므로(정본 FE-01) Core는 개발 모드에서 이를 오류로 감지하는 것을 제안한다. 큐 처리 허용 여부는 ❓ D15 |
-| R-2 참조 유지 | 상태가 바뀌어도 변경되지 않은 하위 객체는 이전 스냅샷과 같은 참조를 유지한다(구조적 공유). selector 구독과 지형 캐시 렌더(M-7)의 전제다. 전체 상태에 적용하는 것을 제안하되, 비용 문제가 있으면 지도 등 선택 영역으로 좁힌다 ❓ D16 |
-
-⚠ 위 네 항목은 Claude 2와 합의가 필요하다.
 
 ## 6. 명령과 이벤트
 
@@ -155,8 +146,7 @@ interface GameStore {
 
 - 상태 변화의 **결과를 알리는 통지용** 데이터. 상태 자체를 대체하지 않는다.
 - 용도는 연출·로그·사운드 트리거 등 상태만으로 표현하기 어려운 순간 신호에 한정한다.
-- 이벤트 전달 채널을 스토어 구독과 분리할지는 ❓ (§11-D3). ⚠ Pixi 연출이 이벤트에 의존하므로 Claude 2와 합의가 필요하다.
-- 초기안: 스냅샷 구독만으로 충분한 경우 이벤트 채널을 만들지 않는다 (복잡도 최소화).
+- Phase 1에는 별도 이벤트 채널과 공개 `GameEvent` API를 도입하지 않는다. 스냅샷으로 표현할 수 없는 구체적인 요구가 확인되면 별도 승인 후 추가한다.
 
 ### 6.3 실패 처리
 
@@ -178,18 +168,21 @@ interface GameStore {
 
 ## 8. 저장/로드 설계 (T-010A 개정)
 
-### 8.1 경계 (T-009 F-07 대응, 제안)
+### 8.1 경계 (T-011 F-07 승인)
 
 | 계층 | 위치 | 책임 | 금지 |
 |---|---|---|---|
-| Core persistence | `src/core/persistence/` | 저장 포트(interface), 저장 형식, 직렬화·파싱·검증, 마이그레이션 정책, `LoadResult`/`SaveResult` 분류 | 브라우저 API, IndexedDB import |
-| IndexedDB 어댑터 | `src/infrastructure/persistence/indexeddb/` | 포트 구현: 문자열 하나를 읽고, 쓰고, 지운다. DB·object store·키 이름 관리. 저장소 오류를 포트 결과 값으로 변환 | 데이터 내용 해석, 게임 규칙·스키마·버전 판단 |
-| 런타임 조립 | `src/app/runtime/` | 어댑터를 만들어 `loadGame`/`saveGame`에 전달, 결과를 UI 상태로 전달, 자동 저장 실행 | Core 규칙 재구현 |
+| Core persistence | `src/core/persistence/` | 포트, 저장 형식, 직렬화·검증·마이그레이션, Load/Save 결과 | 브라우저 API·IndexedDB import |
+| IndexedDB 어댑터 | `src/infrastructure/persistence/indexeddb/` | IndexedDB API 및 DB/object store/key 관리, 포트 구현, 저장소 오류 변환 | 데이터 내용·게임 규칙·스키마 버전 판단 |
+| 런타임 조립 | `src/app/runtime/` | Core와 adapter 조립, 부트·저장 생명주기, 자동 저장 게이트 | Core 규칙 재구현 |
 
-- 소유: 포트·형식·마이그레이션 규칙은 Claude 1. 어댑터 구현 파일의 소유자는 총괄 승인 후 역할표에 반영한다. ❓
-- 인메모리 어댑터는 테스트용으로만 둔다 (D8 테스트 러너 결정 후).
-- 초기 버전은 **단일 저장 슬롯**이다. 다중 슬롯은 범위 밖이다.
-- ⚠ 어댑터 위치(`src/infrastructure/`)는 프론트 정본 통합에서 확정한다. ICF-10
+담당:
+- Claude 1: Core 포트·저장 형식·검증·마이그레이션.
+- Claude 2: IndexedDB adapter 구현 및 Runtime 조립.
+- UI 오류 안내·복구 흐름: Claude 2.
+- 인메모리 adapter는 테스트 전용이다.
+- Phase 1은 단일 저장 슬롯이다. 다중 슬롯은 범위 밖이다.
+
 
 ### 8.2 포트 계약
 
@@ -279,8 +272,8 @@ type SaveResult =
 
 | 구분 | 항목 | 소유 | 비고 |
 |---|---|---|---|
-| 공개 | `GameState`(revision 포함은 ❓ D13), `Command`, `CommandResult`, `GameStore`, `LoadResult`, `SaveResult`, `SaveAdapter`와 포트 결과 타입, 지도 read model 타입 | Core | `core/index.ts`로 공개 |
-| 예약 | `GameEvent` | Core | D3 결정 후 공개 여부 결정 |
+| 공개 | `GameState`, `Command`, `CommandResult`, `GameStore`, `LoadResult`, `SaveResult`, `SaveAdapter`와 포트 결과 타입 | Core | `core/index.ts`로 공개. 지도 API는 별도 합의 후 공개 |
+| 비공개/미도입 | `GameEvent` 채널 | Core | Phase 1 미도입 |
 | 비공개 | 저장 형식(envelope), 직렬화·검증·마이그레이션 함수 | Core | 외부 import 금지 |
 | 소비 | 위 공개 타입 사용, 오류 kind의 UI 메시지 매핑, 표시용 포맷 | Claude 2 | 타입을 복제 정의하지 않는다 |
 
@@ -290,17 +283,17 @@ type SaveResult =
 
 | ID | 내용 | 관련 영역 | 상태 (T-010A 개정 후) |
 |---|---|---|---|
-| ICF-01 | Core 외부 import 경계, 공개 API 목록 | 폴더 구조 | ⚠ §4.1 목록 제안, 합의 필요 |
+| ICF-01 | Core 외부 import 경계, 공개 API 목록 | 폴더 구조 | ✅ T-011 F-06 승인 반영 |
 | ICF-02 | 전체 스냅샷 vs 셀렉터 구독 | React 훅 | ✅ 정본이 Phase 1 전체 스냅샷 구독으로 정리해 본 문서와 일치. ⚠ 승인 대기, selector 도입 시 R-2 참조 유지 보장 필요(§5.2) |
 | ICF-03 | 파생 값 계산 위치 | React/Pixi | ⚠ ❓ 지도는 별도 파생 객체 없이 `getSnapshot()`에서 직접 읽도록 제안(§14). 그 외 파생 값은 미결정 |
-| ICF-04 | 이벤트 채널 필요 여부 | Pixi 연출 | ⚠ ❓ 변동 없음 |
+| ICF-04 | 이벤트 채널 필요 여부 | Pixi 연출 | ✅ Phase 1 이벤트 채널 미도입 |
 | ICF-05 | 시간 진행 호출 주체·주기 | Pixi ticker/루프 | ⚠ ❓ 변동 없음 |
 | ICF-06 | `getServerSnapshot` | React 훅 | ⚠ Core 계약에 포함하지 않음. SSR 없음 전제, 합의 필요 |
 | ICF-07 | 로드 실패 UI 흐름 | React UI | ⚠ `LoadResult`(§8.4) 제안. 정본 §8의 5종 구분과 일치. kind→UI 매핑과 덮어쓰기 금지(§8.7) 합의 필요 |
 | ICF-08 | `src/core/` 위치 | Vite 구조 | ⚠ 유지. 코어 밖 `src/infrastructure/` 경로 추가(ICF-10) |
-| ICF-09 | `revision` 위치와 포함 여부 (T-009 F-04) | React/Pixi | ⚠ §5.1 안 A/B 제안, 승인 필요 |
-| ICF-10 | 저장 포트/어댑터 경계와 어댑터 소유 (T-009 F-07) | 런타임·인프라 | ⚠ §8.1 제안, 소유자 ❓ |
-| ICF-11 | 지도 read model (T-009 F-08) | Pixi 렌더·입력 | ⚠ §14 제안. 좌표계 ❓ D9 미결정 → 지도 구현 착수 불가 |
+| ICF-09 | `revision` 위치와 포함 여부 (T-009 F-04) | React/Pixi | ✅ Phase 1 미도입 (T-011 A) |
+| ICF-10 | 저장 포트/어댑터 경계와 어댑터 소유 (T-009 F-07) | 런타임·인프라 | ✅ 계층·소유권 확정 (T-011 D) |
+| ICF-11 | 지도 read model (T-009 F-08) | Pixi 렌더·입력 | ⚠ 책임 원칙만 확정. 좌표계·모델 미결정으로 지도 구현 보류 |
 
 정본 추가 소비 요구 대응
 
@@ -320,7 +313,7 @@ type SaveResult =
 |---|---|---|
 | D1 | 게임 도메인 상세(엔티티, 명령 목록, `rules/` 모듈 분할, 지도 필드). 이 문서는 도메인 내용을 정의하지 않음 | 상태·명령 타입 전체, §14 |
 | D2 | 진행 방식(실시간/턴제/혼합) | §7, ICF-05 |
-| D3 | 이벤트 채널 분리 여부 | §6.2, ICF-04 |
+| D3 | 이벤트 채널 분리 여부 | Phase 1 미도입. 필요 사례 발생 시 별도 승인 |
 | D4 | 파생 값 계산 위치 | §5, ICF-03 |
 | D5 | 난수 사용 여부, 시드 정책, 맵 생성 방식과의 관계 | §7, §14 |
 | D6 | 자동 저장 시점 | §8.7 |
@@ -330,10 +323,10 @@ type SaveResult =
 | D10 | 게임 중 불러오기 방식(기존 스토어 상태 교체 vs 새 스토어 생성) | §5.1, §8 |
 | D11 | 정적 지도 데이터(지형 등)를 저장 데이터에 포함할지, 설정 데이터에서 재구성할지 | §8.3, §14 |
 | D12 | 로드 시 상태 검증 방식(수동 타입 가드 권장, 라이브러리는 총괄 승인 필요), 하위 버전·마이그레이션 경로 부재의 kind 분류 | §8.4 |
-| D13 | `revision` 위치(안 A/B)와 포함 여부 | §5.1, ICF-09 |
+| D13 | `revision` 재도입 여부 | Phase 1 미도입으로 결정. 재도입은 별도 승인 |
 | D14 | 시야/안개 도입 여부와 소유 | §14 |
-| D15 | 구독 알림 중 `dispatch` 처리 방식(오류로 금지 vs 큐 처리) | §5.2 |
-| D16 | 하위 객체 참조 유지 보장의 범위(전체 상태 vs 선택 영역) | §5.2, §14.3 |
+| D15 | 구독 알림 중 `dispatch` 재진입 | 금지로 결정. 큐 처리 없음 |
+| D16 | 하위 객체 참조 유지 보장의 상세 범위 | 구조적 공유 원칙 채택. 범위는 지도 모델·성능 요구 확정 후 결정 |
 
 ## 12. 검증 방침
 
@@ -343,11 +336,11 @@ type SaveResult =
 
 ```text
 프로파일: S2
-범위: 본 문서 v0.2 / INTEGRATION_REVIEW.md(T-009, c969718) F-04~F-08 / Claude 2 정본 FRONTEND_ARCHITECTURE.md(41b5dbf) §2~§4·§6·§8·§9·§12 (R-1~R-5, M-1~M-8, F-04~F-08 소비 요구)
-실행: 원격 브랜치 읽기 전용 조회와 수동 대조, 문서 정적 점검(§·D·ICF 참조 정의/사용 일치, 코드펜스 짝, 스택 외 라이브러리 언급 없음)
-결과: PARTIAL — F-05 5종 구분, F-07 경계, M-1~M-8, R-1~R-5에 대응 항목을 마련했으나 합의·승인 전 항목이 남아 있음
-발견: 중대 충돌 없음. 차이 2건: SaveEnvelope 공개 여부(본 문서는 비공개 제안, T-009·정본 목록은 공개 검토), 명칭 Command/GameCommand
-미검사: 정본이 본 v0.2를 수용하는지(T-011), 타입 검사·테스트·빌드(코드 없음, NOT RUN), S3 미수행
+범위: CORE_ARCHITECTURE.md v0.2 → v0.3, T-011 A~F 승인 결정, FRONTEND_ARCHITECTURE.md T-011 반영본
+실행: Core 문서의 승인사항 반영, Frontend 정본과 API·저장 경계·지도 보류·구독 계약 대조, 문서 구조 및 코드펜스 정적 점검
+결과: 문서 수정 완료. 실제 실행한 정적 대조 범위에서 승인 A~F 반영 확인.
+발견/주의: 지도 구체 API·좌표계·저장 방식, 구조적 공유의 세부 범위는 미결정으로 유지. R-4/R-5 실패 코드 세부 설계도 게임 명령 정의 시 확정 필요.
+미검사: TypeScript 타입 검사·빌드·테스트·import 방향 검사 — 코드 미구현으로 NOT RUN. S3 미수행.
 영향받는 파일: docs/architecture/CORE_ARCHITECTURE.md
 ```
 
@@ -376,12 +369,15 @@ Pixi 지도 렌더·입력 구현에 필요한 **Core 측 읽기 계약의 구�
 | 시야/안개 | 규칙에 영향을 주면 Core | Phase 1 read model에는 포함하지 않는다. 도입 시 Core가 계산해 제공한다(숨겨진 정보를 프론트에 넘기지 않기 위해). 순수 시각 효과라면 프론트 영역 | ❓ D14 |
 | 화면 좌표 변환, 포인터 역변환, 색·텍스처 매핑 | Claude 2 | Core는 화면 개념을 모른다. 입력 결과는 `CellId`로 Command에 전달한다 | 소비 |
 
-### 14.3 보장
+### 14.3 보장 원칙 (T-011 E 승인)
 
-1. 지도는 `GameState`의 일부다. 별도 파생 객체를 만들지 않고 `getSnapshot()`에서 직접 읽으므로 매 렌더 새 객체가 생기는 문제가 없다 (ICF-03).
-2. 구조적 공유: 변경 없는 tile, region, entity 객체는 새 스냅샷에서도 동일 참조를 유지한다. 렌더는 참조 비교(`revision`이 포함된 경우 그 값)로 변경분만 갱신할 수 있다. 정적 지형 부분은 항상 동일 참조를 유지해 지형 캐시 렌더가 가능하다.
-3. Pixi/DOM 객체, 색상, 텍스처 키, 표시 문자열을 포함하지 않는다.
-4. ID는 직렬화 가능한 원시값이다. 위치를 지정하는 Command는 `CellId`를 사용한다.
+1. Core 스냅샷은 불변으로 취급한다. 상태 변경 시 새 스냅샷 참조를 제공한다.
+2. 변경되지 않은 하위 객체는 가능한 한 기존 참조를 재사용하는 구조적 공유를 원칙으로 한다. 구체 범위·성능 보장은 지도 모델 확정 후 정한다.
+3. 현재 단계에서는 지도가 반드시 `GameState` 전체에 포함된다고 가정하지 않는다. 정적 지도 데이터의 저장·재구성 방식(D11)이 미결정이기 때문이다.
+4. 지도 조회 API와 구체 타입은 좌표계·맵 모델 결정 후 별도 계약으로 합의한다.
+5. Pixi/DOM 객체, 색상, 텍스처 키, 표시 문자열은 Core 모델에 포함하지 않는다.
+6. ID는 직렬화 가능한 원시값을 사용한다. 구체 형식은 지도 계약에서 정한다.
+
 
 ### 14.4 한계와 금지
 
@@ -406,4 +402,5 @@ Pixi 지도 렌더·입력 구현에 필요한 **Core 측 읽기 계약의 구�
 | 날짜 | 변경 | 작성 |
 |---|---|---|
 | 2026-12-11 | 초안 작성 (T-007A) | Claude 1 |
-| 2026-12-12 | v0.2 개정 (T-010A): revision(§5.1), 공개 API(§4.1), 저장 포트/어댑터 경계·LoadResult·SaveResult(§8), 지도 read model(§14), ICF-09~11·D9~D16 추가. Claude 2 정본(41b5dbf)의 소비 요구 R-1~R-5(§5.2, §6.3), M-1~M-8(§14.5) 반영 | Claude 1 |
+| 2026-12-12 | v0.2 개정 (T-010A): F-04~F-08 갭 보완 | Claude 1 |
+| 2026-12-12 | v0.3: T-011 A~F 승인 반영. revision 미도입, Command 단일 명칭, SaveEnvelope 비공개, IndexedDB adapter Claude 2 담당, 이벤트 채널 미도입, 구조적 공유 범위 유보, 지도 구현 보류 | ChatGPT PM |
