@@ -4,6 +4,7 @@ import type { Command, CommandResult, GameState, GameStore } from "./api";
 import { performCoronation } from "./kingdom";
 import { tickSimulation } from "./simulation";
 import { isGameState } from "./storage";
+import { isGameSpeed, MAX_ADVANCE_GAME_SECONDS, planSimulationSteps } from "./timeStep";
 import { generateWorld } from "./worldGen";
 
 export function isValidGameState(value: unknown): value is GameState {
@@ -22,15 +23,25 @@ function reduce(
 ): { state: GameState } | { error: CommandResult & { ok: false } } {
   try {
     switch (command.type) {
-      case "AdvanceTick":
+      case "AdvanceTick": {
+        const speed = command.speed ?? 1;
         if (!Number.isFinite(command.dtSeconds) || command.dtSeconds <= 0) {
           return { error: { ok: false, reason: "invalid_command", detail: "dtSeconds must be a positive finite number." } };
         }
-        return { state: tickSimulation(state, {
-          dtSeconds: command.dtSeconds,
-          speed: command.speed,
-          imperialLegacies,
-        }).state };
+        if (!isGameSpeed(speed)) {
+          return { error: { ok: false, reason: "invalid_command", detail: "speed must be 1, 5, or 20." } };
+        }
+        const gameSeconds = command.dtSeconds * speed;
+        if (gameSeconds > MAX_ADVANCE_GAME_SECONDS) {
+          return { error: { ok: false, reason: "invalid_command", detail: `One AdvanceTick may not exceed ${MAX_ADVANCE_GAME_SECONDS} game seconds.` } };
+        }
+        // Speed is folded into game seconds here; each step is bounded so the result does not depend on frame size or speed.
+        let next = state;
+        for (const stepSeconds of planSimulationSteps(gameSeconds)) {
+          next = tickSimulation(next, { dtSeconds: stepSeconds, speed: 1, imperialLegacies }).state;
+        }
+        return { state: next };
+      }
       case "Coronate":
         return { state: performCoronation(state, command.factionId) };
       case "EstablishVassalage":

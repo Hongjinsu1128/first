@@ -1,10 +1,11 @@
-name: Phase 1 validation
+name: Build and Production Validation
 
 on:
   push:
     branches:
       - integration/T-014-first-vertical-slice
       - integration/T-015-rules-core-store
+  pull_request:
   workflow_dispatch:
 
 permissions:

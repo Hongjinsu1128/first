@@ -9,7 +9,7 @@ import type { GameState } from "./storage";
 export type { GameState };
 
 export type Command =
-  /** Advances simulated time. The tick interval/pacing is chosen by the Runtime (OPEN in the setting doc). */
+  /** Advances simulated time. Runtime supplies elapsed seconds/speed; Core validates limits and splits the work into bounded simulation steps. */
   | { readonly type: "AdvanceTick"; readonly dtSeconds: number; readonly speed?: GameSpeed }
   | { readonly type: "Coronate"; readonly factionId: string }
   | { readonly type: "EstablishVassalage"; readonly overlordFactionId: string; readonly vassalFactionId: string }
