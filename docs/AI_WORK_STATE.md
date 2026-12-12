@@ -1,6 +1,6 @@
 # ELDORIA AI Work State
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 ## Project rules
 - Repository: `Hongjinsu1128/first` (web version only); legacy Godot project remains preserved.
@@ -41,7 +41,7 @@ Last updated: 2026-12-12
 - Closing/reloading does not grant offline progress.
 - The HUD top bar now displays game time and pause/speed controls.
 - Details: `docs/T-016B_RUNTIME_TIME_CONTROLS.md`.
-- Static code review performed; TypeScript/build and browser behavior are NOT RUN in this environment.
+- Static code review performed. GitHub Actions on the T-016B browser-smoke PR head passed TypeScript Check, Build and Production Validation, and Runtime Browser Smoke Test (Chromium). The browser smoke covered new game, 1x progression, pause, 5x/20x speed, manual save, reload restore, default controls after reload, and uncaught page errors. Run: `48988954888`; test PR: #8. Background-tab clamp and long-duration soak remain untested.
 
 ## Phase 4.1 / 4.2 status
 - Phase 4.1 coronation implementation and Phase 4.2 AI/vassal governance remain cumulative work in the PR #4/#5 lineage; PR #4 and #5 are not merged.
@@ -52,11 +52,17 @@ Last updated: 2026-12-12
 ## Verification discipline
 - T-015 report records TypeScript/build, ad-hoc scenario, and browser save/restore checks. Treat these as reported results, not independently rerun in every later branch.
 - The uploaded T-016A report records `tsc`, `npm run build`, and ad-hoc substep/invalid-input checks as PASS. This PM session has not rerun them; confirm via the PR's GitHub Actions.
-- No committed automated unit-test runner exists. Browser Runtime timing/pause/speed behavior remains unverified.
+- No committed automated unit-test runner exists. Runtime timing/pause/speed behavior now has a Chromium smoke test in `scripts/browser-smoke.mjs`; this is a focused smoke test, not exhaustive gameplay verification.
 - S1 = changed-code static checks; S2 = integration/interface review; S3 = broad verification. Mark checks NOT RUN unless actually executed.
 
+## Browser smoke verification follow-up
+- Test branch: `test/T-016B-browser-smoke`, PR #8 (Draft; targets T-016B branch).
+- Chromium workflow run `48988954888`: PASS. TypeScript Check run `48988954907`: PASS. Build and Production Validation run `48988954892`: PASS.
+- The browser workflow built the production app, launched Vite preview, installed Playwright/Chromium, ran all eight smoke assertions, and shut down the preview successfully.
+- Smoke test limitations: background-tab frame clamping, long-duration soak, and broader gameplay behavior are not covered.
+
 ## Next work
-1. Run/confirm CI for T-016A and T-016B; current workflows may not target feature PRs based on non-main branches.
+1. Review and address any remaining Runtime edge cases, especially animation-frame lifecycle and save/load races; extend tests where warranted.
 2. Review the high-speed battle-arrival pause/notification requirement (T8) separately; obtain approval for the report API before changing public `CommandResult`.
 3. Separately design the adjacency/waypoint/supply-relay model before implementing vassal supply.
 4. Prepare Phase 5 map read model and Commands for build/train/march.
