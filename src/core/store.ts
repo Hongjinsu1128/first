@@ -2,6 +2,8 @@ import type { ImperialLegacyDefinition } from "./types";
 import { establishVassalage, requestJointAttack } from "./aiFactions";
 import type { BattleResolvedEvent, Command, CommandReport, CommandResult, GameState, GameStore } from "./api";
 import { performCoronation } from "./kingdom";
+import { enqueueBuilding, enqueueUnitTraining } from "./queues";
+import { dispatchMarch } from "./march";
 import { tickSimulation } from "./simulation";
 import { isGameState } from "./storage";
 import { isGameSpeed, MAX_ADVANCE_GAME_SECONDS, planSimulationSteps } from "./timeStep";
@@ -61,6 +63,12 @@ function reduce(
         return { state: establishVassalage(state, command.overlordFactionId, command.vassalFactionId) };
       case "RequestJointAttack":
         return { state: requestJointAttack(state, command.overlordFactionId, command.targetTerritoryId) };
+      case "EnqueueBuilding":
+        return { state: enqueueBuilding(state, command.factionId, command.buildingType, command.queueId) };
+      case "EnqueueUnitTraining":
+        return { state: enqueueUnitTraining(state, command.factionId, command.unitType, command.quantity, command.queueId) };
+      case "DispatchMarch":
+        return { state: dispatchMarch(state, { id: command.marchId, factionId: command.factionId, destination: command.destination, units: command.units }) };
       default:
         return { error: { ok: false, reason: "invalid_command" } };
     }
