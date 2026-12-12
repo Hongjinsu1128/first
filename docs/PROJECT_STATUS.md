@@ -11,27 +11,29 @@
 - Vite + TypeScript + React + PixiJS.
 - React Core 구독: `useSyncExternalStore`.
 - 순수 TypeScript Core, React/Pixi → Core 단방향 의존.
-- React와 Pixi는 동일 Core Store 인스턴스를 구독.
+- React와 Pixi는 동일 Core Store 인스턴스 구독.
 - IndexedDB adapter 및 Runtime 조립은 Frontend 담당.
-- T-011 A~F 전체 승인 완료. 통합 기준 문서는 `docs/architecture/` 아래 세 문서.
+- T-011 A~F 전체 승인 완료. 통합 기준은 `docs/architecture/` 아래 세 문서.
 
 ## 현재 상태
 - [x] 웹 기술 스택 승인 (T-006)
 - [x] T-011 아키텍처 A~F 승인
-- [x] 설정집 v0.4 저장소 반영
-- [x] AI 작업상황·인수인계 및 작업보드 정리
-- [x] T-012 Core 최소 기반 구현 (S1 실행 검증 PASS)
-- [x] T-013 앱 셸/HUD/Pixi placeholder 구현
+- [x] 설정집 v0.4 및 미결정 규칙 목록 반영
+- [x] T-012 Core 최소 기반 구현 및 S1 실행 검증
+- [x] T-013 앱 셸/HUD/Pixi placeholder
 - [x] T-013 Core API 연결 및 mock 제거
-- [x] T-013 IndexedDB SaveAdapter 및 Runtime load/new-game/save 구현
-- [ ] T-013 최신 변경분 S1 실행 검사 (TypeScript/build)
-- [ ] T-014 S2 연결구조·API·import 경계 검증
-- [ ] 새 게임 → 저장 → 새로고침 → 불러오기 브라우저 검증
-- [ ] 통합 브랜치 생성 및 첫 수직 단면 통합
+- [x] T-013 IndexedDB adapter 및 Runtime load/new-game/manual-save 구현
+- [x] T-014 통합 후보 브랜치 생성
+- [x] S2 수동 경계/API 검토
+- [ ] T-014 S1 TypeScript/build 실행 검사
+- [ ] IndexedDB 새 게임→저장→새로고침→로드 브라우저 검증
+- [ ] 오류 저장 데이터 보호 검증
+- [ ] S3 통합 검증 및 통합 후보 승인
 
 ## 활성 브랜치
 - Core: `feat/T-012-core-foundation-v2` — `a0ded572f92e2a44d457a3804f379d5419e571f3`.
 - Frontend: `feat/T-013-frontend-shell-v2` — `f00d439526db52c5037e685f690cb153dd8f5f0b`.
+- Integration candidate: `integration/T-014-first-vertical-slice` — `c0455a3e8965c7fe1b8e707f52e349be28aea472`.
 - 운영 문서: `ops/T-012-ai-work-coordination`.
 
 ## 구현 범위 원칙
@@ -43,4 +45,4 @@
 6. 실제 실행한 검사만 PASS로 기록. S1/S2/S3을 구분하고 미실행은 NOT RUN.
 
 ## 작업 이어받기
-최신 세부 상황은 `docs/AI_WORK_STATE.md`, 실행 순서는 `docs/TASK_BOARD.md`. 매 작업 후 두 문서와 본 문서를 함께 갱신한다.
+최신 세부 상황은 `docs/AI_WORK_STATE.md`, 실행 순서는 `docs/TASK_BOARD.md`. 매 작업 후 문서를 함께 갱신한다.
