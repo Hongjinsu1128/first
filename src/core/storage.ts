@@ -1,0 +1,273 @@
+import type {
+  BuildingType,
+  FactionResources,
+  HouseLegacyId,
+  ImperialRelicEffect,
+  LegacyProgress,
+  ResourceAmounts,
+  UnitType,
+} from "./types";
+
+export interface BuildingQueueEntry {
+  id: string;
+  buildingType: BuildingType;
+  targetLevel: number;
+  remainingSeconds: number;
+}
+
+export interface UnitQueueEntry {
+  id: string;
+  unitType: UnitType | string;
+  quantity: number;
+  remainingSeconds: number;
+}
+
+export interface FactionQueues {
+  buildings: BuildingQueueEntry[];
+  units: UnitQueueEntry[];
+}
+
+export interface MarchState {
+  id: string;
+  factionId: string;
+  origin: { x: number; y: number };
+  destination: { x: number; y: number };
+  units: Partial<Record<UnitType | string, number>>;
+  status: "outbound" | "returning";
+  remainingSeconds: number;
+  cargo?: Partial<ResourceAmounts>;
+}
+
+export interface TerritoryState {
+  id: string;
+  ownerFactionId: string | null;
+  position: { x: number; y: number };
+  kind: "capital" | "city" | "village" | "ruin";
+  houseLegacyId?: HouseLegacyId;
+  imperialLegacyId?: string;
+}
+
+export interface FactionGameState {
+  id: string;
+  name: string;
+  resources: FactionResources;
+  queues: FactionQueues;
+  legacyProgress: LegacyProgress;
+  /** Effects are persisted as acquired relic state, not recalculated or discarded. */
+  relicEffects: ImperialRelicEffect[];
+  units: Partial<Record<UnitType | string, number>>;
+}
+
+/** Complete serializable simulation snapshot. All timers are stored in seconds. */
+export interface GameState {
+  schemaVersion: 1;
+  worldSeed: string;
+  elapsedSeconds: number;
+  factions: FactionGameState[];
+  marches: MarchState[];
+  territories: TerritoryState[];
+}
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export const GAME_STATE_SCHEMA_VERSION = 1;
+export const DEFAULT_SAVE_KEY = "eldoria:save:v1";
+
+interface SaveEnvelope {
+  format: "eldoria-save";
+  version: typeof GAME_STATE_SCHEMA_VERSION;
+  savedAt: string;
+  state: GameState;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNonNegative(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function isCoordinate(value: unknown): value is { x: number; y: number } {
+  return isRecord(value)
+    && Number.isSafeInteger(value.x)
+    && Number.isSafeInteger(value.y)
+    && (value.x as number) >= 0
+    && (value.y as number) >= 0;
+}
+
+function isResourceAmounts(value: unknown): value is ResourceAmounts {
+  if (!isRecord(value)) return false;
+  return ["wood", "stone", "iron", "food", "gold"].every(
+    (key) => isFiniteNonNegative(value[key]),
+  );
+}
+
+function isLegacyProgress(value: unknown): value is LegacyProgress {
+  if (!isRecord(value) || !isRecord(value.houseLegacyLevels) || !Array.isArray(value.imperialLegacyIds)) {
+    return false;
+  }
+  return Object.entries(value.houseLegacyLevels).every(
+    ([key, level]) => key.startsWith("house_") && Number.isSafeInteger(level) && (level as number) >= 0,
+  ) && value.imperialLegacyIds.every((id) => typeof id === "string" && id.length > 0);
+}
+
+function isBuildingQueue(value: unknown): value is BuildingQueueEntry[] {
+  return Array.isArray(value) && value.every((entry) =>
+    isRecord(entry)
+    && typeof entry.id === "string"
+    && typeof entry.buildingType === "string"
+    && Number.isSafeInteger(entry.targetLevel)
+    && (entry.targetLevel as number) > 0
+    && isFiniteNonNegative(entry.remainingSeconds),
+  );
+}
+
+function isUnitQueue(value: unknown): value is UnitQueueEntry[] {
+  return Array.isArray(value) && value.every((entry) =>
+    isRecord(entry)
+    && typeof entry.id === "string"
+    && typeof entry.unitType === "string"
+    && Number.isSafeInteger(entry.quantity)
+    && (entry.quantity as number) > 0
+    && isFiniteNonNegative(entry.remainingSeconds),
+  );
+}
+
+function isFaction(value: unknown): value is FactionGameState {
+  if (!isRecord(value) || !isRecord(value.queues)) return false;
+  return typeof value.id === "string"
+    && value.id.length > 0
+    && typeof value.name === "string"
+    && isResourceAmounts(value.resources)
+    && isBuildingQueue(value.queues.buildings)
+    && isUnitQueue(value.queues.units)
+    && isLegacyProgress(value.legacyProgress)
+    && Array.isArray(value.relicEffects)
+    && value.relicEffects.every((effect) =>
+      isRecord(effect)
+      && typeof effect.type === "string"
+      && typeof effect.value === "number"
+      && Number.isFinite(effect.value),
+    )
+    && isRecord(value.units)
+    && Object.values(value.units).every(isFiniteNonNegative);
+}
+
+function isMarch(value: unknown): value is MarchState {
+  return isRecord(value)
+    && typeof value.id === "string"
+    && typeof value.factionId === "string"
+    && isCoordinate(value.origin)
+    && isCoordinate(value.destination)
+    && isRecord(value.units)
+    && Object.values(value.units).every(isFiniteNonNegative)
+    && (value.status === "outbound" || value.status === "returning")
+    && isFiniteNonNegative(value.remainingSeconds)
+    && (value.cargo === undefined || isRecord(value.cargo)
+      && Object.values(value.cargo).every(isFiniteNonNegative));
+}
+
+function isTerritory(value: unknown): value is TerritoryState {
+  return isRecord(value)
+    && typeof value.id === "string"
+    && (typeof value.ownerFactionId === "string" || value.ownerFactionId === null)
+    && isCoordinate(value.position)
+    && ["capital", "city", "village", "ruin"].includes(String(value.kind))
+    && (value.houseLegacyId === undefined || typeof value.houseLegacyId === "string")
+    && (value.imperialLegacyId === undefined || typeof value.imperialLegacyId === "string");
+}
+
+/** Validates a state before it can be serialized or accepted from a save file. */
+export function isGameState(value: unknown): value is GameState {
+  return isRecord(value)
+    && value.schemaVersion === GAME_STATE_SCHEMA_VERSION
+    && typeof value.worldSeed === "string"
+    && isFiniteNonNegative(value.elapsedSeconds)
+    && Array.isArray(value.factions)
+    && value.factions.every(isFaction)
+    && Array.isArray(value.marches)
+    && value.marches.every(isMarch)
+    && Array.isArray(value.territories)
+    && value.territories.every(isTerritory);
+}
+
+function cloneJson<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+/** Converts a validated game snapshot into a versioned JSON save document. */
+export function serializeGameState(state: GameState): string {
+  if (!isGameState(state)) {
+    throw new Error("Cannot serialize an invalid ELDORIA game state.");
+  }
+  const envelope: SaveEnvelope = {
+    format: "eldoria-save",
+    version: GAME_STATE_SCHEMA_VERSION,
+    savedAt: new Date().toISOString(),
+    state: cloneJson(state),
+  };
+  return JSON.stringify(envelope);
+}
+
+/** Parses and validates a save document. Unknown schema versions fail explicitly. */
+export function deserializeGameState(serialized: string): GameState {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(serialized) as unknown;
+  } catch {
+    throw new Error("Save data is not valid JSON.");
+  }
+
+  if (!isRecord(parsed) || parsed.format !== "eldoria-save") {
+    throw new Error("Unrecognized ELDORIA save format.");
+  }
+  if (parsed.version !== GAME_STATE_SCHEMA_VERSION) {
+    throw new Error(`Unsupported save version: ${String(parsed.version)}.`);
+  }
+  if (!isGameState(parsed.state)) {
+    throw new Error("Save data is incomplete or contains invalid game state values.");
+  }
+  return cloneJson(parsed.state);
+}
+
+/** Saves to an injected Storage-compatible adapter (pass window.localStorage in the browser). */
+export function saveGameState(
+  state: GameState,
+  storage: StorageLike,
+  key = DEFAULT_SAVE_KEY,
+): void {
+  if (!key) throw new Error("Save key must not be empty.");
+  storage.setItem(key, serializeGameState(state));
+}
+
+/** Returns null when no save exists; malformed or incompatible saves throw an error. */
+export function loadGameState(
+  storage: StorageLike,
+  key = DEFAULT_SAVE_KEY,
+): GameState | null {
+  if (!key) throw new Error("Save key must not be empty.");
+  const serialized = storage.getItem(key);
+  return serialized === null ? null : deserializeGameState(serialized);
+}
+
+export function deleteGameState(
+  storage: StorageLike,
+  key = DEFAULT_SAVE_KEY,
+): void {
+  if (!key) throw new Error("Save key must not be empty.");
+  storage.removeItem(key);
+}
+
+/** File export/import use the same portable JSON format as local storage. */
+export function exportGameState(state: GameState): string {
+  return serializeGameState(state);
+}
+
+export function importGameState(fileContents: string): GameState {
+  return deserializeGameState(fileContents);
+}
