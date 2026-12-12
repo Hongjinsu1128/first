@@ -182,8 +182,12 @@ function queueAutonomousDecision(
   let next = state;
   const faction = factionById(next, factionId);
   if (faction.queues.buildings.length === 0) {
-    const buildingType = [...RESOURCE_BUILDINGS].sort((a, b) =>
-      (faction.buildings?.[a] ?? 0) - (faction.buildings?.[b] ?? 0))[0];
+    // Basic unit training requires a barracks; without it an AI faction could never raise troops,
+    // expand or fight. Build it first, then cycle the lowest-level resource building.
+    const buildingType: BuildingType = (faction.buildings?.barracks ?? 0) < 1
+      ? "barracks"
+      : [...RESOURCE_BUILDINGS].sort((a, b) =>
+        (faction.buildings?.[a] ?? 0) - (faction.buildings?.[b] ?? 0))[0];
     try {
       next = enqueueBuilding(next, factionId, buildingType, `ai-building-${factionId}-${Math.floor(now)}`);
       return { state: next, events: [{ kind: "ai_building_queued", factionId, buildingType }] };
