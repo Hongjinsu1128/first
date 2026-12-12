@@ -160,7 +160,7 @@ Phase 1에는 `revision` 필드를 도입하지 않는다.
 
 코어가 지킬 최소 원칙만 정한다.
 
-- 코어는 `Date.now()` 같은 실제 시계를 직접 읽지 않는다. 시간 진행은 외부에서 명령(예: 진행 명령)으로 입력받는 방식을 제안한다.
+- 코어는 `Date.now()` 같은 실제 시계를 직접 읽지 않는다. Runtime이 `AdvanceTick` 명령을 전달하며, 같은 초기 상태와 명령열은 같은 결과를 내야 한다.
 - 이렇게 하면 같은 입력에서 같은 결과가 나오고(결정성), 코어 단독 테스트가 가능하다.
 - 실시간 스케줄러는 Frontend Runtime 소유다. Pixi ticker는 렌더링 전용이며 게임 시간 진행과 결합하지 않는다. Runtime은 확정된 주기에 `AdvanceTick`을 dispatch한다. 실제 주기는 미결정.
 
@@ -287,7 +287,7 @@ type SaveResult =
 | ICF-02 | 전체 스냅샷 vs 셀렉터 구독 | React 훅 | ✅ 정본이 Phase 1 전체 스냅샷 구독으로 정리해 본 문서와 일치. ✅ Phase 1 전체 스냅샷 구독으로 확정. selector는 범위 밖 |
 | ICF-03 | 파생 값 계산 위치 | React/Pixi | ⚠ ❓ 지도는 별도 파생 객체 없이 `getSnapshot()`에서 직접 읽도록 제안(§14). 그 외 파생 값은 미결정 |
 | ICF-04 | 이벤트 채널 필요 여부 | Pixi 연출 | ✅ Phase 1 이벤트 채널 미도입 |
-| ICF-05 | 시간 진행 호출 주체·주기 | Pixi ticker/루프 | ⚠ ❓ 변동 없음 |
+| ICF-05 | 시간 진행 호출 주체·주기 | Frontend Runtime | ✅ Runtime이 `AdvanceTick` 전달. 실제 간격·일시정지·속도 조절은 미결정 |
 | ICF-06 | `getServerSnapshot` | React 훅 | ✅ Phase 1 SSR 없음. Core 계약에 포함하지 않음 |
 | ICF-07 | 로드 실패 UI 흐름 | React UI | ✅ LoadResult 5종과 덮어쓰기 방지 게이트 채택. kind별 안내·복구 UI는 Frontend 소유 |
 | ICF-08 | `src/core/` 위치 | Vite 구조 | ⚠ 유지. 코어 밖 `src/infrastructure/` 경로 추가(ICF-10) |
@@ -312,7 +312,7 @@ type SaveResult =
 | ID | 내용 | 영향 |
 |---|---|---|
 | D1 | 게임 도메인 상세(엔티티, 명령 목록, `rules/` 모듈 분할, 지도 필드). 이 문서는 도메인 내용을 정의하지 않음 | 상태·명령 타입 전체, §14 |
-| D2 | 진행 방식(실시간/턴제/혼합) | §7, ICF-05 |
+| D2 | 틱 간격·일시정지·속도 조절 | §7, ICF-05 | 설정집 v0.4로 실시간/틱 기반 확정. 나머지 세부값은 미결정 |
 | D3 | 이벤트 채널 분리 여부 | Phase 1 미도입. 필요 사례 발생 시 별도 승인 |
 | D4 | 파생 값 계산 위치 | §5, ICF-03 |
 | D5 | 난수 사용 여부, 시드 정책, 맵 생성 방식과의 관계 | §7, §14 |
