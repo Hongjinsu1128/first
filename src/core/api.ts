@@ -5,6 +5,7 @@
  */
 import type { GameSpeed } from "./economy";
 import type { GameState, VictoryState } from "./storage";
+import type { BuildingType, UnitType } from "./types";
 
 export type { GameState, VictoryState };
 
@@ -13,7 +14,10 @@ export type Command =
   | { readonly type: "AdvanceTick"; readonly dtSeconds: number; readonly speed?: GameSpeed }
   | { readonly type: "Coronate"; readonly factionId: string }
   | { readonly type: "EstablishVassalage"; readonly overlordFactionId: string; readonly vassalFactionId: string }
-  | { readonly type: "RequestJointAttack"; readonly overlordFactionId: string; readonly targetTerritoryId: string };
+  | { readonly type: "RequestJointAttack"; readonly overlordFactionId: string; readonly targetTerritoryId: string }
+  | { readonly type: "EnqueueBuilding"; readonly factionId: string; readonly buildingType: BuildingType; readonly queueId: string }
+  | { readonly type: "EnqueueUnitTraining"; readonly factionId: string; readonly unitType: UnitType | string; readonly quantity: number; readonly queueId: string }
+  | { readonly type: "DispatchMarch"; readonly factionId: string; readonly marchId: string; readonly destination: { readonly x: number; readonly y: number }; readonly units: Readonly<Record<string, number>> };
 
 export interface BattleResolvedEvent {
   readonly type: "battle_resolved";
