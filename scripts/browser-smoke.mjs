@@ -8,7 +8,7 @@ page.on("pageerror", (error) => pageErrors.push(error.message));
 
 function readGameSeconds(text) {
   const match = text.match(/게임 시간 (\d+)시간 (\d+)분 (\d+)초/);
-  if (!match) throw new Error(\`Unexpected game-time label: \${text}\`);
+  if (!match) throw new Error("Unexpected game-time label: " + text);
   return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
 }
 
@@ -38,13 +38,13 @@ try {
   const fiveXStart = await gameSeconds();
   await page.waitForTimeout(1300);
   const fiveXEnd = await gameSeconds();
-  if (fiveXEnd - fiveXStart < 3) throw new Error(\`5x speed too slow: \${fiveXEnd - fiveXStart}s in 1.3s\`);
+  if (fiveXEnd - fiveXStart < 3) throw new Error("5x speed too slow: " + (fiveXEnd - fiveXStart) + "s in 1.3s");
 
   await page.getByRole("button", { name: "20x" }).click();
   const twentyXStart = await gameSeconds();
   await page.waitForTimeout(1200);
   const twentyXEnd = await gameSeconds();
-  if (twentyXEnd - twentyXStart < 10) throw new Error(\`20x speed too slow: \${twentyXEnd - twentyXStart}s in 1.2s\`);
+  if (twentyXEnd - twentyXStart < 10) throw new Error("20x speed too slow: " + (twentyXEnd - twentyXStart) + "s in 1.2s");
 
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await page.getByText("저장 완료", { exact: true }).waitFor({ timeout: 5000 });
@@ -53,11 +53,11 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   await page.locator(".hud-game-time").waitFor();
   const restoredTime = await gameSeconds();
-  if (restoredTime < savedTime) throw new Error(\`Save restore lost elapsed time: saved \${savedTime}, restored \${restoredTime}\`);
+  if (restoredTime < savedTime) throw new Error("Save restore lost elapsed time: saved " + savedTime + ", restored " + restoredTime);
 
   await page.getByRole("button", { name: "일시정지" }).waitFor();
   await page.getByRole("button", { name: "1x" }).waitFor();
-  if (pageErrors.length) throw new Error(\`Browser runtime errors: \${pageErrors.join("; ")}\`);
+  if (pageErrors.length) throw new Error("Browser runtime errors: " + pageErrors.join("; "));
 
   console.log(JSON.stringify({
     result: "PASS",
