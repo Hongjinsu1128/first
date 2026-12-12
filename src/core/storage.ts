@@ -37,6 +37,12 @@ export interface MarchState {
   status: "outbound" | "returning";
   remainingSeconds: number;
   cargo?: Partial<ResourceAmounts>;
+  /** Deterministic owned-territory route used for field supply checks. */
+  supplyPathTerritoryIds?: string[];
+  supplyConnected?: boolean;
+  supplyPenaltyActive?: boolean;
+  /** Next game-time boundary at which disconnected field rations are charged. */
+  nextSupplyUpkeepAt?: number;
 }
 
 export interface TerritoryState {
@@ -213,7 +219,12 @@ function isMarch(value: unknown): value is MarchState {
     && (value.status === "outbound" || value.status === "returning")
     && isFiniteNonNegative(value.remainingSeconds)
     && (value.cargo === undefined || isRecord(value.cargo)
-      && Object.values(value.cargo).every(isFiniteNonNegative));
+      && Object.values(value.cargo).every(isFiniteNonNegative))
+    && (value.supplyPathTerritoryIds === undefined || Array.isArray(value.supplyPathTerritoryIds)
+      && value.supplyPathTerritoryIds.every((id) => typeof id === "string" && id.length > 0))
+    && (value.supplyConnected === undefined || typeof value.supplyConnected === "boolean")
+    && (value.supplyPenaltyActive === undefined || typeof value.supplyPenaltyActive === "boolean")
+    && (value.nextSupplyUpkeepAt === undefined || isFiniteNonNegative(value.nextSupplyUpkeepAt));
 }
 
 function isTerritory(value: unknown): value is TerritoryState {
