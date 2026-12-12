@@ -116,16 +116,19 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
               dtSeconds,
               speed: current.speed,
             });
-            if (current.speed === 20 && result.ok && result.report?.events.length) {
+            if (result.ok && result.report?.events.length) {
               const latest = state.getSnapshot();
+              const autoPause = current.speed === 20;
               state.set({
                 ...latest,
-                paused: true,
+                paused: autoPause ? true : latest.paused,
                 battleNotifications: [...latest.battleNotifications, ...result.report.events],
               });
-              // Do not accumulate wall-clock time while the automatic pause is being applied.
-              lastFrameTimestamp = null;
-              accumulatedRealSeconds = 0;
+              if (autoPause) {
+                // Do not accumulate wall-clock time while the automatic pause is being applied.
+                lastFrameTimestamp = null;
+                accumulatedRealSeconds = 0;
+              }
             }
           }
         }
