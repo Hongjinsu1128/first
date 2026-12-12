@@ -4,6 +4,7 @@ import type {
   HouseLegacyId,
   ImperialRelicEffect,
   LegacyProgress,
+  ClimateZone,
   ResourceAmounts,
   UnitType,
 } from "./types";
@@ -61,6 +62,8 @@ export interface FactionGameState {
   name: string;
   /** Set only after a successful coronation. */
   isKing?: boolean;
+  /** Accumulated political prestige; absent in legacy saves and treated as zero. */
+  prestige?: number;
   /** Marks a non-player faction for deterministic autonomous decisions. */
   aiControlled?: boolean;
   nextAiDecisionAt?: number;
@@ -75,6 +78,17 @@ export interface FactionGameState {
 }
 
 /** Complete serializable simulation snapshot. All timers are stored in seconds. */
+export interface VictoryState {
+  winnerFactionId: string;
+  achievedAtSeconds: number;
+  summary: {
+    controlledRegions: ClimateZone[];
+    controlledTerritoryCount: number;
+    defeatedFactionIds: string[];
+    elapsedSeconds: number;
+  };
+}
+
 export interface GameState {
   schemaVersion: 1;
   worldSeed: string;
@@ -84,6 +98,8 @@ export interface GameState {
   territories: TerritoryState[];
   /** Optional for backwards compatibility with saves created before Phase 4.2. */
   vassalRelations?: VassalRelationState[];
+  /** Set once when a crowned faction achieves continental hegemony. */
+  victory?: VictoryState;
 }
 
 export interface StorageLike {
@@ -163,6 +179,7 @@ function isFaction(value: unknown): value is FactionGameState {
     && value.id.length > 0
     && typeof value.name === "string"
     && (value.isKing === undefined || typeof value.isKing === "boolean")
+    && (value.prestige === undefined || isFiniteNonNegative(value.prestige))
     && (value.aiControlled === undefined || typeof value.aiControlled === "boolean")
     && (value.nextAiDecisionAt === undefined || isFiniteNonNegative(value.nextAiDecisionAt))
     && isResourceAmounts(value.resources)
@@ -221,6 +238,17 @@ export function isGameState(value: unknown): value is GameState {
     && value.marches.every(isMarch)
     && Array.isArray(value.territories)
     && value.territories.every(isTerritory)
+    && (value.victory === undefined || isRecord(value.victory)
+      && typeof value.victory.winnerFactionId === "string" && value.victory.winnerFactionId.length > 0
+      && isFiniteNonNegative(value.victory.achievedAtSeconds)
+      && isRecord(value.victory.summary)
+      && Array.isArray(value.victory.summary.controlledRegions)
+      && value.victory.summary.controlledRegions.every((zone) => ["north", "south", "west", "east"].includes(String(zone)))
+      && Number.isSafeInteger(value.victory.summary.controlledTerritoryCount)
+      && (value.victory.summary.controlledTerritoryCount as number) >= 0
+      && Array.isArray(value.victory.summary.defeatedFactionIds)
+      && value.victory.summary.defeatedFactionIds.every((id) => typeof id === "string" && id.length > 0)
+      && isFiniteNonNegative(value.victory.summary.elapsedSeconds))
     && (value.vassalRelations === undefined || Array.isArray(value.vassalRelations)
       && value.vassalRelations.every((relation) => isRecord(relation)
         && typeof relation.overlordFactionId === "string" && relation.overlordFactionId.length > 0

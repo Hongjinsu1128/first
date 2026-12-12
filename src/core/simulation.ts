@@ -5,6 +5,8 @@ import { tickMarches, type MarchArrivalEvent } from "./march";
 import { conquerNeutralTerritory } from "./legacy";
 import { resolveMarchBattle } from "./combat";
 import { tickAIFactions, type AIFactionEvent } from "./aiFactions";
+import { recordHegemonyVictory } from "./victory";
+import { awardCapturePrestige } from "./kingdom";
 import type { GameState } from "./storage";
 
 export interface SimulationTickOptions {
@@ -20,6 +22,8 @@ export interface SimulationTickResult {
   resolvedBattles: Array<{
     marchId: string;
     territoryId: string;
+    attackerFactionId: string;
+    defenderFactionId: string | null;
     winner: "attacker" | "defender";
     captured: boolean;
   }>;
@@ -65,10 +69,12 @@ export function tickSimulation(
         marchId: arrival.marchId,
         imperialLegacies: options.imperialLegacies,
       });
-      state = result.state;
+      state = result.claim ? awardCapturePrestige(result.state, arrival.factionId) : result.state;
       resolvedBattles.push({
         marchId: arrival.marchId,
         territoryId: territory.id,
+        attackerFactionId: arrival.factionId,
+        defenderFactionId: null,
         winner: result.report.winner,
         captured: result.claim !== null,
       });
@@ -81,6 +87,7 @@ export function tickSimulation(
       state = result.state;
       const captured = result.report.winner === "attacker";
       if (captured) {
+        state = awardCapturePrestige(state, arrival.factionId);
         state = {
           ...state,
           territories: state.territories.map((item) => item.id === territory.id
@@ -91,6 +98,8 @@ export function tickSimulation(
       resolvedBattles.push({
         marchId: arrival.marchId,
         territoryId: territory.id,
+        attackerFactionId: arrival.factionId,
+        defenderFactionId: territory.ownerFactionId,
         winner: result.report.winner,
         captured,
       });
@@ -99,7 +108,7 @@ export function tickSimulation(
 
   const ai = tickAIFactions(state, 0);
   return {
-    state: ai.state,
+    state: recordHegemonyVictory(ai.state),
     aiEvents: ai.events,
     arrivals: marches.events,
     resolvedBattles,
