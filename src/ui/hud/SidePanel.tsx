@@ -214,6 +214,12 @@ export function SidePanel() {
               <ul className="hud-queue">{snapshot.marches.map((march) => <li key={march.id}>
                 <strong>{snapshot.factions.find((f) => f.id === march.factionId)?.name ?? march.factionId}</strong>
                 <span>{march.status === "outbound" ? "진격 중" : "귀환 중"} · {formatDuration(march.remainingSeconds)}</span>
+                <span className="hud-muted" role="status">
+                  보급: {march.supplyConnected === undefined ? "확인 대기" : march.supplyConnected ? "연결됨" : "단절"}
+                  {march.supplyPenaltyActive ? " · 식량 부족으로 이동 속도 50% 감소" : ""}
+                </span>
+                {march.supplyPathTerritoryIds && march.supplyPathTerritoryIds.length > 0
+                  && <span className="hud-muted">보급 경로 {march.supplyPathTerritoryIds.length}개 거점</span>}
               </li>)}</ul>}
             <h4>최근 전투 알림</h4>
             {runtime.state.getSnapshot().battleHistory.length === 0 ? <p className="hud-muted">새로운 전투 알림이 없습니다.</p> :
