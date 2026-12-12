@@ -34,7 +34,7 @@ export const UNIT_DEFINITIONS: Record<UnitType, UnitDefinition> = {
   spearman: { id: "spearman", name: "창병", role: "infantry", counters: ["heavy_cavalry"] },
   archer: { id: "archer", name: "궁수", role: "ranged" },
   heavy_cavalry: { id: "heavy_cavalry", name: "중기병", role: "cavalry", counters: ["archer"] },
-  siege_engine: { id: "siege_engine", name: "공성 병기", role: "siege", counters: ["wall"] as never },
+  siege_engine: { id: "siege_engine", name: "공성 병기", role: "siege" },
 };
 
 /**
