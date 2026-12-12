@@ -1,15 +1,83 @@
-import { createUiStore, type UiStore } from '../../ui-state/uiState';
-import { createCoreStore, type StoreView } from './coreSeam';
+import {
+  createGameStore,
+  createInitialState,
+  loadGame,
+  saveGame,
+  type GameStore,
+  type LoadResult,
+  type SaveAdapter,
+  type SaveResult,
+} from "../../core";
+import { createIndexedDbSaveAdapter } from "../../infrastructure/persistence/indexeddb/indexedDbSaveAdapter";
+import { createExternalStore, type ExternalStore } from "../../ui-state/externalStore";
+import { createUiStore, type UiStore } from "../../ui-state/uiState";
 
-// 앱 런타임: Core Store와 ui-state를 한 번 생성해 React와 Pixi에 같은 인스턴스를 전달한다.
-// 미구현(의도적): 저장/로드 부트 흐름, IndexedDB 조립, 진행 틱 스케줄러.
-//  - 저장/로드·IndexedDB: Core 포트 계약(T-012) 확정 후.
-//  - 스케줄러: 틱 간격·일시정지 규칙 미확정(OPEN). Pixi ticker는 렌더 전용.
-export interface Runtime {
-  readonly core: StoreView;
-  readonly ui: UiStore;
+export type RuntimeScreen = "loading" | "new-game" | "ready" | "error";
+export type RuntimeSaveStatus = "idle" | "saving" | "saved" | "failed";
+
+export interface RuntimeState {
+  readonly screen: RuntimeScreen;
+  readonly core: GameStore | null;
+  readonly loadResult: LoadResult | null;
+  readonly saveStatus: RuntimeSaveStatus;
+  readonly saveResult: SaveResult | null;
 }
 
-export function createRuntime(): Runtime {
-  return { core: createCoreStore(), ui: createUiStore() };
+export interface Runtime {
+  readonly state: ExternalStore<RuntimeState>;
+  readonly ui: UiStore;
+  boot(): Promise<void>;
+  startNewGame(): void;
+  save(): Promise<SaveResult | null>;
+}
+
+export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter()): Runtime {
+  const state = createExternalStore<RuntimeState>({
+    screen: "loading",
+    core: null,
+    loadResult: null,
+    saveStatus: "idle",
+    saveResult: null,
+  });
+  const ui = createUiStore();
+
+  const boot = async (): Promise<void> => {
+    state.set({ screen: "loading", core: null, loadResult: null, saveStatus: "idle", saveResult: null });
+    const result = await loadGame(adapter);
+    if (result.kind === "loaded") {
+      state.set({ screen: "ready", core: createGameStore(result.state), loadResult: result, saveStatus: "idle", saveResult: null });
+    } else if (result.kind === "not_found") {
+      state.set({ screen: "new-game", core: null, loadResult: result, saveStatus: "idle", saveResult: null });
+    } else {
+      state.set({ screen: "error", core: null, loadResult: result, saveStatus: "idle", saveResult: null });
+    }
+  };
+
+  const startNewGame = (): void => {
+    if (state.getSnapshot().screen !== "new-game") return;
+    state.set({
+      screen: "ready",
+      core: createGameStore(createInitialState()),
+      loadResult: { kind: "not_found" },
+      saveStatus: "idle",
+      saveResult: null,
+    });
+  };
+
+  const save = async (): Promise<SaveResult | null> => {
+    const current = state.getSnapshot();
+    // Saving is available only after a loaded game or explicit new-game choice.
+    if (current.screen !== "ready" || !current.core || current.saveStatus === "saving") return null;
+
+    state.set({ ...current, saveStatus: "saving", saveResult: null });
+    const result = await saveGame(adapter, current.core.getSnapshot());
+    state.set({
+      ...state.getSnapshot(),
+      saveStatus: result.kind === "saved" ? "saved" : "failed",
+      saveResult: result,
+    });
+    return result;
+  };
+
+  return { state, ui, boot, startNewGame, save };
 }

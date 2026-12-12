@@ -1,10 +1,13 @@
-import { useRuntime } from '../../app/runtime/RuntimeContext';
-import type { SnapshotView } from '../../app/runtime/coreSeam';
-import { useStoreSnapshot } from './useStoreSnapshot';
-import type { UiState } from '../../ui-state/uiState';
+import { useRuntime } from "../../app/runtime/RuntimeContext";
+import { useStoreSnapshot } from "./useStoreSnapshot";
+import type { GameState } from "../../core";
+import type { UiState } from "../../ui-state/uiState";
 
-export function useGameSnapshot(): SnapshotView {
-  return useStoreSnapshot(useRuntime().core);
+export function useGameSnapshot(): GameState {
+  const runtime = useRuntime();
+  const core = useStoreSnapshot(runtime.state).core;
+  if (!core) throw new Error("GameStore is not ready");
+  return useStoreSnapshot(core);
 }
 
 export function useUiState(): UiState {

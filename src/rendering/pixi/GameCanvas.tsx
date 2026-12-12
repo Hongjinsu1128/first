@@ -1,18 +1,19 @@
-import { useEffect, useRef } from 'react';
-import { useRuntime } from '../../app/runtime/RuntimeContext';
-import { createPixiApp } from './createPixiApp';
+import { useEffect, useRef } from "react";
+import { useRuntime } from "../../app/runtime/RuntimeContext";
+import { useStoreSnapshot } from "../../ui/hooks/useStoreSnapshot";
+import { createPixiApp } from "./createPixiApp";
 
-// React ↔ Pixi 경계: 호스트 DOM 연결과 생성/정리만 담당한다. 개발 모드 이중 마운트에서도 짝이 맞는다.
 export function GameCanvas() {
   const runtime = useRuntime();
+  const { core } = useStoreSnapshot(runtime.state);
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
-    const handle = createPixiApp(host, runtime);
+    if (!host || !core) return;
+    const handle = createPixiApp(host, core, runtime.ui);
     return () => handle.destroy();
-  }, [runtime]);
+  }, [core, runtime.ui]);
 
   return <div ref={hostRef} className="map-host" />;
 }
