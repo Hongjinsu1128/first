@@ -61,8 +61,13 @@
 ## 6. 최신 커밋 / 파일
 - 운영 통합 브랜치: `ops/T-012-ai-work-coordination`
 - 아키텍처 기준 문서 3종을 coordination branch에 집결했고, Core/Frontend 간 승인 계약을 갱신했다.
+- 설정집 v0.4의 실시간/틱 기반 규칙을 Core/Frontend 계약에 반영: Core는 `AdvanceTick`, Runtime은 스케줄러, Pixi ticker는 렌더 전용.
+- 활성 구현 브랜치 두 곳에 최신 아키텍처 문서 3종 동기화 완료. 이전에 만든 `feat/T-012-core-foundation`, `feat/T-013-frontend-shell`은 사용하지 말고 `-v2` 브랜치만 사용.
 - 코드 소스는 아직 main에 없음. 구현 작업은 T-012/T-013 feature branches에서 시작.
-- 최신 coordination commit: 아래 링크의 브랜치 HEAD 확인. 변경 파일: AI_START_HERE.md, docs/AI_WORK_STATE.md, docs/DECISIONS.md, docs/PROJECT_STATUS.md, docs/TASK_BOARD.md, docs/architecture/* 3종.
+- Coordination branch 최신 기준 커밋: `919a5717881ac96f30d1b137d16061c5205c14fa` (아키텍처 갱신 시점). 이후 AI_WORK_STATE 갱신 커밋은 브랜치 HEAD에서 확인.
+- 활성 Core 브랜치 최신 동기화 커밋: `e8bac5aa7987afa3ce2869152f54a02f9e8058d5`.
+- 활성 Frontend 브랜치 최신 동기화 커밋: `d9903ed43144ffdca27acd33c8852154f4c5b61c`.
+- 변경 파일: AI_START_HERE.md, docs/AI_WORK_STATE.md, docs/DECISIONS.md, docs/PROJECT_STATUS.md, docs/TASK_BOARD.md, docs/architecture/* 3종.
 
 ## 7. 다음 AI가 즉시 할 일
 1. 이 문서와 `docs/TASK_BOARD.md`에서 본인 태스크 확인.
