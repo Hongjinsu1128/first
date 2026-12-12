@@ -152,9 +152,9 @@ export function SidePanel() {
           <section>
             <h3>가문 유산</h3>
             <p className="hud-muted">계승한 유산은 Core 상태의 해금 단계 기준으로 표시합니다.</p>
-            {Object.entries(player.legacyProgress.houseLegacyLevels).filter(([, level]) => level > 0).length === 0
+            {Object.entries(player.legacyProgress.houseLegacyLevels).filter(([, level]) => (level ?? 0) > 0).length === 0
               ? <p className="hud-muted">계승한 가문 유산이 없습니다.</p>
-              : <ul className="hud-queue">{Object.entries(player.legacyProgress.houseLegacyLevels).filter(([, level]) => level > 0).map(([id, level]) =>
+              : <ul className="hud-queue">{Object.entries(player.legacyProgress.houseLegacyLevels).filter(([, level]) => (level ?? 0) > 0).map(([id, level]) =>
                 <li key={id}><strong>{id.replace("house_", "가문 ")}</strong><span>정예화 Lv.{level}</span></li>)}</ul>}
             <h3>황실 유산</h3>
             {player.legacyProgress.imperialLegacyIds.length === 0 ? <p className="hud-muted">계승한 황실 유산이 없습니다.</p> :
