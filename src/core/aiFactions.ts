@@ -1,0 +1,277 @@
+import { dispatchMarch } from "./march";
+import { enqueueBuilding, enqueueUnitTraining } from "./queues";
+import type { BuildingType, ResourceType } from "./types";
+import type { FactionGameState, GameState } from "./storage";
+
+export interface VassalRelation {
+  overlordFactionId: string;
+  vassalFactionId: string;
+  /** Share of each available resource transferred at each tribute interval. */
+  tributeRate: number;
+  tributeIntervalSeconds: number;
+  nextTributeAt: number;
+  /** A pending target is consumed when the vassal next evaluates its orders. */
+  pendingAttackTargetTerritoryId?: string;
+}
+
+export interface AIFactionTickResult {
+  state: GameState;
+  events: AIFactionEvent[];
+}
+
+export type AIFactionEvent =
+  | { kind: "ai_building_queued"; factionId: string; buildingType: BuildingType }
+  | { kind: "ai_training_queued"; factionId: string; unitType: string; quantity: number }
+  | { kind: "tribute_paid"; overlordFactionId: string; vassalFactionId: string; resources: Record<ResourceType, number> }
+  | { kind: "joint_attack_dispatched"; overlordFactionId: string; vassalFactionId: string; targetTerritoryId: string; marchId: string }
+  | { kind: "joint_attack_unavailable"; overlordFactionId: string; vassalFactionId: string; targetTerritoryId: string };
+
+export const AI_FACTION_RULES = {
+  decisionIntervalSeconds: 300,
+  tributeRate: 0.1,
+  tributeIntervalSeconds: 3600,
+  jointAttackGarrisonShare: 0.5,
+  trainingBatchSize: 5,
+} as const;
+
+const RESOURCE_KEYS: readonly ResourceType[] = ["wood", "stone", "iron", "food", "gold"];
+const RESOURCE_BUILDINGS: readonly BuildingType[] = [
+  "lumber_mill", "quarry", "iron_mine", "farm", "trading_post",
+];
+
+function factionById(state: GameState, factionId: string): FactionGameState {
+  const faction = state.factions.find((item) => item.id === factionId);
+  if (!faction) throw new Error(`Unknown faction: ${factionId}.`);
+  return faction;
+}
+
+function hasRelation(state: GameState, factionId: string): boolean {
+  return (state.vassalRelations ?? []).some((relation) =>
+    relation.vassalFactionId === factionId);
+}
+
+function wouldCreateCycle(
+  relations: readonly VassalRelation[],
+  overlordFactionId: string,
+  vassalFactionId: string,
+): boolean {
+  let current = overlordFactionId;
+  const visited = new Set<string>([vassalFactionId]);
+  while (true) {
+    if (visited.has(current)) return true;
+    visited.add(current);
+    const parent = relations.find((relation) => relation.vassalFactionId === current);
+    if (!parent) return false;
+    current = parent.overlordFactionId;
+  }
+}
+
+/** Establishes a separate vassal faction; territory, troops and identity are not absorbed. */
+export function establishVassalage(
+  state: GameState,
+  overlordFactionId: string,
+  vassalFactionId: string,
+): GameState {
+  if (overlordFactionId === vassalFactionId) throw new Error("A faction cannot become its own vassal.");
+  const overlord = factionById(state, overlordFactionId);
+  factionById(state, vassalFactionId);
+  if (!overlord.isKing) throw new Error("Only a crowned king can establish vassalage.");
+  const relations = state.vassalRelations ?? [];
+  if (relations.some((relation) => relation.vassalFactionId === vassalFactionId)) {
+    throw new Error("Faction is already a vassal.");
+  }
+  if (wouldCreateCycle(relations, overlordFactionId, vassalFactionId)) {
+    throw new Error("Vassalage would create a hierarchy cycle.");
+  }
+  const now = state.elapsedSeconds;
+  return {
+    ...state,
+    vassalRelations: [...relations, {
+      overlordFactionId,
+      vassalFactionId,
+      tributeRate: AI_FACTION_RULES.tributeRate,
+      tributeIntervalSeconds: AI_FACTION_RULES.tributeIntervalSeconds,
+      nextTributeAt: now + AI_FACTION_RULES.tributeIntervalSeconds,
+    }],
+  };
+}
+
+/** Queues a joint attack request; the vassal remains an independently controlled faction. */
+export function requestJointAttack(
+  state: GameState,
+  overlordFactionId: string,
+  targetTerritoryId: string,
+): GameState {
+  const target = state.territories.find((territory) => territory.id === targetTerritoryId);
+  if (!target) throw new Error(`Unknown target territory: ${targetTerritoryId}.`);
+  if (target.ownerFactionId === null || target.ownerFactionId === overlordFactionId) {
+    throw new Error("Joint attacks require a territory owned by another faction.");
+  }
+  const matching = (state.vassalRelations ?? []).filter((relation) =>
+    relation.overlordFactionId === overlordFactionId);
+  if (matching.length === 0) throw new Error("The king has no vassal factions.");
+  return {
+    ...state,
+    vassalRelations: (state.vassalRelations ?? []).map((relation) =>
+      relation.overlordFactionId === overlordFactionId
+        ? { ...relation, pendingAttackTargetTerritoryId: targetTerritoryId }
+        : relation),
+  };
+}
+
+function payTribute(
+  state: GameState,
+  relation: VassalRelation,
+): { state: GameState; paid: Record<ResourceType, number> } {
+  const vassal = factionById(state, relation.vassalFactionId);
+  const overlord = factionById(state, relation.overlordFactionId);
+  const paid = {} as Record<ResourceType, number>;
+  const vassalResources = { ...vassal.resources };
+  const overlordResources = { ...overlord.resources };
+  for (const key of RESOURCE_KEYS) {
+    const amount = Math.floor(vassalResources[key] * relation.tributeRate);
+    paid[key] = amount;
+    vassalResources[key] -= amount;
+    overlordResources[key] += amount;
+  }
+  return {
+    state: {
+      ...state,
+      factions: state.factions.map((faction) => {
+        if (faction.id === vassal.id) return { ...faction, resources: vassalResources };
+        if (faction.id === overlord.id) return { ...faction, resources: overlordResources };
+        return faction;
+      }),
+    },
+    paid,
+  };
+}
+
+function queueAutonomousDecision(
+  state: GameState,
+  factionId: string,
+  now: number,
+): { state: GameState; events: AIFactionEvent[] } {
+  let next = state;
+  const faction = factionById(next, factionId);
+  if (faction.queues.buildings.length === 0) {
+    const buildingType = [...RESOURCE_BUILDINGS].sort((a, b) =>
+      (faction.buildings?.[a] ?? 0) - (faction.buildings?.[b] ?? 0))[0];
+    try {
+      next = enqueueBuilding(next, factionId, buildingType, `ai-building-${factionId}-${Math.floor(now)}`);
+      return { state: next, events: [{ kind: "ai_building_queued", factionId, buildingType }] };
+    } catch {
+      // If resources cannot fund a building, try a basic military batch below.
+    }
+  }
+  const refreshed = factionById(next, factionId);
+  if (refreshed.queues.units.length === 0) {
+    try {
+      next = enqueueUnitTraining(
+        next, factionId, "spearman", AI_FACTION_RULES.trainingBatchSize,
+        `ai-training-${factionId}-${Math.floor(now)}`,
+      );
+      return {
+        state: next,
+        events: [{ kind: "ai_training_queued", factionId, unitType: "spearman",
+          quantity: AI_FACTION_RULES.trainingBatchSize }],
+      };
+    } catch {
+      // No affordable action this decision cycle.
+    }
+  }
+  return { state: next, events: [] };
+}
+
+function dispatchVassalAttack(
+  state: GameState,
+  relation: VassalRelation,
+  targetTerritoryId: string,
+  now: number,
+): { state: GameState; event: AIFactionEvent } {
+  const vassal = factionById(state, relation.vassalFactionId);
+  const target = state.territories.find((territory) => territory.id === targetTerritoryId);
+  if (!target || target.ownerFactionId === null || target.ownerFactionId === relation.overlordFactionId) {
+    return { state, event: { kind: "joint_attack_unavailable", overlordFactionId: relation.overlordFactionId,
+      vassalFactionId: relation.vassalFactionId, targetTerritoryId } };
+  }
+  const units: Record<string, number> = {};
+  for (const [unitType, count] of Object.entries(vassal.units)) {
+    const amount = Math.floor((count ?? 0) * AI_FACTION_RULES.jointAttackGarrisonShare);
+    if (amount > 0) units[unitType] = amount;
+  }
+  if (Object.keys(units).length === 0) {
+    return { state, event: { kind: "joint_attack_unavailable", overlordFactionId: relation.overlordFactionId,
+      vassalFactionId: relation.vassalFactionId, targetTerritoryId } };
+  }
+  const marchId = `vassal-attack-${relation.vassalFactionId}-${targetTerritoryId}-${Math.floor(now)}`;
+  try {
+    return {
+      state: dispatchMarch(state, {
+        id: marchId,
+        factionId: relation.vassalFactionId,
+        destination: target.position,
+        units,
+      }),
+      event: { kind: "joint_attack_dispatched", overlordFactionId: relation.overlordFactionId,
+        vassalFactionId: relation.vassalFactionId, targetTerritoryId, marchId },
+    };
+  } catch {
+    return { state, event: { kind: "joint_attack_unavailable", overlordFactionId: relation.overlordFactionId,
+      vassalFactionId: relation.vassalFactionId, targetTerritoryId } };
+  }
+}
+
+/**
+ * Advances deterministic AI decisions and vassal services using game time.
+ * Call from the central simulation tick alongside economy, queues and marches.
+ */
+export function tickAIFactions(state: GameState, dtSeconds: number): AIFactionTickResult {
+  if (!Number.isFinite(dtSeconds) || dtSeconds < 0) {
+    throw new Error("AI tick delta must be a finite, non-negative number of seconds.");
+  }
+  const now = state.elapsedSeconds + dtSeconds;
+  let next: GameState = { ...state };
+  const events: AIFactionEvent[] = [];
+
+  for (const relation of next.vassalRelations ?? []) {
+    if (now >= relation.nextTributeAt) {
+      const result = payTribute(next, relation);
+      next = result.state;
+      events.push({ kind: "tribute_paid", overlordFactionId: relation.overlordFactionId,
+        vassalFactionId: relation.vassalFactionId, resources: result.paid });
+    }
+    if (relation.pendingAttackTargetTerritoryId) {
+      const result = dispatchVassalAttack(next, relation, relation.pendingAttackTargetTerritoryId, now);
+      next = result.state;
+      events.push(result.event);
+    }
+  }
+
+  next = {
+    ...next,
+    vassalRelations: (next.vassalRelations ?? []).map((relation) => ({
+      ...relation,
+      nextTributeAt: now >= relation.nextTributeAt
+        ? relation.nextTributeAt + relation.tributeIntervalSeconds
+        : relation.nextTributeAt,
+      pendingAttackTargetTerritoryId: undefined,
+    })),
+  };
+
+  for (const faction of [...next.factions]) {
+    if (!faction.aiControlled || hasRelation(next, faction.id)) continue;
+    const lastDecision = faction.nextAiDecisionAt ?? 0;
+    if (now < lastDecision) continue;
+    const result = queueAutonomousDecision(next, faction.id, now);
+    next = {
+      ...result.state,
+      factions: result.state.factions.map((item) => item.id === faction.id
+        ? { ...item, nextAiDecisionAt: now + AI_FACTION_RULES.decisionIntervalSeconds }
+        : item),
+    };
+    events.push(...result.events);
+  }
+
+  return { state: next, events };
+}
