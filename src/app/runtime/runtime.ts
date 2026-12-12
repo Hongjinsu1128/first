@@ -171,6 +171,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
         saveResult: null,
         paused: false,
         speed: 1,
+        battleNotifications: [],
       });
     } else {
       state.set({
@@ -181,6 +182,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
         saveResult: null,
         paused: false,
         speed: 1,
+        battleNotifications: [],
       });
     }
   };
@@ -195,7 +197,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
       saveResult: null,
       paused: false,
       speed: 1,
-    battleNotifications: [],
+      battleNotifications: [],
     });
     ensureTimeLoop();
   };
