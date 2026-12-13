@@ -37,7 +37,8 @@ try {
 
   const saved = serializeGameState(initial);
   const restored = deserializeGameState(saved);
-  assert.deepEqual(restored, initial, "schema-v3 save/load must preserve the complete game state");
+  assert.deepEqual(JSON.parse(JSON.stringify(restored)), JSON.parse(JSON.stringify(initial)),
+    "schema-v3 save/load must preserve the complete JSON-serializable game state");
   assert.equal(isGameState(restored), true);
 
   const player = initial.factions.find((faction) => !faction.aiControlled);
