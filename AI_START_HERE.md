@@ -9,11 +9,11 @@
 
 ## Read first
 1. `docs/README.md` — current document index and source-of-truth map.
-2. `docs/PROJECT_STATUS.md` — current implementation baseline and pause status.
+2. `docs/PROJECT_STATUS.md` — current implementation baseline and active staged work.
 3. Read only the relevant canonical source/design document for the requested task.
 
 ## Approved combat direction
-The user selected CORE SPEC v1.0 as the target combat model (five unit types, five orders, four combat terrains) and explicitly approved U1–U15 as the C0 baseline. Read `docs/UNIFIED_COMBAT_RULEBOOK_DRAFT.md` for approved C0 laws and command semantics. Read `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md` for the user-approved C1 v0.4 implementation baseline. Read `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` for staged implementation/QA/migration gates. I0–I3 foundation is merged; I4 atomic settlement is under PR #55 verification. G-01–G-04 remain blocked by a documented formula/vector discrepancy; do not force expected values to match. `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` is the source audit.
+The user selected CORE SPEC v1.0 as the target combat model (five unit types, five orders, four combat terrains) and explicitly approved U1–U15 as the C0 baseline. Read `docs/UNIFIED_COMBAT_RULEBOOK_DRAFT.md` for approved C0 laws and command semantics. Read `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md` for the user-approved C1 v0.4 implementation baseline. Read `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` for staged implementation/QA/migration gates. I0–I4 foundation is merged (PR #54/#55); I5 march/supply/FOOD is under PR #56 verification. G-01–G-04 remain blocked by a documented formula/vector discrepancy; do not force expected values to match. `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` is the source audit.
 
 ## Working rules
 - Never treat archived documents as current instructions or authoritative status.

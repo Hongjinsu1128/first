@@ -2,7 +2,7 @@
 
 > Updated: 2026-12-13  
 > Repository: `Hongjinsu1128/first`  
-> Main baseline: `8a6315dce3d71adc090867ef69ad7ddf51b974f3`
+> Main baseline: `e097419656173a42b88465c5143e9fc3a5b4193b`
 
 ## 1. Project overview
 
@@ -47,9 +47,10 @@ The user selected **CORE SPEC v1.0 (option B)** and approved U1–U15 as the C0 
 - C0: approved (U1–U15).
 - C1 v0.4 was explicitly approved by the user on 2026-12-13 as the implementation baseline; balance values remain versioned parameters.
 - I0–I3 foundation merged in PR #54 (`8a6315d`): domain DTOs, versioned manifest, BigInt Q arithmetic, pure resolver, and initial exact tests.
-- I4 atomic settlement is under review in PR #55: canonical JSON/SHA-256, stack reservations, territory locks, copy-on-write applier, idempotency ledger, rollback, and Chronicle event.
+- I4 atomic settlement merged in PR #55 (`e097419`): canonical JSON/SHA-256, stack reservations, territory locks, copy-on-write applier, idempotency ledger, rollback, and Chronicle event.
+- I5 march/supply core is under review in PR #56: slowest-unit speed, per-edge terrain modifiers, next-safe-stop food reservation, awaiting_supply/resume, FOOD remainder, owner-paid upkeep, return-node tie-break, and support-arrival-first tick order.
 - C1 discrepancy C1-DISCREPANCY-001 remains open: G-01 expected defense 450 conflicts with the approved DEF_INF table/formula result 400; G-02–G-04 depend on the conflicting value. These vectors are isolated and not silently corrected.
-- Existing GameState/save schema v3, legacy combat runtime, and save payloads remain unchanged. I5–I8 integration/migration/release work remains staged. `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` records the staged implementation and QA plan only.
+- Existing GameState/save schema v3, legacy combat runtime, and save payloads remain unchanged. I5 is under PR #56 verification; I6–I8 integration/migration/release work remains staged. `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` records the staged implementation and QA plan only.
 
 ## 6. Canonical documents
 
