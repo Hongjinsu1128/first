@@ -10,7 +10,6 @@ import { ChroniclePanel } from "./ChroniclePanel";
 import { useUiState, useGameSnapshot } from "../hooks/useGame";
 
 export type PanelTab = "economy" | "world" | "army" | "legacy" | "realm" | "chronicle";
-const UNITS = Object.keys(UNIT_DEFINITIONS) as UnitType[];
 const UNIT_KEYS: UnitType[] = ["spearman", "archer", "heavy_cavalry", "siege_engine"];
 const UNIT_ART: Partial<Record<UnitType, string>> = {
   spearman: "/assets/eldoria/units/spearman.webp",
