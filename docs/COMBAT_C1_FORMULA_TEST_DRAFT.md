@@ -604,7 +604,8 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 
 | Domain | Required data |
 |---|---|
-| Save metadata | schemaVersion, combatRulesetVersion, balanceParameterVersion, worldGenerationVersion |\n| Faction resources | resourceBalanceQ by resource ID; reservedResourceQ if a reservation system exists |
+| Save metadata | schemaVersion, combatRulesetVersion, balanceParameterVersion, worldGenerationVersion |
+| Faction resources | resourceBalanceQ by resource ID; reservedResourceQ if a reservation system exists |
 | Territory combat | loyalty, local garrison stacks, local buildings, wall level, explicit captureProtected + reason/source, occupation state |
 | Unit stack | stackId, ownerFactionId, unitId, quantity, currentLocation, sourceTerritoryId, state (garrison/marching/occupying/reserved/returning/disbanded) |
 | March | origin, destination, path, current tile, movement remainder, supply state, fractional FOOD remainder, occupying/withdraw transition |
