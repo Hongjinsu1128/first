@@ -14,12 +14,6 @@ function positionKey(position: { x: number; y: number }): string {
   return String(position.x) + "," + String(position.y);
 }
 
-function compareTerritories(a: TerritoryState, b: TerritoryState): number {
-  return a.position.y - b.position.y
-    || a.position.x - b.position.x
-    || a.id.localeCompare(b.id);
-}
-
 /**
  * A faction's supply network includes its own territory and only its direct
  * overlord/direct vassals. Sibling vassals and nested vassals are not shared.
