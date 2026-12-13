@@ -607,7 +607,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 ### 24.2 v3 → 신규 스키마 전환 원칙
 
 - 원본 v3 save payload를 변경하지 않고 백업/복구 가능하게 보존한다.
-- 기존 faction-level `units`는 territory-local garrison으로 자동 분배하지 않는다. 기존 데이터에는 병력의 영지별 출발지/주둔 위치 정보가 없으므로 분배는 정보 조작이다. 기존 decimal resource balance는 원본 JSON 숫자 토큰(소수점 및 exponent 표기 포함)을 십진수 유리수로 파싱해 `roundHalfEven(value × Q)`로 Q 잔액으로 변환하며, IEEE-754 중간값에 의존하지 않는다. 변환 residual과 원본 decimal token을 migration report에 기록하고, 원본 v3 payload는 그대로 보존한다.
+- 기존 faction-level `units`는 territory-local garrison으로 자동 분배하지 않는다. 기존 데이터에는 병력의 영지별 출발지/주둔 위치 정보가 없으므로 분배는 정보 조작이다. 기존 decimal resource balance는 원본 v3 payload의 raw JSON 숫자 토큰(소수점 및 exponent 표기 포함)을 lossless decimal parser로 십진수 유리수에 직접 파싱해 `roundHalfEven(value × Q)`로 Q 잔액으로 변환한다. JS Number/IEEE-754를 거친 값은 사용하지 않는다. `roundHalfEven(n/d)`는 몫 q와 나머지 r에 대해 2r<d이면 q, 2r>d이면 q+1, 2r=d이면 q가 짝수일 때 q, 홀수일 때 q+1을 반환한다. 음수/비유한/파싱 불가 자원 값은 자동 보정하지 않고 migration을 실패시킨다. 변환 residual과 원본 decimal token을 migration report에 기록하고, 원본 v3 payload는 그대로 보존한다.
 - 기존 faction-level spearman/archer 수량은 legacy reserve로 보존하고, 신규 전투에 편입하려면 플레이어가 명시적으로 영지에 배치하는 변환 단계를 거친다.
 - `heavy_cavalry → cavalry`는 1:1 수량 보존을 초기 변환 후보로 제안한다. 이 변환이 승인되기 전에는 heavy_cavalry도 legacy reserve로 보존하고 신규 전투 편성에 넣지 않는다. 단, 신규 ATK/DEF/SPD/FOOD는 새 파라미터를 사용하므로 전투력/유지비가 달라질 수 있음을 변환 미리보기에서 표시한다. 사용자 승인 전 자동 변환 금지.
 - `siege_engine`은 ram/catapult로 나누지 않고 legacy reserve에 원 수량 그대로 보존한다. 신규 전투 투입 불가 상태를 명시한다.
