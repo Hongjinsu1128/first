@@ -247,7 +247,50 @@ try {
   const releasedWorld = settlement.releaseCombatReservations(reservedWorld, "settle-test");
   assert.equal(releasedWorld.unitStacks["a-1"].state, "garrison");
   assert.equal(releasedWorld.territories["attacker-home"].localGarrison.length, 1);
+  const beforeFailedApply = canonical.canonicalJson(reservedWorld);
   assert.throws(() => settlement.applyCombatResult(reservedWorld, settlementInput, settlementResult));
+  assert.equal(canonical.canonicalJson(reservedWorld), beforeFailedApply);
+
+  const captureTerritory = {
+    ...initialTerritory, loyalty: 0,
+  };
+  const captureAttacker = makeStack("capture-a", "attacker", "spearman", 20, "garrison");
+  const captureWorld = {
+    ...initialWorld,
+    factions: { ...initialWorld.factions },
+    territories: {
+      "attacker-home": {
+        ...initialWorld.territories["attacker-home"], localGarrison: [captureAttacker],
+      },
+      target: captureTerritory,
+    },
+    unitStacks: { "capture-a": captureAttacker, "d-1": captureTerritory.localGarrison[0] },
+    reservations: {}, territoryLocks: {}, appliedBattles: {}, chronicle: [],
+  };
+  const captureReserved = settlement.reserveCombatStacks(captureWorld, "capture-test", ["capture-a"]);
+  const captureInput = {
+    battleId: "capture-test",
+    command: {
+      commandId: "capture-test", ownerFactionId: "attacker", commandType: "assault",
+      targetTerritoryId: "target", originTerritoryId: "attacker-home", arrivalGameSecondQ: 12_000_000n,
+      participantCommandIds: [],
+    },
+    attackerStacks: [captureReserved.unitStacks["capture-a"]],
+    territory: captureReserved.territories.target,
+    fieldSupportStacks: [],
+    lootableResourcesQ: fullResources,
+    rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
+    snapshotHash: canonical.sha256Hex("capture-snapshot"),
+  };
+  const captureResult = resolver.resolveCombat(captureInput);
+  assert.equal(captureResult.captureEligible, true);
+  const captureLocked = settlement.lockCombatTerritory(captureReserved, "target", "capture-test").state;
+  const captureApplied = settlement.applyCombatResult(captureLocked, captureInput, captureResult);
+  assert.equal(captureApplied.state.territories.target.ownerFactionId, "attacker");
+  assert.equal(captureApplied.state.territories.target.localGarrison.length, 0);
+  assert.equal(captureApplied.state.territories.target.occupation.occupyingFactionId, "attacker");
+  assert.equal(captureApplied.state.unitStacks["capture-a"].state, "occupying");
+  assert.equal(captureApplied.state.unitStacks["d-1"].state, "disbanded");
 
   console.log("Combat V2 arithmetic, resolver, SHA-256 and atomic settlement tests passed.");
 } finally {
