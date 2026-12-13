@@ -24,9 +24,9 @@ The identifiers and values above are copied from CORE SPEC v1.0. No balancing ch
 |---|---|---|---|
 | `raid` | Hit-and-run, prioritize loot | C1 command-specific loss formula; no siege | Proportional faction-resource loot by surviving carry capacity, then return |
 | `skirmish` | Limited engagement, no conquest | Both sides take bounded losses (default cap 45%); partial siege only on valid engagement | Loyalty damage 0 by default; never capture; survivors return |
-| `assault` | Full conquest attempt | Continue to annihilation; full siege when attacker has advantage | Apply loyalty reduction; capture when resulting loyalty <= 0 |
+| `assault` | Full conquest attempt | Full engagement; siege only under the C1 command/result conditions | Apply loyalty reduction; capture only when attack wins, post-battle loyalty/resistance is 0, and explicit capture protection is false |
 | `reinforce` | Join friendly/subject territory defense | Not a standalone call to `resolveCombat`; aggregate eligible garrisons before battle | Food upkeep charged to dispatching faction |
-| `vassal_strike` | Overlord calls eligible vassals into a coordinated offensive | Full-engagement calculation in supplied source | Vassal dispatch/refusal from policy and discontent; capture behavior needs an explicit source-rule decision (see §8) |
+| `vassal_strike` | Overlord calls eligible vassals into a coordinated offensive | Full engagement; siege/loyalty effects follow the unified command contract | Vassal dispatch/refusal from policy and discontent; may reduce loyalty but cannot capture (C0 U6) |
 
 ### 1.3 Combat terrain
 
@@ -176,24 +176,23 @@ Migration plan:
 2. Add explicit v3→v4 migration function and report every conversion.
 3. `heavy_cavalry` → `cavalry` is a direct identifier migration, but the stat/movement change must be surfaced because it changes behavior.
 4. Do not split `siege_engine` into `ram` and `catapult` until a user-approved deterministic conversion rule is selected. Until then, preserve it in a legacy compatibility field or require a migration choice; never duplicate its quantity.
-5. Initialize missing territory loyalty/buildings/garrisons using documented defaults only after those defaults are approved.
+5. Never initialize missing territory-local loyalty/buildings/garrisons for an existing v3 save. New-world generation may use only a fully explicit, separately approved spawn table; missing entries fail generation.
 6. Preserve resources, faction identities, ownership, legacy progress, relic effects, elapsed time, chronicle, and march routes.
 7. Export a migration report and keep the original v3 file unchanged until the v4 save has passed validation.
 8. Add round-trip, rollback, deterministic migration, and corrupted-save tests.
 
-## 6. Integration sequence
+## 6. Current implementation sequence
 
-| Step | Work | Exit criteria |
-|---|---|---|
-| C0 | Freeze source contract and resolve source inconsistencies | Every table/formula has one authoritative value; open issues signed off |
-| C1 | Add canonical combat types/rules and pure unit tests | Exact formula fixtures for all orders, terrains, edge cases |
-| C2 | Add schema v4 territory/garrison/order model and v3 migration | Existing saves migrate without data loss; unresolved siege mapping blocked |
-| C3 | Add march order lifecycle and movement terrain adapter | All five orders travel, pause, return, and replay deterministically |
-| C4 | Add assault/skirmish/raid application | Loyalty, siege/building, loot, capture and Chronicle atomicity verified |
-| C5 | Add reinforcement and vassal strike | Contributor ownership, upkeep, refusal, and subject-rank constraints verified |
-| C6 | UI, AI, balance telemetry and release migration | Player can issue/read orders; AI uses only permitted orders; regression and performance pass |
+The original C0–C6 sequence below this audit has been superseded by the staged plan in `COMBAT_IMPLEMENTATION_PLAN_DRAFT.md`. Use its I0–I8 stages as the only current implementation order.
 
-No implementation should begin past C0 until the decisions in §8 are resolved.
+- I0: freeze approved C0 and obtain explicit C1/implementation approval.
+- I1–I3: types, Q arithmetic, pure resolver, exact-match golden tests.
+- I4: atomic applier, reservations, idempotency, rollback.
+- I5–I6: march/supply and player/AI/Chronicle/replay integration.
+- I7: separately approved v3 migration and schema transition.
+- I8: automated, browser, manual, performance and rollback verification.
+
+C0 approval alone is not implementation authorization. No runtime implementation, GameState schema change, or save migration may begin until C1 is accepted and implementation is separately authorized.
 
 ## 7. Required regression coverage
 
