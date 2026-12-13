@@ -10,7 +10,9 @@ try {
   const { findSupplyPath, refreshMarchSupply } = await server.ssrLoadModule("/src/core/supply.ts");
   const { tickMarches } = await server.ssrLoadModule("/src/core/march.ts");
   const { isGameState } = await server.ssrLoadModule("/src/core/storage.ts");
-  const { checkCoronationEligibility, performCoronation, getWorldRegionId } = await server.ssrLoadModule("/src/core/kingdom.ts");
+  const { checkCoronationEligibility, performCoronation, getWorldRegionId,
+    checkGrandLordPromotionEligibility, performGrandLordPromotion } = await server.ssrLoadModule("/src/core/kingdom.ts");
+  const { createGameStore } = await server.ssrLoadModule("/src/core/store.ts");
   const { generateWorld } = await server.ssrLoadModule("/src/core/worldGen.ts");
 
   const initial = createInitialState({ seed: "phase4-task42-ai-regression" });
@@ -142,6 +144,63 @@ try {
 
   assert.ok(isGameState(joint.state), "AI/vassal state must remain serializable and valid");
 
+  // Grand-lord promotion: exact CORE SPEC thresholds, rank transition and legacy-save compatibility.
+  const promotionFaction = {
+    ...player,
+    prestige: 300,
+    legacyProgress: {
+      houseLegacyLevels: { house_01: 1, house_02: 2 },
+      imperialLegacyIds: [],
+    },
+  };
+  const promotionTerritories = [
+    { id: "promotion_capital", ownerFactionId: player.id, position: { x: 2, y: 2 }, kind: "capital" },
+    { id: "promotion_city", ownerFactionId: player.id, position: { x: 3, y: 2 }, kind: "city" },
+    { id: "promotion_village", ownerFactionId: player.id, position: { x: 4, y: 2 }, kind: "village" },
+  ];
+  const promotionState = {
+    ...initial,
+    factions: initial.factions.map((f) => f.id === player.id ? promotionFaction : f),
+    territories: promotionTerritories,
+  };
+  assert.equal(checkGrandLordPromotionEligibility(promotionState, player.id).eligible, true,
+    "exact grand-lord thresholds must permit promotion");
+  const promoted = performGrandLordPromotion(promotionState, player.id);
+  assert.equal(promoted.factions.find((f) => f.id === player.id).rank, "grand_lord",
+    "eligible faction must receive grand-lord rank");
+  assert.equal(promoted.factions.find((f) => f.id === player.id).resources.gold,
+    promotionFaction.resources.gold, "grand-lord promotion must not invent a resource cost");
+  assert.equal(isGameState(promoted), true, "grand-lord rank must pass save-state validation");
+
+  const belowPromotion = {
+    ...promotionState,
+    factions: promotionState.factions.map((f) => f.id === player.id
+      ? { ...f, prestige: 299 }
+      : f),
+  };
+  assert.equal(checkGrandLordPromotionEligibility(belowPromotion, player.id).eligible, false,
+    "one point below grand-lord prestige threshold must block promotion");
+  assert.throws(() => performGrandLordPromotion(belowPromotion, player.id), /requirements not met/,
+    "ineligible faction must not be promoted");
+  assert.throws(() => performGrandLordPromotion({
+    ...promotionState,
+    factions: promotionState.factions.map((f) => f.id === player.id ? { ...f, isKing: true, rank: "king" } : f),
+  }, player.id), /crowned king/,
+  "a crowned king must not be demoted through grand-lord promotion");
+
+  const store = createGameStore(promotionState);
+  const commandResult = store.dispatch({ type: "PromoteToGrandLord", factionId: player.id });
+  assert.equal(commandResult.ok, true, "store must expose the grand-lord promotion command");
+  assert.equal(store.getSnapshot().factions.find((f) => f.id === player.id).rank, "grand_lord",
+    "store command must persist the rank transition");
+
+  // Old saves omit rank; validation must continue to treat the field as optional.
+  const legacyRankState = {
+    ...initial,
+    factions: initial.factions.map(({ rank, ...f }) => f),
+  };
+  assert.equal(isGameState(legacyRankState), true, "legacy saves without rank must remain valid");
+
   const world = generateWorld(initial.worldSeed);
   const regionA = getWorldRegionId(1, 1, world.width, world.height);
   const regionB = getWorldRegionId(world.width - 2, world.height - 2, world.width, world.height);
@@ -180,7 +239,7 @@ try {
   };
   assert.equal(checkCoronationEligibility(belowPrestige, player.id).eligible, false,
     "one point below the prestige threshold must block coronation");
-  console.log("PASS: AI initialization, autonomous production, tribute, joint attack, coronation thresholds, and state validation");
+  console.log("PASS: AI initialization, autonomous production, tribute, joint attack, grand-lord promotion, coronation thresholds, and state validation");
 } finally {
   await server.close();
 }
