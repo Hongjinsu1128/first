@@ -10,7 +10,7 @@ This directory is intentionally split into **current reference documents** and *
 | [eldoria_setting_v04.md](eldoria_setting_v04.md) | World setting and lore | Setting source |
 | [eldoria_core_spec_v1.md](eldoria_core_spec_v1.md) | Core rules/specification | Rules source, subject to recorded decisions |
 | [UNIFIED_COMBAT_RULEBOOK_DRAFT.md](UNIFIED_COMBAT_RULEBOOK_DRAFT.md) | Unified combat laws, canonical formulas, command contracts and parameter draft | **C0-approved combat rules baseline** |
-| [COMBAT_C1_FORMULA_TEST_DRAFT.md](COMBAT_C1_FORMULA_TEST_DRAFT.md) | Complete calculation proposals, parameter bounds and golden test vectors | **C1 formula/test draft; pending verification** |
+| [COMBAT_C1_FORMULA_TEST_DRAFT.md](COMBAT_C1_FORMULA_TEST_DRAFT.md) | Complete calculation proposals, parameter bounds and golden test vectors | **C1 design candidate; arithmetic checked, runtime verification pending** |
 | [CORE_SPEC_COMBAT_MIGRATION_DESIGN.md](CORE_SPEC_COMBAT_MIGRATION_DESIGN.md) | Source audit, implementation gaps and migration plan | Supporting migration design |
 | [POST_PHASE15_DISCUSSION.md](POST_PHASE15_DISCUSSION.md) | Remaining design decisions | Open decisions |
 | [PLAYER_GUIDE.md](PLAYER_GUIDE.md) | Player-facing instructions | User guide |
