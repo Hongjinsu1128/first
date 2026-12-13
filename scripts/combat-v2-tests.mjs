@@ -309,6 +309,7 @@ try {
   }, marchStacks, marchAccount, neutralModifiers);
   assert.equal(fullMarch.travelTimeToSafeStopQ, 7_200n * Q);
   assert.equal(marchSupply.calculateEdgeTravelTimeQ(3n * Q), 1_200n * Q);
+  assert.equal(marchSupply.terrainMovementModifierQ("snow"), 900_000n);
   assert.equal(marchSupply.calculateEffectiveSpeedQ([
     makeStack("slow", "attacker", "catapult", 1, "reserved"),
     makeStack("fast", "attacker", "cavalry", 1, "reserved"),
