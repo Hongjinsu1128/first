@@ -33,6 +33,7 @@ try {
   await page.getByRole("button", { name: "세계 지도" }).click();
   const mapCanvas = page.locator(".map-host canvas");
   await mapCanvas.waitFor({ state: "visible", timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector(".map-host canvas")?.dataset.mapArtwork === "illustrated-atlas", null, { timeout: 10000 }).catch(async () => { throw new Error("Terrain atlas did not finish loading: " + JSON.stringify({ artwork: await mapCanvas.getAttribute("data-map-artwork"), pageErrors })); });
   const mapSize = await mapCanvas.evaluate((canvas) => ({
     width: canvas.width,
     height: canvas.height,
