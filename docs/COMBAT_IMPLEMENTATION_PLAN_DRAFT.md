@@ -1,0 +1,174 @@
+# 전투 시스템 구현 로드맵 — Combat Implementation Plan v0.1
+
+> 상태: **설계 후보 / 구현 승인 전**
+> 선행 문서: \`UNIFIED_COMBAT_RULEBOOK_DRAFT.md\` (C0 승인), \`COMBAT_C1_FORMULA_TEST_DRAFT.md\` (C1 문서 설계 후보)
+> 목적: C1 승인 이후 실제 웹 런타임에 통합할 때 작업 순서·의존성·검증·롤백 기준을 고정한다.
+> 제한: 이 문서는 구현 계획이다. 코드 변경, GameState 변경, 저장 데이터 변환, 신규 밸런스 적용을 승인하지 않는다.
+
+---
+
+## 1. 구현 원칙
+
+1. 기존 전투 코드를 새 규칙과 병렬로 유지하지 않는다. 전환 완료 시 단일 resolver만 존재해야 한다.
+2. UI, AI, 자동 명령, 전투 보고서, Chronicle, replay는 같은 CombatResult를 소비한다.
+3. 계산(resolver)과 적용(applier)을 분리한다. resolver는 순수 함수이고 applier만 상태를 변경한다.
+4. CombatRulesetVersion, BalanceParameterVersion, SaveSchemaVersion, WorldGenerationVersion을 독립 관리한다.
+5. 구 세이브에 없는 영지별 병력·건물·충성도를 추정해 만들지 않는다.
+6. 신규 전투는 검증된 신규 스키마와 명시적인 병력 배치 이후에만 허용한다.
+7. 모든 단계는 이전 단계의 테스트를 유지해야 하며, 새 단계가 실패하면 기능 플래그/릴리스 게이트로 신규 규칙을 비활성화한다.
+8. C1 후보값은 밸런스 검토 전까지 런타임 상수로 복사하지 않는다.
+
+## 2. 단계 및 의존성
+
+| Stage | 작업 | 주요 산출물 | 통과 조건 |
+|---|---|---|---|
+| I0 | 승인 기준 동결 | 승인된 C0/C1 결정표, 파라미터 manifest | C1 승인 및 구현 승인 기록 |
+| I1 | 도메인 타입/버전 모델 | CombatInput, CombatResult, UnitStack, TerritoryCombatState | 타입·스키마 검증, 기존 저장 영향 없음 |
+| I2 | 고정소수점 계산 코어 | Q arithmetic, rational power, deterministic sorting | G-01~G-20 exact match |
+| I3 | 단일 순수 resolver | command validator, power/casualty/siege/loyalty/loot result | 모든 명령별 단위·속성 테스트 통과 |
+| I4 | 원자적 applier | reservation, idempotency, transaction rollback | 중복 적용/부분 적용 0건 |
+| I5 | 이동·보급·주둔 통합 | march state machine, FOOD ledger, support arrivals | 이동/보급/전투 경계 E2E 통과 |
+| I6 | 소비자 전환 | player UI, AI, automation, report, Chronicle, replay | 소비자별 계산식 중복 0건 |
+| I7 | 저장 호환·마이그레이션 | schema version, dry-run, migration preview/commit | v3 원본 보존·왕복 검증 |
+| I8 | 릴리스 검증 | 회귀·브라우저·성능·수동 QA 결과 | 모든 필수 체크와 롤백 리허설 통과 |
+
+의존성은 I0 → I1 → I2 → I3 → I4 → I5 → I6 → I7 → I8이다. I5와 I6의 일부 독립 작업은 I3 이후 병렬 설계가 가능하지만, 통합 브랜치에 병합하는 순서는 위 의존성을 따른다.
+
+## 3. I0 — 승인 기준 동결
+
+- C0 승인 ledger의 U1–U15를 변경 없이 기준으로 고정한다.
+- C1 후보 중 수식, Q 연산, 경계, 초기 영지 값, 충성도 회복, 보급, 동시성, migration을 승인/보류/수정으로 분류한다.
+- 승인된 BalanceParameterVersion manifest를 만든다. manifest는 모든 파라미터 ID, Q 값, 원래 decimal 문자열, 허용 범위, 단위, 적용 대상, 출처를 가진다.
+- 미승인 후보값은 resolver에 기본값으로 내장하지 않는다.
+- 기존 CORE SPEC와 런타임 수치가 남아 있는 경우 legacy reference로만 표시하고 새 규칙 계산에 섞지 않는다.
+
+Exit: 승인된 결정표와 파라미터 manifest가 리뷰되고, 구현 승인 범위가 명시되어야 한다.
+
+## 4. I1 — 도메인 타입과 버전 경계
+
+필수 도메인 타입:
+- CombatCommand: commandId, ownerFactionId, commandType, targetTerritoryId, origin, arrivalGameSecondQ, explicit options.
+- UnitStack: stackId, ownerFactionId, unitId, quantity, sourceTerritoryId, currentLocation, state.
+- TerritoryCombatState: ownerFactionId, loyalty/resistance, captureProtected + reason/source, localGarrison, localBuildings, wallLevel, occupation/siege state, visualTerrainId, combatTerrainId.
+- CombatInputSnapshot: battleId, immutable command, participant stacks, territory snapshot, modifiers, terrain, rulesetVersion, balanceParameterVersion.
+- CombatResult: outcome, power, casualty allocation, siege, loyalty, capture eligibility, loot, upkeep, movement transitions, audit hashes.
+
+금지:
+- 임시 전투 편성으로 원본 UnitStack을 복제하지 않는다.
+- 소유 세력을 잃는 병종 합산을 하지 않는다.
+- Q 정수/대형 수량을 JavaScript Number에 넣지 않는다.
+- local garrison와 field support를 같은 방어 보정 그룹으로 합치지 않는다.
+
+Exit: 타입 검증과 canonical serialization 테스트가 통과하고, 현재 v3 저장 데이터는 읽기 전용으로 유지된다.
+
+## 5. I2–I3 — 계산 코어와 resolver
+
+구현 순서:
+1. decimal string → Q 정수 변환, mulQ/divQ, floor nth-root, rational exponent.
+2. canonical ID comparator와 stable sort.
+3. 입력 validator와 명령별 허용/금지 효과 검사.
+4. 공격/방어력 계산 및 무방비 분기.
+5. RAID/SKIRMISH/ASSAULT/VASSAL_STRIKE 손실률과 결과 코드.
+6. 소유자/병종/스택별 최대잔여 손실 배분.
+7. 생존 공성 병기 기준 성벽/건물 피해.
+8. 충성도 피해/회복 분리 및 capture eligibility.
+9. 약탈 비례 배분 및 자원 상한.
+10. 결과 DTO의 canonical hash와 trace.
+
+테스트:
+- G-01~G-20 모든 필드 exact match.
+- 25개 상성 셀, 네 전투 지형, 모든 명령×모든 결과 분기.
+- 0, 1, 상한, 상한 직전/직후, 정수 나눗셈 나머지 동률.
+- 대규모 병력과 Q 중간값의 BigInt 범위.
+- 무작위 property test는 seed와 실패 입력을 저장해 항상 재현 가능해야 한다.
+
+Exit: resolver는 동일 입력에서 byte-identical CombatResult를 반환하며 외부 상태를 변경하지 않는다.
+
+## 6. I4 — 원자적 결과 적용기
+
+- 모든 참가 stack을 예약하고 snapshot hash를 잠근다.
+- resolver 결과를 applier에 한 번만 전달한다.
+- commandId/battleId unique key로 중복 적용을 차단한다.
+- 병력 손실, 자원/식량 정산, 건물/성벽, 충성도, owner, march state, Chronicle event를 하나의 트랜잭션으로 적용한다.
+- 적용 중간 실패를 주입해 모든 도메인 변경이 rollback되는지 검증한다.
+- 재시도는 resolver를 재호출해 새 결과를 만들지 않고 저장된 결과 DTO를 반환한다.
+
+Exit: duplicate command, stale snapshot, partial write, transaction rollback 테스트가 모두 통과한다.
+
+## 7. I5–I6 — 이동·보급·모든 소비자 통합
+
+- March state machine에 outbound, awaiting_supply, returning, occupying, garrison/stationed 상태를 명시한다.
+- 시간 구간별 FOOD 차감 책임자를 하나로 지정한다. march updater와 battle applier의 동일 구간 중복 차감을 금지한다.
+- 안전 정지 지점과 재개 조건은 C1 승인 계약을 그대로 구현한다.
+- REINFORCE는 실제 origin garrison에서 예약하고, 전투 종료/hold timeout 후 원점 또는 안전 귀환 노드로 복귀한다.
+- 같은 시각 지원 도착은 scheduler의 지원 도착 phase에서 먼저 등록한 뒤 공격 snapshot을 잠근다.
+- UI는 명령 가능 여부와 resolver 결과만 표시한다. UI 내부 전투력·손실·점령 계산은 제거한다.
+- AI와 automation은 player와 동일한 command validator/resolver를 호출한다.
+- BattleReport/Chronicle/replay는 저장된 CombatResult와 immutable snapshot을 사용한다.
+
+Exit: 플레이어/AI/자동 전투가 같은 입력에서 같은 결과를 내고, 보고서·Chronicle·replay·저장 값이 일치한다.
+
+## 8. I7 — v3 세이브 호환·마이그레이션
+
+마이그레이션은 기능 구현과 별도 브랜치/PR로 수행한다.
+
+1. v3 원본 payload와 hash를 불변 백업한다.
+2. dry-run에서 변환 가능/불가 필드와 손실 가능성을 보고한다.
+3. faction-level 병력은 자동으로 영지에 분배하지 않고 legacy reserve에 보존한다.
+4. heavy_cavalry→cavalry 변환은 승인된 매핑일 때만 1:1 수량 보존으로 수행하며, 신규 전투 파라미터에 따른 능력 변화는 미리보기한다.
+5. siege_engine은 분할하지 않고 legacy reserve에 보존한다.
+6. faction-level buildings를 territory-local 건물로 분배하지 않는다.
+7. loyalty/garrison/captureProtected 누락은 생성하지 않는다. 사용자가 선택한 신규 배치 절차가 끝나기 전 신규 전투를 비활성화한다.
+8. resource decimal → Q는 원본 JSON decimal token에서 정확한 십진 유리수로 변환한다.
+9. migration ID, source hash, target schema version, 결과 hash, validation report를 기록한다.
+10. 전체 검증 후 원자적으로 commit하며, 실패 시 원본 v3를 그대로 사용한다.
+
+Exit: v3 fixture 전체에서 dry-run과 rollback이 검증되고, 사용자 승인 없이 실제 세이브에 자동 적용되지 않는다.
+
+## 9. I8 — 출시 전 필수 검증
+
+- Unit: Q arithmetic, formulas, validator, command semantics, state transitions.
+- Property: force conservation, resource conservation, ownership uniqueness, deterministic output, idempotency.
+- Integration: applier transaction, save/load, migration, AI/player parity, Chronicle/replay parity.
+- Browser E2E: march arrival, reinforcement timing, battle lock, supply pause/resume, capture, retreat, legacy reserve.
+- Regression: Phase 1–15 기존 테스트 전부 유지.
+- Performance: 최대 병력/세력/영지 수에서 resolver와 scheduler 비용 측정.
+- Manual QA: 새 월드 생성, v3 불러오기, 미리보기, 전투 5개 명령, 새로고침/재접속, 전투 기록 재생.
+- Release gate: 자동 검증 100% 통과, 중대한 결함 0, 미해결 migration data loss 0, rollback 리허설 통과.
+
+## 10. 롤백·중단 기준
+
+- Q 계산/골든 벡터 불일치: 해당 단계 중단. 기대값을 임의로 바꾸지 말고 수식/연산 순서부터 검토한다.
+- 병력/자원 보존 실패 또는 중복 적용: 즉시 릴리스 차단.
+- 기존 세이브 원본 훼손 또는 자동 병력 생성: 즉시 롤백.
+- 플레이어/AI/Chronicle 결과 불일치: 신규 전투 기능 비활성화.
+- 지형 매핑 누락/unknown ID: 명령 거부, plains 자동 대체 금지.
+- migration 실패: 원본 v3 복원. 부분 변환본을 저장하지 않는다.
+- 브라우저 수동 QA 미완료: production release 금지.
+
+## 11. 승인 게이트
+
+| Gate | 필요한 승인 | 허용되는 작업 |
+|---|---|---|
+| G0 | C0 승인 완료 | C1 설계 작성 |
+| G1 | C1 수식·정책 후보 사용자 승인 | 런타임 구현 PR 착수 |
+| G2 | resolver/DTO 설계 리뷰 승인 | 계산 코어 구현 |
+| G3 | migration 설계 및 dry-run 승인 | schema/migration 구현 |
+| G4 | 전체 자동·수동 QA 통과 및 사용자 출시 승인 | production 배포 |
+
+현재 저장소 상태는 G0만 충족한다. G1 이후의 작업은 본 계획에 따라 순차 진행하되 각 승인 게이트를 건너뛰지 않는다.
+
+---
+
+## 12. 완료 정의
+
+전투 시스템 구현이 완료되었다고 선언하려면 다음이 모두 참이어야 한다.
+
+- 하나의 정규 resolver와 하나의 원자적 applier만 사용한다.
+- 모든 소비자가 동일한 CombatResult를 사용한다.
+- G-01~G-20 및 property/integration/E2E 테스트가 통과한다.
+- 기존 v3 세이브 원본 보존과 명시적 migration 검증이 통과한다.
+- ruleset/parameter/schema/world-generation 버전이 모두 기록된다.
+- 전투 보고서와 Chronicle은 결과를 재계산하지 않는다.
+- production에서 legacy 전투 계산 경로가 제거되었거나 격리되어 있다.
+- 롤백과 수동 QA가 완료되고 사용자 출시 승인을 받았다.
