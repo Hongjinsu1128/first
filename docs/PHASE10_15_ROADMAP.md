@@ -23,6 +23,8 @@
 - 브라우저 스모크에 주요 뷰포트와 키보드 상호작용 검사 추가
 완료 기준: 주요 게임 조작이 키보드로 가능하고, 주요 HUD가 좁은 화면에서 잘리지 않으며 브라우저 검증 통과.
 
+**완료 기록:** PR #42 병합, main SHA `0a1403b7fd7dd58f552bef29d51b48305e43f051`. 필수 CI 8개 통과.
+
 ## Phase 12 — Battle Orders & Tactical Combat (전투 명령·전술 전투)
 **목표:** 현재 단일 출정 명령 중심 UI/코어 경로를 CORE SPEC의 raid/skirmish/assault/reinforce/vassal_strike 명령 체계와 일치시킨다.
 - 명령 타입, 입력 검증, 전투 처리, 점령/약탈/지원 결과를 Core 소유로 통합
