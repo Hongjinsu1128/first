@@ -21,6 +21,9 @@ try {
   await page.getByRole("heading", { name: "새로운 여정" }).waitFor();
   await page.getByRole("button", { name: "새 게임 시작" }).click();
   await page.locator(".hud-game-time").waitFor();
+  await page.getByRole("region", { name: "생산지" }).waitFor();
+  await page.getByRole("region", { name: "마을 건물" }).waitFor();
+  await page.getByRole("button", { name: "세계 지도" }).click();
   const mapCanvas = page.locator(".map-host canvas");
   await mapCanvas.waitFor({ state: "visible", timeout: 10000 });
   const mapSize = await mapCanvas.evaluate((canvas) => ({
