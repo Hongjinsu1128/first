@@ -89,3 +89,13 @@ export interface LegacyProgress {
 }
 
 export interface FactionResources extends ResourceAmounts {}
+
+/** Serializable tile-level control state. Terrain and climate are regenerated from worldSeed. */
+export interface WorldTileState {
+  x: number;
+  y: number;
+  climateZone: ClimateZone;
+  terrain: "snowfield" | "tundra" | "coast" | "jungle" | "forest" | "highland" | "desert" | "volcanic";
+  /** null means no faction currently controls this tile. */
+  ownerFactionId: string | null;
+}

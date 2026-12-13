@@ -1,5 +1,5 @@
 import type { GameState, LoadResult, SaveAdapter, SaveResult } from "./api";
-import { GAME_STATE_SCHEMA_VERSION, isGameState, serializeGameState } from "./storage";
+import { GAME_STATE_SCHEMA_VERSION, isGameState, migrateGameState, serializeGameState } from "./storage";
 
 /**
  * Loads through the injected port. The save envelope/format stays private to Core:
@@ -32,11 +32,15 @@ export async function loadGame(adapter: SaveAdapter): Promise<LoadResult> {
   if (version > GAME_STATE_SCHEMA_VERSION) {
     return { kind: "unsupported_version", found: version, supportedMax: GAME_STATE_SCHEMA_VERSION };
   }
-  // No older schema exists yet; a lower version has no migration path (OPEN: first schema change defines it).
-  if (version < GAME_STATE_SCHEMA_VERSION) return { kind: "corrupt", stage: "migrate" };
-  if (!isGameState(envelope.state)) return { kind: "corrupt", stage: "validate" };
-
-  return { kind: "loaded", state: Object.freeze(envelope.state as GameState) };
+  try {
+    const state = version < GAME_STATE_SCHEMA_VERSION
+      ? migrateGameState(envelope.state, version)
+      : envelope.state;
+    if (!isGameState(state)) return { kind: "corrupt", stage: "validate" };
+    return { kind: "loaded", state: Object.freeze(state as GameState), ...(version < GAME_STATE_SCHEMA_VERSION ? { migratedFrom: version } : {}) };
+  } catch {
+    return { kind: "corrupt", stage: "migrate" };
+  }
 }
 
 export async function saveGame(adapter: SaveAdapter, state: GameState): Promise<SaveResult> {

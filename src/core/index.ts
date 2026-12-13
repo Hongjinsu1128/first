@@ -5,7 +5,7 @@ export type {
 } from "./api";
 export type { FactionGameState, TerritoryState, VassalRelationState } from "./storage";
 export type { NewGameOptions } from "./newGame";
-export type { BuildingType, UnitType, ResourceType } from "./types";
+export type { BuildingType, UnitType, ResourceType, WorldTileState, ClimateZone } from "./types";
 
 export { createGameStore, isValidGameState } from "./store";
 export { createInitialState, PROVISIONAL_START_RESOURCES } from "./newGame";

@@ -57,7 +57,7 @@ async function runBattleArrival(speed) {
 
     const serialized = JSON.stringify({
       format: "eldoria-save",
-      version: 1,
+      version: 2,
       savedAt: new Date().toISOString(),
       state,
     });

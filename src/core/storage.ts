@@ -7,7 +7,9 @@ import type {
   ClimateZone,
   ResourceAmounts,
   UnitType,
+  WorldTileState,
 } from "./types";
+import { generateWorld } from "./worldGen";
 
 export interface BuildingQueueEntry {
   id: string;
@@ -101,8 +103,12 @@ export interface VictoryState {
 }
 
 export interface GameState {
-  schemaVersion: 1;
+  schemaVersion: 2;
   worldSeed: string;
+  worldWidth: number;
+  worldHeight: number;
+  /** Complete tile control layer; terrain is deterministic from worldSeed. */
+  worldTiles: WorldTileState[];
   elapsedSeconds: number;
   factions: FactionGameState[];
   marches: MarchState[];
@@ -119,7 +125,7 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
-export const GAME_STATE_SCHEMA_VERSION = 1;
+export const GAME_STATE_SCHEMA_VERSION = 2;
 export const DEFAULT_SAVE_KEY = "eldoria:save:v1";
 
 interface SaveEnvelope {
@@ -249,6 +255,17 @@ export function isGameState(value: unknown): value is GameState {
   return isRecord(value)
     && value.schemaVersion === GAME_STATE_SCHEMA_VERSION
     && typeof value.worldSeed === "string"
+    && Number.isSafeInteger(value.worldWidth) && (value.worldWidth as number) >= 2
+    && Number.isSafeInteger(value.worldHeight) && (value.worldHeight as number) >= 2
+    && Array.isArray(value.worldTiles) && value.worldTiles.length === (value.worldWidth as number) * (value.worldHeight as number)
+    && value.worldTiles.every((tile) => isRecord(tile)
+      && Number.isSafeInteger(tile.x) && (tile.x as number) >= 0 && (tile.x as number) < (value.worldWidth as number)
+      && Number.isSafeInteger(tile.y) && (tile.y as number) >= 0 && (tile.y as number) < (value.worldHeight as number)
+      && ["north", "south", "west", "east"].includes(String(tile.climateZone))
+      && ["snowfield", "tundra", "coast", "jungle", "forest", "highland", "desert", "volcanic"].includes(String(tile.terrain))
+      && (typeof tile.ownerFactionId === "string" || tile.ownerFactionId === null))
+    && new Set(value.worldTiles.map((tile) => `${String((tile as Record<string, unknown>).x)},${String((tile as Record<string, unknown>).y)}`)).size === value.worldTiles.length
+    && typeof value.worldSeed === "string"
     && isFiniteNonNegative(value.elapsedSeconds)
     && Array.isArray(value.factions)
     && value.factions.every(isFaction)
@@ -287,6 +304,51 @@ function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+
+/**
+ * Migrates a validated schema-v1 snapshot by regenerating its deterministic map.
+ * Only existing settlement coordinates receive ownership; no territorial expansion is inferred.
+ */
+export function migrateGameState(value: unknown, fromVersion: number): GameState {
+  if (fromVersion === GAME_STATE_SCHEMA_VERSION) {
+    if (!isGameState(value)) throw new Error("Save data is incomplete or contains invalid game state values.");
+    return cloneJson(value);
+  }
+  if (fromVersion !== 1 || !isRecord(value) || value.schemaVersion !== 1) {
+    throw new Error(`Unsupported save version: ${String(fromVersion)}.`);
+  }
+
+  const worldSeed = value.worldSeed;
+  if (typeof worldSeed !== "string" || !worldSeed.trim() || !Array.isArray(value.territories)) {
+    throw new Error("Legacy save is missing world generation or territory data.");
+  }
+  const generated = generateWorld(worldSeed);
+  const ownerByCoordinate = new Map<string, string | null>();
+  for (const territory of value.territories) {
+    if (!isTerritory(territory)
+      || territory.position.x >= generated.width
+      || territory.position.y >= generated.height) {
+      throw new Error("Legacy save contains a territory outside the generated world.");
+    }
+    const key = `${territory.position.x},${territory.position.y}`;
+    if (ownerByCoordinate.has(key)) throw new Error("Legacy save contains overlapping territories.");
+    ownerByCoordinate.set(key, territory.ownerFactionId);
+  }
+  const worldTiles: WorldTileState[] = generated.tiles.map((tile) => ({
+    ...tile,
+    ownerFactionId: ownerByCoordinate.get(`${tile.x},${tile.y}`) ?? null,
+  }));
+  const migrated = {
+    ...value,
+    schemaVersion: GAME_STATE_SCHEMA_VERSION,
+    worldWidth: generated.width,
+    worldHeight: generated.height,
+    worldTiles,
+  };
+  if (!isGameState(migrated)) throw new Error("Migrated save failed current schema validation.");
+  return cloneJson(migrated);
+}
+
 /** Converts a validated game snapshot into a versioned JSON save document. */
 export function serializeGameState(state: GameState): string {
   if (!isGameState(state)) {
@@ -313,13 +375,11 @@ export function deserializeGameState(serialized: string): GameState {
   if (!isRecord(parsed) || parsed.format !== "eldoria-save") {
     throw new Error("Unrecognized ELDORIA save format.");
   }
-  if (parsed.version !== GAME_STATE_SCHEMA_VERSION) {
+  if (typeof parsed.version !== "number" || !Number.isSafeInteger(parsed.version)
+    || parsed.version < 1 || parsed.version > GAME_STATE_SCHEMA_VERSION) {
     throw new Error(`Unsupported save version: ${String(parsed.version)}.`);
   }
-  if (!isGameState(parsed.state)) {
-    throw new Error("Save data is incomplete or contains invalid game state values.");
-  }
-  return cloneJson(parsed.state);
+  return migrateGameState(parsed.state, parsed.version);
 }
 
 /** Saves to an injected Storage-compatible adapter (pass window.localStorage in the browser). */
