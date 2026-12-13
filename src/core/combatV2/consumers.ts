@@ -62,6 +62,10 @@ export interface CombatAIOutcome {
   readonly ownLossesByUnit: Readonly<Record<string, number>>;
   readonly captureEligible: boolean;
   readonly isAttackerSide: boolean;
+  readonly rulesetVersion: string;
+  readonly balanceParameterVersion: string;
+  readonly worldGenerationVersion: string;
+  readonly snapshotHash: string;
   readonly lootQ: Readonly<Record<ResourceType, bigint>>;
   readonly canonicalOutputHash: string;
 }
@@ -165,7 +169,12 @@ export function toCombatAIOutcome(input: CombatInputSnapshot, result: CombatResu
       && (isAttackerSide ? attackerSide.has(result.winnerFactionId) : defenderSide.has(result.winnerFactionId)),
     resultCode: result.resultCode, ownLosses, friendlyLosses, opposingLosses, ownLossesByUnit,
     captureEligible: result.captureEligible && factionId === input.command.ownerFactionId,
-    isAttackerSide, lootQ: factionId === input.command.ownerFactionId ? result.lootQ : noLoot,
+    isAttackerSide,
+    rulesetVersion: result.rulesetVersion,
+    balanceParameterVersion: result.balanceParameterVersion,
+    worldGenerationVersion: input.worldGenerationVersion,
+    snapshotHash: result.snapshotHash,
+    lootQ: factionId === input.command.ownerFactionId ? result.lootQ : noLoot,
     canonicalOutputHash: result.canonicalOutputHash,
   };
 }
