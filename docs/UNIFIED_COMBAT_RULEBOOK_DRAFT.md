@@ -203,12 +203,12 @@ CORE SPEC의 표와 제공 함수는 방어 계산에서 서로 다른 기준을
 
 방어 총합:
 
-`DefensePower = Σ effectiveDEF(j) × WallModifier × TerrainDefenseModifier × GarrisonModifier`
+`DefensePower = (LocalGarrisonDefense + FieldSupportDefense + WallBonus + GarrisonArcherBonus) × TerrainDefenseModifier`
 
 초안의 공격 분류는 창병·궁수·공성추·투석기를 보병/비기병 그룹, 경기병을 기병 그룹으로 분류한다. 향후 병종이 늘면 이 분류를 명시적으로 버전 관리한다.
 
-- `WallModifier = 1 + wallLevel × wallDefensePerLevel`
-- 수성 궁수 보정은 실제 영지 주둔군 궁수에만 적용한다.
+- `WallBonus = LocalGarrisonDefense × wallLevel × wallDefensePerLevel`. 성벽은 영지 내 주둔군 방어 기여에만 적용하고 외부 지원군의 방어력에는 적용하지 않는다.
+- `GarrisonArcherBonus`는 실제 영지 주둔 궁수의 DEF 기여분에만 `garrisonArcherDefense - 1`을 곱해 추가한다. 야전군/지원군 궁수에는 적용하지 않는다.
 - 공격력과 방어력의 최소값 보정은 입력 병력 자체를 바꾸지 않는다. 방어 병력이 0인 상황은 전투 전 검증/특수 결과 규칙으로 처리한다.
 
 ### 4.4 전투 우세비
