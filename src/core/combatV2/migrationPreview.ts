@@ -170,6 +170,30 @@ function validateInitialState(
   stackIds: Set<string>,
   blockers: string[],
 ): TerritoryCombatState | null {
+  const garrison = Array.isArray(initial.localGarrison) ? initial.localGarrison : [];
+  const localBuildings = typeof initial.localBuildings === "object" && initial.localBuildings !== null
+    && !Array.isArray(initial.localBuildings) ? initial.localBuildings : {};
+  const wallLevel = Number.isSafeInteger(initial.wallLevel) && initial.wallLevel >= 0 ? initial.wallLevel : 0;
+  const loyalty = Number.isSafeInteger(initial.loyalty) && initial.loyalty >= 0 && initial.loyalty <= 100
+    ? initial.loyalty : 0;
+  const loyaltyProgress = typeof initial.loyaltyRecoveryProgressSecondsQ === "bigint"
+    && initial.loyaltyRecoveryProgressSecondsQ >= 0n ? initial.loyaltyRecoveryProgressSecondsQ : 0n;
+  const captureProtectionValid = typeof initial.captureProtection === "object"
+    && initial.captureProtection !== null && !Array.isArray(initial.captureProtection)
+    && typeof initial.captureProtection.protected === "boolean"
+    && (initial.captureProtection.reason === null || typeof initial.captureProtection.reason === "string")
+    && (initial.captureProtection.source === null || typeof initial.captureProtection.source === "string");
+  const captureProtection = captureProtectionValid
+    ? initial.captureProtection : { protected: false, reason: null, source: null };
+  const occupationValid = initial.occupation === null || (
+    typeof initial.occupation === "object" && initial.occupation !== null
+    && typeof initial.occupation.occupyingFactionId === "string"
+    && typeof initial.occupation.sinceGameSecondQ === "bigint"
+    && initial.occupation.sinceGameSecondQ >= 0n
+    && factionIds.has(initial.occupation.occupyingFactionId)
+  );
+  const occupation = occupationValid ? initial.occupation : null;
+
   if (!Number.isSafeInteger(initial.loyalty) || initial.loyalty < 0 || initial.loyalty > 100) {
     addBlocker(blockers, `Territory ${territoryId}: loyalty must be an explicit integer from 0 to 100.`);
   }
@@ -180,10 +204,7 @@ function validateInitialState(
     || initial.wallLevel > Number(COMBAT_PARAMETER_MANIFEST.values.territoryBuildingLevelCap)) {
     addBlocker(blockers, `Territory ${territoryId}: wall level is outside the configured cap.`);
   }
-  if (typeof initial.captureProtection !== "object" || initial.captureProtection === null
-    || typeof initial.captureProtection.protected !== "boolean"
-    || !(initial.captureProtection.reason === null || typeof initial.captureProtection.reason === "string")
-    || !(initial.captureProtection.source === null || typeof initial.captureProtection.source === "string")) {
+  if (!captureProtectionValid) {
     addBlocker(blockers, `Territory ${territoryId}: capture protection must be explicitly configured.`);
   }
   if (!Array.isArray(initial.localGarrison)) {
@@ -192,26 +213,34 @@ function validateInitialState(
   if (typeof initial.localBuildings !== "object" || initial.localBuildings === null || Array.isArray(initial.localBuildings)) {
     addBlocker(blockers, `Territory ${territoryId}: local buildings must be explicitly configured, including an empty object.`);
   }
-  if (ownerFactionId === null && (initial.localGarrison.length > 0 || initial.wallLevel > 0
-    || Object.values(initial.localBuildings).some((level) => level > 0))) {
+  if (!occupationValid) addBlocker(blockers, `Territory ${territoryId}: occupation state is invalid.`);
+  if (ownerFactionId === null && (garrison.length > 0 || wallLevel > 0
+    || Object.values(localBuildings).some((level) => typeof level === "number" && level > 0))) {
     addBlocker(blockers, `Neutral territory ${territoryId} cannot receive faction-owned garrison/buildings in this migration preview.`);
   }
   if (ownerFactionId !== null && !factionIds.has(ownerFactionId)) {
     addBlocker(blockers, `Territory ${territoryId}: owner faction does not exist.`);
   }
 
-  for (const stack of garrison) {
-    if (!stack.stackId.trim() || stackIds.has(stack.stackId)) {
+  for (const candidate of garrison) {
+    if (typeof candidate !== "object" || candidate === null) {
+      addBlocker(blockers, `Territory ${territoryId}: garrison contains a non-object stack.`);
+      continue;
+    }
+    const stack = candidate as UnitStack;
+    if (typeof stack.stackId !== "string" || !stack.stackId.trim() || stackIds.has(stack.stackId)) {
       addBlocker(blockers, `Territory ${territoryId}: garrison stack IDs must be globally unique and non-empty.`);
       continue;
     }
     stackIds.add(stack.stackId);
     if (!LEGACY_DEPLOYABLE_UNITS.has(stack.unitId)) {
-      addBlocker(blockers, `Territory ${territoryId}: ${stack.unitId} cannot be sourced from v3 units without a separately approved conversion.`);
+      addBlocker(blockers, `Territory ${territoryId}: ${String(stack.unitId)} cannot be sourced from v3 units without a separately approved conversion.`);
     }
+    const locationValid = typeof stack.currentLocation === "object" && stack.currentLocation !== null
+      && stack.currentLocation.x === position.x && stack.currentLocation.y === position.y;
     if (stack.ownerFactionId !== ownerFactionId || stack.sourceTerritoryId !== territoryId
-      || stack.currentLocation.x !== position.x || stack.currentLocation.y !== position.y
-      || stack.state !== "garrison" || !Number.isSafeInteger(stack.quantity) || stack.quantity <= 0
+      || !locationValid || stack.state !== "garrison"
+      || !Number.isSafeInteger(stack.quantity) || stack.quantity <= 0
       || !factionIds.has(stack.ownerFactionId)) {
       addBlocker(blockers, `Territory ${territoryId}: garrison stack ${stack.stackId} has invalid ownership, location, state or quantity.`);
       continue;
@@ -251,14 +280,6 @@ function validateInitialState(
     }
   }
 
-  if (initial.occupation !== null) {
-    if (!initial.occupation || !factionIds.has(initial.occupation.occupyingFactionId)
-      || typeof initial.occupation.sinceGameSecondQ !== "bigint"
-      || initial.occupation.sinceGameSecondQ < 0n) {
-      addBlocker(blockers, `Territory ${territoryId}: occupation state is invalid.`);
-    }
-  }
-
   return {
     territoryId,
     ownerFactionId,
@@ -267,8 +288,8 @@ function validateInitialState(
     localGarrison: [...garrison],
     localBuildings: { ...localBuildings },
     wallLevel,
-    captureProtection: initial.captureProtection,
-    occupation: initial.occupation,
+    captureProtection,
+    occupation,
     visualTerrainId: "",
     combatTerrainId: "plains",
   };
