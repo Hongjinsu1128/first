@@ -22,4 +22,4 @@ export {
 export {
   RANK_GOVERNANCE_RULES, VASSAL_POLICY_RULES, getVassalPolicy, getVassalState,
 } from "./aiFactions";
-export type { TributePolicy, VassalState } from "./aiFactions";
+export type { AIFactionEvent, TributePolicy, VassalState } from "./aiFactions";
