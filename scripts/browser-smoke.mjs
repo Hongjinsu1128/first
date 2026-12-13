@@ -129,6 +129,7 @@ try {
 
   await page.getByRole("button", { name: "재개" }).waitFor();
   await page.getByRole("button", { name: "1x" }).waitFor();
+  await page.getByRole("button", { name: "세계 지도" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator(".map-host canvas").waitFor({ state: "visible" });
   const mobileLayout = await page.evaluate(() => ({
