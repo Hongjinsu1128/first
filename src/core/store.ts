@@ -52,6 +52,8 @@ function reduce(
               defenderFactionId: battle.defenderFactionId,
               winner: battle.winner,
               captured: battle.captured,
+              attackerLosses: battle.attackerLosses,
+              defenderLosses: battle.defenderLosses,
             });
           }
         }
