@@ -646,19 +646,19 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 
 > 검증 방식: 저장소 런타임 구현과 별개로 Q=1,000,000 BigInt 정수 연산을 사용해 수식을 재계산했다. 아래는 **문서 수식의 독립 산술 검증**이며, 아직 런타임 테스트 코드/브라우저 실행 결과가 아니다.
 
-| Vector | Independent expected result | Result |
+| Vector | Independent expected result | Review status |
 |---|---|---|
-| G-01 | AttackPowerQ 746500000; DefensePowerQ 450000000; PowerRatioQ 1658888 | pass |
-| G-02 | attackerLossRateQ 150703; defenderLossRateQ 414722; losses A spear 1/archer 1, D spear 3/cavalry 1 | pass |
-| G-03 | attackerLossRateQ 169243; defenderLossRateQ 280756; losses A spear 1/archer 1, D spear 2/cavalry 0 | pass |
-| G-04 | exponent 3/2; winnerLossRateQ 468028; attacker losses spear 5/archer 2; defender losses 10 | pass |
-| G-05 | equal Q powers 500000000/500000000; draw; losses 0/0; no follow-up effects | pass |
-| G-06 | unopposed RAID; 2 spearmen carry 80; available resource 30; loot 30; losses 0 | pass |
-| G-07 | loot 100 from gold 100/food 50/wood 50; allocation 50/25/25 | pass |
+| G-01 | AttackPowerQ 746500000; DefensePowerQ 450000000; PowerRatioQ 1658888 | arithmetic arithmetic arithmetic arithmetic arithmetic arithmetic arithmetic arithmetic arithmetic arithmetic design review; runtime test pending |
+| G-02 | attackerLossRateQ 150703; defenderLossRateQ 414722; losses A spear 1/archer 1, D spear 3/cavalry 1 | design review; runtime test pending |
+| G-03 | attackerLossRateQ 169243; defenderLossRateQ 280756; losses A spear 1/archer 1, D spear 2/cavalry 0 | design review; runtime test pending |
+| G-04 | exponent 3/2; winnerLossRateQ 468028; attacker losses spear 5/archer 2; defender losses 10 | design review; runtime test pending |
+| G-05 | equal Q powers 500000000/500000000; draw; losses 0/0; no follow-up effects | design review; runtime test pending |
+| G-06 | unopposed RAID; 2 spearmen carry 80; available resource 30; loot 30; losses 0 | design review; runtime test pending |
+| G-07 | loot 100 from gold 100/food 50/wood 50; allocation 50/25/25 | design review; runtime test pending |
 | G-08 | 10 spearmen at lossRateQ 250000; loss 2; survivors 8 | pass |
 | G-09 | surviving ram 20/wall 5/divisor 4 → wall damage 1; catapult 20/building 4/divisor 5 → building damage 1 | pass |
 | G-10 | attackerLossRateQ 468028; baseDrop 27; building loyalty damage 5; total damage 32; loyalty 60→28; no capture | pass |
-| G-11 | Q scale conversion: 1.12→1120000 and 0.88→880000; same inputs preserve same integer outputs | pass |
+| G-11 | Q scale conversion: 1.12→1120000 and 0.88→880000; same inputs preserve same integer outputs | conversion pass; determinism runtime test pending |
 | G-12 | wall 0 and building 0 both return damage 0 without division | pass |
 | G-13 | level-5 building tie resolves to lexicographically first canonical building ID | pass |
 | G-14 | local garrison 100 + field support 100 + wall bonus 20 = defense 220; field support receives no wall bonus | pass |
