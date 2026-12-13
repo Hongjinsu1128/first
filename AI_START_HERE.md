@@ -13,7 +13,7 @@
 3. Read only the relevant canonical source/design document for the requested task.
 
 ## Approved combat direction
-The user selected CORE SPEC v1.0 as the target combat model (five unit types, five orders, four combat terrains) and explicitly approved U1–U15 as the C0 baseline. Read `docs/UNIFIED_COMBAT_RULEBOOK_DRAFT.md` for approved C0 laws and command semantics. Read `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md` for the full C1 formula, parameter, golden-vector, migration, and resolver-integration candidate. C1 is not yet user-approved; its candidate values and policies must not be treated as final. `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` is the source audit.
+The user selected CORE SPEC v1.0 as the target combat model (five unit types, five orders, four combat terrains) and explicitly approved U1–U15 as the C0 baseline. Read `docs/UNIFIED_COMBAT_RULEBOOK_DRAFT.md` for approved C0 laws and command semantics. Read `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md` for the document-level C1 design candidate (through §28, including Q arithmetic, command boundaries, G-01–G-20, migration, and resolver integration). The document design is complete as a candidate, but C1 is not yet user-approved and runtime exact-match tests remain pending. Read `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` for the staged implementation/QA/migration plan; it does not authorize implementation. `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` is the source audit.
 
 ## Working rules
 - Never treat archived documents as current instructions or authoritative status.
