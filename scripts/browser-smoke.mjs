@@ -19,10 +19,17 @@ async function gameSeconds() {
 try {
   await page.goto("http://127.0.0.1:4173", { waitUntil: "networkidle" });
   await page.getByRole("heading", { name: "새로운 여정" }).waitFor();
+  const landingArt = await page.locator(".landing-backdrop").evaluate((element) => getComputedStyle(element).backgroundImage);
+  if (!landingArt.includes("hero-realm.svg")) throw new Error("Cinematic landing artwork is missing");
   await page.getByRole("button", { name: "새 게임 시작" }).click();
   await page.locator(".hud-game-time").waitFor();
+  const villageAssets = await page.locator(".village-view img").evaluateAll((images) => images.map((image) => ({ src: image.getAttribute("src"), loaded: image.complete && image.naturalWidth > 0 })));
+  if (villageAssets.length < 11 || villageAssets.some((asset) => !asset.loaded)) throw new Error("Village art assets failed to load: " + JSON.stringify(villageAssets));
   await page.getByRole("region", { name: "생산지" }).waitFor();
   await page.getByRole("region", { name: "마을 건물" }).waitFor();
+  await page.locator(".village-site").filter({ hasText: "벌목장" }).click();
+  await page.getByRole("button", { name: "건설 대기열 추가" }).click();
+  await page.getByText(/벌목장 건설 대기열에 추가했습니다/).waitFor();
   await page.getByRole("button", { name: "세계 지도" }).click();
   const mapCanvas = page.locator(".map-host canvas");
   await mapCanvas.waitFor({ state: "visible", timeout: 10000 });
