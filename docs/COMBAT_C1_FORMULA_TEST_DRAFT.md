@@ -199,6 +199,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ## 8. 약탈 배분
 
+- `lootableResource_k`는 방어 세력의 faction-level 가용 자원 잔액(wood/stone/iron/food/gold)이다. 별도 예약/에스크로 필드가 존재하면 예약분을 제외하며, 현행 v3처럼 예약 필드가 없으면 예약량은 0으로 본다. 영지 귀속 자산은 faction-level RAID 약탈 대상에 자동 합산하지 않는다.
 1. `carryBaseQ = Σ(survivingUnitCount_i × CARRY_i) × Q`; `carryCapacity = floor(mulQ(carryBaseQ, raidLootCarryMultiplierQ) / Q)`로 최종 정수 내림한다.
 2. `totalLoot = min(carryCapacity, Σ lootableResource_k)`. 총 가용 자원이 0이면 `totalLoot=0`으로 종료하며 나눗셈을 하지 않는다.
 3. 각 자원은 정수 분수 `numerator_k = totalLoot × lootableResource_k`, `denominator = totalLootableResources`로 몫/나머지를 계산한다. Q 부동소수점 대신 정확한 정수 나머지를 최대잔여법에 사용한다.
