@@ -61,11 +61,11 @@
 | snowDefense | 1.10 | > 0 |
 | snowMovement | 0.90 | > 0 |
 | assaultLoyaltyBase | 20 | integer 0–100 |
-| ramWallDamagePerUnit | 1 | integer >= 0; candidate conversion of old divisor-style proposal requires playtest |
-| catapultBuildingDamagePerUnit | 1 | integer >= 0; candidate conversion of old divisor-style proposal requires playtest |
+| ramWallDivisor | 4 | integer > 0; inherited from CORE SPEC siege formula |
+| catapultBuildingDivisor | 5 | integer > 0; inherited from CORE SPEC siege formula |
 | raidLootCarryMultiplier | 1.00 | >= 0 |
 
-Note: C0 draft's `ramWallDivisor=4` and `catapultBuildingDivisor=5` are not silently reinterpreted as damage multipliers. C1 recommends the explicit per-surviving-unit damage parameters above; this is a formula clarification requiring approval before implementation.
+Siege divisors preserve the CORE SPEC formula shape. C1 uses surviving siege units for damage allocation so destroyed units cannot contribute post-battle damage; this is an explicit clarification to validate with tests.
 
 ## 4. Attack and defense formula
 
@@ -119,7 +119,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 - `skirmishCap` 후보 기본값 0.45, 허용 범위 0.40–0.50.
 - `denominator=0`은 유효한 전투가 아니므로 명령 거부.
 - 한쪽 전투력이 0이면 해당 측은 손실 0, 반대 측도 교전 성립이 안 된 것으로 처리하고 결과 코드는 `no_engagement`로 기록한다. 임의 전멸은 없다.
-- 기본 충성도 피해 0, 점령 불가. 공성 피해도 기본 비활성으로 두며 별도 명시 옵션과 파라미터가 승인되기 전에는 적용하지 않는다.
+- 기본 충성도 피해 0, 점령 불가. 단, 부분 공성은 `siegeEffectiveness = skirmishCap`으로 허용한다. 공성 효과는 벽/건물의 명령 허용 범위와 생존 공성 병기 수량을 따른다.
 
 ### 5.4 ASSAULT / VASSAL_STRIKE
 
@@ -129,7 +129,8 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 - 패배 측 전투 참가 병력은 전멸 처리한다. 승리 측은 위 비율만큼 손실한다.
 - `winnerPower=0`은 승리 분기로 진입할 수 없다. `loserPower=0`이면 승리 측 손실률 0.
 - VASSAL_STRIKE는 동일 손실률을 사용하지만 실제 손실 수량은 각 소유 세력별 스택으로 배분한다.
-- VASSAL_STRIKE는 점령할 수 없다. 점령은 ASSAULT에만 허용한다.
+- ASSAULT/VASSAL_STRIKE에서 공격 측이 승리한 경우 `siegeEffectiveness=1`; 공격 측이 패배하거나 draw면 0이다.
+- VASSAL_STRIKE는 조건 충족 시 충성도 피해를 줄 수 있지만 점령할 수 없다. 점령은 ASSAULT에만 허용한다.
 
 ## 6. 정수 손실 배분
 
@@ -149,8 +150,9 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 - 공성 피해는 일반 ATK/DEF 전투력과 분리한다.
 - ASSAULT에서 승리/전투 지속 조건을 만족한 경우에만 생존 공성 병기의 피해를 적용한다.
-- `wallDamage = min(currentWall, survivingRam × ramWallDamagePerUnit)`.
-- `buildingDamage = min(selectedBuildingLevel, survivingCatapult × catapultBuildingDamagePerUnit)`.
+- `wallDamage = min(currentWall, floor(survivingRam × siegeEffectiveness / (currentWall × ramWallDivisor)))`.
+- `buildingDamage = min(selectedBuildingLevel, floor(survivingCatapult × siegeEffectiveness / (selectedBuildingLevel × catapultBuildingDivisor)))`.
+- `siegeEffectiveness`: RAID 0; SKIRMISH의 유효 교전은 `skirmishCap`; ASSAULT/VASSAL_STRIKE는 공격 측 승리 시 1, 그 외 0.
 - 공성 병기는 각자의 대상만 피해를 준다. ram은 건물, catapult는 성벽에 피해를 주지 않는다.
 - 대상이 0이면 피해 0. 음수 레벨·피해는 검증 오류다.
 - 피해 대상 건물 선택 우선순위는 C1 미결: 가장 높은 레벨, 전략 중요도, 또는 명령 명시 선택 중 하나를 정해야 한다.
@@ -158,10 +160,10 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 ### 7.2 충성도
 
 - 충성도 범위는 0–100, 결과는 `clamp(currentLoyalty - loyaltyDamage, 0, 100)`.
-- RAID/SKIRMISH/REINFORCE/VASSAL_STRIKE의 충성도 피해는 0.
-- ASSAULT만 충성도 피해 가능.
-- 초기 파라미터 후보 `assaultLoyaltyBase=20`; 적용 시점은 전투 결과 후 단 한 번.
-- C1 미결: 승리/패배 여부, 생존 보병 수, 공성 병기 수, 충성도 상한을 연결하는 완전한 `loyaltyDamage` 식. 현재 문서는 이 값을 임의 확정하지 않는다.
+- RAID/SKIRMISH/REINFORCE의 충성도 피해는 0. SKIRMISH는 기본 비활성 정책을 유지한다.
+- ASSAULT/VASSAL_STRIKE에서 공격 측이 승리하고 방어 측 손실률이 1.0이면 `baseDrop = assaultLoyaltyBase + floor((1 - attackerLossRate) × assaultLoyaltySurvivorBonus)`; `loyaltyDamage = baseDrop + buildingDamage × buildingLoyaltyDamage`.
+- 후보 파라미터: `assaultLoyaltyBase=20`, `assaultLoyaltySurvivorBonus=15`, `buildingLoyaltyDamage=5`.
+- 충성도 결과는 `max(0, currentLoyalty - loyaltyDamage)`이며 한 전투에서 한 번만 적용한다. VASSAL_STRIKE는 충성도를 낮출 수 있지만 점령은 할 수 없다.
 
 ### 7.3 점령
 
@@ -312,8 +314,8 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 다음 항목은 현재 기준안에서 후보로 제시했으나 최종 확정 전이다.
 
 1. `assaultLossExponent=1.50` 초기값 승인 및 고정소수점 정밀도.
-2. 공성추/투석기 피해량의 단위와 건물 대상 선택 규칙.
-3. ASSAULT 충성도 피해의 완전한 수식과 충성도 회복 규칙.
+2. 공성추/투석기 피해 공식의 0레벨 경계와 건물 대상 선택 규칙.
+3. ASSAULT/VASSAL_STRIKE 충성도 피해 후보 계수와 충성도 회복 규칙.
 4. 신규 월드의 영지별 loyalty/garrison 초기 생성표.
 5. 식량 계산의 tick 환산, 경로 거리, 안전 정지 타일, 보급 재개.
 6. 점령 시 기존 주둔군 항복/퇴각/해산.
