@@ -41,6 +41,14 @@ try {
     throw new Error("World map must use the 45-degree isometric camera: " + JSON.stringify(mapSize));
   }
 
+  const mapBounds = await mapCanvas.boundingBox();
+  if (!mapBounds) throw new Error("World map canvas has no visible bounds");
+  await page.mouse.click(mapBounds.x + mapBounds.width / 2, mapBounds.y + mapBounds.height / 2);
+  const centerSelection = await page.locator(".hud-selection-footer").innerText();
+  if (!/좌표 15, 15/.test(centerSelection)) {
+    throw new Error("Isometric center-tile hit testing failed: " + centerSelection);
+  }
+
   const keyboardMap = page.locator(".map-host canvas");
   await keyboardMap.focus();
   await page.keyboard.press("ArrowRight");
