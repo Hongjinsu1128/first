@@ -48,12 +48,20 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       app.destroy(true, { children: true });
       return;
     }
-    const terrainAtlas = await Assets.load<Texture>(`${import.meta.env.BASE_URL}assets/eldoria/terrain-atlas.webp`);
-    app.canvas.dataset.mapArtwork = "illustrated-atlas";
+    app.canvas.dataset.mapArtwork = "atlas-loading";
     app.canvas.dataset.mapProjection = "isometric";
     app.canvas.dataset.mapAngleDegrees = "45";
     app.canvas.dataset.mapArtworkProjection = "illustrated-diamond-atlas";
     host.appendChild(app.canvas);
+    let terrainAtlas: Texture;
+    try {
+      terrainAtlas = await Assets.load<Texture>(`${import.meta.env.BASE_URL}assets/eldoria/terrain-atlas.webp`);
+    } catch (error) {
+      app.canvas.dataset.mapArtwork = "atlas-load-error";
+      throw error;
+    }
+    if (disposed) { app.destroy(true, { children: true }); return; }
+    app.canvas.dataset.mapArtwork = "illustrated-atlas";
     app.canvas.tabIndex = 0;
     app.canvas.setAttribute("role", "application");
     app.canvas.setAttribute("aria-label", "엘도리아 대륙 지도. 방향키로 타일 선택, 드래그로 지도 이동, 휠로 확대·축소할 수 있습니다.");
