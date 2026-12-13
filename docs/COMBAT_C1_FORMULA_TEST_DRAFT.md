@@ -73,6 +73,22 @@
 
 Siege divisors preserve the CORE SPEC formula shape. C1 uses surviving siege units for damage allocation so destroyed units cannot contribute post-battle damage; this is an explicit clarification to validate with tests.
 
+
+### 3.3 파라미터 세트 전체 검증
+
+파라미터 세트는 전투가 시작되기 전에 하나의 manifest로 검증한다. 개별 항목이 허용 범위 안에 있더라도 상호 제약을 위반하면 해당 ParameterVersion 전체를 거부한다.
+
+- 모든 Q 값은 canonical 정수이며 NaN/Infinity/음수는 허용하지 않는다. 원본 decimal 표기와 변환 결과 Q를 함께 보존한다.
+- raidBaseLossQ ≤ raidLossCapQ, raidRatioFloorQ > 0, raidAdvantageCapQ ≥ Q.
+- skirmishCapQ는 400,000–500,000 범위이며 500,000을 초과할 수 없다.
+- assaultLossCapQ는 0보다 크고 Q보다 작다. assaultLossExponent p/q는 1–8 범위의 양의 정수이고 gcd(p,q)=1이다.
+- garrisonArcherDefenseQ ≥ Q, 모든 terrain modifier Q > 0, raidLootCarryMultiplierQ ≥ 0.
+- wallDefensePerLevelQ ≥ 0, ramWallDivisor/catapultBuildingDivisor/territoryBuildingLevelCap/reinforceHoldHours는 양의 정수다.
+- loyalty 파라미터는 정수이며 recovery amount는 0–100, recovery interval은 양의 게임 시간이다. loyalty 피해 합계는 결과 적용 시 현재 충성도에서 0으로 clamp한다.
+- 모든 병종의 ATK/DEF_INF/DEF_CAV/SPD는 양수, CARRY/FOOD는 0 이상이어야 한다.
+- wallLevel 및 local building level은 0–territoryBuildingLevelCap 범위다.
+- 파라미터 오류는 전투 입력 보정으로 숨기지 않는다. manifest validation 실패 시 해당 BalanceParameterVersion으로 전투를 시작할 수 없다.
+
 ## 4. Attack and defense formula
 
 Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_total = ΣA_i`, `D_total = ΣD_j`.
