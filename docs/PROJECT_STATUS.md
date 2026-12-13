@@ -61,7 +61,7 @@ Read `docs/README.md` for the current document index.
 | World setting | `docs/eldoria_setting_v04.md` |
 | Core game specification | `docs/eldoria_core_spec_v1.md` |
 | C0 combat rules baseline | `docs/UNIFIED_COMBAT_RULEBOOK_DRAFT.md` |
-| C1 formula/test/migration/integration candidate | `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md` |
+| C1 approved formula/test/migration/integration baseline | `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md` |
 | Combat implementation/QA/migration plan | `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` |
 | Combat source audit | `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` |
 | Remaining design decisions | `docs/POST_PHASE15_DISCUSSION.md` |
