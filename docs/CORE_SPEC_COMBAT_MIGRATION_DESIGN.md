@@ -2,7 +2,7 @@
 
 Status: **Design draft — B direction approved. Combat foundations are defined independently from tunable balance parameters; implementation and save migration remain unapproved.**
 
-Decision recorded: adopt the five-unit / five-command / four-combat-terrain model in `docs/eldoria_core_spec_v1.md` as the target combat ruleset. This document plans the migration from the current web Core without silently changing source values or destroying existing saves.
+Decision recorded: adopt the five-unit / five-command / four-combat-terrain model in `docs/eldoria_core_spec_v1.md` as the target combat ruleset. The unified rule semantics and canonical formula proposal are now centralized in [`UNIFIED_COMBAT_RULEBOOK_DRAFT.md`](UNIFIED_COMBAT_RULEBOOK_DRAFT.md). This document is supporting evidence for source audit and migration planning; where its older open-decision wording differs from the newer unified draft, treat the unified draft as the current proposal, not as an approved runtime rule. No source values or saves are silently changed.
 
 ## 1. Target ruleset
 
