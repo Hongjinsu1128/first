@@ -13,8 +13,6 @@ const STEP_Y = TILE_SIZE / Math.SQRT2 * 0.58;
 const TILE_ART_WIDTH = 36;
 const TILE_ART_HEIGHT = 30;
 const MIN_ZOOM = 0.12;
-const ISO_ANGLE = Math.PI / 4;
-const ISO_VERTICAL_SCALE = 0.58;
 const TERRAIN_ATLAS_INDEX: Record<TerrainType, number> = { jungle: 0, forest: 1, highland: 2, snowfield: 3, tundra: 4, desert: 5, volcanic: 6, coast: 7 };
 const ZONE_LABELS = { north: "북부 설원", south: "남부 해안", west: "서부 삼림·고원", east: "동부 사막·화산" } as const;
 const FACTION_COLORS = [0xd85d52, 0x5b8bd9, 0xd4a84e, 0x9a72c7, 0x4ca69a, 0xc477a0, 0x8caa58];
@@ -75,13 +73,14 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     const terrainDetailLayer = new Graphics();
     const markerLayer = new Container();
     const interfaceLayer = new Container();
+    const interfacePlate = new Graphics();
     const heading = new Text({ text: "ELDORIA · 대륙 지도", style: { fill: "#f8e9c9", fontSize: 15, fontWeight: "bold" } });
     const details = new Text({ text: "", style: { fill: "#ead8b5", fontSize: 11, stroke: { color: "#17232c", width: 3 } } });
     const legend = new Text({
       text: "색상: 타일 통제 세력 · 선: 행군 경로 · 수도/마을/유적 · 휠: 확대/축소 · 드래그: 이동",
       style: { fill: "#e7d8b8", fontSize: 10, stroke: { color: "#17232c", width: 3 } },
     });
-    interfaceLayer.addChild(heading, details, legend);
+    interfaceLayer.addChild(interfacePlate, heading, details, legend);
     worldLayer.rotation = ISO_ANGLE;
     cameraLayer.addChild(worldLayer);
     app.stage.addChild(cameraLayer, interfaceLayer);
@@ -179,10 +178,10 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
         const color = factionColor(owner);
         drawDiamond(territoryLayer, center.x, center.y, color, 0.09, 0.8);
         const edges = [
-          { dx: 1, dy: 0, ax: center.x, ay: center.y - STEP_Y, bx: center.x + STEP_X, by: center.y },
-          { dx: 0, dy: 1, ax: center.x + STEP_X, ay: center.y, bx: center.x, by: center.y + STEP_Y },
-          { dx: -1, dy: 0, ax: center.x, ay: center.y + STEP_Y, bx: center.x - STEP_X, by: center.y },
-          { dx: 0, dy: -1, ax: center.x - STEP_X, ay: center.y, bx: center.x, by: center.y - STEP_Y },
+          { dx: 1, dy: 0, ax: center.x + STEP_X, ay: center.y, bx: center.x, by: center.y + STEP_Y },
+          { dx: 0, dy: 1, ax: center.x, ay: center.y + STEP_Y, bx: center.x - STEP_X, by: center.y },
+          { dx: -1, dy: 0, ax: center.x - STEP_X, ay: center.y, bx: center.x, by: center.y - STEP_Y },
+          { dx: 0, dy: -1, ax: center.x, ay: center.y - STEP_Y, bx: center.x + STEP_X, by: center.y },
         ];
         for (const edge of edges) {
           const neighbor = tileStateByPosition.get(tileKey(tile.x + edge.dx, tile.y + edge.dy));
@@ -239,6 +238,9 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
         details.text = `게임 시간 ${Math.floor(state.elapsedSeconds)}초 · 통제 타일 ${state.worldTiles.filter((tile) => tile.ownerFactionId).length}개 · 거점 ${state.territories.filter((item) => item.ownerFactionId).length}개 · 행군 ${state.marches.length}개`;
       }
 
+      interfacePlate.clear();
+      interfacePlate.roundRect(12, 10, 460, 62, 8).fill({ color: 0x1d2b23, alpha: 0.88 }).stroke({ color: 0xd5bd88, alpha: 0.7, width: 1 });
+      interfacePlate.roundRect(12, app.screen.height - 36, 540, 26, 7).fill({ color: 0x1d2b23, alpha: 0.84 }).stroke({ color: 0xd5bd88, alpha: 0.48, width: 1 });
       heading.position.set(22, 18);
       details.position.set(22, 43);
       legend.position.set(18, app.screen.height - 24);
