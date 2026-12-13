@@ -1,4 +1,4 @@
-import { Application, Assets, Container, Graphics, Rectangle, Sprite, Text } from "pixi.js";
+import { Application, Container, Graphics, Rectangle, Text } from "pixi.js";
 import type { TerrainType } from "../../core/worldGen";
 import type { GameStore } from "../../core";
 import type { UiStore } from "../../ui-state/uiState";
@@ -93,7 +93,6 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
 
     const worldWidth = worldWidthTiles * TILE_SIZE;
     const worldHeight = worldHeightTiles * TILE_SIZE;
-    const projectedWidth = (worldWidth + worldHeight) * Math.SQRT1_2;
     worldLayer.pivot.set(worldWidth / 2, worldHeight / 2);
     worldLayer.addChild(tileLayer, terrainDetailLayer, territoryLayer, supplyLayer, routeLayer, markerLayer);
     const tileByPosition = new Map(initialState.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
