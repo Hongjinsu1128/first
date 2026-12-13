@@ -1,0 +1,30 @@
+# ELDORIA Documentation Index
+
+This directory is intentionally split into **current reference documents** and **historical archive**. If documents conflict, use the current source-of-truth map below; do not infer authority from file dates alone.
+
+## Current reference documents
+
+| Document | Purpose | Authority |
+|---|---|---|
+| [PROJECT_STATUS.md](PROJECT_STATUS.md) | Current implementation baseline, pause status, approved direction | Current status |
+| [eldoria_setting_v04.md](eldoria_setting_v04.md) | World setting and lore | Setting source |
+| [eldoria_core_spec_v1.md](eldoria_core_spec_v1.md) | Core rules/specification | Rules source, subject to recorded decisions |
+| [CORE_SPEC_COMBAT_MIGRATION_DESIGN.md](CORE_SPEC_COMBAT_MIGRATION_DESIGN.md) | Approved combat target direction, invariants, migration plan and open decisions | Current combat design |
+| [POST_PHASE15_DISCUSSION.md](POST_PHASE15_DISCUSSION.md) | Remaining design decisions | Open decisions |
+| [PLAYER_GUIDE.md](PLAYER_GUIDE.md) | Player-facing instructions | User guide |
+| [RELEASE_READINESS.md](RELEASE_READINESS.md) | Automated/manual release checklist | Release status |
+
+## Rules for reading documents
+
+1. `PROJECT_STATUS.md` describes what is actually implemented now.
+2. Setting and CORE SPEC describe intended game design; where they conflict with implementation, consult the explicit decisions and migration design.
+3. `CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` records the selected combat direction but does not authorize implementation or migration.
+4. Balance values are not foundational laws. See the combat design's invariant/parameter separation.
+5. Documents under `archive/` are preserved for traceability. They may describe obsolete proposals, old architecture, completed work, or superseded instructions. Do not use them as current task instructions.
+
+## Archive map
+
+- [archive/early-planning](archive/early-planning/): initial operating docs, old proposals, early roadmap and architecture snapshots.
+- [archive/completed-phases](archive/completed-phases/): completed Phase 4–14 design and verification notes.
+- [archive/implementation-notes](archive/implementation-notes/): T-016/T8 implementation proposals and test notes.
+- [archive/reports](archive/reports/): dated status reports.
