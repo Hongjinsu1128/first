@@ -394,6 +394,9 @@ try {
   assert.equal(consumerBundle.report.battleId, consumerResult.battleId);
   assert.equal(consumerBundle.report.canonicalOutputHash, consumerResult.canonicalOutputHash);
   assert.equal(consumerBundle.report.captureApplied, false);
+  assert.equal(consumerBundle.report.worldGenerationVersion, "eldoria-world/1");
+  assert.equal(consumerBundle.replay.saveSchemaVersion, 3);
+  assert.equal(consumerBundle.replay.worldGenerationVersion, "eldoria-world/1");
   assert.equal(consumerBundle.chronicle.eventType, "combat_resolved");
   assert.equal(consumerBundle.chronicle.battleId, consumerResult.battleId);
   assert.equal(consumerBundle.aiOutcomes.find((outcome) => outcome.factionId === "attacker").ownLosses, 2);
