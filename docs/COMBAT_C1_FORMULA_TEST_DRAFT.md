@@ -369,7 +369,7 @@ Q expected: attackerLossRateQ=468028, loyaltyDamage=32.
 
 C1 통과 조건:
 1. 15–25장의 규칙/파라미터 후보를 사용자 승인 또는 수정한다.
-2. G-01~G-18을 독립 계산기로 재현하고 Q 정수 expected 값까지 고정한다.
+2. §26의 독립 산술 재계산 기록을 확인하고, G-01~G-18을 TypeScript 런타임 테스트로 옮겨 exact match를 검증한다.
 3. 필수 경계·속성 테스트를 구현해 통과시킨다.
 4. RulesetVersion, BalanceParameterVersion, Save Schema Version을 분리한 마이그레이션 계획을 검증한다.
 5. 사용자가 C1 완료를 확인하고 별도로 구현을 승인한다.
@@ -550,7 +550,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 1. 15–25장의 Q 정밀도, 충성도 회복, 초기 loyalty/garrison 후보 수치, 공성 대상 선택, 보급/동시성 규칙, 마이그레이션·통합 계약에 대한 최종 사용자 승인.
 2. heavy_cavalry→cavalry 매핑과 legacy siege_engine 보존 필드의 구체적 저장 마이그레이션.
 3. 신규 territory-local building/garrison/loyalty와 awaiting_supply 상태를 담을 GameState schema 설계.
-4. 독립 계산기로 G-01~G-18을 재현하고 실제 구현 언어의 테스트 코드로 고정하는 작업.
+4. §26의 독립 산술 재계산을 실제 구현 언어의 테스트 코드로 옮겨 exact match 하는 작업.
 5. UI/AI/Chronicle/replay/save가 단일 resolver/DTO를 소비하도록 하는 런타임 통합 설계.
 
 따라서 현재 상태는 **C1 설계안 완성 후보(승인 및 구현 전)**다. C0 승인 범위는 유지되며, 이 문서 추가만으로 C1 승인이나 런타임·세이브 마이그레이션 승인이 발생하지 않는다.
@@ -641,3 +641,35 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 - BalanceParameterVersion도 불변 스냅샷으로 보존한다. 기존 버전의 숫자를 덮어쓰지 않는다.
 - 과거 전투 replay는 전투 당시 두 버전을 사용한다. 최신 밸런스 파라미터로 과거 결과를 다시 계산해 기록을 덮어쓰지 않는다.
 - 결과 DTO와 snapshot hash가 불일치하면 replay를 실패 처리하고 임의 보정하지 않는다.
+
+## 26. 독립 골든 벡터 재계산 기록
+
+> 검증 방식: 저장소 런타임 구현과 별개로 Q=1,000,000 BigInt 정수 연산을 사용해 수식을 재계산했다. 아래는 **문서 수식의 독립 산술 검증**이며, 아직 런타임 테스트 코드/브라우저 실행 결과가 아니다.
+
+| Vector | Independent expected result | Result |
+|---|---|---|
+| G-01 | AttackPowerQ 746500000; DefensePowerQ 450000000; PowerRatioQ 1658888 | pass |
+| G-02 | attackerLossRateQ 150703; defenderLossRateQ 414722; losses A spear 1/archer 1, D spear 3/cavalry 1 | pass |
+| G-03 | attackerLossRateQ 169243; defenderLossRateQ 280756; losses A spear 1/archer 1, D spear 2/cavalry 0 | pass |
+| G-04 | exponent 3/2; winnerLossRateQ 468028; attacker losses spear 5/archer 2; defender losses 10 | pass |
+| G-05 | equal Q powers 500000000/500000000; draw; losses 0/0; no follow-up effects | pass |
+| G-06 | unopposed RAID; 2 spearmen carry 80; available resource 30; loot 30; losses 0 | pass |
+| G-07 | loot 100 from gold 100/food 50/wood 50; allocation 50/25/25 | pass |
+| G-08 | 10 spearmen at lossRateQ 250000; loss 2; survivors 8 | pass |
+| G-09 | surviving ram 20/wall 5/divisor 4 → wall damage 1; catapult 20/building 4/divisor 5 → building damage 1 | pass |
+| G-10 | attackerLossRateQ 468028; baseDrop 27; building loyalty damage 5; total damage 32; loyalty 60→28; no capture | pass |
+| G-11 | Q scale conversion: 1.12→1120000 and 0.88→880000; same inputs preserve same integer outputs | pass |
+| G-12 | wall 0 and building 0 both return damage 0 without division | pass |
+| G-13 | level-5 building tie resolves to lexicographically first canonical building ID | pass |
+| G-14 | local garrison 100 + field support 100 + wall bonus 20 = defense 220; field support receives no wall bonus | pass |
+| G-15 | 6 path edges / SPD 3 = 2 game-hours = 7200 game-seconds; at 5x this is 1440 real seconds | pass |
+| G-16 | loyalty 99 + one 24h peaceful interval = 100; 12h interval gives 0; siege blocks recovery | pass |
+| G-17 | all local garrison participates in defense; losing ASSAULT leaves 0 surviving participating garrison | pass |
+| G-18 | same arrival second/territory sorts cmd-a before cmd-b; cmd-b validates against cmd-a's applied state | pass |
+
+### 26.1 재계산 경계
+
+- G-01~G-10의 산술 expected 값은 현재 Q 연산 순서에 대해 재현됐다.
+- G-11~G-18은 산술 또는 결정적 정책 분기 기준을 대조했다. 이 중 동시성·원자성·상태 해시 검증은 실제 구현 테스트가 별도로 필요하다.
+- 이 검증은 C1 후보 수치의 밸런스 적절성을 승인하지 않는다. 수식의 산술 일관성만 확인한다.
+- 런타임 구현 전 G-01~G-18을 TypeScript 테스트로 옮기고, 각 결과 DTO 전체를 exact match 해야 한다.
