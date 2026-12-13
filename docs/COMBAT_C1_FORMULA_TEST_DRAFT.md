@@ -107,24 +107,24 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ### 5.2 RAID
 
-`attackerLossRate = clamp(raidBaseLoss / max(raidRatioFloor, PowerRatio), 0, raidLossCap)`.
-`defenderLossRate = clamp(raidBaseLoss × min(raidAdvantageCap, PowerRatio), 0, raidLossCap)`.
+`attackerLossRateQ = min(raidLossCapQ, divQ(raidBaseLossQ, max(raidRatioFloorQ, PowerRatioQ)))`.
+`defenderLossRateQ = min(raidLossCapQ, mulQ(raidBaseLossQ, min(raidAdvantageCapQ, PowerRatioQ)))`.
 
 - `PowerRatioQ = divQ(AttackPowerQ, DefensePowerQ)`.
-- 방어군이 0이면 공격자 손실 0, 방어자 손실 0, 약탈은 가능하다.
-- 공격 전투력이 0인 입력은 거부한다. 정상 입력에서 공격자가 방어 우세이면 약탈량은 0이다.
+- 방어군이 0이면 공격자 손실 0, 방어자 손실 0, 약탈은 가능하다. 이 분기에서는 PowerRatioQ를 계산하지 않는다.
+- 공격 전투력이 0인 입력은 거부한다. 공격자가 방어 우세가 아니면 약탈량은 0이다.
 - RAID는 성벽/건물/충성도/점령 효과가 없다. 생존 병력과 약탈품은 출발지로 귀환한다.
 
 ### 5.3 SKIRMISH
 
-`denominator = AttackPower + DefensePower`.
-`attackerLossRate = skirmishCap × DefensePower / denominator`.
-`defenderLossRate = skirmishCap × AttackPower / denominator`.
+`denominatorQ = AttackPowerQ + DefensePowerQ`.
+`attackerLossRateQ = mulQ(skirmishCapQ, divQ(DefensePowerQ, denominatorQ))`.
+`defenderLossRateQ = mulQ(skirmishCapQ, divQ(AttackPowerQ, denominatorQ))`.
 
 - `skirmishCap` 후보 기본값 0.45, 허용 범위 0.40–0.50.
-- `denominator=0`은 유효한 전투가 아니므로 명령 거부.
-- 한쪽 전투력이 0이면 해당 측은 손실 0, 반대 측도 교전 성립이 안 된 것으로 처리하고 결과 코드는 `no_engagement`로 기록한다. 임의 전멸은 없다.
-- 기본 충성도 피해 0, 점령 불가. 단, 부분 공성은 `siegeEffectiveness = skirmishCap`으로 허용한다. 공성 효과는 벽/건물의 명령 허용 범위와 생존 공성 병기 수량을 따른다.
+- `denominatorQ=0`은 유효한 전투가 아니므로 명령 거부.
+- 한쪽 전투력이 0이면 결과 코드는 `no_engagement`; 양측 손실·공성·충성도 피해를 모두 0으로 한다. 임의 전멸은 없다.
+- 기본 충성도 피해 0, 점령 불가. 단, 유효 교전의 부분 공성은 `siegeEffectivenessQ = skirmishCapQ`로 허용한다. no_engagement면 0이다.
 
 ### 5.4 ASSAULT / VASSAL_STRIKE
 
