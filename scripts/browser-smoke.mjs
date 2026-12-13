@@ -30,7 +30,7 @@ try {
   await keyboardMap.focus();
   await page.keyboard.press("ArrowRight");
   const keyboardSelection = await page.locator(".hud-selection-footer").innerText();
-  if (!/좌표 \\d+, \\d+/.test(keyboardSelection)) throw new Error("Keyboard map navigation did not select a tile");
+  if (!/좌표 \d+, \d+/.test(keyboardSelection)) throw new Error("Keyboard map navigation did not select a tile");
 
   await page.getByRole("button", { name: "통치" }).click();
   await page.getByRole("heading", { name: "작위 및 통치 권한" }).waitFor();
