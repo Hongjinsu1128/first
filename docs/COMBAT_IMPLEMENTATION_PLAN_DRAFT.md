@@ -126,7 +126,7 @@ Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationI
  
 ## 9. I8 — 출시 전 필수 검증
 
-현재 상태: 자동화 QA 통과. G3는 사용자가 승인했으며 비파괴 v4 sidecar staging 구현/검증 중이다. 실제 저장 데이터별 명시 config와 수동 QA는 미완료이며, Combat V2는 기존 GameState v3의 live consumer로 전환되지 않았다. 활성 save 전환/production release는 G4 단계로 분리한다.
+현재 상태: 자동화 QA 통과. G3는 사용자가 승인했으며 비파괴 v4 sidecar staging 구현·검증되어 PR #64로 main에 병합되었다. 실제 저장 데이터별 명시 config와 수동 QA는 미완료이며, Combat V2는 기존 GameState v3의 live consumer로 전환되지 않았다. 활성 save 전환/production release는 G4 단계로 분리한다.
 
 - Unit: Q arithmetic, formulas, validator, command semantics, state transitions.
 - Property: force conservation, resource conservation, ownership uniqueness, deterministic output, idempotency. PR #61 adds a deterministic 624-case casualty-conservation/replay-stability sweep.
@@ -167,7 +167,7 @@ Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationI
 - 승인자: 프로젝트 소유자(대화상 명시 승인)
 - 승인 대상: C1 v0.4 설계 후보를 구현 기준으로 채택, I0–I8 순차 착수
 - 승인 제외: production 배포, 실제 세이브 변환/덮어쓰기, 미검증 데이터 자동 보정
-- 현재 진행: I0–I7 기반 구현 및 read-only migration preview 완료(PR #54~#57, #59~#61 병합); I8 자동화 QA/성능 검증 통과(PR #61~#62); 수동 QA는 미완료. G3 비파괴 sidecar staging 승인 완료; 실세이브별 config/수동 QA 및 G4 활성화·production 승인 대기
+- 현재 진행: I0–I7 기반 구현 및 read-only migration preview 완료(PR #54~#57, #59~#61 병합); I8 자동화 QA/성능 검증 통과(PR #61~#62); 수동 QA는 미완료. G3 비파괴 sidecar staging 구현·CI 검증·main 병합 완료(PR #64); 실세이브별 config/수동 QA 및 G4 활성화·production 승인 대기
 
 
 ---
@@ -256,7 +256,7 @@ G-20의 90 ram 방어군은 field support로 해석한다. C1 §4/§27.3에 따�
 - PR #58은 projection만 반환한다. localStorage/export/import/기존 save를 수정하는 migration apply 함수는 없다. 실제 v3→v4 적용은 G3 별도 명시 승인 후에만 가능하다.
 
 
-## 18. G3 승인 후 비파괴 마이그레이션 staging
+## 18. G3 승인 후 비파괴 마이그레이션 staging (PR #64 merged)
 
 - 2026-12-13 사용자 G3 승인 기록: v3→v4 전환을 위한 비파괴 staging 구현을 진행한다.
 - `migrationApply.ts`는 현재 활성 v3 save의 원문 hash가 preview 시점과 일치할 때만 동작한다.

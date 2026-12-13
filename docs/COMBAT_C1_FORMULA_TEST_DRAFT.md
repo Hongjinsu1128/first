@@ -1,6 +1,6 @@
 # 전투 C1 계산식·파라미터·골든 테스트 기준안 v0.4
 
-> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / I0–I7 병합 완료; I8 automated property/performance QA 완료; manual QA 대기; G3 non-destructive staging 승인**
+> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / I0–I7 병합 완료; I8 automated property/performance QA 완료; manual QA 대기; G3 non-destructive staging 승인·PR #64 병합**
 > 선행 기준: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` v0.4 — C0 승인
 > 범위: 순수 전투 계산과 결과 정산 계약을 수식·경계값·테스트 벡터로 구체화한다.
 > 승인: 2026-12-13 사용자 승인으로 이 C1 v0.4를 런타임 구현 기준으로 채택했다. 수치값은 버전 관리되는 밸런스 파라미터이며 불변 법칙이 아니다.
