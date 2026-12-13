@@ -5,7 +5,6 @@ import { tickMarches, type MarchArrivalEvent } from "./march";
 import { conquerNeutralTerritory } from "./legacy";
 import { resolveMarchBattle } from "./combat";
 import { tickAIFactions, type AIFactionEvent } from "./aiFactions";
-import { refreshMarchSupply } from "./supply";
 import { recordHegemonyVictory } from "./victory";
 import { awardCapturePrestige } from "./kingdom";
 import type { GameState } from "./storage";
@@ -78,8 +77,7 @@ export function tickSimulation(
   const economy = tickEconomy(initialState, options.dtSeconds, speed);
   const gameSeconds = options.dtSeconds * speed;
   const queues = tickQueues(economy.state, gameSeconds);
-  const supplied = refreshMarchSupply(queues.state, queues.state.elapsedSeconds);
-  const marches = tickMarches(supplied, options.dtSeconds, speed);
+  const marches = tickMarches(queues.state, options.dtSeconds, speed);
 
   let state = marches.state;
   const resolvedBattles: SimulationTickResult["resolvedBattles"] = [];
