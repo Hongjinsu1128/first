@@ -58,6 +58,7 @@ export interface CombatCommand {
 
 export interface CombatInputSnapshot {
   readonly battleId: string;
+  readonly worldGenerationVersion: string;
   readonly command: CombatCommand;
   readonly attackerStacks: readonly UnitStack[];
   readonly territory: TerritoryCombatState;

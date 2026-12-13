@@ -1,9 +1,10 @@
 import { RESOURCE_TYPES } from "../types";
 import { canonicalJson, sha256Hex } from "./canonical";
 import { resolveCombat } from "./resolver";
+import { createCombatChronicleEvent } from "./events";
 import type { CombatInputSnapshot, CombatResult, UnitStack, UnitStackState } from "./types";
 import type {
-  AppliedCombatRecord, CombatApplyOutcome, CombatChronicleEvent, CombatLockOutcome,
+  AppliedCombatRecord, CombatApplyOutcome, CombatLockOutcome,
   CombatStackReservation, CombatWorldState,
 } from "./settlementTypes";
 
@@ -417,20 +418,8 @@ export function applyCombatResult(
     result,
   };
   const appliedBattles = { ...state.appliedBattles, [result.battleId]: record };
-  const event: CombatChronicleEvent = {
-    eventId: result.battleId,
-    eventType: "combat_resolved",
-    battleId: result.battleId,
-    commandId: input.command.commandId,
-    commandType: input.command.commandType,
-    territoryId: input.territory.territoryId,
-    resultCode: result.resultCode,
-    winnerFactionId: result.winnerFactionId,
-    casualties: result.casualties,
-    rulesetVersion: result.rulesetVersion,
-    balanceParameterVersion: result.balanceParameterVersion,
-    gameSecondQ: input.command.arrivalGameSecondQ,
-  };
+  const event = createCombatChronicleEvent(input, result);
+
   const nextState: CombatWorldState = {
     ...state,
     revision: state.revision + 1,
