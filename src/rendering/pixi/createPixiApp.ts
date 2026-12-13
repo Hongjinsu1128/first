@@ -120,7 +120,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       const scale = Math.min((app.screen.width - 48) / projectedWidth, (app.screen.height - 88) / projectedHeight);
       zoom = Math.max(0.35, Math.min(1.35, scale));
       panX = 0;
-      panY = 12;
+      panY = 0;
       positionWorld();
     };
 
