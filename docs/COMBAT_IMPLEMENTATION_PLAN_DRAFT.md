@@ -1,6 +1,6 @@
 # 전투 시스템 구현 로드맵 — Combat Implementation Plan v0.1
 
-> 상태: **I0–I6 구현 기반 병합 완료 / I7 v3 마이그레이션 dry-run 구현·검증 진행 중(2026-12-13)**
+> 상태: **I0–I7 구현 병합 완료 / I8 자동화 QA·성능 검증 진행 중(2026-12-13)**
 > 선행 문서: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` (C0 승인), `COMBAT_C1_FORMULA_TEST_DRAFT.md` (C1 v0.4 사용자 승인 완료; G-01~G-04 기대값은 PR #59에서 교정)
 > 목적: C1 승인 이후 실제 웹 런타임에 통합할 때 작업 순서·의존성·검증·롤백 기준을 고정한다.
 > 범위: 본 계획에 따른 단계별 런타임 구현은 사용자 승인되었다. GameState/세이브 스키마 전환은 I7 및 G3 검증 이후, 실제 세이브 마이그레이션은 dry-run·미리보기·별도 승인 이후에만 허용한다. Production 배포는 G4 별도 승인 전까지 금지한다.
@@ -130,6 +130,7 @@ Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationI
 
 - Unit: Q arithmetic, formulas, validator, command semantics, state transitions.
 - Property: force conservation, resource conservation, ownership uniqueness, deterministic output, idempotency. PR #61 adds a deterministic 624-case casualty-conservation/replay-stability sweep.
+- Performance: PR #62 adds a 1,000-stack-per-side resolver test with a generous 5-second CI ceiling; this is a regression guard, not a claim about production-scale world simulation.
 - Integration: isolated applier transaction, save/load/replay DTO, read-only migration preview, AI/player parity, Chronicle/replay parity. Live v3 consumer activation remains blocked until G3.
 - Browser E2E: legacy march arrival, reinforcement timing, battle lock, supply pause/resume, capture, retreat, legacy reserve. Combat V2 domain behavior is covered by deterministic Node tests until the approved state migration exists.
 - Regression: Phase 1–15 기존 테스트 전부 유지.
@@ -164,7 +165,7 @@ Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationI
 - 승인자: 프로젝트 소유자(대화상 명시 승인)
 - 승인 대상: C1 v0.4 설계 후보를 구현 기준으로 채택, I0–I8 순차 착수
 - 승인 제외: production 배포, 실제 세이브 변환/덮어쓰기, 미검증 데이터 자동 보정
-- 현재 진행: I0–I7 기반 구현 및 read-only migration preview 완료(PR #54~#57, #59, #60 병합); I8 자동화 QA 진행 중. 실제 migration apply는 G3 별도 승인, production release는 G4 별도 승인 대기
+- 현재 진행: I0–I7 기반 구현 및 read-only migration preview 완료(PR #54~#57, #59~#61 병합); I8 자동화 QA/성능 검증 진행 중. 실제 migration apply는 G3 별도 승인, production release는 G4 별도 승인 대기
 
 
 ---
@@ -175,7 +176,7 @@ Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationI
 
 - 하나의 정규 resolver와 하나의 원자적 applier만 사용한다.
 - 모든 소비자가 동일한 CombatResult를 사용한다.
-- G-01~G-20 및 property/integration/E2E 테스트가 통과한다. G-01~G-04 교정 exact-match와 624-case deterministic property sweep는 build에 연결되어 있다.
+- G-01~G-20 및 property/integration/E2E 테스트가 통과한다. G-01~G-04 교정 exact-match, 624-case deterministic property sweep, 1,000-stack-per-side performance regression은 build에 연결되어 있다.
 - 기존 v3 세이브 원본 보존과 명시적 migration 검증이 통과한다.
 - ruleset/parameter/schema/world-generation 버전이 모두 기록된다.
 - 전투 보고서와 Chronicle은 결과를 재계산하지 않는다.

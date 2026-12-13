@@ -1,6 +1,6 @@
 # 전투 C1 계산식·파라미터·골든 테스트 기준안 v0.4
 
-> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / I0–I7 병합 완료; I8 automated QA 진행 중**
+> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / I0–I7 병합 완료; I8 automated property/performance QA 진행 중**
 > 선행 기준: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` v0.4 — C0 승인
 > 범위: 순수 전투 계산과 결과 정산 계약을 수식·경계값·테스트 벡터로 구체화한다.
 > 승인: 2026-12-13 사용자 승인으로 이 C1 v0.4를 런타임 구현 기준으로 채택했다. 수치값은 버전 관리되는 밸런스 파라미터이며 불변 법칙이 아니다.
@@ -854,3 +854,10 @@ C1 v0.4는 2026-12-13 사용자 명시 승인으로 전투 런타임 구현의 �
 - Added deterministic property sweep over 624 command/force-size combinations for casualty conservation, non-negative bounded values, and identical replay output hashes.
 - Migration preview fixture verifies exact decimal conversion, source payload hash, legacy march ID preservation, explicit config blockers, garrison over-allocation rejection, and no write/apply behavior.
 - Full CI is required before marking I8 complete. G3 actual migration approval and G4 production approval remain separate and are not implied by passing automated tests.
+
+
+## 31. I8 성능 회귀 기준
+
+- resolver는 attacker/defender 각각 1,000개의 독립 스택이 있는 결정론적 RAID fixture로 실행한다.
+- 결과 casualty 2,000개와 canonical output hash 형식을 확인하고, CI 환경에서 5초 이내 완료를 회귀 상한으로 둔다.
+- 이 기준은 단일 전투 resolver의 bounded regression check이며, 최대 월드 전체 scheduler 성능이나 production release 승인을 의미하지 않는다.

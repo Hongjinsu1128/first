@@ -618,7 +618,38 @@ try {
   }
   assert.equal(propertyCases, 4 * 12 * 13);
 
-  console.log("Combat V2 arithmetic, settlement, march/supply, consumer replay and v3 migration-preview tests and I8 deterministic property sweep passed.");
+  // I8 bounded performance fixture: 1,000 stacks on each side.
+  const performanceAttackers = Array.from({ length: 1_000 }, (_, index) =>
+    makeStack(`perf-a-${String(index).padStart(4, "0")}`, "attacker", "spearman", 1, "marching"));
+  const performanceDefenders = Array.from({ length: 1_000 }, (_, index) =>
+    makeStack(`perf-d-${String(index).padStart(4, "0")}`, "defender", "spearman", 1, "garrison"));
+  const performanceInput = withSnapshotHash({
+    battleId: "performance-1000-stacks", command: {
+      commandId: "performance-1000-stacks", ownerFactionId: "attacker", commandType: "raid",
+      targetTerritoryId: "target", originTerritoryId: "attacker-home", arrivalGameSecondQ: 0n,
+      participantCommandIds: [],
+    },
+    attackerStacks: performanceAttackers,
+    territory: {
+      territoryId: "target", ownerFactionId: "defender", loyalty: 100,
+      loyaltyRecoveryProgressSecondsQ: 0n, localGarrison: performanceDefenders,
+      localBuildings: {}, wallLevel: 0,
+      captureProtection: { protected: false, reason: null, source: null },
+      occupation: null, visualTerrainId: "plain", combatTerrainId: "plains",
+    },
+    fieldSupportStacks: [],
+    lootableResourcesQ: { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n },
+    rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
+  });
+  const performanceStartedAt = performance.now();
+  const performanceResult = resolver.resolveCombat(performanceInput);
+  const performanceElapsedMs = performance.now() - performanceStartedAt;
+  assert.equal(performanceResult.casualties.length, 2_000);
+  assert.match(performanceResult.canonicalOutputHash, /^[0-9a-f]{64}$/);
+  assert.ok(performanceElapsedMs < 5_000,
+    `1,000-stack-per-side resolver exceeded 5s: ${performanceElapsedMs.toFixed(1)}ms`);
+
+  console.log("Combat V2 arithmetic, settlement, march/supply, consumer replay and v3 migration-preview tests and I8 deterministic property sweep and performance test passed.");
 } finally {
   rmSync(output, { recursive: true, force: true });
 }
