@@ -9,7 +9,7 @@ import { GovernancePanel } from "./GovernancePanel";
 import { ChroniclePanel } from "./ChroniclePanel";
 import { useUiState, useGameSnapshot } from "../hooks/useGame";
 
-type PanelTab = "economy" | "army" | "legacy" | "realm" | "chronicle";
+export type PanelTab = "economy" | "army" | "legacy" | "realm" | "chronicle";
 const BUILDINGS = Object.keys(BUILDING_DEFINITIONS) as BuildingType[];
 const UNITS = Object.keys(UNIT_DEFINITIONS) as UnitType[];
 const UNIT_KEYS: UnitType[] = ["spearman", "archer", "heavy_cavalry", "siege_engine"];
@@ -45,12 +45,11 @@ function formatDuration(seconds: number): string {
   return minutes > 0 ? `${minutes}분` : `${seconds}초`;
 }
 
-export function SidePanel() {
+export function SidePanel({ activeTab, onTabChange }: { activeTab: PanelTab; onTabChange: (tab: PanelTab) => void }) {
   const runtime = useRuntime();
   const runtimeSnapshot = runtime.state.getSnapshot();
   const { selectedId } = useUiState();
   const snapshot = useGameSnapshot();
-  const [tab, setTab] = useState<PanelTab>("economy");
   const [buildingType, setBuildingType] = useState<BuildingType>("farm");
   const [unitType, setUnitType] = useState<UnitType>("spearman");
   const [quantity, setQuantity] = useState(5);
@@ -100,12 +99,6 @@ export function SidePanel() {
     runCommand({ type: "DispatchMarch", factionId: playerId, targetTerritoryId: selectedTerritory.id, units: marchUnits, marchId }, `${selectedTerritory.id} 방향으로 출정했습니다.`);
   };
 
-  const tabs: { id: PanelTab; label: string }[] = [
-    { id: "economy", label: "내정" }, { id: "army", label: "병영" },
-    { id: "legacy", label: "유산" }, { id: "realm", label: "통치" },
-    { id: "chronicle", label: "연대기" },
-  ];
-
   if (!player) return <aside className="hud-side"><h2>세력 정보 없음</h2></aside>;
 
   return (
@@ -114,12 +107,8 @@ export function SidePanel() {
         <div><span className="hud-eyebrow">왕국 관리</span><h2>{player.name}{player.isKing ? " · 왕국" : ""}</h2></div>
         <span className="hud-territory-count">{snapshot.territories.filter((item) => item.ownerFactionId === player.id).length} 거점</span>
       </div>
-      <nav className="hud-tabs" aria-label="관리 패널" role="group">
-        {tabs.map((item) => <button key={item.id} type="button" className={tab === item.id ? "is-selected" : ""}
-          aria-pressed={tab === item.id} onClick={() => { setTab(item.id); setFeedback(""); }}>{item.label}</button>)}
-      </nav>
       <div className="hud-panel-content">
-        {tab === "economy" && (
+        {activeTab === "economy" && (
           <section>
             <h3>건물 건설</h3>
             <label className="hud-field">건물 종류
@@ -139,7 +128,7 @@ export function SidePanel() {
             )}
           </section>
         )}
-        {tab === "army" && (
+        {activeTab === "army" && (
           <section>
             <h3>병력 훈련</h3>
             <label className="hud-field">병종
@@ -173,7 +162,7 @@ export function SidePanel() {
             <button type="button" className="hud-primary" disabled={!selectedTerritory || selectedTerritory.kind === "capital"} onClick={submitMarch}>선택 거점으로 출정</button>
           </section>
         )}
-        {tab === "legacy" && (
+        {activeTab === "legacy" && (
           <section>
             <h3>가문 유산</h3>
             <p className="hud-muted">계승한 유산은 Core 상태의 해금 단계 기준으로 표시합니다.</p>
@@ -189,7 +178,7 @@ export function SidePanel() {
               <ul className="hud-queue">{player.relicEffects.map((effect, index) => <li key={`${effect.type}-${index}`}><strong>{effect.type}</strong><span>{effect.value}</span></li>)}</ul>}
           </section>
         )}
-        {tab === "realm" && (
+        {activeTab === "realm" && (
           <section>
             <h3>왕 즉위</h3>
             {player.isKing ? <p className="hud-success">왕위에 올랐습니다.</p> : coronation ? (
@@ -208,7 +197,7 @@ export function SidePanel() {
             <GovernancePanel player={player} snapshot={snapshot} selectedTerritory={selectedTerritory} runCommand={runCommand} />
           </section>
         )}
-        {tab === "chronicle" && (
+        {activeTab === "chronicle" && (
           <section>
             <ChroniclePanel snapshot={snapshot} />
             <h3>전투 및 행군 기록</h3>
