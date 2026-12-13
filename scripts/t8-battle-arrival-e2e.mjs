@@ -8,9 +8,9 @@ page.on("pageerror", (error) => pageErrors.push(error.message));
 async function runBattleArrival(speed) {
   return page.evaluate(async (gameSpeed) => {
     const [{ createInitialState }, { dispatchMarch }, { createRuntime }] = await Promise.all([
-      import("/src/core/newGame.ts"),
-      import("/src/core/march.ts"),
-      import("/src/app/runtime/runtime.ts"),
+      import("/first/src/core/newGame.ts"),
+      import("/first/src/core/march.ts"),
+      import("/first/src/app/runtime/runtime.ts"),
     ]);
 
     let state = createInitialState({ seed: `t8-battle-e2e-${gameSpeed}` });
@@ -91,7 +91,7 @@ async function runBattleArrival(speed) {
 }
 
 try {
-  await page.goto("http://127.0.0.1:4173", { waitUntil: "networkidle" });
+  await page.goto("http://127.0.0.1:4173/first/", { waitUntil: "networkidle" });
   const at20x = await runBattleArrival(20);
   if (!at20x.paused) throw new Error("20x battle arrival did not automatically pause the Runtime.");
   if (at20x.notificationCount !== 1) {
