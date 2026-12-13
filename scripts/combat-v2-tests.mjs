@@ -39,6 +39,7 @@ try {
           .replaceAll('from "./fixedPoint"', 'from "./fixedPoint.js"')
           .replaceAll('from "./parameters"', 'from "./parameters.js"')
           .replaceAll('from "./canonical"', 'from "./canonical.js"')
+          .replaceAll('from "./resolver"', 'from "./resolver.js"')
           .replaceAll('from "./settlementTypes"', 'from "./settlementTypes.js"')
           .replaceAll('from "./types"', 'from "./types.js"')
           .replaceAll('from "../types"', 'from "../types.js"');
