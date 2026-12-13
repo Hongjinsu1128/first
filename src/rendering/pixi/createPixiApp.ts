@@ -97,7 +97,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     const worldWidth = (worldWidthTiles + worldHeightTiles - 2) * STEP_X + TILE_ART_WIDTH;
     const worldHeight = (worldWidthTiles + worldHeightTiles - 2) * STEP_Y + TILE_ART_HEIGHT;
     const tileCenter = (x: number, y: number) => ({ x: originX + (x - y) * STEP_X, y: originY + (x + y) * STEP_Y });
-    worldLayer.pivot.set(originX, originY + ((worldWidthTiles + worldHeightTiles - 2) * STEP_Y) / 2);
+    worldLayer.pivot.set(originX, originY + ((worldWidthTiles + worldHeightTiles) * STEP_Y) / 2);
     worldLayer.addChild(tileLayer, terrainDetailLayer, territoryLayer, routeLayer, markerLayer);
     const tileByPosition = new Map(initialState.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
     let lastTerrainTiles: typeof initialState.worldTiles | null = null;
