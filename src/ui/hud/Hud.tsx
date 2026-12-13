@@ -2,9 +2,12 @@ import { useState } from "react";
 import { GameCanvas } from "../../rendering/pixi/GameCanvas";
 import { SidePanel, type PanelTab } from "./SidePanel";
 import { TopBar } from "./TopBar";
+import { VillageView } from "./VillageView";
+import type { BuildingType } from "../../core";
 
 const NAV_ITEMS: { id: PanelTab; icon: string; label: string; detail: string }[] = [
   { id: "economy", icon: "⌂", label: "마을 관리", detail: "건설과 생산" },
+  { id: "world", icon: "🌐", label: "세계 지도", detail: "영토와 행군" },
   { id: "army", icon: "⚔", label: "군사", detail: "훈련과 출정" },
   { id: "realm", icon: "♜", label: "통치", detail: "작위와 봉신" },
   { id: "legacy", icon: "✦", label: "가문 유산", detail: "계승과 유물" },
@@ -36,6 +39,7 @@ function RealmNavigation({ activeTab, onSelect }: { activeTab: PanelTab; onSelec
 
 export function Hud() {
   const [activeTab, setActiveTab] = useState<PanelTab>("economy");
+  const [selectedBuilding, setSelectedBuilding] = useState<BuildingType>("farm");
   return (
     <div className="hud-root">
       <TopBar />
