@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { BUILDING_DEFINITIONS, RESOURCE_DEFINITIONS, type BuildingType } from "../../core";
 import { calculateEconomyRates, RESOURCE_PRODUCTION_PER_LEVEL } from "../../core";
 import { useGameSnapshot } from "../hooks/useGame";
@@ -55,7 +56,7 @@ export function VillageView({ selectedBuilding, onSelectBuilding }: {
                 <button type="button" key={building}
                   className={`village-site${selectedBuilding === building ? " is-selected" : ""}${level > 0 ? " is-developed" : ""}`}
                   onClick={() => onSelectBuilding(building)}>
-                  <span className="village-site-art"><img src={`/assets/eldoria/${asset}.svg`} alt="" /></span>
+                  <span className="village-site-art"><img src={`${import.meta.env.BASE_URL}assets/eldoria/${asset}.svg`} alt="" /></span>
                   <span className="village-site-copy"><strong>{BUILDING_DEFINITIONS[building].name}</strong><small>{note} · Lv. {level}</small></span>
                   <span className="village-site-rate"><strong>+{number(rate)}</strong><small>{RESOURCE_DEFINITIONS[resource].name}/h</small></span>
                 </button>
@@ -87,11 +88,11 @@ export function VillageView({ selectedBuilding, onSelectBuilding }: {
         </section>
 
         <section className="village-town" aria-label="마을 건물">
-          <div className="village-town-land">
+          <div className="village-town-land" style={{ "--village-art": `url("${import.meta.env.BASE_URL}assets/eldoria/village-district.svg")` } as CSSProperties}>
             <div className="village-town-atmosphere" />
             <div className="village-town-banner"><span>THE CAPITAL · EST. YEAR 01</span><strong>수도 중심 구역</strong><small>당신의 깃발이 처음 세워진 곳</small></div>
             <div className="village-castle" aria-label="수도 성채">
-              <img src="/assets/eldoria/building-castle.svg" alt="" />
+              <img src={`${import.meta.env.BASE_URL}assets/eldoria/building-castle.svg`} alt="" />
               <strong>영주의 성</strong><small>왕국의 심장</small>
             </div>
             {TOWN_BUILDINGS.map(({ building, asset, slot }) => {
@@ -100,7 +101,7 @@ export function VillageView({ selectedBuilding, onSelectBuilding }: {
                 <button type="button" key={building}
                   className={`village-building village-building-${slot}${selectedBuilding === building ? " is-selected" : ""}${level > 0 ? " is-built" : ""}`}
                   onClick={() => onSelectBuilding(building)} aria-pressed={selectedBuilding === building}>
-                  <span className="village-building-art"><img src={`/assets/eldoria/${asset}.svg`} alt="" /></span>
+                  <span className="village-building-art"><img src={`${import.meta.env.BASE_URL}assets/eldoria/${asset}.svg`} alt="" /></span>
                   <strong>{BUILDING_DEFINITIONS[building].name}</strong>
                   <small>Lv. {level === 0 ? "미건설" : level}</small>
                 </button>
