@@ -58,6 +58,6 @@ Do not claim local execution when only GitHub Actions ran. CI PASS is evidence f
 
 - Phase 1~9 are complete.
 - Phase 10–15 plan is defined in docs/PHASE10_15_ROADMAP.md.
-- Phase 10 Portable Save Management completed and merged as PR #40 (7658a2e976facfb63c2c69741ea94f2abfc33005). Current active phase: Phase 11 Accessibility & Responsive UX.
+- Phase 10 Portable Save Management completed and merged as PR #40 (7658a2e976facfb63c2c69741ea94f2abfc33005). Current active phase: Phase 11 Accessibility & Responsive UX. Implementation branch: feat/phase-11-accessibility-responsive. Scope: keyboard-operable map canvas, ARIA/focus improvements, mobile/tablet HUD layout, and browser viewport regression.
 - User authorized sequential autonomous execution through Phase 15; if a specific task is blocked by a defect, external limitation, or unresolved rule, defer only that task and continue independent work.
 - After Phase 15, consolidate deferred issues for user discussion.

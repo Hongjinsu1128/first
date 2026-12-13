@@ -15,6 +15,7 @@
 **완료 기록:** PR #40 병합, main SHA `7658a2e976facfb63c2c69741ea94f2abfc33005`. 필수 CI 8개 통과.
 
 ## Phase 11 — Accessibility & Responsive UX (접근성·반응형 UX)
+상세 설계: `docs/PHASE11_ACCESSIBILITY_RESPONSIVE.md`
 **목표:** 데스크톱/태블릿/모바일에서 주요 HUD를 안정적으로 사용할 수 있도록 한다.
 - 키보드 포커스·탭 순서·명확한 포커스 표시와 의미 있는 ARIA 레이블 정리
 - 작은 화면에서 지도와 관리 패널 전환/스크롤이 겹치지 않도록 레이아웃 개선

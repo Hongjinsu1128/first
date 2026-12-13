@@ -27,7 +27,7 @@ export function TopBar() {
   return (
     <header className="hud-top">
       <div className="hud-brand"><strong>ELDORIA</strong><span>{player?.name ?? "세력 없음"}</span></div>
-      <div className="hud-resource-bar" aria-label="보유 자원">
+      <div className="hud-resource-bar" role="group" aria-label="보유 자원">
         {RESOURCE_ORDER.map((key) => (
           <div className="hud-resource" key={key} title={RESOURCE_DEFINITIONS[key].description}>
             <span>{RESOURCE_DEFINITIONS[key].name}</span>
@@ -36,8 +36,8 @@ export function TopBar() {
         ))}
       </div>
       <span className="hud-spacer" />
-      <span className="hud-game-time">⌛ {formatGameTime(snapshot.elapsedSeconds)}</span>
-      <div className="hud-time-controls" aria-label="게임 시간 제어">
+      <time className="hud-game-time" aria-label="게임 경과 시간">⌛ {formatGameTime(snapshot.elapsedSeconds)}</time>
+      <div className="hud-time-controls" role="group" aria-label="게임 시간 제어">
         <button type="button" onClick={() => runtime.setPaused(!runtimeState.paused)} aria-pressed={runtimeState.paused}>
           {runtimeState.paused ? "재개" : "일시정지"}
         </button>

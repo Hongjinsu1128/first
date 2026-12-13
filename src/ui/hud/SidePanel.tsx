@@ -91,7 +91,7 @@ export function SidePanel() {
         <div><span className="hud-eyebrow">왕국 관리</span><h2>{player.name}{player.isKing ? " · 왕국" : ""}</h2></div>
         <span className="hud-territory-count">{snapshot.territories.filter((item) => item.ownerFactionId === player.id).length} 거점</span>
       </div>
-      <nav className="hud-tabs" aria-label="관리 패널">
+      <nav className="hud-tabs" aria-label="관리 패널" role="group">
         {tabs.map((item) => <button key={item.id} type="button" className={tab === item.id ? "is-selected" : ""}
           aria-pressed={tab === item.id} onClick={() => { setTab(item.id); setFeedback(""); }}>{item.label}</button>)}
       </nav>

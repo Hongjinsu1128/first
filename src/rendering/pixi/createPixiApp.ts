@@ -53,6 +53,10 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       return;
     }
     host.appendChild(app.canvas);
+    app.canvas.tabIndex = 0;
+    app.canvas.setAttribute("role", "application");
+    app.canvas.setAttribute("aria-label", "엘도리아 대륙 지도. 방향키로 타일 선택, 드래그로 지도 이동, 휠로 확대·축소할 수 있습니다.");
+    app.canvas.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight Home End");
 
     const initialState = core.getSnapshot();
     const worldWidthTiles = initialState.worldWidth;
@@ -220,6 +224,29 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       return { x: Math.floor(localX / TILE_SIZE), y: Math.floor(localY / TILE_SIZE) };
     };
 
+    const onKeyDown = (event: KeyboardEvent) => {
+      const selectedId = ui.getSnapshot().selectedId;
+      const match = selectedId?.startsWith("tile:")
+        ? /^(\d+),(\d+)$/.exec(selectedId.slice(5))
+        : null;
+      let x = match ? Number(match[1]) : Math.floor(worldWidthTiles / 2);
+      let y = match ? Number(match[2]) : Math.floor(worldHeightTiles / 2);
+      switch (event.key) {
+        case "ArrowUp": y -= 1; break;
+        case "ArrowDown": y += 1; break;
+        case "ArrowLeft": x -= 1; break;
+        case "ArrowRight": x += 1; break;
+        case "Home": x = 0; y = 0; break;
+        case "End": x = worldWidthTiles - 1; y = worldHeightTiles - 1; break;
+        default: return;
+      }
+      event.preventDefault();
+      x = Math.max(0, Math.min(worldWidthTiles - 1, x));
+      y = Math.max(0, Math.min(worldHeightTiles - 1, y));
+      ui.set({ ...ui.getSnapshot(), selectedId: `tile:${x},${y}` });
+      app.canvas.setAttribute("aria-label", `엘도리아 대륙 지도. 선택 좌표 ${x}, ${y}. 방향키로 이동, Home과 End로 모서리 이동.`);
+    };
+
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
       dragging = true;
@@ -264,12 +291,14 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       positionWorld();
     };
 
+    app.canvas.addEventListener("keydown", onKeyDown);
     app.canvas.addEventListener("pointerdown", onPointerDown);
     app.canvas.addEventListener("pointermove", onPointerMove);
     app.canvas.addEventListener("pointerup", onPointerUp);
     app.canvas.addEventListener("pointercancel", onPointerUp);
     app.canvas.addEventListener("wheel", onWheel, { passive: false });
     removeCanvasListeners = () => {
+      app.canvas.removeEventListener("keydown", onKeyDown);
       app.canvas.removeEventListener("pointerdown", onPointerDown);
       app.canvas.removeEventListener("pointermove", onPointerMove);
       app.canvas.removeEventListener("pointerup", onPointerUp);

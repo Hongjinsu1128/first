@@ -15,5 +15,5 @@ export function GameCanvas() {
     return () => handle.destroy();
   }, [core, runtime.ui]);
 
-  return <div ref={hostRef} className="map-host" />;
+  return <div ref={hostRef} className="map-host" role="region" aria-label="대륙 지도. 지도 캔버스에 포커스한 뒤 방향키로 타일을 선택할 수 있습니다." />;
 }
