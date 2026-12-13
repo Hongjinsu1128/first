@@ -12,7 +12,7 @@
 - [x] T8 Battle Arrival Browser E2E
 
 ## Manual release checks
-- [ ] Start a fresh game and confirm the map/HUD load without browser console errors.
+- [ ] Start a fresh game and confirm the 30×30 diamond-shaped isometric map/HUD load without browser console errors.
 - [ ] Use keyboard map navigation, mouse drag/zoom, and mobile/tablet layouts.
 - [ ] Queue a building and unit training; dispatch a march and observe battle/return.
 - [ ] Save, export, reload, import the export, and verify the game resumes paused.
@@ -23,7 +23,7 @@
 
 ## Compatibility baseline
 - GameState schema v3.
-- World dimensions, climate zones, factions, unit roster, and legacy definitions remain as documented in PROJECT_STATUS.md.
+- New-world dimensions: 30×30; four climate zones; faction count, unit roster, and legacy definitions remain as documented in PROJECT_STATUS.md. Existing saves retain their stored dimensions.
 - Godot source project is outside this web release validation scope.
 
 ## Known deferred items
@@ -31,7 +31,7 @@
 - Setting/CORE SPEC/web implementation differences in world dimensions, region concepts, faction counts, legacy counts, unit types, and combat/economy values.
 - Any balance changes or schema migrations requiring design approval.
 
-A checked CI suite is evidence of code validation, not a production deployment or a substitute for final manual release approval.
+GitHub Pages deployment is active at https://hongjinsu1128.github.io/first/ (deployment workflow run 49103058038). A checked CI suite is evidence of code validation, not a substitute for final manual release approval.
 
 
 ## Phase 15 automated completion
