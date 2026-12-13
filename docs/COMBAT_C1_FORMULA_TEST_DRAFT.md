@@ -210,7 +210,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ## 9. 행군·식량 기준
 
-- 행군 식량은 실제 경과 게임 시간에 대해서만 부과한다: `foodCost = Σ(unitCount_i × FOOD_i × elapsedGameHours)`.
+- 행군 식량은 실제 경과 게임 시간에 대해서만 부과한다: `foodCostQ = floor(Σ(unitCount_i × FOOD_i × elapsedGameSecondsQ) / 3600)`. 상세 clock/보급 규칙은 18장을 따른다.
 - 신규 파병은 출발 시점에 예상 경로의 유지비를 감당할 수 있는지 검증한다. 단, 전체 예상 식량을 선불 차감하지 않는다.
 - 이동 중 부족이 예상되면 다음 안전 정지 타일에서 멈추고 `awaiting_supply`로 전이한다.
 - 대기 중에도 식량은 경과 시간 기준으로 부과한다. 잔여 식량이 0이면 추가 차감은 0으로 제한하며 병력 사망/전투력 페널티를 자동 중첩하지 않는다.
