@@ -2,7 +2,7 @@
 
 > Updated: 2026-12-13  
 > Repository: `Hongjinsu1128/first`  
-> Main baseline: `19aa0532b02622e0359e6844d5acedb8b419059d`
+> Main baseline: `d63f9a3eb231f435d271233b3ebec168ea8e9f5d`
 
 ## 1. Project overview
 
@@ -17,11 +17,11 @@
 - Combat runtime implementation was explicitly approved on 2026-12-13 for staged I0–I8 work.
 - Combat V2 currently exists as an isolated domain core. It is not yet wired into the live GameState or player/AI consumers.
 - Phase 12 implemented legacy battle casualty reporting. The five CORE SPEC battle orders are not yet implemented.
-- No production deployment or hands-on desktop/mobile QA is claimed.
+- GitHub Pages deployment is active at https://hongjinsu1128.github.io/first/; manual hands-on desktop/mobile QA is not claimed.
 
 ## 3. Current implementation baseline
 
-- World generation: 48×32; four climate zones.
+- World generation: 30×30; four climate zones.
 - Neutral villages: 36; ancient ruins: 8.
 - Factions: one player plus seven AI factions.
 - House legacy definitions: 18.
@@ -54,7 +54,15 @@ The user selected **CORE SPEC v1.0 (option B)** and approved U1–U15 as the C0 
 - G-01–G-04 golden baselines were recalculated from the approved defense-composition rule and corrected in PR #59; no combat formula, rule, unit statistic, or balance manifest value changed.
 - Existing GameState/save schema v3, legacy combat runtime, and save payloads remain unchanged. I5–I7 are merged; I7 preview merged in PR #60; I8 automated property/performance QA passed in PR #61–#62; manual QA remains pending; G3 non-destructive sidecar staging approved; actual save-specific config/manual QA and G4 active cutover/production approval remain pending. `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` records the staged implementation and QA plan only.
 
-## 6. Canonical documents
+## 6. Web map presentation and deployment (2026-12-13)
+
+- New worlds use a 30×30 tile grid. Existing saves retain their stored world dimensions and are not rewritten.
+- The Pixi renderer loads the original `docs/assets/map.png` artwork and projects the tile grid in a 45-degree isometric view.
+- PR #69 introduced the isometric camera and transformed hit-testing. PR #70 keeps the original diamond-shaped continent artwork upright behind the projected 30×30 tile field, adds the projected world boundary, and extends browser smoke assertions.
+- PR #70 passed all 12 repository CI workflows and was squash-merged as `d63f9a3`. GitHub Pages deployment run `49103058038` completed successfully.
+- Current projection is 2.5D/isometric; it is not a fully modeled 3D world.
+
+## 7. Canonical documents
 
 Read `docs/README.md` for the current document index.
 
