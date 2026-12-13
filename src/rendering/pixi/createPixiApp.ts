@@ -9,6 +9,8 @@ export interface PixiHandle {
 }
 
 const TILE_SIZE = 24;
+const ISO_ANGLE = Math.PI / 4;
+const ISO_VERTICAL_SCALE = 0.58;
 const TERRAIN_COLORS: Record<TerrainType, number> = {
   snowfield: 0xdce8e8,
   tundra: 0xb9c9c2,
@@ -55,6 +57,8 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     }
     const mapTexture = await Assets.load(initialMapUrl);
     app.canvas.dataset.mapArtwork = "loaded";
+    app.canvas.dataset.mapProjection = "isometric";
+    app.canvas.dataset.mapAngleDegrees = "45";
     host.appendChild(app.canvas);
     app.canvas.tabIndex = 0;
     app.canvas.setAttribute("role", "application");
@@ -66,6 +70,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     const worldHeightTiles = initialState.worldHeight;
     app.canvas.dataset.worldWidth = String(worldWidthTiles);
     app.canvas.dataset.worldHeight = String(worldHeightTiles);
+    const cameraLayer = new Container();
     const worldLayer = new Container();
     const tileLayer = new Graphics();
     const routeLayer = new Graphics();
@@ -80,7 +85,9 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       style: { fill: "#e5dcc7", fontSize: 12, stroke: { color: "#17232c", width: 3 } },
     });
     interfaceLayer.addChild(heading, details, legend);
-    app.stage.addChild(worldLayer, interfaceLayer);
+    worldLayer.rotation = ISO_ANGLE;
+    cameraLayer.addChild(worldLayer);
+    app.stage.addChild(cameraLayer, interfaceLayer);
 
     const worldWidth = worldWidthTiles * TILE_SIZE;
     const worldHeight = worldHeightTiles * TILE_SIZE;
@@ -88,6 +95,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     mapBackground.width = worldWidth;
     mapBackground.height = worldHeight;
     mapBackground.eventMode = "none";
+    worldLayer.pivot.set(worldWidth / 2, worldHeight / 2);
     worldLayer.addChild(mapBackground, tileLayer, territoryLayer, supplyLayer, routeLayer, markerLayer);
     const tileByPosition = new Map(initialState.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
     let zoom = 1;
@@ -102,15 +110,17 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     let panStart = { x: 0, y: 0 };
 
     const positionWorld = () => {
-      worldLayer.position.set(panX, panY);
-      worldLayer.scale.set(zoom);
+      cameraLayer.position.set(app.screen.width / 2 + panX, app.screen.height / 2 + panY);
+      cameraLayer.scale.set(zoom, zoom * ISO_VERTICAL_SCALE);
     };
 
     const fitWorld = () => {
-      const scale = Math.min((app.screen.width - 48) / worldWidth, (app.screen.height - 88) / worldHeight);
-      zoom = Math.max(0.45, Math.min(1.35, scale));
-      panX = (app.screen.width - worldWidth * zoom) / 2;
-      panY = (app.screen.height - worldHeight * zoom) / 2 + 12;
+      const projectedWidth = (worldWidth + worldHeight) * Math.SQRT1_2;
+      const projectedHeight = projectedWidth * ISO_VERTICAL_SCALE;
+      const scale = Math.min((app.screen.width - 48) / projectedWidth, (app.screen.height - 88) / projectedHeight);
+      zoom = Math.max(0.35, Math.min(1.35, scale));
+      panX = 0;
+      panY = 12;
       positionWorld();
     };
 
@@ -130,6 +140,8 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       if (label) {
         const text = new Text({ text: label, style: { fill: "#fff4d8", fontSize: 9, stroke: { color: "#26312d", width: 2 } } });
         text.anchor.set(0.5, 0);
+        text.rotation = -ISO_ANGLE;
+        text.scale.set(1, 1 / ISO_VERTICAL_SCALE);
         text.position.set(centerX, centerY + 8);
         markerLayer.addChild(text);
       }
@@ -148,8 +160,9 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       for (const tile of state.worldTiles) {
         const x = tile.x * TILE_SIZE;
         const y = tile.y * TILE_SIZE;
-        tileLayer.rect(x, y, TILE_SIZE, TILE_SIZE).fill({ color: TERRAIN_COLORS[tile.terrain], alpha: 0.14 });
-        tileLayer.rect(x, y, TILE_SIZE, TILE_SIZE).stroke({ color: 0x263a31, alpha: 0.58, width: 0.65 });
+        tileLayer.rect(x + 1, y + 3, TILE_SIZE - 2, TILE_SIZE - 2).fill({ color: 0x101b1a, alpha: 0.24 });
+        tileLayer.rect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2).fill({ color: TERRAIN_COLORS[tile.terrain], alpha: 0.18 });
+        tileLayer.rect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2).stroke({ color: 0x263a31, alpha: 0.7, width: 0.7 });
       }
 
       const drawBoundary = (x1: number, y1: number, x2: number, y2: number, color: number) => {
@@ -228,9 +241,8 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     };
 
     const screenToTile = (screenX: number, screenY: number) => {
-      const localX = (screenX - panX) / zoom;
-      const localY = (screenY - panY) / zoom;
-      return { x: Math.floor(localX / TILE_SIZE), y: Math.floor(localY / TILE_SIZE) };
+      const local = worldLayer.toLocal({ x: screenX, y: screenY });
+      return { x: Math.floor(local.x / TILE_SIZE), y: Math.floor(local.y / TILE_SIZE) };
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -291,12 +303,12 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       const bounds = app.canvas.getBoundingClientRect();
       const pointerX = event.clientX - bounds.left;
       const pointerY = event.clientY - bounds.top;
-      const oldZoom = zoom;
+      const anchor = worldLayer.toLocal({ x: pointerX, y: pointerY });
       zoom = Math.max(0.35, Math.min(2.8, zoom * (event.deltaY < 0 ? 1.12 : 0.89)));
-      const worldX = (pointerX - panX) / oldZoom;
-      const worldY = (pointerY - panY) / oldZoom;
-      panX = pointerX - worldX * zoom;
-      panY = pointerY - worldY * zoom;
+      positionWorld();
+      const projectedAnchor = worldLayer.toGlobal(anchor);
+      panX += pointerX - projectedAnchor.x;
+      panY += pointerY - projectedAnchor.y;
       positionWorld();
     };
 
