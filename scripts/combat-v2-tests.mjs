@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 
 const root = process.cwd();
 const output = mkdtempSync(path.join(tmpdir(), "eldoria-combat-v2-"));
 try {
-  writeFileSync(path.join(output, "package.json"), '{"type":"commonjs"}');
+  writeFileSync(path.join(output, "package.json"), '{"type":"module"}');
   const sources = [
     "src/core/combatV2/versions.ts",
     "src/core/combatV2/fixedPoint.ts",
@@ -17,7 +17,7 @@ try {
     "src/core/types.ts",
   ];
   const compile = spawnSync(path.join(root, "node_modules", ".bin", "tsc"), [
-    ...sources, "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "classic",
+    ...sources, "--target", "ES2022", "--module", "ESNext", "--moduleResolution", "bundler",
     "--strict", "--skipLibCheck", "--noEmitOnError", "--ignoreConfig", "--outDir", output,
   ], { cwd: root, encoding: "utf8" });
   if (compile.status !== 0) {
@@ -25,9 +25,21 @@ try {
     process.exit(compile.status ?? 1);
   }
 
-  const require = createRequire(import.meta.url);
-  const fixed = require(path.join(output, "combatV2", "fixedPoint.js"));
-  const parameters = require(path.join(output, "combatV2", "parameters.js"));
+  const rewriteImports = (directory) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory()) rewriteImports(file);
+      else if (entry.name.endsWith(".js")) {
+        const source = readFileSync(file, "utf8")
+          .replaceAll('from "./versions"', 'from "./versions.js"')
+          .replaceAll('from "./fixedPoint"', 'from "./fixedPoint.js"');
+        writeFileSync(file, source);
+      }
+    }
+  };
+  rewriteImports(output);
+  const fixed = await import(pathToFileURL(path.join(output, "combatV2", "fixedPoint.js")).href);
+  const parameters = await import(pathToFileURL(path.join(output, "combatV2", "parameters.js")).href);
   const Q = 1_000_000n;
 
   assert.equal(fixed.decimalToQ("1.12"), 1_120_000n);
