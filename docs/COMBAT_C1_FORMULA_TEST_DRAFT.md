@@ -77,10 +77,12 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 `AttackPower = Σ_i [ A_i × ATK_i × Σ_j(targetShare(j) × counter(i,j)) × terrainAttackModifier(i) ]`.
 
-`BaseDefense = Σ_j [ D_j × (attackerInfantryShare × DEF_INF_j + attackerCavalryShare × DEF_CAV_j) ]`.
-
-`GarrisonArcherBonus = Σ[localGarrisonArcherCount × archerDefenseContribution × (garrisonArcherDefense - 1)]`.
-`DefensePower = (BaseDefense + GarrisonArcherBonus) × (1 + wallLevel × wallDefensePerLevel) × terrainDefenseModifier`.
+`LocalGarrisonDefense = Σ_j [ localGarrisonCount_j × (attackerInfantryShare × DEF_INF_j + attackerCavalryShare × DEF_CAV_j) ]`.
+`FieldSupportDefense = Σ_j [ fieldSupportCount_j × (attackerInfantryShare × DEF_INF_j + attackerCavalryShare × DEF_CAV_j) ]`.
+`archerDefenseContribution = attackerInfantryShare × DEF_INF_archer + attackerCavalryShare × DEF_CAV_archer`.
+`GarrisonArcherBonus = localGarrisonArcherCount × archerDefenseContribution × (garrisonArcherDefense - 1)`.
+`WallBonus = LocalGarrisonDefense × wallLevel × wallDefensePerLevel`.
+`DefensePower = (LocalGarrisonDefense + FieldSupportDefense + GarrisonArcherBonus + WallBonus) × terrainDefenseModifier`.
 
 - `counter(i,j)`는 C0 상성표의 공격자 i → 대상 j 값이다. 모든 셀을 명시하며 기본값 누락을 허용하지 않는다.
 - `terrainAttackModifier`는 해당 병종에 명시된 효과만 곱한다. 복수 효과의 순서는 파라미터 모듈에서 고정한다.
@@ -296,7 +298,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 - 병력 수량 0, 모든 공격 병력 0, 방어 병력 0, 한쪽 전투력 0, 양측 전투력 동률.
 - NaN/Infinity/음수/소수 병력/누락된 병종 ID/미등록 지형/충성도 100 초과.
-- 성벽 0, 성벽 최대 허용값, 건물 0, 대상 건물 선택 동률.
+- 성벽 0, 성벽 최대 허용값, 건물 0, 대상 건물 선택 동률, 성벽 보정이 외부 지원군에 적용되지 않는지.
 - 병종 스택 하나, 다섯 병종 모두, 여러 소유 세력의 동일 병종 스택.
 - 총 손실 0, 총 손실 1, 전멸 손실, 가장 큰 잔여 동률, 총 손실이 모든 스택 합계와 같은지.
 - 약탈 가용 자원 0, 운반 능력 0, 단일 자원, 자원 잔여 동률, 총 보유량보다 운반량이 큰 경우.
