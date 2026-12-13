@@ -11,6 +11,11 @@
 - [x] Runtime Browser Smoke Test
 - [x] T8 Battle Arrival Browser E2E
 
+## Public deployment
+- [x] GitHub Pages deployment from `main` completed successfully (2026-12-13).
+- [x] Production build and deployment workflow succeeded: https://github.com/Hongjinsu1128/first/actions/runs/49099870561
+- [ ] Manual gameplay and desktop/mobile QA remain outstanding; successful publication does not mark these checks complete.
+
 ## Manual release checks
 - [ ] Start a fresh game and confirm the map/HUD load without browser console errors.
 - [ ] Use keyboard map navigation, mouse drag/zoom, and mobile/tablet layouts.
@@ -31,7 +36,7 @@
 - Setting/CORE SPEC/web implementation differences in world dimensions, region concepts, faction counts, legacy counts, unit types, and combat/economy values.
 - Any balance changes or schema migrations requiring design approval.
 
-A checked CI suite is evidence of code validation, not a production deployment or a substitute for final manual release approval.
+A checked CI suite and successful Pages workflow confirm build and publication, not hands-on gameplay quality or final manual release acceptance.
 
 
 ## Phase 15 automated completion
