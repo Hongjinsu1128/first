@@ -227,7 +227,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     const onKeyDown = (event: KeyboardEvent) => {
       const selectedId = ui.getSnapshot().selectedId;
       const match = selectedId?.startsWith("tile:")
-        ? /^(\\d+),(\\d+)$/.exec(selectedId.slice(5))
+        ? /^(\d+),(\d+)$/.exec(selectedId.slice(5))
         : null;
       let x = match ? Number(match[1]) : Math.floor(worldWidthTiles / 2);
       let y = match ? Number(match[2]) : Math.floor(worldHeightTiles / 2);
