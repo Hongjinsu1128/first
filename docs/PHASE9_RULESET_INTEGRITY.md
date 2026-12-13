@@ -116,3 +116,12 @@ isGameState가 개별 객체 형태뿐 아니라 전체 상태의 관계도 검�
     node scripts/t8-battle-arrival-e2e.mjs
 
 각 검증은 실제 실행 결과만 PASS로 기록한다. 실행하지 않은 항목은 미실행으로 표시한다.
+
+
+## 7. 완료 기록
+
+- Phase 9.1~9.4 완료.
+- PR #38 병합: a92c0656012cca8390092cd45b04a745ab836819.
+- Phase 9 State Integrity, TypeScript Check, Production Build, AI regression, World Chronicle, Runtime Browser Smoke, T8 Battle Arrival E2E 통과.
+- GameState schema v3 및 기존 월드 생성 기본값 유지.
+- 미결정 게임 규칙/밸런스 항목은 승인 전까지 변경하지 않는다.

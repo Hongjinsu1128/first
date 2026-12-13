@@ -6,13 +6,11 @@ Last updated: 2026-12-13
 
 - Repository: Hongjinsu1128/first (web version only); legacy Godot project remains preserved.
 - Default branch: main.
-- Verified main commit at Phase 9 start: 038b29abb226135d528b42905495284a886bcc83.
+- Verified main commit after Phase 9: a92c0656012cca8390092cd45b04a745ab836819.
 - Stack: Vite + TypeScript + React + PixiJS.
 - Core is pure TypeScript; UI/Pixi/Runtime consume Core APIs and do not own game rules.
-- Completed development roadmap: Phase 1 through Phase 8.1, including tile territory/logistics and persistent World Chronicle.
-- Current task: Phase 9 — Ruleset Integrity.
-- Phase 9 design: docs/PHASE9_RULESET_INTEGRITY.md.
-- Phase 9 validation: scripts/phase9-state-integrity.mjs.
+- Completed roadmap: Phase 1 through Phase 9.4.
+- Phase 9 PR #38 merged successfully.
 
 ## Current implementation baseline
 
@@ -22,6 +20,7 @@ Last updated: 2026-12-13
 - GameState schema: v3; Phase 8 adds append-only chronicle.
 - March routes and supply routes use deterministic cardinal tile paths.
 - Coronation and grand-lord rules use the adopted CORE SPEC v1.0 thresholds.
+- GameState validation checks cross-entity references, deterministic world terrain, territory IDs/coordinates, march routes, vassal hierarchy and victory references.
 - Economy, combat, starting resources, garrisons and movement speeds contain provisional values; do not describe them as final balance.
 - Detailed unresolved design differences are listed in docs/PHASE9_RULESET_INTEGRITY.md.
 
@@ -33,7 +32,16 @@ Last updated: 2026-12-13
 - The user has authorized autonomous Phase 9 planning and implementation. Existing standing instruction: merge a PR when review finds no issue and all required CI checks pass. Do not modify unrelated PRs #1 or #22.
 - If a real data-loss risk, gameplay-rule ambiguity that blocks safe implementation, or failing check cannot be resolved safely, stop that affected change and report it.
 
-## Verification
+## Verification baseline
+
+Phase 9 PR #38 passed:
+- Phase 9 State Integrity
+- TypeScript Check
+- Build and Production Validation
+- Phase 4.2 AI Faction Regression
+- Phase 8.1 World Chronicle
+- Runtime Browser Smoke Test
+- T8 Battle Arrival Browser E2E
 
 Run relevant checks and record only actual results:
 - npm run typecheck
@@ -46,6 +54,7 @@ Run relevant checks and record only actual results:
 
 Do not claim local execution when only GitHub Actions ran. CI PASS is evidence for the exact tested commit only.
 
-## Historical notes
+## Next work
 
-The earlier T-015/T-016 branch stack and Phase 0 status documents describe a previous architecture stage and are not the current main baseline. Preserve them as historical context; do not resume their old task lists unless explicitly requested.
+- Phase 1~9 are complete in the current roadmap.
+- A Phase 10 roadmap has not yet been approved or added. Do not invent a Phase 10 implementation task until a new plan is established.

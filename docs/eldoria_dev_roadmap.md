@@ -200,18 +200,18 @@
   * CORE SPEC과 설정집의 월드 크기·권역·세력 수·유산 수·병종 차이를 미결정 항목으로 기록한다.
   * 완료 기준: 오래된 Phase 0/T-015/T-016 상태가 현재 구현 상태로 오인되지 않으며, 미결정 수치가 확정된 것처럼 표시되지 않는다.
 
-- [ ] **Task 9.2: 저장 상태 교차 참조 무결성**
+- [x] **Task 9.2: 저장 상태 교차 참조 무결성**
   * 세력/영토/행군/봉신/승리 참조의 존재 여부와 ID 중복을 검증한다.
   * 월드 시드와 타일 지형/기후 일치, 거점 좌표 범위, 행군 경로의 4방향 연속성과 이동 방향을 검증한다.
   * 봉신 위계의 중복 종속 및 순환 참조를 거부한다.
   * 완료 기준: 정상 신규/기존 v3 세이브는 통과하고 잘못된 참조 상태는 저장/불러오기 전에 거부한다.
 
-- [ ] **Task 9.3: 결정론·시뮬레이션·세이브 회귀 테스트**
+- [x] **Task 9.3: 결정론·시뮬레이션·세이브 회귀 테스트**
   * 월드 생성, 초기 상태, 시뮬레이션 틱의 결정론 검증.
   * 좌표/ID 중복, 월드 경계, 저장 왕복, 경제 자원 하한, 손상 상태 거부 검증.
   * 완료 기준: scripts/phase9-state-integrity.mjs 통과.
 
-- [ ] **Task 9.4: Phase 9 CI 및 현황 문서 갱신**
+- [x] **Task 9.4: Phase 9 CI 및 현황 문서 갱신**
   * 전용 GitHub Actions workflow를 추가하고 기존 Core/AI/연대기/브라우저/E2E 검증과 함께 실행한다.
   * 실제 실행한 CI만 완료로 기록하고 main 병합 후 SHA를 확인한다.
   * 완료 기준: 필수 CI 전부 통과, main 반영 및 프로젝트 현황 갱신.
@@ -223,3 +223,9 @@
 - 가문 유산 18 vs 20, 황실 유산 8 vs 27~36
 - 기본 병종 4 vs 5 및 전투 수치 체계
 - 지형별 이동/전투 비용, 도로, 영토 확장 규칙 및 경제 밸런스
+
+
+### Phase 9 완료 기록
+- PR #38 병합 완료: a92c0656012cca8390092cd45b04a745ab836819
+- 검증 통과: Phase 9 State Integrity, TypeScript Check, Build and Production Validation, Phase 4.2 AI Faction Regression, Phase 8.1 World Chronicle, Runtime Browser Smoke Test, T8 Battle Arrival Browser E2E.
+- Phase 9의 4개 Task 완료. 게임플레이 수치/세계 구조 미결정 항목은 별도 승인 전까지 보류.
