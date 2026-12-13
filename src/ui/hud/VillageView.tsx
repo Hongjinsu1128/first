@@ -57,7 +57,7 @@ export function VillageView({ selectedBuilding, onSelectBuilding }: {
               );
             })}
           </div>
-          <div className="village-production-total"><span>시간당 순생산</span><strong>{number(rates.wood + rates.stone + rates.iron + rates.food + rates.gold)} <small>자원 합계</small></strong></div>
+          <div className="village-production-total"><span>시간당 순증감</span><strong>목재 {rates.wood >= 0 ? "+" : ""}{number(rates.wood)} · 석재 {rates.stone >= 0 ? "+" : ""}{number(rates.stone)} · 철 {rates.iron >= 0 ? "+" : ""}{number(rates.iron)} · 식량 {rates.food >= 0 ? "+" : ""}{number(rates.food)} · 금화 {rates.gold >= 0 ? "+" : ""}{number(rates.gold)}</strong></div>
         </section>
 
         <section className="village-town" aria-label="마을 건물">
