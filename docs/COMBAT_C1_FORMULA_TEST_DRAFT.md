@@ -108,7 +108,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 - RAID는 동률이어도 RAID 손실률 공식을 적용한다. 공격자/방어자 손실률은 각각 raidBaseLossQ이며, 공격 우세가 아니므로 약탈량은 0이다.
 - SKIRMISH는 동률이어도 양측에 skirmishCapQ / 2 손실률을 적용하고, 유효 교전으로서 부분 공성 효력을 적용한다. 충성도 피해와 점령은 없다.
 - 방어력 Q 값이 0인 정상 무방비 대상은 동률이 아니라 unopposed로 처리하며 15.2의 명령별 분기를 따른다.
-- 따라서 draw는 전투력 비교 결과가 아니라 ASSAULT/VASSAL_STRIKE의 명령 결과 코드다. RAID/SKIRMISH는 동률에서도 명령 고유의 제한 교전을 수행한다.
+- 따라서 equal_exchange/even_skirmish/draw는 전투력 비교 결과를 명령별로 구분한 결과 코드다. draw는 ASSAULT/VASSAL_STRIKE에만 사용한다. RAID/SKIRMISH는 동률에서도 명령 고유의 제한 교전을 수행한다.
 
 ### 5.2 RAID
 
@@ -558,9 +558,21 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 - 별도 예비군 데이터가 존재하면 지역 주둔군 손실과 혼합하지 않고 별도 정책으로 처리한다.
 
 ### G-18 — 같은 tick 명령 순서
-- 동일 arrivalGameSecondQ/territoryId의 commandId가 `cmd-a`, `cmd-b`이면 항상 cmd-a를 먼저 잠근다.
+- 동일 arrivalGameSecondQ/territoryId의 공격 commandId가 `cmd-a`, `cmd-b`이면 항상 cmd-a를 먼저 잠근다.
 - cmd-a 결과 적용 후 cmd-b의 병력·소유권 검증은 갱신된 상태에서 수행한다.
+- 같은 시각의 지원 도착은 공격 명령 잠금 단계보다 먼저 반영한다(27.6).
 - 처리 순서가 배열 입력 순서나 브라우저 실행 순서에 좌우되면 실패다.
+
+### G-19 — 동률 RAID 제한 교전
+- 공격군: 창병 9, AttackPower=9×35=315. 방어군: 창병 7, DefensePower=7×45=315.
+- PowerRatioQ=1,000,000. 양측 RAID 손실률은 250,000.
+- 공격자 손실 2, 방어자 손실 1. 공격 우세가 아니므로 약탈 0. 공성/충성도/점령 효과 0.
+
+### G-20 — 동률 SKIRMISH 제한 교전 및 부분 공성
+- 공격군: 공성추 100, AttackPower=3,000. 방어군: 공성추 150, DefensePower=3,000.
+- skirmishCapQ=450,000이므로 양측 손실률은 225,000. 공격자 손실 22/생존 78, 방어자 손실 33/생존 117.
+- 공격 측 성벽 5, ramWallDivisor=4, siegeEffectivenessQ=450,000이면 wallDamage=floor(78×0.45/(5×4))=1.
+- 건물 피해/충성도 피해/점령은 0.
 
 필수 속성:
 - 병력: initial = losses + survivors + explicitlyDisbanded; 어떠한 전투도 병력을 생성하지 않는다.
@@ -765,7 +777,9 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 |---|---|---:|---:|---:|---:|
 | attacker_win | 공격 전투력 우세 | 허용 | 허용 | 허용 | 허용 |
 | defender_win | 방어 전투력 우세 | 허용 | 허용 | 허용 | 허용 |
-| draw | 정확 동률 | 사용 안 함; 손실식 수행, loot 0 | 사용 안 함; 양측 제한 손실 | 양측 손실 0, 후속 효과 0 | 양측 손실 0, 후속 효과 0 |
+| equal_exchange | 정확 동률 | RAID 손실식 수행, loot 0 | 사용 안 함 | 사용 안 함 | 사용 안 함 |
+| even_skirmish | 정확 동률 | 사용 안 함 | 양측 제한 손실·부분 공성 | 사용 안 함 | 사용 안 함 |
+| draw | 정확 동률 | 사용 안 함 | 사용 안 함 | 양측 손실 0, 후속 효과 0 | 양측 손실 0, 후속 효과 0 |
 | unopposed | 방어 병력/전투력 0 | 손실 0, 약탈 가능 | no_engagement 처리 | 공격 승리, defender loss 0 | 공격 승리, defender loss 0 |
 | no_engagement | SKIRMISH 한쪽 전투력 0 | 사용 안 함 | 양측 손실·공성·충성도 0 | 사용 안 함 | 사용 안 함 |
 | rejected | 입력/명령 유효성 실패 | 명령 거부 | 명령 거부 | 명령 거부 | 명령 거부 |
