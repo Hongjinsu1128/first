@@ -20,6 +20,7 @@ try {
     "src/core/combatV2/settlement.ts",
     "src/core/combatV2/marchSupply.ts",
     "src/core/combatV2/consumers.ts",
+    "src/core/combatV2/events.ts",
     "src/core/combatV2/marchSupply.ts",
     "src/core/types.ts",
   ];
@@ -45,6 +46,7 @@ try {
           .replaceAll('from "./resolver"', 'from "./resolver.js"')
           .replaceAll('from "./marchSupply"', 'from "./marchSupply.js"')
           .replaceAll('from "./consumers"', 'from "./consumers.js"')
+          .replaceAll('from "./events"', 'from "./events.js"')
           .replaceAll('from "./marchSupply"', 'from "./marchSupply.js"')
           .replaceAll('from "./settlementTypes"', 'from "./settlementTypes.js"')
           .replaceAll('from "./types"', 'from "./types.js"')
@@ -250,6 +252,7 @@ try {
   assert.equal(applied.state.territoryLocks.target, undefined);
   assert.equal(Object.keys(applied.state.reservations).length, 0);
   assert.equal(applied.state.chronicle.length, 1);
+  assert.deepEqual(applied.state.chronicle[0], consumers.toCombatChronicleEvent(settlementInput, settlementResult));
   assert.equal(applied.state.revision, lockedWorld.revision + 1);
   const duplicateApply = settlement.applyCombatResult(applied.state, settlementInput, settlementResult);
   assert.equal(duplicateApply.idempotent, true);
