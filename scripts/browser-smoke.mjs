@@ -122,6 +122,8 @@ try {
   if (!exportedSavePath) throw new Error("Portable save export did not produce a file");
 
   await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("heading", { name: "새로운 여정" }).waitFor();
+  await page.getByRole("button", { name: "왕국 이어하기" }).click();
   await page.locator(".hud-game-time").waitFor();
   const restoredTime = await gameSeconds();
   if (restoredTime < savedTime) throw new Error("Save restore lost elapsed time: saved " + savedTime + ", restored " + restoredTime);
