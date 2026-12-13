@@ -279,3 +279,10 @@
 - AI 세력별 영토·병력·행군·생산 대기열·다음 판단 상태 표시
 - 현재 세션 AI 행동 이벤트 표시
 - 60틱 장기 시뮬레이션 결정론/무결성/경제 검증 및 CI 성능 측정
+
+
+### Phase 15 세부 설계
+- 사용자 안내: `docs/PLAYER_GUIDE.md`
+- 출시 검증 체크리스트: `docs/RELEASE_READINESS.md`
+- 자동화: `scripts/phase15-release-readiness.mjs` 및 Phase 15 GitHub Actions
+- 패권 승리 조건·중립/적대 상태·승리 멱등성·세이브 왕복 통합 검증
