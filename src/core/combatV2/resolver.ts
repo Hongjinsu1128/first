@@ -1,4 +1,5 @@
 import { RESOURCE_TYPES, type ResourceType } from "../types";
+import { canonicalJson, sha256Hex } from "./canonical";
 import { COMBAT_PARAMETER_MANIFEST, COMBAT_UNIT_IDS, validateCombatParameterManifest } from "./parameters";
 import { decimalToQ, divQ, mulQ, powRationalQ } from "./fixedPoint";
 import { BALANCE_PARAMETER_VERSION, COMBAT_RULESET_VERSION } from "./versions";
@@ -75,7 +76,7 @@ function validateSnapshot(input: CombatInputSnapshot, manifest: CombatParameterM
   if (!input.battleId || input.battleId !== input.command.commandId) {
     throw new Error("For this ruleset, battleId must equal the initiating commandId.");
   }
-  if (!input.snapshotHash.trim()) throw new Error("Combat snapshot hash must not be empty.");
+  if (!/^[0-9a-f]{64}$/.test(input.snapshotHash)) throw new Error("Combat snapshot hash must be a lowercase SHA-256 hex digest.");
   const commandTypes: readonly CombatCommandType[] = ["raid", "skirmish", "assault", "reinforce", "vassal_strike"];
   if (!commandTypes.includes(input.command.commandType)) throw new Error("Unknown combat command type.");
   if (input.command.commandType === "reinforce") throw new Error("REINFORCE is a deployment order, not a combat resolution.");
@@ -439,7 +440,7 @@ export function resolveCombat(
 
   const participantCommandIds = [...new Set([input.command.commandId, ...input.command.participantCommandIds])]
     .sort(compareUtf8);
-  return {
+  const resultWithoutHash = {
     battleId: input.battleId,
     initiatingCommandId: input.command.commandId,
     participantCommandIds,
@@ -463,4 +464,5 @@ export function resolveCombat(
     snapshotHash: input.snapshotHash,
     calculationTraceVersion: TRACE_VERSION,
   };
+  return { ...resultWithoutHash, canonicalOutputHash: sha256Hex(canonicalJson(resultWithoutHash)) };
 }
