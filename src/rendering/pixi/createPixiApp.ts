@@ -75,7 +75,6 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     const worldLayer = new Container();
     const tileLayer = new Graphics();
     const routeLayer = new Graphics();
-    const supplyLayer = new Graphics();
     const territoryLayer = new Graphics();
     const terrainDetailLayer = new Graphics();
     const markerLayer = new Container();
@@ -94,7 +93,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     const worldWidth = worldWidthTiles * TILE_SIZE;
     const worldHeight = worldHeightTiles * TILE_SIZE;
     worldLayer.pivot.set(worldWidth / 2, worldHeight / 2);
-    worldLayer.addChild(tileLayer, terrainDetailLayer, territoryLayer, supplyLayer, routeLayer, markerLayer);
+    worldLayer.addChild(tileLayer, terrainDetailLayer, territoryLayer, routeLayer, markerLayer);
     const tileByPosition = new Map(initialState.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
     let lastTerrainTiles: typeof initialState.worldTiles | null = null;
     let zoom = 1;
@@ -150,7 +149,6 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       const state = core.getSnapshot();
       const selection = ui.getSnapshot().selectedId;
       routeLayer.clear();
-      supplyLayer.clear();
       territoryLayer.clear();
       markerLayer.removeChildren().forEach((child) => child.destroy());
 
