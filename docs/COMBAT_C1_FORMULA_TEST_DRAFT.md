@@ -1,6 +1,6 @@
 # 전투 C1 계산식·파라미터·골든 테스트 기준안 v0.4
 
-> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / I0–I7 병합 완료; I8 automated property/performance QA 완료; manual QA 대기**
+> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / I0–I7 병합 완료; I8 automated property/performance QA 완료; manual QA 대기; G3 non-destructive staging 승인**
 > 선행 기준: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` v0.4 — C0 승인
 > 범위: 순수 전투 계산과 결과 정산 계약을 수식·경계값·테스트 벡터로 구체화한다.
 > 승인: 2026-12-13 사용자 승인으로 이 C1 v0.4를 런타임 구현 기준으로 채택했다. 수치값은 버전 관리되는 밸런스 파라미터이며 불변 법칙이 아니다.
@@ -869,3 +869,13 @@ C1 v0.4는 2026-12-13 사용자 명시 승인으로 전투 런타임 구현의 �
 - PR #62: 공격/방어 각각 1,000개 스택인 resolver 성능 회귀 검증(5초 상한) 통과.
 - TypeScript, production build(전투 exact/property/performance tests 포함), Phase 1–15 회귀 워크플로, Browser Smoke 및 T8 Battle Arrival E2E가 모두 통과했다.
 - 수동 QA, 실제 v3 migration apply, rollback rehearsal, production 배포는 완료로 표시하지 않는다. 실제 migration은 G3, production은 G4 별도 승인 대상이다.
+
+
+## 33. G3 승인 및 staging 검증 계약
+
+- 사용자 G3 승인: v3 원본을 보존하는 sidecar migration staging 진행 허가(2026-12-13).
+- Active save key는 read-only로 취급한다. 원문 hash와 preview projection hash를 검증하고, backup key를 먼저 기록한 후 sidecar를 쓴다.
+- 동일 migrationId의 재실행은 idempotent, 다른 payload/config의 key 충돌은 fail-closed.
+- rollback/discard는 sidecar만 제거하며 v3 원본과 backup을 유지한다.
+- 실제 사용자 세이브는 각 영지 initial-state config를 명시적으로 제공해야 한다. v3에 없는 loyalty/garrison/building/occupation을 자동 추정하지 않는다.
+- G4/manual QA 이전 active save 전환과 v4 live consumer activation은 금지한다.
