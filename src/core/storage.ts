@@ -68,6 +68,8 @@ export interface FactionGameState {
   name: string;
   /** Set only after a successful coronation. */
   isKing?: boolean;
+  /** Political rank; omitted in legacy saves and interpreted as lord (unless isKing). */
+  rank?: "lord" | "grand_lord" | "king";
   /** Accumulated political prestige; absent in legacy saves and treated as zero. */
   prestige?: number;
   /** Marks a non-player faction for deterministic autonomous decisions. */
@@ -185,6 +187,8 @@ function isFaction(value: unknown): value is FactionGameState {
     && value.id.length > 0
     && typeof value.name === "string"
     && (value.isKing === undefined || typeof value.isKing === "boolean")
+    && (value.rank === undefined || ["lord", "grand_lord", "king"].includes(String(value.rank)))
+    && (value.rank !== "king" || value.isKing === true)
     && (value.prestige === undefined || isFiniteNonNegative(value.prestige))
     && (value.aiControlled === undefined || typeof value.aiControlled === "boolean")
     && (value.nextAiDecisionAt === undefined || isFiniteNonNegative(value.nextAiDecisionAt))

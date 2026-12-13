@@ -11,6 +11,7 @@ export type { GameState, VictoryState };
 export type Command =
   | { readonly type: "AdvanceTick"; readonly dtSeconds: number; readonly speed?: GameSpeed }
   | { readonly type: "Coronate"; readonly factionId: string }
+  | { readonly type: "PromoteToGrandLord"; readonly factionId: string }
   | { readonly type: "EstablishVassalage"; readonly overlordFactionId: string; readonly vassalFactionId: string }
   | { readonly type: "RequestJointAttack"; readonly overlordFactionId: string; readonly targetTerritoryId: string }
   | { readonly type: "EnqueueBuilding"; readonly factionId: string; readonly buildingType: BuildingType; readonly queueId: string }
