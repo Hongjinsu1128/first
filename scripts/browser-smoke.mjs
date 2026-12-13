@@ -45,6 +45,7 @@ try {
     worldTileCount: Number(canvas.dataset.worldTileCount),
   }));
   if (mapSize.width <= 0 || mapSize.height <= 0) throw new Error("World map canvas has no renderable size");
+  if (mapSize.mapArtwork !== "illustrated-atlas") throw new Error("Illustrated terrain atlas was not loaded");
   if (mapSize.worldWidth !== 60 || mapSize.worldHeight !== 60 || mapSize.worldTileCount !== 3600) {
     throw new Error("New game world must be 60x60 (3,600 tiles): " + JSON.stringify(mapSize));
   }
