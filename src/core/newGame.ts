@@ -66,6 +66,12 @@ export function createInitialState(options: NewGameOptions): GameState {
   return initializeAIFactions({
     schemaVersion: GAME_STATE_SCHEMA_VERSION,
     worldSeed: options.seed,
+    worldWidth: world.width,
+    worldHeight: world.height,
+    worldTiles: world.tiles.map((tile) => {
+      const territory = territories.find((entry) => entry.position.x === tile.x && entry.position.y === tile.y);
+      return { ...tile, ownerFactionId: territory?.ownerFactionId ?? null };
+    }),
     elapsedSeconds: 0,
     factions,
     marches: [],
