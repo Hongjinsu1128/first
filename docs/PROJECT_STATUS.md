@@ -2,7 +2,7 @@
 
 > Updated: 2026-12-13  
 > Repository: `Hongjinsu1128/first`  
-> Main baseline: `04c628c9181dd4058ce3e1073addebd103bce3b0`
+> Main baseline: `406cbe5defbd4e2b72063004ec8284f2cea69b51`
 
 ## 1. Project overview
 
@@ -58,8 +58,8 @@ The user selected **CORE SPEC v1.0 (option B)** and approved U1–U15 as the C0 
 
 - New worlds use a 60×60 tile grid (3,600 tiles). Existing saves retain their stored world dimensions and are not rewritten.
 - The Pixi renderer loads the original `docs/assets/map.png` artwork and projects the tile grid in a 45-degree isometric view.
-- PR #69 introduced the isometric camera and transformed hit-testing. PR #70 keeps the original diamond-shaped continent artwork upright behind the projected 60×60 tile field, adds the projected world boundary, and extends browser smoke assertions.
-- PR #70 passed all 12 repository CI workflows and was squash-merged as `d63f9a3`. GitHub Pages deployment run `49103058038` completed successfully.
+- PR #69 introduced the 45-degree isometric camera and transformed hit-testing. PR #70 aligned the original diamond-shaped continent artwork with the projected 30×30 tile field and added the projected world boundary. PR #72 expanded new worlds to 60×60 (3,600 tiles), added deterministic biome-specific terrain glyphs, improved the minimum camera zoom, and cached static terrain rendering between simulation ticks.
+- PR #72 passed all 12 repository CI workflows and was squash-merged as `406cbe5`. GitHub Pages deployment run `49104189836` completed successfully.
 - Current projection is 2.5D/isometric; it is not a fully modeled 3D world.
 
 ## 7. Canonical documents
