@@ -3,7 +3,7 @@ import { canonicalJson, sha256Hex } from "./canonical";
 import { qToDecimal } from "./fixedPoint";
 import { resolveCombat } from "./resolver";
 import type { CombatInputSnapshot, CombatResult } from "./types";
-import type { CombatChronicleEvent } from "./settlementTypes";
+import { createCombatChronicleEvent } from "./events";
 
 export const COMBAT_REPLAY_FORMAT = "eldoria-combat-replay" as const;
 export const COMBAT_REPLAY_VERSION = 1 as const;
@@ -170,29 +170,7 @@ export function toCombatAIOutcome(input: CombatInputSnapshot, result: CombatResu
   };
 }
 
-export function toCombatChronicleEvent(
-  input: CombatInputSnapshot,
-  result: CombatResult,
-): CombatChronicleEvent {
-  if (input.battleId !== result.battleId || input.snapshotHash !== result.snapshotHash) {
-    throw new Error("Cannot record Chronicle event from mismatched combat input/result.");
-  }
-  return {
-    eventId: result.battleId,
-    eventType: "combat_resolved",
-    battleId: result.battleId,
-    commandId: input.command.commandId,
-    commandType: input.command.commandType,
-    territoryId: input.territory.territoryId,
-    resultCode: result.resultCode,
-    winnerFactionId: result.winnerFactionId,
-    casualties: result.casualties,
-    rulesetVersion: result.rulesetVersion,
-    balanceParameterVersion: result.balanceParameterVersion,
-    worldGenerationVersion: input.worldGenerationVersion,
-    gameSecondQ: input.command.arrivalGameSecondQ,
-  };
-}
+export const toCombatChronicleEvent = createCombatChronicleEvent;
 
 export function createCombatReplayRecord(
   input: CombatInputSnapshot,
