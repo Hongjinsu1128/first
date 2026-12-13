@@ -298,9 +298,10 @@ function hasValidGameStateReferences(value: Record<string, unknown>): boolean {
   }
 
   const tileByKey = new Map<string, WorldTileState>();
+  const expectedTiles = new Map(generated.tiles.map((tile) => [tile.x + "," + tile.y, tile]));
   for (const tile of value.worldTiles as WorldTileState[]) {
     const key = tile.x + "," + tile.y;
-    const expected = generated.tiles.find((candidate) => candidate.x === tile.x && candidate.y === tile.y);
+    const expected = expectedTiles.get(key);
     if (!expected
       || expected.climateZone !== tile.climateZone
       || expected.terrain !== tile.terrain
