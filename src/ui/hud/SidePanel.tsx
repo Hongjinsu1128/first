@@ -4,6 +4,7 @@ import {
   checkCoronationEligibility, type BuildingType, type UnitType, type Command,
 } from "../../core";
 import { useRuntime } from "../../app/runtime/RuntimeContext";
+import type { AIFactionEvent } from "../../core";
 import { GovernancePanel } from "./GovernancePanel";
 import { ChroniclePanel } from "./ChroniclePanel";
 import { useUiState, useGameSnapshot } from "../hooks/useGame";
