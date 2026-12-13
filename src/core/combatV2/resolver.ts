@@ -440,7 +440,7 @@ export function resolveCombat(
 
   const participantCommandIds = [...new Set([input.command.commandId, ...input.command.participantCommandIds])]
     .sort(compareUtf8);
-  const resultWithoutHash = {
+  const resultWithoutHash: Omit<CombatResult, "canonicalOutputHash"> = {
     battleId: input.battleId,
     initiatingCommandId: input.command.commandId,
     participantCommandIds,
