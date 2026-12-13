@@ -9,7 +9,7 @@ This directory is intentionally split into **current reference documents** and *
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | Current implementation baseline, pause status, approved direction | Current status |
 | [eldoria_setting_v04.md](eldoria_setting_v04.md) | World setting and lore | Setting source |
 | [eldoria_core_spec_v1.md](eldoria_core_spec_v1.md) | Core rules/specification | Rules source, subject to recorded decisions |
-| [CORE_SPEC_COMBAT_MIGRATION_DESIGN.md](CORE_SPEC_COMBAT_MIGRATION_DESIGN.md) | Approved combat target direction, invariants, migration plan and open decisions | Current combat design |
+| [UNIFIED_COMBAT_RULEBOOK_DRAFT.md](UNIFIED_COMBAT_RULEBOOK_DRAFT.md) | Unified combat laws, canonical formulas, command contracts and parameter draft | **Primary combat rulebook draft; pending approval** |\n| [CORE_SPEC_COMBAT_MIGRATION_DESIGN.md](CORE_SPEC_COMBAT_MIGRATION_DESIGN.md) | Source audit, implementation gaps and migration plan | Supporting migration design |
 | [POST_PHASE15_DISCUSSION.md](POST_PHASE15_DISCUSSION.md) | Remaining design decisions | Open decisions |
 | [PLAYER_GUIDE.md](PLAYER_GUIDE.md) | Player-facing instructions | User guide |
 | [RELEASE_READINESS.md](RELEASE_READINESS.md) | Automated/manual release checklist | Release status |
