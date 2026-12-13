@@ -49,12 +49,12 @@ try {
   if (mapSize.worldWidth !== 60 || mapSize.worldHeight !== 60 || mapSize.worldTileCount !== 3600) {
     throw new Error("New game world must be 60x60 (3,600 tiles): " + JSON.stringify(mapSize));
   }
-  if (mapSize.mapArtwork !== "removed") throw new Error("Original map artwork must not be loaded as a background");
+  if (mapSize.mapArtwork !== "illustrated-atlas") throw new Error("Illustrated terrain atlas must be used for map tiles");
   if (mapSize.mapProjection !== "isometric" || mapSize.mapAngleDegrees !== 45) {
     throw new Error("World map must use the 45-degree isometric camera: " + JSON.stringify(mapSize));
   }
-  if (mapSize.mapArtworkProjection !== "tile-generated-diamond") {
-    throw new Error("The diamond map must be generated entirely from the 60x60 tile field: " + JSON.stringify(mapSize));
+  if (mapSize.mapArtworkProjection !== "illustrated-diamond-atlas") {
+    throw new Error("The diamond map must use the illustrated terrain atlas: " + JSON.stringify(mapSize));
   }
 
   const mapBounds = await mapCanvas.boundingBox();
