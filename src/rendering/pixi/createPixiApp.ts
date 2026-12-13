@@ -245,12 +245,6 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
 
       for (const march of state.marches) {
         const color = factionColor(march.factionId);
-        if (supplyKeys.length > 1) {
-          const points = supplyKeys.map((key) => key.split(",").map(Number));
-          supplyLayer.moveTo((points[0][0] + 0.5) * TILE_SIZE, (points[0][1] + 0.5) * TILE_SIZE);
-          for (const point of points.slice(1)) supplyLayer.lineTo((point[0] + 0.5) * TILE_SIZE, (point[1] + 0.5) * TILE_SIZE);
-          supplyLayer.stroke({ color: 0x54d6c2, width: 5, alpha: 0.45 });
-        }
         const pathKeys = march.pathTileKeys ?? [];
         if (pathKeys.length > 1) {
           const points = pathKeys.map((key) => key.split(",").map(Number));
