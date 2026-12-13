@@ -29,3 +29,5 @@
 ## Current limitations
 - The separate CORE SPEC command modes raid, skirmish, assault, reinforce, and vassal_strike are not yet integrated into the current web march model. The current battle behavior remains the existing implementation; see PHASE12_BATTLE_ORDERS.md.
 - Known differences between the setting documents, CORE SPEC, and web implementation are listed in PROJECT_STATUS.md. They have not been silently reconciled.
+
+- The world map is drawn from the generated terrain tiles; the original static map image is not used as a background.

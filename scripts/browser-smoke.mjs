@@ -38,12 +38,12 @@ try {
   if (mapSize.worldWidth !== 60 || mapSize.worldHeight !== 60 || mapSize.worldTileCount !== 3600) {
     throw new Error("New game world must be 60x60 (3,600 tiles): " + JSON.stringify(mapSize));
   }
-  if (mapSize.mapArtwork !== "loaded") throw new Error("Original map artwork was not loaded");
+  if (mapSize.mapArtwork !== "removed") throw new Error("Original map artwork must not be loaded as a background");
   if (mapSize.mapProjection !== "isometric" || mapSize.mapAngleDegrees !== 45) {
     throw new Error("World map must use the 45-degree isometric camera: " + JSON.stringify(mapSize));
   }
-  if (mapSize.mapArtworkProjection !== "diamond-aligned") {
-    throw new Error("Original diamond map artwork must remain aligned with the projected tile field: " + JSON.stringify(mapSize));
+  if (mapSize.mapArtworkProjection !== "tile-generated-diamond") {
+    throw new Error("The diamond map must be generated entirely from the 60x60 tile field: " + JSON.stringify(mapSize));
   }
 
   const mapBounds = await mapCanvas.boundingBox();
@@ -144,7 +144,7 @@ try {
 
   console.log(JSON.stringify({
     result: "PASS",
-    checks: ["new game", "60x60 world dimensions (3,600 tiles)", "original map artwork loaded", "45-degree isometric map projection", "isometric tile hit testing", "Pixi world map canvas", "governance HUD and promotion requirements", "world chronicle panel and filters", "1x progression", "pause", "5x speed", "20x speed", "manual save", "portable save export", "reload restore", "portable save import", "keyboard map navigation", "mobile and tablet responsive layout"],
+    checks: ["new game", "60x60 world dimensions (3,600 tiles)", "original map background removed; diamond generated from tiles", "45-degree isometric map projection", "isometric tile hit testing", "Pixi world map canvas", "governance HUD and promotion requirements", "world chronicle panel and filters", "1x progression", "pause", "5x speed", "20x speed", "manual save", "portable save export", "reload restore", "portable save import", "keyboard map navigation", "mobile and tablet responsive layout"],
     savedGameSeconds: savedTime,
     restoredGameSeconds: restoredTime,
   }, null, 2));

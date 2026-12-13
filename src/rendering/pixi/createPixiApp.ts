@@ -1,5 +1,4 @@
-import { Application, Assets, Container, Graphics, Rectangle, Sprite, Text } from "pixi.js";
-import initialMapUrl from "../../../docs/assets/map.png";
+import { Application, Container, Graphics, Rectangle, Text } from "pixi.js";
 import type { TerrainType } from "../../core/worldGen";
 import type { GameStore } from "../../core";
 import type { UiStore } from "../../ui-state/uiState";
@@ -56,11 +55,10 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       app.destroy(true, { children: true });
       return;
     }
-    const mapTexture = await Assets.load(initialMapUrl);
-    app.canvas.dataset.mapArtwork = "loaded";
+    app.canvas.dataset.mapArtwork = "removed";
     app.canvas.dataset.mapProjection = "isometric";
     app.canvas.dataset.mapAngleDegrees = "45";
-    app.canvas.dataset.mapArtworkProjection = "diamond-aligned";
+    app.canvas.dataset.mapArtworkProjection = "tile-generated-diamond";
     host.appendChild(app.canvas);
     app.canvas.tabIndex = 0;
     app.canvas.setAttribute("role", "application");
@@ -95,17 +93,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
 
     const worldWidth = worldWidthTiles * TILE_SIZE;
     const worldHeight = worldHeightTiles * TILE_SIZE;
-    const projectedWidth = (worldWidth + worldHeight) * Math.SQRT1_2;
-    const mapBackground = new Sprite(mapTexture);
-    // The source artwork already contains a diamond-shaped continent. Keep its
-    // orientation upright and scale its square canvas to the projected world
-    // bounds; rotating it with the tile grid would turn the continent sideways.
-    mapBackground.width = projectedWidth;
-    mapBackground.height = projectedWidth;
-    mapBackground.position.set(-projectedWidth / 2, -projectedWidth / 2);
-    mapBackground.eventMode = "none";
     worldLayer.pivot.set(worldWidth / 2, worldHeight / 2);
-    cameraLayer.addChildAt(mapBackground, 0);
     worldLayer.addChild(tileLayer, terrainDetailLayer, territoryLayer, supplyLayer, routeLayer, markerLayer);
     const tileByPosition = new Map(initialState.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
     let lastTerrainTiles: typeof initialState.worldTiles | null = null;
@@ -174,7 +162,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
         const x = tile.x * TILE_SIZE;
         const y = tile.y * TILE_SIZE;
         tileLayer.rect(x + 1, y + 3, TILE_SIZE - 2, TILE_SIZE - 2).fill({ color: 0x101b1a, alpha: 0.24 });
-        tileLayer.rect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2).fill({ color: TERRAIN_COLORS[tile.terrain], alpha: 0.18 });
+        tileLayer.rect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2).fill({ color: TERRAIN_COLORS[tile.terrain], alpha: 0.96 });
         tileLayer.rect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2).stroke({ color: 0x263a31, alpha: 0.7, width: 0.7 });
 
         // Lightweight terrain glyphs make each biome readable at the 60x60 scale.
