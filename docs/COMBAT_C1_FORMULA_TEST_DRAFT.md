@@ -151,7 +151,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 ### 7.1 성벽 및 건물 피해
 
 - 공성 피해는 일반 ATK/DEF 전투력과 분리한다.
-- ASSAULT에서 승리/전투 지속 조건을 만족한 경우에만 생존 공성 병기의 피해를 적용한다.
+- 명령별 `siegeEffectiveness`가 0보다 큰 경우에만 생존 공성 병기의 피해를 적용한다. SKIRMISH는 유효 교전 시 제한 공성, ASSAULT/VASSAL_STRIKE는 공격 측 승리 시 공성을 허용한다.
 - `survivingRam = attackerRamCount - allocatedAttackerLosses.ram`; `survivingCatapult = attackerCatapultCount - allocatedAttackerLosses.catapult`.
 - `wallDamage = min(currentWall, floor(survivingRam × siegeEffectiveness / (currentWall × ramWallDivisor)))` when `currentWall > 0`, otherwise 0.
 - `buildingDamage = min(selectedBuildingLevel, floor(survivingCatapult × siegeEffectiveness / (selectedBuildingLevel × catapultBuildingDivisor)))` when `selectedBuildingLevel > 0`, otherwise 0.
@@ -342,24 +342,25 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ## 13. C1 미결정 목록 및 통과 조건
 
-다음 항목은 현재 기준안에서 후보로 제시했으나 최종 확정 전이다.
+기존 초안에서 미결로 분류했던 8개 주제의 설계 후보는 15–22장에서 모두 제안했다. 다만 제안값은 사용자 승인 전의 설계 후보이며, C1 통과로 간주하지 않는다.
 
-1. `assaultLossExponent=1.50` 초기값 승인 및 고정소수점 정밀도.
-2. 공성추/투석기 피해 공식의 0레벨 경계와 건물 대상 선택 규칙.
-3. ASSAULT/VASSAL_STRIKE 충성도 피해 후보 계수와 충성도 회복 규칙.
-4. 신규 월드의 영지별 loyalty/garrison 초기 생성표.
-5. 식량 계산의 tick 환산, 경로 거리, 안전 정지 타일, 보급 재개.
-6. 점령 시 기존 주둔군 항복/퇴각/해산.
-7. coast/volcanic 지형 생성 표본과 매핑 검증.
-8. 명령 동시성 및 동일 tick 처리 순서.
+- 고정소수점 Q=1,000,000 및 결정론적 정수 제곱근: 15장.
+- 공성 0레벨 경계와 건물 대상 선택: 16장.
+- 충성도 회복 및 신규 영지 초기값: 17장.
+- 게임 시간·경로·식량·안전 정지·재개: 18장.
+- 점령 시 방어 주둔군 처리와 다세력 소유권: 19장.
+- 동일 tick/동일 영지 명령 잠금 순서: 20장.
+- 현행 worldGen의 8개 지형 전체 매핑: 21장.
+- 추가 골든 벡터 및 불변식: 22장.
 
 C1 통과 조건:
+1. 15–22장의 규칙/파라미터 후보를 사용자 승인 또는 수정한다.
+2. G-01~G-18을 독립 계산기로 재현하고 Q 정수 expected 값까지 고정한다.
+3. 필수 경계·속성 테스트를 구현해 통과시킨다.
+4. RulesetVersion, BalanceParameterVersion, Save Schema Version을 분리한 마이그레이션 계획을 검증한다.
+5. 사용자가 C1 완료를 확인하고 별도로 구현을 승인한다.
 
-- 위 미결정 목록이 모두 명시적으로 결정되거나, 런타임 범위에서 제외된다는 사실이 명시된다.
-- G-01~G-10이 독립 계산으로 재현되고 구현 언어의 exact expected 값으로 고정된다.
-- 모든 경계 테스트와 병력/자원/원자성 불변식 테스트가 통과한다.
-- 규칙 버전, 파라미터 버전, 저장 스키마 버전의 분리 및 마이그레이션 계획이 검증된다.
-- 사용자가 C1 완료를 확인하고 별도로 구현을 승인하기 전까지 런타임 코드는 변경하지 않는다.
+이 문서만으로 런타임 코드, GameState 스키마, 저장 데이터 변경은 승인되지 않는다.
 
 ## 14. 다음 단계
 
@@ -382,7 +383,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 - 합산은 정수 합산으로 한다. 공격력 항목별 계산 순서는 병종 ID 오름차순, 대상 병종 ID 오름차순으로 고정한다.
 - 정수 중간값의 오버플로를 피하기 위해 구현 언어에서는 64비트 이상 정수 또는 BigInt를 사용한다. JavaScript Number의 안전 정수 범위를 넘는 중간값은 허용하지 않는다.
 - 비율의 비교·동률 판정은 표시용 소수 문자열이 아닌 Q 정수값으로 한다. UI에 표시할 때만 소수로 변환한다.
-- 거듭제곱 지수 1.5는 `floor(sqrt(ratio³))`의 Q 고정소수점 연산으로 계산한다. 제곱근은 정수 제곱근(floor integer sqrt) 알고리즘을 사용한다. 플랫폼별 Math.pow/Math.sqrt 결과에 의존하지 않는다.
+- 거듭제곱 지수 1.5는 `ratio2=mulQ(ratio,ratio)`, `ratio3=mulQ(ratio2,ratio)`, `pow15=isqrt(ratio3×Q)`로 계산한다. 여기서 isqrt는 정수 제곱근(floor integer sqrt)이다. 플랫폼별 Math.pow/Math.sqrt 결과에 의존하지 않는다.
 - 손실률과 피해량은 계산 단계마다 Q 단위로 내림한다. 병력/자원 최종 수량은 6장의 최대잔여법으로 정수화한다. 최소 1 손실 같은 암묵적 보정은 금지한다.
 - 파라미터 버전은 Q 스케일, 연산 순서, 정수 제곱근 알고리즘 ID를 포함한다. 이 계약을 바꾸면 BalanceParameterVersion이 아니라 CombatRulesetVersion도 올린다.
 
