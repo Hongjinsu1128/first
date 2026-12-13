@@ -234,8 +234,8 @@ G-20의 90 ram 방어군은 field support로 해석한다. C1 §4/§27.3에 따�
 
 - Player report, AI assessment, Chronicle event, replay/save record는 모두 같은 `CombatResult` DTO에서 파생한다. UI/AI에서 공격력·방어력·손실을 재계산하지 않는다.
 - AI adapter는 다중 소유자 전투에서 자기 손실, 아군 손실, 적군 손실을 side별로 분리한다. VASSAL_STRIKE 참여 vassal도 공격 측 결과를 공유한다.
-- Replay record는 RulesetVersion, BalanceParameterVersion, canonical input hash, canonical output hash, immutable input snapshot, result DTO를 보존한다.
+- Replay record는 CombatRulesetVersion, BalanceParameterVersion, SaveSchemaVersion, WorldGenerationVersion, canonical input/output hash, immutable input snapshot, result DTO를 각각 보존한다. WorldGenerationVersion은 input hash에 포함된다.
 - Replay serialize/deserialize는 BigInt Q 필드를 손실 없이 왕복하고, 재생 시 동일 resolver를 다시 실행해 output hash를 검증한다.
-- Chronicle adapter는 신규 `CombatChronicleEvent` DTO를 반환한다. 현행 GameState v3 Chronicle union/저장 구조에는 아직 삽입하지 않는다.
-- UI view model과 AI adapter는 현재 legacy 소비자에 아직 연결하지 않았다. I7 state adapter/migration과 I8 QA 전에 live consumer 전환을 주장하지 않는다.
+- Settlement와 downstream consumer는 동일한 `createCombatChronicleEvent` 생성기를 공유한다. `CombatChronicleEvent`는 WorldGenerationVersion도 기록한다. 현행 GameState v3 Chronicle union/저장 구조에는 아직 삽입하지 않는다.
+- AI의 `evaluateCombatForAI`는 같은 pure resolver를 직접 호출하고, 다중 소유자 전투의 own/friendly/opposing loss 및 side-level 승패를 파생한다. UI report view model과 AI adapter는 현재 legacy 소비자에 아직 연결하지 않았다. I7 state adapter/migration과 I8 QA 전에 live consumer 전환을 주장하지 않는다.
 - PR #57: `https://github.com/Hongjinsu1128/first/pull/57`. CI 검증 중.
