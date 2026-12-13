@@ -25,3 +25,10 @@
 
 ## 완료 기록
 PR 및 main 병합 SHA는 검증 완료 후 기록한다.
+
+
+## 완료 기록
+- PR #42 병합: https://github.com/Hongjinsu1128/first/pull/42
+- main SHA: 0a1403b7fd7dd58f552bef29d51b48305e43f051
+- CI 8개 통과: TypeScript, Build, Phase 9 State Integrity, Phase 10 Portable Save, Phase 8.1 Chronicle, Phase 4.2 AI Regression, Runtime Browser Smoke, T8 Battle Arrival E2E.
+- 브라우저에서 키보드 지도 이동과 390×844 모바일 / 768×1024 태블릿 레이아웃 확인.
