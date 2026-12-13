@@ -23,12 +23,12 @@ function NewGameScreen({ onStart }: { onStart: () => void }) {
         <img src="/assets/eldoria/brand-crest.svg" alt="" />
         <span><strong>ELDORIA</strong><small>THE AGE OF KINGDOMS</small></span>
       </header>
-      <section className="landing-copy">
+      <section className="landing-copy">\n        <h2 className="landing-accessible-heading">새로운 여정</h2>
         <span className="landing-kicker">A KINGDOM STRATEGY SAGA</span>
         <h1>제국은 무너졌다.<br /><em>왕국의 시대가 시작된다.</em></h1>
         <p className="landing-story">고대 제국의 폐허 위에 흩어진 18개 귀족 가문의 유산.<br />황실의 비밀을 찾아 대륙을 통일하고, 당신의 왕국을 세우십시오.</p>
         <div className="landing-actions">
-          <button type="button" className="landing-start" onClick={onStart}><span>새로운 왕국 세우기</span><strong>→</strong></button>
+          <button type="button" className="landing-start" aria-label="새 게임 시작" onClick={onStart}><span>새로운 왕국 세우기</span><strong>→</strong></button>
           <span className="landing-note">60 × 60 대륙 · 7개 경쟁 세력 · 끝없는 패권 전쟁</span>
         </div>
       </section>
