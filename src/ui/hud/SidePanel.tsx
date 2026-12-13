@@ -15,6 +15,27 @@ const UNITS = Object.keys(UNIT_DEFINITIONS) as UnitType[];
 const UNIT_KEYS: UnitType[] = ["spearman", "archer", "heavy_cavalry", "siege_engine"];
 const RESOURCE_NAMES: Record<string, string> = { wood: "목재", stone: "석재", iron: "철광", food: "식량", gold: "금화" };
 
+function formatAiCountdown(seconds: number): string {
+  const total = Math.max(0, Math.ceil(seconds));
+  if (total <= 0) return "판단 대기";
+  const minutes = Math.ceil(total / 60);
+  return minutes >= 60 ? `${Math.floor(minutes / 60)}시간 ${minutes % 60}분` : `${minutes}분`;
+}
+function describeAIEvent(event: AIFactionEvent, factions: readonly { id: string; name: string }[]): string {
+  const factionId = "factionId" in event ? event.factionId : event.vassalFactionId;
+  const factionName = factions.find((faction) => faction.id === factionId)?.name ?? factionId;
+  switch (event.kind) {
+    case "ai_building_queued": return `${factionName}: ${event.buildingType} 건설 예약`;
+    case "ai_training_queued": return `${factionName}: ${event.unitType} ${event.quantity}명 훈련 예약`;
+    case "tribute_paid": return `${factionName}: 종주국에 공납 지급`;
+    case "joint_attack_dispatched": return `${factionName}: 합동 공격 출병 · ${event.targetTerritoryId}`;
+    case "joint_attack_unavailable": return `${factionName}: 합동 공격 출병 불가 · ${event.targetTerritoryId}`;
+    case "vassal_strike_refused": return `${factionName}: 불만으로 합동 공격 거부`;
+    case "vassal_independence": return `${factionName}: 독립 선언`;
+    case "vassal_rebellion": return `${factionName}: 반란 발생`;
+  }
+}
+
 function formatCost(cost: Record<string, number | undefined>): string {
   return Object.entries(cost).filter(([, amount]) => (amount ?? 0) > 0)
     .map(([key, amount]) => `${RESOURCE_NAMES[key] ?? key} ${amount}`).join(" · ");
@@ -26,6 +47,7 @@ function formatDuration(seconds: number): string {
 
 export function SidePanel() {
   const runtime = useRuntime();
+  const runtimeSnapshot = runtime.state.getSnapshot();
   const { selectedId } = useUiState();
   const snapshot = useGameSnapshot();
   const [tab, setTab] = useState<PanelTab>("economy");
@@ -203,6 +225,33 @@ export function SidePanel() {
                 {march.supplyPathTerritoryIds && march.supplyPathTerritoryIds.length > 0
                   && <span className="hud-muted">보급 경로 {march.supplyPathTerritoryIds.length}개 거점</span>}
               </li>)}</ul>}
+            <h4>AI 세력 현황</h4>
+            {snapshot.factions.filter((faction) => faction.aiControlled).length === 0
+              ? <p className="hud-muted">활성화된 AI 세력이 없습니다.</p>
+              : <ul className="hud-queue ai-faction-status">
+                {snapshot.factions.filter((faction) => faction.aiControlled).map((faction) => {
+                  const owned = snapshot.territories.filter((territory) => territory.ownerFactionId === faction.id).length;
+                  const army = Object.values(faction.units).reduce<number>((sum, count) => sum + (count ?? 0), 0);
+                  const activeMarches = snapshot.marches.filter((march) => march.factionId === faction.id);
+                  return (
+                    <li key={faction.id}>
+                      <strong>{faction.name}</strong>
+                      <span>거점 {owned} · 병력 {army} · 진행 행군 {activeMarches.length}</span>
+                      <span>건설 대기 {faction.queues.buildings.length} · 훈련 대기 {faction.queues.units.length}</span>
+                      <span>다음 판단: {faction.nextAiDecisionAt === undefined
+                        ? "예약 없음" : formatAiCountdown(faction.nextAiDecisionAt - snapshot.elapsedSeconds)}</span>
+                    </li>
+                  );
+                })}
+              </ul>}
+            <h4>최근 AI 행동 (현재 세션)</h4>
+            {runtimeSnapshot.vassalEvents.length === 0
+              ? <p className="hud-muted">이번 세션에 기록된 AI 행동이 없습니다.</p>
+              : <ul className="hud-queue ai-faction-events">
+                {runtimeSnapshot.vassalEvents.slice(-12).reverse().map((event, index) => (
+                  <li key={`${event.kind}-${index}`}>{describeAIEvent(event, snapshot.factions)}</li>
+                ))}
+              </ul>}
             <h4>최근 전투 알림</h4>
             {runtime.state.getSnapshot().battleHistory.length === 0 ? <p className="hud-muted">새로운 전투 알림이 없습니다.</p> :
               <ul className="hud-queue">{runtime.state.getSnapshot().battleHistory.slice(-20).map((event) => <li key={event.marchId}>
