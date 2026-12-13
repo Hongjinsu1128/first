@@ -13,7 +13,9 @@ The target system consists of:
 
 The user further directed that foundational combat laws must be defined independently of tunable balance values, like physical laws that apply universally. The design now distinguishes invariants from versioned balance parameters.
 
-Primary unified rules draft: [Unified Combat Rulebook Draft](UNIFIED_COMBAT_RULEBOOK_DRAFT.md). Supporting source audit and migration plan: [CORE SPEC Combat Migration Design](CORE_SPEC_COMBAT_MIGRATION_DESIGN.md).\n\nThe unified draft v0.3 records the user's approval of U1–U15 as the C0 baseline. It establishes one attack/defense formula based on the unit-stat table, explicit target-by-target counter weighting, a single ordered resolution pipeline, fixed command permissions, and explicit force ownership. Balance values remain versioned parameters. C0 approval is not runtime or save-migration authorization.
+Primary unified rules draft: [Unified Combat Rulebook Draft](UNIFIED_COMBAT_RULEBOOK_DRAFT.md). Supporting source audit and migration plan: [CORE SPEC Combat Migration Design](CORE_SPEC_COMBAT_MIGRATION_DESIGN.md).
+
+The unified draft v0.3 records the user's approval of U1–U15 as the C0 baseline. It establishes one attack/defense formula based on the unit-stat table, explicit target-by-target counter weighting, a single ordered resolution pipeline, fixed command permissions, and explicit force ownership. Balance values remain versioned parameters. C0 approval is not runtime or save-migration authorization.
 
 **Current gate:** C0 is approved. C1 is now in progress: complete command formulas, define parameter bounds and zero-force/tie behavior, create golden test vectors, and specify loyalty/siege/plunder/upkeep and multi-owner allocation details. Runtime implementation, GameState changes, and save migration remain unauthorized until C1 passes and the user separately approves implementation.
 
