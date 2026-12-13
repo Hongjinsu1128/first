@@ -1,6 +1,8 @@
 import {
   createGameStore,
   createInitialState,
+  exportGameState,
+  importGameState,
   loadGame,
   saveGame,
   type AIFactionEvent,
@@ -37,6 +39,8 @@ export interface Runtime {
   boot(): Promise<void>;
   startNewGame(): void;
   save(): Promise<SaveResult | null>;
+  exportSave(): string | null;
+  importSave(contents: string): Promise<boolean>;
   setPaused(paused: boolean): void;
   setSpeed(speed: RuntimeGameSpeed): void;
   clearBattleNotifications(): void;
@@ -259,11 +263,34 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
     return result;
   };
 
+  const exportSave = (): string | null => {
+    const current = state.getSnapshot();
+    if (current.screen !== "ready" || !current.core) return null;
+    try { return exportGameState(current.core.getSnapshot()); } catch { return null; }
+  };
+
+  const importSave = async (contents: string): Promise<boolean> => {
+    const current = state.getSnapshot();
+    if (current.screen !== "ready" || !current.core || current.saveStatus === "saving") return false;
+    let imported;
+    try { imported = importGameState(contents); } catch { return false; }
+    const result = await saveGame(adapter, imported);
+    if (result.kind !== "saved") return false;
+    stopTimeLoop();
+    state.set({
+      ...state.getSnapshot(), screen: "ready", core: createGameStore(imported),
+      loadResult: { kind: "loaded", state: imported }, saveStatus: "saved", saveResult: result,
+      paused: true, speed: 1, battleNotifications: [], battleHistory: [], vassalEvents: [],
+    });
+    ensureTimeLoop();
+    return true;
+  };
+
   const clearBattleNotifications = (): void => {
     const current = state.getSnapshot();
     if (current.battleNotifications.length === 0) return;
     state.set({ ...current, battleNotifications: [] });
   };
 
-  return { state, ui, boot, startNewGame, save, setPaused, setSpeed, clearBattleNotifications };
+  return { state, ui, boot, startNewGame, save, exportSave, importSave, setPaused, setSpeed, clearBattleNotifications };
 }
