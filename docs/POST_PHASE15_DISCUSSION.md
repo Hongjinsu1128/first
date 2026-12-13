@@ -4,6 +4,8 @@ Phase 10–15 implementation work is complete. The following issues were deliber
 
 ## 1. Battle command model (Phase 12)
 
+**User decision (2026-12-13): adopt option B — CORE SPEC v1.0 combat system as the target.** Detailed migration/integration draft: `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md`. This approves the target direction, not yet every ambiguous formula/default or legacy-save conversion listed in that design.
+
 CORE SPEC lists five march orders:
 - raid
 - skirmish
