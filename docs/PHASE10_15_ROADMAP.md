@@ -48,6 +48,7 @@
 **완료 기록:** PR #46 병합, main SHA `905af440a3c70895f66a9c14c76c825d2a3777a4`. 필수 CI 10개 통과.
 
 ## Phase 14 — Strategic AI & Simulation Reliability (전략 AI·시뮬레이션 신뢰성)
+상세 설계: `docs/PHASE14_AI_RELIABILITY.md`
 **목표:** AI가 장기 게임에서 예측 가능하고 결정론적으로 행동하며 성능 병목을 일으키지 않도록 한다.
 - AI 의사결정 우선순위 및 현재 구현 범위 문서화
 - 동일 시드/동일 명령/동일 틱 입력의 재현성 회귀 강화
