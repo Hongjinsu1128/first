@@ -66,7 +66,7 @@ try {
     stackId, ownerFactionId, unitId, quantity, sourceTerritoryId: ownerFactionId + "-home",
     currentLocation: { x: 0, y: 0 }, state,
   });
-  const makeInput = ({ commandType, attackerUnit, attackerCount, defenderUnit, defenderCount, wallLevel = 0 }) => ({
+  const makeInput = ({ commandType, attackerUnit, attackerCount, defenderUnit, defenderCount, wallLevel = 0, supportDefender = false }) => ({
     battleId: "cmd-test", command: {
       commandId: "cmd-test", ownerFactionId: "attacker", commandType,
       targetTerritoryId: "target", originTerritoryId: "attacker-home", arrivalGameSecondQ: 0n,
@@ -76,11 +76,11 @@ try {
     territory: {
       territoryId: "target", ownerFactionId: "defender", loyalty: 100,
       loyaltyRecoveryProgressSecondsQ: 0n,
-      localGarrison: defenderCount > 0 ? [makeStack("d-1", "defender", defenderUnit, defenderCount, "garrison")] : [],
+      localGarrison: defenderCount > 0 && !supportDefender ? [makeStack("d-1", "defender", defenderUnit, defenderCount, "garrison")] : [],
       localBuildings: {}, wallLevel, captureProtection: { protected: false, reason: null, source: null },
       occupation: null, visualTerrainId: "plain", combatTerrainId: "plains",
     },
-    fieldSupportStacks: [],
+    fieldSupportStacks: defenderCount > 0 && supportDefender ? [makeStack("d-1", "defender", defenderUnit, defenderCount, "reserved")] : [],
     lootableResourcesQ: { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n },
     rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
     snapshotHash: "snapshot-test",
@@ -97,7 +97,7 @@ try {
 
   const skirmish = resolver.resolveCombat(makeInput({
     commandType: "skirmish", attackerUnit: "ram", attackerCount: 100,
-    defenderUnit: "ram", defenderCount: 90, wallLevel: 5,
+    defenderUnit: "ram", defenderCount: 90, wallLevel: 5, supportDefender: true,
   }));
   assert.equal(skirmish.attackPowerQ, 1_800_000_000n);
   assert.equal(skirmish.defensePowerQ, 1_800_000_000n);
