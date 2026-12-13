@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, Rectangle, Text } from "pixi.js";
-import { generateWorld, type TerrainType } from "../../core/worldGen";
+import type { TerrainType } from "../../core/worldGen";
 import type { GameStore } from "../../core";
 import type { UiStore } from "../../ui-state/uiState";
 
@@ -55,26 +55,28 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     host.appendChild(app.canvas);
 
     const initialState = core.getSnapshot();
-    const world = generateWorld(initialState.worldSeed);
+    const worldWidthTiles = initialState.worldWidth;
+    const worldHeightTiles = initialState.worldHeight;
     const worldLayer = new Container();
     const tileLayer = new Graphics();
     const routeLayer = new Graphics();
+    const supplyLayer = new Graphics();
     const territoryLayer = new Graphics();
     const markerLayer = new Container();
     const interfaceLayer = new Container();
     const heading = new Text({ text: "ELDORIA · 대륙 지도", style: { fill: "#f2e8cf", fontSize: 18, fontWeight: "bold" } });
     const details = new Text({ text: "", style: { fill: "#f2e8cf", fontSize: 13, stroke: { color: "#17232c", width: 3 } } });
     const legend = new Text({
-      text: "● 수도  ◆ 중립 마을  ▲ 고대 유적     휠: 확대/축소 · 드래그: 이동",
+      text: "색상: 타일 통제 세력 · 청록선: 보급 경로 · 선: 행군 경로 · 수도/마을/유적 · 휠: 확대/축소 · 드래그: 이동",
       style: { fill: "#e5dcc7", fontSize: 12, stroke: { color: "#17232c", width: 3 } },
     });
     interfaceLayer.addChild(heading, details, legend);
-    worldLayer.addChild(tileLayer, routeLayer, territoryLayer, markerLayer);
+    worldLayer.addChild(tileLayer, territoryLayer, supplyLayer, routeLayer, markerLayer);
     app.stage.addChild(worldLayer, interfaceLayer);
 
-    const worldWidth = world.width * TILE_SIZE;
-    const worldHeight = world.height * TILE_SIZE;
-    const tileByPosition = new Map(world.tiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
+    const worldWidth = worldWidthTiles * TILE_SIZE;
+    const worldHeight = worldHeightTiles * TILE_SIZE;
+    const tileByPosition = new Map(initialState.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
     let zoom = 1;
     let panX = 0;
     let panY = 0;
@@ -125,35 +127,61 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       const selection = ui.getSnapshot().selectedId;
       tileLayer.clear();
       routeLayer.clear();
+      supplyLayer.clear();
       territoryLayer.clear();
       markerLayer.removeChildren().forEach((child) => child.destroy());
 
-      for (const tile of world.tiles) {
+      const tileStateByPosition = new Map(state.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
+      for (const tile of state.worldTiles) {
         const x = tile.x * TILE_SIZE;
         const y = tile.y * TILE_SIZE;
         tileLayer.rect(x, y, TILE_SIZE, TILE_SIZE).fill(TERRAIN_COLORS[tile.terrain]);
         tileLayer.rect(x, y, TILE_SIZE, TILE_SIZE).stroke({ color: 0x52665c, alpha: 0.22, width: 0.55 });
       }
 
-      for (const territory of state.territories) {
-        const { x, y } = territory.position;
-        const color = territory.ownerFactionId ? factionColor(territory.ownerFactionId) : 0x9b9b86;
-        territoryLayer.rect(x * TILE_SIZE + 1, y * TILE_SIZE + 1, TILE_SIZE - 2, TILE_SIZE - 2)
-          .fill({ color, alpha: territory.ownerFactionId ? 0.18 : 0.035 });
-        if (territory.ownerFactionId) {
-          territoryLayer.rect(x * TILE_SIZE + 1, y * TILE_SIZE + 1, TILE_SIZE - 2, TILE_SIZE - 2)
-            .stroke({ color, alpha: 0.95, width: 2 });
+      const drawBoundary = (x1: number, y1: number, x2: number, y2: number, color: number) => {
+        territoryLayer.moveTo(x1, y1).lineTo(x2, y2).stroke({ color, alpha: 0.95, width: 1.5 });
+      };
+      for (const tile of state.worldTiles) {
+        if (!tile.ownerFactionId) continue;
+        const x = tile.x * TILE_SIZE;
+        const y = tile.y * TILE_SIZE;
+        const color = factionColor(tile.ownerFactionId);
+        territoryLayer.rect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2).fill({ color, alpha: 0.2 });
+        const edges = [
+          { dx: 0, dy: -1, x1: x, y1: y, x2: x + TILE_SIZE, y2: y },
+          { dx: -1, dy: 0, x1: x, y1: y, x2: x, y2: y + TILE_SIZE },
+          { dx: 1, dy: 0, x1: x + TILE_SIZE, y1: y, x2: x + TILE_SIZE, y2: y + TILE_SIZE },
+          { dx: 0, dy: 1, x1: x, y1: y + TILE_SIZE, x2: x + TILE_SIZE, y2: y + TILE_SIZE },
+        ];
+        for (const edge of edges) {
+          const neighbor = tileStateByPosition.get(tileKey(tile.x + edge.dx, tile.y + edge.dy));
+          if (neighbor?.ownerFactionId !== tile.ownerFactionId) {
+            drawBoundary(edge.x1, edge.y1, edge.x2, edge.y2, color);
+          }
         }
       }
 
       for (const march of state.marches) {
         const color = factionColor(march.factionId);
-        const fromX = (march.origin.x + 0.5) * TILE_SIZE;
-        const fromY = (march.origin.y + 0.5) * TILE_SIZE;
-        const toX = (march.destination.x + 0.5) * TILE_SIZE;
-        const toY = (march.destination.y + 0.5) * TILE_SIZE;
-        routeLayer.moveTo(fromX, fromY).lineTo(toX, toY).stroke({ color, width: 2.5, alpha: 0.95 });
-        routeLayer.circle(toX, toY, 3.5).fill({ color });
+        const supplyKeys = march.supplyConnected ? march.supplyPathTileKeys ?? [] : [];
+        if (supplyKeys.length > 1) {
+          const points = supplyKeys.map((key) => key.split(",").map(Number));
+          supplyLayer.moveTo((points[0][0] + 0.5) * TILE_SIZE, (points[0][1] + 0.5) * TILE_SIZE);
+          for (const point of points.slice(1)) supplyLayer.lineTo((point[0] + 0.5) * TILE_SIZE, (point[1] + 0.5) * TILE_SIZE);
+          supplyLayer.stroke({ color: 0x54d6c2, width: 5, alpha: 0.45 });
+        }
+        const pathKeys = march.pathTileKeys ?? [];
+        if (pathKeys.length > 1) {
+          const points = pathKeys.map((key) => key.split(",").map(Number));
+          routeLayer.moveTo((points[0][0] + 0.5) * TILE_SIZE, (points[0][1] + 0.5) * TILE_SIZE);
+          for (const point of points.slice(1)) routeLayer.lineTo((point[0] + 0.5) * TILE_SIZE, (point[1] + 0.5) * TILE_SIZE);
+        } else {
+          routeLayer.moveTo((march.origin.x + 0.5) * TILE_SIZE, (march.origin.y + 0.5) * TILE_SIZE)
+            .lineTo((march.destination.x + 0.5) * TILE_SIZE, (march.destination.y + 0.5) * TILE_SIZE);
+        }
+        routeLayer.stroke({ color, width: 2.5, alpha: 0.95 });
+        routeLayer.circle((march.destination.x + 0.5) * TILE_SIZE, (march.destination.y + 0.5) * TILE_SIZE, 3.5).fill({ color });
       }
 
       for (const territory of state.territories) {
@@ -168,15 +196,15 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
         if (Number.isInteger(x) && Number.isInteger(y) && tileByPosition.has(tileKey(x, y))) {
           territoryLayer.rect(x * TILE_SIZE + 1, y * TILE_SIZE + 1, TILE_SIZE - 2, TILE_SIZE - 2)
             .stroke({ color: 0xffffff, width: 3 });
-          const tile = tileByPosition.get(tileKey(x, y))!;
+          const tile = tileStateByPosition.get(tileKey(x, y)) ?? tileByPosition.get(tileKey(x, y))!;
           const territory = state.territories.find((item) => item.position.x === x && item.position.y === y);
           const zoneName = ZONE_LABELS[tile.climateZone];
-          details.text = `선택 좌표 (${x}, ${y}) · ${zoneName} · ${tile.terrain}${territory ? ` · ${territory.id} / ${territory.ownerFactionId ?? "중립"}` : " · 미점유 타일"}`;
+          details.text = `선택 좌표 (${x}, ${y}) · ${zoneName} · ${tile.terrain} · 통제 ${tile.ownerFactionId ?? "중립"}${territory ? ` · ${territory.id}` : " · 거점 없음"}`;
         } else {
           details.text = "타일을 선택하세요.";
         }
       } else {
-        details.text = `게임 시간 ${Math.floor(state.elapsedSeconds)}초 · 영토 ${state.territories.filter((item) => item.ownerFactionId).length}개 · 행군 ${state.marches.length}개`;
+        details.text = `게임 시간 ${Math.floor(state.elapsedSeconds)}초 · 통제 타일 ${state.worldTiles.filter((tile) => tile.ownerFactionId).length}개 · 거점 ${state.territories.filter((item) => item.ownerFactionId).length}개 · 행군 ${state.marches.length}개`;
       }
 
       heading.position.set(16, 14);
@@ -217,7 +245,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       if (!dragMoved) {
         const bounds = app.canvas.getBoundingClientRect();
         const tile = screenToTile(event.clientX - bounds.left, event.clientY - bounds.top);
-        if (tile.x >= 0 && tile.y >= 0 && tile.x < world.width && tile.y < world.height) {
+        if (tile.x >= 0 && tile.y >= 0 && tile.x < worldWidthTiles && tile.y < worldHeightTiles) {
           ui.set({ ...ui.getSnapshot(), selectedId: `tile:${tile.x},${tile.y}` });
         }
       }
