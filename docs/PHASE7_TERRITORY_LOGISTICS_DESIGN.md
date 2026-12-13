@@ -59,3 +59,7 @@ Settlement capture updates exactly the tile at the settlement coordinate. This f
 
 ## Task 7.2 implementation note
 Settlement capture updates exactly the tile at the settlement coordinate. This follows the existing setting that villages/ruins change hands through capture while avoiding an unapproved radius or automatic territorial expansion. `getTileControlComponents` reports 4-direction connected components deterministically; isolated components are observable but do not receive an invented gameplay penalty. Any broader claim/expansion rule remains a separate decision.
+
+
+## Task 7.3 implementation note
+Supply routing now traverses the full 4-direction tile graph, using only tiles owned by the faction and its direct overlord/direct vassals. Hostile and neutral tiles remain impassable; hostile/neutral destinations terminate at an adjacent friendly tile. Existing `supplyPathTerritoryIds` remains as a derived compatibility field while `supplyPathTileKeys` stores the complete route.
