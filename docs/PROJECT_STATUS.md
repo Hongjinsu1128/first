@@ -2,7 +2,7 @@
 
 > Updated: 2026-12-13  
 > Repository: `Hongjinsu1128/first`  
-> Main baseline: `5f11be155908053063837362d9d85587be4f5424`
+> Main baseline: `ebcb7848eda3b7261e1ae6b2fdb141e45f0ae0a8`
 
 ## 1. Project overview
 
@@ -49,9 +49,10 @@ The user selected **CORE SPEC v1.0 (option B)** and approved U1–U15 as the C0 
 - I0–I3 foundation merged in PR #54 (`8a6315d`): domain DTOs, versioned manifest, BigInt Q arithmetic, pure resolver, and initial exact tests.
 - I4 atomic settlement merged in PR #55 (`e097419`): canonical JSON/SHA-256, stack reservations, territory locks, copy-on-write applier, idempotency ledger, rollback, and Chronicle event.
 - I5 march/supply core merged in PR #56 (`5f11be1`): slowest-unit speed, per-edge terrain modifiers, next-safe-stop food reservation, awaiting_supply/resume, FOOD remainder, owner-paid upkeep, return-node tie-break, and support-arrival-first tick order.
-- I6 consumer adapters are under review in PR #57: common CombatResult projections for player report, faction-side AI outcomes, Chronicle events, replay serialization/deserialization, and deterministic replay verification. They are not yet connected to live GameState v3 consumers.
-- C1 discrepancy C1-DISCREPANCY-001 remains open: G-01 expected defense 450 conflicts with the approved DEF_INF table/formula result 400; G-02–G-04 depend on the conflicting value. These vectors are isolated and not silently corrected.
-- Existing GameState/save schema v3, legacy combat runtime, and save payloads remain unchanged. I5 is merged; I6 is under PR #57 verification; I7–I8 migration/QA/release work remains staged. `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` records the staged implementation and QA plan only.
+- I6 consumer adapters merged in PR #57 (`bb15d22`): common CombatResult projections for player report, faction-side AI outcomes, Chronicle events, replay serialization/deserialization, and deterministic replay verification. They are not yet connected to live GameState v3 consumers.
+- I7 lossless v3 migration preview is being revalidated after fixing the initial-state declaration order and reconciling the corrected G-01–G-04 tests. It is dry-run only, preserves the raw payload, requires explicit territory state, and contains no migration write path. G3 approval is still required before actual migration.
+- G-01–G-04 golden baselines were recalculated from the approved defense-composition rule and corrected in PR #59; no combat formula, rule, unit statistic, or balance manifest value changed.
+- Existing GameState/save schema v3, legacy combat runtime, and save payloads remain unchanged. I5–I6 are merged; I7 preview is under PR #58 verification; actual migration requires G3 approval; I8 final QA remains staged. `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` records the staged implementation and QA plan only.
 
 ## 6. Canonical documents
 
