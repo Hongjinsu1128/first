@@ -44,17 +44,19 @@ export function Hud() {
     <div className="hud-root">
       <TopBar />
       <RealmNavigation activeTab={activeTab} onSelect={setActiveTab} />
-      <main className="hud-map" aria-label="엘도리아 월드맵">
-        <div className="map-frame">
-          <div className="map-frame-heading">
-            <span>WORLD ATLAS</span>
-            <strong>대륙 지도</strong>
-            <span className="map-frame-hint">타일을 선택해 영토와 행동을 확인하세요</span>
+      <main className="hud-map" aria-label={activeTab === "economy" ? "마을 관리" : "엘도리아 월드맵"}>
+        {activeTab === "economy" ? <VillageView selectedBuilding={selectedBuilding} onSelectBuilding={setSelectedBuilding} /> : (
+          <div className="map-frame">
+            <div className="map-frame-heading">
+              <span>WORLD ATLAS</span>
+              <strong>대륙 지도</strong>
+              <span className="map-frame-hint">타일을 선택해 영토와 행동을 확인하세요</span>
+            </div>
+            <GameCanvas />
           </div>
-          <GameCanvas />
-        </div>
+        )}
       </main>
-      <SidePanel activeTab={activeTab} />
+      <SidePanel activeTab={activeTab} selectedBuilding={selectedBuilding} />
       <footer className="hud-bottom">
         <span>ELDORIA <i>·</i> 왕국 경영 시뮬레이션</span>
         <span>영토 확장 <i>·</i> 경제 성장 <i>·</i> 외교와 전쟁</span>
