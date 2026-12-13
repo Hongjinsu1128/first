@@ -8,6 +8,15 @@ import type { CombatChronicleEvent } from "./settlementTypes";
 export const COMBAT_REPLAY_FORMAT = "eldoria-combat-replay" as const;
 export const COMBAT_REPLAY_VERSION = 1 as const;
 
+function compareUtf8(a: string, b: string): number {
+  const encoder = new TextEncoder();
+  const left = encoder.encode(a), right = encoder.encode(b);
+  for (let i = 0; i < Math.min(left.length, right.length); i += 1) {
+    if (left[i] !== right[i]) return left[i] - right[i];
+  }
+  return left.length - right.length;
+}
+
 export interface CombatCasualtyView {
   readonly stackId: string;
   readonly factionId: string;
@@ -47,9 +56,11 @@ export interface CombatAIOutcome {
   readonly won: boolean;
   readonly resultCode: CombatResult["resultCode"];
   readonly ownLosses: number;
+  readonly friendlyLosses: number;
   readonly opposingLosses: number;
   readonly ownLossesByUnit: Readonly<Record<string, number>>;
   readonly captureEligible: boolean;
+  readonly isAttackerSide: boolean;
   readonly lootQ: Readonly<Record<ResourceType, bigint>>;
   readonly canonicalOutputHash: string;
 }
@@ -115,29 +126,36 @@ export function toCombatReportViewModel(
 }
 
 /** AI consumes the same resolved result; this adapter never recalculates battle power or losses. */
-export function toCombatAIOutcome(result: CombatResult, factionId: string): CombatAIOutcome {
+export function toCombatAIOutcome(input: CombatInputSnapshot, result: CombatResult, factionId: string): CombatAIOutcome {
   if (!factionId.trim()) throw new Error("AI outcome requires a faction ID.");
+  const attackerSide = new Set([input.command.ownerFactionId, ...input.attackerStacks.map((stack) => stack.ownerFactionId)]);
+  const defenderSide = new Set([
+    ...(input.territory.ownerFactionId === null ? [] : [input.territory.ownerFactionId]),
+    ...input.territory.localGarrison.map((stack) => stack.ownerFactionId),
+    ...input.fieldSupportStacks.map((stack) => stack.ownerFactionId),
+  ]);
+  const isAttackerSide = attackerSide.has(factionId);
+  const isDefenderSide = defenderSide.has(factionId);
+  if (!isAttackerSide && !isDefenderSide) throw new Error("AI faction is not a participant or command owner.");
   const ownLossesByUnit: Record<string, number> = {};
-  let ownLosses = 0;
-  let opposingLosses = 0;
+  let ownLosses = 0, friendlyLosses = 0, opposingLosses = 0;
   for (const casualty of result.casualties) {
     if (casualty.ownerFactionId === factionId) {
       ownLosses += casualty.losses;
       ownLossesByUnit[casualty.unitId] = (ownLossesByUnit[casualty.unitId] ?? 0) + casualty.losses;
+    } else if ((isAttackerSide && attackerSide.has(casualty.ownerFactionId))
+      || (isDefenderSide && defenderSide.has(casualty.ownerFactionId))) {
+      friendlyLosses += casualty.losses;
     } else {
       opposingLosses += casualty.losses;
     }
   }
+  const noLoot: Record<ResourceType, bigint> = { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n };
   return {
-    battleId: result.battleId,
-    factionId,
-    won: result.winnerFactionId === factionId,
-    resultCode: result.resultCode,
-    ownLosses,
-    opposingLosses,
-    ownLossesByUnit,
-    captureEligible: result.captureEligible,
-    lootQ: result.lootQ,
+    battleId: result.battleId, factionId, won: result.winnerFactionId === factionId,
+    resultCode: result.resultCode, ownLosses, friendlyLosses, opposingLosses, ownLossesByUnit,
+    captureEligible: result.captureEligible && factionId === input.command.ownerFactionId,
+    isAttackerSide, lootQ: factionId === input.command.ownerFactionId ? result.lootQ : noLoot,
     canonicalOutputHash: result.canonicalOutputHash,
   };
 }
@@ -250,7 +268,7 @@ export function buildCombatConsumerBundle(
     report: toCombatReportViewModel(input, result, settlementStatus),
     chronicle: toCombatChronicleEvent(input, result),
     replay,
-    aiOutcomes: [...new Set(factionIds)].sort().map((factionId) => toCombatAIOutcome(result, factionId)),
+    aiOutcomes: [...new Set(factionIds)].sort(compareUtf8).map((factionId) => toCombatAIOutcome(input, result, factionId)),
   };
 }
 
