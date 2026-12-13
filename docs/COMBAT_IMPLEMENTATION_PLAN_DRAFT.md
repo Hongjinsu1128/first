@@ -1,7 +1,7 @@
 # 전투 시스템 구현 로드맵 — Combat Implementation Plan v0.1
 
 > 상태: **I0–I3 구현 기반 병합 완료 / I4 원자적 정산 구현·검증 진행 중(2026-12-13)**
-> 선행 문서: \`UNIFIED_COMBAT_RULEBOOK_DRAFT.md\` (C0 승인), \`COMBAT_C1_FORMULA_TEST_DRAFT.md\` (C1 문서 설계 후보)
+> 선행 문서: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` (C0 승인), `COMBAT_C1_FORMULA_TEST_DRAFT.md` (C1 v0.4 사용자 승인 완료; G-01~G-04 불일치 기록)
 > 목적: C1 승인 이후 실제 웹 런타임에 통합할 때 작업 순서·의존성·검증·롤백 기준을 고정한다.
 > 범위: 본 계획에 따른 단계별 런타임 구현은 사용자 승인되었다. GameState/세이브 스키마 전환은 I7 및 G3 검증 이후, 실제 세이브 마이그레이션은 dry-run·미리보기·별도 승인 이후에만 허용한다. Production 배포는 G4 별도 승인 전까지 금지한다.
 
