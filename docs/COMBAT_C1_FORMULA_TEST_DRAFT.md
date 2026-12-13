@@ -216,7 +216,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | Terrain / wall | plains / 0 |
 | AttackPower | 746.5 |
 | DefensePower | 450.0 |
-| PowerRatio | 1.6588888889 |
+| PowerRatio | 1.658888 |
 
 계산: 창병 상성 가중치 `0.8×1.00 + 0.2×1.35 = 1.07`; 궁수 `0.8×1.30 + 0.2×1.00 = 1.24`. 방어는 공격군이 전부 비기병이므로 DEF_INF 사용.
 
@@ -225,8 +225,8 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | Input | Value |
 |---|---:|
 | PowerRatio | 1.6588888889 |
-| Attacker loss rate | 0.15070328198 |
-| Defender loss rate | 0.41472222222 |
+| Attacker loss rate | 0.150703 |
+| Defender loss rate | 0.414722 |
 | Attacker total loss | 2 |
 | Attacker losses | spearman 1, archer 1 |
 | Defender total loss | 4 |
@@ -237,8 +237,8 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | Input | Value |
 |---|---:|
 | skirmishCap | 0.45 |
-| Attacker loss rate | 0.16924362725 |
-| Defender loss rate | 0.28075637275 |
+| Attacker loss rate | 0.169243 |
+| Defender loss rate | 0.280756 |
 | Attacker total loss | 2 |
 | Attacker losses | spearman 1, archer 1 |
 | Defender total loss | 2 |
@@ -252,7 +252,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | assaultLossCap | 0.95 |
 | Winner power | 746.5 |
 | Loser power | 450.0 |
-| Winner loss rate | 0.46803038904 |
+| Winner loss rate | 0.468028 |
 | Winner total loss | 7 |
 | Winner losses | spearman 5, archer 2 |
 | Loser losses | all 10 defenders |
@@ -317,7 +317,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 | Input | Value |
 |---|---:|
-| attackerLossRate | 0.46803038904 |
+| attackerLossRate | 0.468028 |
 | defenderLossRate | 1.0 |
 | assaultLoyaltyBase | 20 |
 | assaultLoyaltySurvivorBonus | 15 |
