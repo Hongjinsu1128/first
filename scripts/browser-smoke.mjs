@@ -26,6 +26,12 @@ try {
   const mapSize = await mapCanvas.evaluate((canvas) => ({ width: canvas.width, height: canvas.height }));
   if (mapSize.width <= 0 || mapSize.height <= 0) throw new Error("World map canvas has no renderable size");
 
+  const keyboardMap = page.locator(".map-host canvas");
+  await keyboardMap.focus();
+  await page.keyboard.press("ArrowRight");
+  const keyboardSelection = await page.locator(".hud-selection-footer").innerText();
+  if (!/좌표 \\d+, \\d+/.test(keyboardSelection)) throw new Error("Keyboard map navigation did not select a tile");
+
   await page.getByRole("button", { name: "통치" }).click();
   await page.getByRole("heading", { name: "작위 및 통치 권한" }).waitFor();
   await page.getByRole("heading", { name: "왕 즉위" }).waitFor();
@@ -88,11 +94,27 @@ try {
 
   await page.getByRole("button", { name: "재개" }).waitFor();
   await page.getByRole("button", { name: "1x" }).waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator(".map-host canvas").waitFor({ state: "visible" });
+  const mobileLayout = await page.evaluate(() => ({
+    viewportWidth: window.innerWidth,
+    rootWidth: document.querySelector(".hud-root")?.getBoundingClientRect().width ?? 0,
+    mapWidth: document.querySelector(".map-host")?.getBoundingClientRect().width ?? 0,
+    sideHeight: document.querySelector(".hud-side")?.getBoundingClientRect().height ?? 0,
+  }));
+  if (mobileLayout.rootWidth > mobileLayout.viewportWidth + 1 || mobileLayout.mapWidth <= 0 || mobileLayout.sideHeight <= 0) {
+    throw new Error("Mobile HUD layout is not usable: " + JSON.stringify(mobileLayout));
+  }
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const tabletWidth = await page.locator(".map-host").evaluate((element) => element.getBoundingClientRect().width);
+  if (tabletWidth <= 0) throw new Error("Tablet map layout has no width");
+  await page.setViewportSize({ width: 1280, height: 900 });
+
   if (pageErrors.length) throw new Error("Browser runtime errors: " + pageErrors.join("; "));
 
   console.log(JSON.stringify({
     result: "PASS",
-    checks: ["new game", "Pixi world map canvas", "governance HUD and promotion requirements", "world chronicle panel and filters", "1x progression", "pause", "5x speed", "20x speed", "manual save", "portable save export", "reload restore", "portable save import", "default controls after reload"],
+    checks: ["new game", "Pixi world map canvas", "governance HUD and promotion requirements", "world chronicle panel and filters", "1x progression", "pause", "5x speed", "20x speed", "manual save", "portable save export", "reload restore", "portable save import", "keyboard map navigation", "mobile and tablet responsive layout"],
     savedGameSeconds: savedTime,
     restoredGameSeconds: restoredTime,
   }, null, 2));
