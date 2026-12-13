@@ -421,6 +421,9 @@ try {
   });
   const vassalResult = resolver.resolveCombat(vassalInput);
   const vassalAI = consumers.toCombatAIOutcome(vassalInput, vassalResult, "vassal");
+  const aiEvaluation = consumers.evaluateCombatForAI(vassalInput, "vassal");
+  assert.equal(aiEvaluation.result.canonicalOutputHash, vassalResult.canonicalOutputHash);
+  assert.equal(aiEvaluation.outcome.ownLosses, vassalAI.ownLosses);
   assert.equal(vassalAI.isAttackerSide, true);
   assert.equal(vassalAI.won, true);
   assert.equal(vassalAI.captureEligible, false);
