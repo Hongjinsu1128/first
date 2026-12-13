@@ -244,3 +244,62 @@ CORE SPEC SPD/FOOD are not fully defined as game-time units in the current web c
 - No combat balance tuning or reinterpretation of the source formula.
 - No implementation in this documentation-only design change.
 - No silent schema migration, unit duplication, or loss of existing save data.
+
+
+## 10. C0 source-contract audit — verified against current main
+
+Audit scope: read-only inspection of `src/core/combat.ts`, `src/core/types.ts`, `src/core/storage.ts`, `src/core/march.ts`, `src/core/worldGen.ts`, and the CORE SPEC v1.0 text. This is a documentation audit only. No runtime source, rules, balance, schema, or save data was changed.
+
+### 10.1 Current implementation facts
+
+| Area | Verified current behavior | Consequence for migration |
+|---|---|---|
+| Unit model | `UnitType` is `spearman | archer | heavy_cavalry | siege_engine`; faction-level units are stored in a global pool. | New unit IDs and local garrisons require an explicit model transition. |
+| Battle calculation | `resolveBattle` compares attack/defense points; losing side is wiped and winning side loses a power-ratio-derived share. It has no command, terrain, loyalty, building damage, or capture input/output. | It is not a partial implementation of the five CORE SPEC orders; preserve it as the legacy resolver during transition. |
+| Battle application | `applyBattleReport` deducts defender losses from the defending faction's global units and deducts loot from its global resources. | Territory-local force ownership does not exist yet. |
+| March origin | `dispatchMarch` always selects the faction's owned capital as origin. | Reinforcement from a selected friendly/subject territory requires a new origin-selection contract. |
+| March lifecycle | A march has only `outbound` / `returning`; survivors automatically return. | Reinforcement's temporary defense window and stationed/return transitions cannot be represented by the current lifecycle. |
+| Territory state | A territory stores ID, owner, coordinate, kind, and optional legacy IDs only. | Loyalty, local buildings, garrison, siege and occupation state are not currently persisted. |
+| Faction buildings | Buildings are faction-level; wall level is derived from the faction's building pool for capital/city battles. | A territory-specific wall/building model needs an explicit allocation/migration rule. |
+| Save format | GameState and save envelope are schema v3. Existing v1→v2→v3 migrations do not add combat-local state. | Keep v3 parsing intact; no implicit v4 migration/defaults. |
+| World terrain | Eight visual terrain IDs are persisted/regenerated: snowfield, tundra, coast, jungle, forest, highland, desert, volcanic. Four climate zones are a separate field. | Combat terrain needs a total, tested adapter; climate cannot substitute for terrain. |
+| Movement | Existing march speeds are centralized as 4/4/6/2 tiles per game-hour for legacy units; travel seconds are distance ÷ speed × 3600. | CORE SPEC SPD values cannot be copied into movement until their unit is explicitly confirmed. |
+| Food/upkeep | Current march/supply logic is not the CORE SPEC per-unit FOOD-per-hour model. | Do not infer the new FOOD unit from current supply penalties. |
+
+### 10.2 Verified CORE SPEC source inconsistencies
+
+The source code embedded in CORE SPEC v1.0 is the reference for the currently supplied formula, but its values do not consistently consume the adjacent unit-stat table:
+
+1. The unit table defines `DEF_INF` and `DEF_CAV`, but the resolver's defender-power formula instead hard-codes 58 (spearman), 28 (archer), 33 (cavalry), 20 (ram), and 10 (catapult). The table's defense columns are therefore not the values actually used by that function.
+2. The cavalry attack expression applies `rangedOrSiegeShare` in both the archer-counter term and the ram-counter term. This may be an accidental double-count; it must be resolved as a formula decision, not silently corrected during extraction.
+3. The archer formula applies the ram counter coefficient to the aggregate `rangedOrSiegeShare`, which includes archers and catapults as well as rams. The intended target grouping needs confirmation.
+4. The ram counter matrix declares 0.60 against every unit, but the formula only uses the spearman coefficient (with a 0.60 fallback) and does not calculate a full target-distribution-weighted ram matchup.
+5. The CORE SPEC prose says raid survivors loot and return, but the embedded `CombatOutput` and `resolveCombat` return no loot, cargo, or march transition. Those effects require a separately specified application contract.
+6. `vassal_strike` uses full-engagement losses and may reduce loyalty in the supplied function, while capture is explicitly restricted to `assault`. This is internally consistent with the function but must be stated as the canonical order rule.
+7. The supplied function has no explicit input validation contract for finite/non-negative forces, wall/building levels, loyalty bounds, or parameter ranges. Those are required resolver preconditions, not balance values.
+
+### 10.3 C0 decision ledger
+
+No decision below is inferred from implementation convenience. Proposed defaults remain proposals until approved.
+
+| ID | Decision required | Evidence-based recommendation | Status |
+|---|---|---|---|
+| D1 | Initial combat parameter set and formula interpretation | Keep every literal from the supplied function in a draft v1 parameter table, flag duplicate/ambiguous expressions, and choose each conflict explicitly. Do not blend table DEF values with hard-coded resolver values. | Blocking |
+| D2 | Legacy `siege_engine` conversion | Preserve the old count as a legacy compatibility unit in migrated saves; do not split or duplicate it. | Blocking |
+| D3 | Initial territory loyalty/buildings/garrisons | Do not invent garrisons. Define loyalty and building defaults from a documented rule before migration. | Blocking |
+| D4 | Eight world terrains → four combat terrains | Use an exhaustive mapping table and reject unmapped values; current suggested mapping is not approved. | Blocking |
+| D5 | Vassal-strike capture | Full engagement and loyalty damage may occur, but only assault transfers ownership, matching the supplied function. | Needs confirmation |
+| D6 | Reinforcement lifecycle | Temporary defensive contribution that returns to its origin after the defense window; permanent stationing is a separate order/action. | Needs confirmation |
+| D7 | SPD and FOOD units | SPD is a candidate tiles/game-hour unit because that is how the current movement engine represents speed; FOOD needs a separately defined consumption period and owner attribution. | Blocking |
+
+### 10.4 C0 exit gate
+
+C0 is complete only when:
+- D1–D7 have explicit accepted decisions (or a clearly scoped deferred decision that blocks dependent work).
+- A versioned initial parameter table has one value and unit/range for every coefficient.
+- The canonical order contract states preconditions, allowed effects, forbidden effects, and lifecycle transitions for all five orders.
+- The world-terrain adapter is exhaustive.
+- The v3 compatibility policy is explicit and preserves the original save payload.
+- The resolver input/output contract and invariant test matrix are approved.
+
+**No C1 runtime implementation, schema v4 work, or save migration starts before this gate is met.**
