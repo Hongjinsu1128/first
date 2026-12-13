@@ -40,7 +40,10 @@ export interface MarchState {
   remainingSeconds: number;
   cargo?: Partial<ResourceAmounts>;
   /** Deterministic owned-territory route used for field supply checks. */
+  /** Legacy settlement IDs retained for older HUD consumers and saves. */
   supplyPathTerritoryIds?: string[];
+  /** Full deterministic tile route, encoded as "x,y" keys. */
+  supplyPathTileKeys?: string[];
   supplyConnected?: boolean;
   supplyPenaltyActive?: boolean;
   /** Next game-time boundary at which disconnected field rations are charged. */
@@ -235,6 +238,8 @@ function isMarch(value: unknown): value is MarchState {
       && Object.values(value.cargo).every(isFiniteNonNegative))
     && (value.supplyPathTerritoryIds === undefined || Array.isArray(value.supplyPathTerritoryIds)
       && value.supplyPathTerritoryIds.every((id) => typeof id === "string" && id.length > 0))
+    && (value.supplyPathTileKeys === undefined || Array.isArray(value.supplyPathTileKeys)
+      && value.supplyPathTileKeys.every((key) => typeof key === "string" && /^\d+,\d+$/.test(key)))
     && (value.supplyConnected === undefined || typeof value.supplyConnected === "boolean")
     && (value.supplyPenaltyActive === undefined || typeof value.supplyPenaltyActive === "boolean")
     && (value.nextSupplyUpkeepAt === undefined || isFiniteNonNegative(value.nextSupplyUpkeepAt));

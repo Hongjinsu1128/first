@@ -1,5 +1,5 @@
 import { SPECIAL_UNIT_UPKEEP_PER_HOUR, UNIT_UPKEEP_PER_HOUR } from "./economy";
-import type { GameState, MarchState, TerritoryState } from "./storage";
+import type { GameState, MarchState } from "./storage";
 import type { UnitType } from "./types";
 
 const CARDINAL_OFFSETS = [
@@ -12,12 +12,6 @@ const SUPPLY_INTERVAL_SECONDS = 3600;
 
 function positionKey(position: { x: number; y: number }): string {
   return String(position.x) + "," + String(position.y);
-}
-
-function compareTerritories(a: TerritoryState, b: TerritoryState): number {
-  return a.position.y - b.position.y
-    || a.position.x - b.position.x
-    || a.id.localeCompare(b.id);
 }
 
 /**
@@ -36,10 +30,10 @@ export function getSupplyNetworkFactionIds(state: GameState, factionId: string):
 }
 
 /**
- * Finds a deterministic four-direction BFS route through owned territory.
+ * Finds a deterministic four-direction BFS route through controlled map tiles.
  * For hostile/neutral destinations, the route ends at the nearest friendly
- * tile adjacent to the destination; the destination itself is never treated
- * as a supplied tile.
+ * tile adjacent to the destination; the destination itself is never traversed.
+ * The returned path consists of stable "x,y" tile keys.
  */
 export function findSupplyPath(
   state: GameState,
@@ -48,63 +42,51 @@ export function findSupplyPath(
   destination: { x: number; y: number },
 ): string[] | null {
   const networkFactionIds = getSupplyNetworkFactionIds(state, factionId);
-  const passable = state.territories
-    .filter((territory) => territory.ownerFactionId !== null
-      && networkFactionIds.has(territory.ownerFactionId))
-    .sort(compareTerritories);
-  const byPosition = new Map(passable.map((territory) => [positionKey(territory.position), territory]));
-  const start = byPosition.get(positionKey(origin));
+  const passable = state.worldTiles
+    .filter((tile) => tile.ownerFactionId !== null && networkFactionIds.has(tile.ownerFactionId))
+    .sort((a, b) => a.y - b.y || a.x - b.x);
+  const byPosition = new Map(passable.map((tile) => [positionKey(tile), tile]));
+  const keyOf = (position: { x: number; y: number }) => positionKey(position);
+  const start = byPosition.get(keyOf(origin));
   if (!start) return null;
 
-  const destinationTerritory = state.territories.find((territory) =>
-    positionKey(territory.position) === positionKey(destination));
+  const destinationTile = state.worldTiles.find((tile) => keyOf(tile) === keyOf(destination));
   const goals = new Set<string>();
-  if (destinationTerritory && destinationTerritory.ownerFactionId !== null
-    && networkFactionIds.has(destinationTerritory.ownerFactionId)) {
-    goals.add(destinationTerritory.id);
+  if (destinationTile && destinationTile.ownerFactionId !== null
+    && networkFactionIds.has(destinationTile.ownerFactionId)) {
+    goals.add(keyOf(destinationTile));
   } else {
     for (const offset of CARDINAL_OFFSETS) {
-      const neighbor = byPosition.get(positionKey({
-        x: destination.x + offset.x,
-        y: destination.y + offset.y,
-      }));
-      if (neighbor) goals.add(neighbor.id);
+      const neighbor = byPosition.get(keyOf({ x: destination.x + offset.x, y: destination.y + offset.y }));
+      if (neighbor) goals.add(keyOf(neighbor));
     }
   }
   if (goals.size === 0) return null;
 
-  const queue: TerritoryState[] = [start];
-  const visited = new Set<string>([start.id]);
-  const previous = new Map<string, string | null>([[start.id, null]]);
-  let reached: TerritoryState | undefined;
-
+  const startKey = keyOf(start);
+  const queue = [start];
+  const visited = new Set<string>([startKey]);
+  const previous = new Map<string, string | null>([[startKey, null]]);
+  let reached: string | null = null;
   for (let cursor = 0; cursor < queue.length; cursor += 1) {
     const current = queue[cursor];
-    if (goals.has(current.id)) {
-      reached = current;
-      break;
-    }
-    const neighbors = CARDINAL_OFFSETS
-      .map((offset) => byPosition.get(positionKey({
-        x: current.position.x + offset.x,
-        y: current.position.y + offset.y,
-      })))
-      .filter((territory): territory is TerritoryState => territory !== undefined)
-      .sort(compareTerritories);
-    for (const neighbor of neighbors) {
-      if (visited.has(neighbor.id)) continue;
-      visited.add(neighbor.id);
-      previous.set(neighbor.id, current.id);
-      queue.push(neighbor);
+    const currentKey = keyOf(current);
+    if (goals.has(currentKey)) { reached = currentKey; break; }
+    for (const offset of CARDINAL_OFFSETS) {
+      const nextKey = keyOf({ x: current.x + offset.x, y: current.y + offset.y });
+      const next = byPosition.get(nextKey);
+      if (!next || visited.has(nextKey)) continue;
+      visited.add(nextKey);
+      previous.set(nextKey, currentKey);
+      queue.push(next);
     }
   }
-
-  if (!reached) return null;
+  if (reached === null) return null;
   const path: string[] = [];
-  let currentId: string | null = reached.id;
-  while (currentId !== null) {
-    path.push(currentId);
-    currentId = previous.get(currentId) ?? null;
+  let currentKey: string | null = reached;
+  while (currentKey !== null) {
+    path.push(currentKey);
+    currentKey = previous.get(currentKey) ?? null;
   }
   return path.reverse();
 }
@@ -156,7 +138,12 @@ export function refreshMarchSupply(state: GameState, nowSeconds: number): GameSt
 
     return {
       ...march,
-      supplyPathTerritoryIds: path ?? [],
+      supplyPathTileKeys: path ?? [],
+      supplyPathTerritoryIds: (path ?? []).flatMap((key) => {
+        const [x, y] = key.split(",").map(Number);
+        const territory = state.territories.find((item) => item.position.x === x && item.position.y === y);
+        return territory ? [territory.id] : [];
+      }),
       supplyConnected: connected,
       supplyPenaltyActive,
       nextSupplyUpkeepAt,
