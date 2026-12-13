@@ -276,6 +276,10 @@ export function dispatchCombatMarch(
   manifest: CombatParameterManifest = COMBAT_PARAMETER_MANIFEST,
 ): MarchDispatchOutcome {
   assertFoodAccount(account);
+  if (input.gameSecondQ < 0n) throw new RangeError("March start time cannot be negative.");
+  if (input.arrivalState !== "occupying" && input.arrivalState !== "stationed" && input.arrivalState !== "returning") {
+    throw new Error("Invalid march arrival state.");
+  }
   if (!input.marchId.trim() || !input.commandId.trim() || !input.ownerFactionId.trim()) {
     throw new Error("March identity fields must be non-empty.");
   }
@@ -376,7 +380,10 @@ export function advanceCombatMarch(
   const travelTimeToSafeStopQ = calculateTravelTimeToIndexQ(order, stacks, order.safeStopIndex, modifiers, manifest);
   const movementWindowQ = travelTimeToSafeStopQ < elapsedGameSecondsQ ? travelTimeToSafeStopQ : elapsedGameSecondsQ;
   const requiredSegmentFoodQ = ceilFoodCostQ(foodRate, travelTimeToSafeStopQ, order.foodRemainderNumerator);
-  if (order.reservedFoodQ < requiredSegmentFoodQ || account.reservedQ < order.reservedFoodQ) {
+  if (account.reservedQ < order.reservedFoodQ) {
+    throw new Error("March food reservation is inconsistent with the faction ledger.");
+  }
+  if (order.reservedFoodQ < requiredSegmentFoodQ) {
     const released = order.reservedFoodQ;
     const nextAccount = { ...account, reservedQ: account.reservedQ - released };
     const charge = chargeFoodUpkeep(nextAccount, foodRate, elapsedGameSecondsQ, order.foodRemainderNumerator);
