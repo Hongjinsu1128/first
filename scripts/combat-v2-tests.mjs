@@ -472,7 +472,7 @@ try {
   const migrationWorld = worldGen.generateWorld("migration-fixture", {
     width: 2, height: 2, villageCount: 0, ruinCount: 0, aiFactionCount: 0,
   });
-  const migrationTilesJson = JSON.stringify(migrationWorld.tiles.map((tile) => ({ ...tile, ownerFactionId: null })));
+  const migrationTilesJson = JSON.stringify(migrationWorld.tiles.map((tile) => ({ ...tile, ownerFactionId: tile.x === 0 && tile.y === 0 ? "f1" : null })));
   const rawV3Save = `{"format":"eldoria-save","version":3,"savedAt":"2026-12-13T00:00:00.000Z","state":{"schemaVersion":3,"worldSeed":"migration-fixture","worldWidth":2,"worldHeight":2,"elapsedSeconds":123.125,"factions":[{"id":"f1","name":"Faction One","resources":{"wood":0.0000005,"stone":1.2345675,"iron":100,"food":0,"gold":10},"units":{"spearman":10,"archer":4,"heavy_cavalry":2,"siege_engine":1},"buildings":{"wall":2,"barracks":1,"farm":3,"stable":1}}],"marches":[],"territories":[{"id":"t1","ownerFactionId":"f1","position":{"x":0,"y":0},"kind":"capital"}],"worldTiles":${migrationTilesJson},"chronicle":[]}}`;
   const migrationConfig = {
     worldGenerationVersion: "eldoria-world/1",
