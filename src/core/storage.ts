@@ -270,6 +270,135 @@ export function isGameState(value: unknown): value is GameState {
     && isGameStateBody(value);
 }
 
+/**
+ * Checks cross-entity references and deterministic world invariants that cannot be
+ * validated by checking individual object shapes alone.
+ */
+function hasValidGameStateReferences(value: Record<string, unknown>): boolean {
+  const factions = value.factions as FactionGameState[];
+  const factionIds = new Set(factions.map((faction) => faction.id));
+  if (factionIds.size !== factions.length) return false;
+
+  const width = value.worldWidth as number;
+  const height = value.worldHeight as number;
+  const worldSeed = value.worldSeed as string;
+  if (!worldSeed.trim()) return false;
+
+  let generated: ReturnType<typeof generateWorld>;
+  try {
+    generated = generateWorld(worldSeed, {
+      width,
+      height,
+      villageCount: 0,
+      ruinCount: 0,
+      aiFactionCount: 0,
+    });
+  } catch {
+    return false;
+  }
+
+  const tileByKey = new Map<string, WorldTileState>();
+  for (const tile of value.worldTiles as WorldTileState[]) {
+    const key = tile.x + "," + tile.y;
+    const expected = generated.tiles.find((candidate) => candidate.x === tile.x && candidate.y === tile.y);
+    if (!expected
+      || expected.climateZone !== tile.climateZone
+      || expected.terrain !== tile.terrain
+      || (tile.ownerFactionId !== null && !factionIds.has(tile.ownerFactionId))) {
+      return false;
+    }
+    tileByKey.set(key, tile);
+  }
+  if (tileByKey.size !== width * height) return false;
+
+  const territories = value.territories as TerritoryState[];
+  const territoryIds = new Set<string>();
+  const territoryCoordinates = new Set<string>();
+  for (const territory of territories) {
+    const key = territory.position.x + "," + territory.position.y;
+    if (territoryIds.has(territory.id)
+      || territoryCoordinates.has(key)
+      || territory.position.x >= width
+      || territory.position.y >= height
+      || (territory.ownerFactionId !== null && !factionIds.has(territory.ownerFactionId))
+      || !tileByKey.has(key)) {
+      return false;
+    }
+    territoryIds.add(territory.id);
+    territoryCoordinates.add(key);
+  }
+
+  const marches = value.marches as MarchState[];
+  const marchIds = new Set<string>();
+  const isValidPath = (keys: string[]): boolean => {
+    for (let index = 0; index < keys.length; index += 1) {
+      const match = /^(\d+),(\d+)$/.exec(keys[index]);
+      if (!match) return false;
+      const x = Number(match[1]);
+      const y = Number(match[2]);
+      if (x >= width || y >= height || !tileByKey.has(keys[index])) return false;
+      if (index > 0) {
+        const previous = /^(\d+),(\d+)$/.exec(keys[index - 1]);
+        if (!previous) return false;
+        const dx = Math.abs(x - Number(previous[1]));
+        const dy = Math.abs(y - Number(previous[2]));
+        if (dx + dy !== 1) return false;
+      }
+    }
+    return true;
+  };
+
+  for (const march of marches) {
+    if (marchIds.has(march.id)
+      || !factionIds.has(march.factionId)
+      || march.origin.x >= width || march.origin.y >= height
+      || march.destination.x >= width || march.destination.y >= height
+      || (march.supplyPathTerritoryIds ?? []).some((id) => !territoryIds.has(id))
+      || (march.supplyPathTileKeys !== undefined && !isValidPath(march.supplyPathTileKeys))
+      || (march.pathTileKeys !== undefined && !isValidPath(march.pathTileKeys))) {
+      return false;
+    }
+    if (march.pathTileKeys && march.pathTileKeys.length > 0) {
+      const expectedStart = march.status === "outbound" ? march.origin : march.destination;
+      const expectedEnd = march.status === "outbound" ? march.destination : march.origin;
+      if (march.pathTileKeys[0] !== expectedStart.x + "," + expectedStart.y
+        || march.pathTileKeys[march.pathTileKeys.length - 1] !== expectedEnd.x + "," + expectedEnd.y) {
+        return false;
+      }
+    }
+    marchIds.add(march.id);
+  }
+
+  const relations = (value.vassalRelations ?? []) as VassalRelationState[];
+  const parentByVassal = new Map<string, string>();
+  for (const relation of relations) {
+    if (!factionIds.has(relation.overlordFactionId)
+      || !factionIds.has(relation.vassalFactionId)
+      || parentByVassal.has(relation.vassalFactionId)
+      || (relation.pendingAttackTargetTerritoryId !== undefined
+        && !territoryIds.has(relation.pendingAttackTargetTerritoryId))) {
+      return false;
+    }
+    parentByVassal.set(relation.vassalFactionId, relation.overlordFactionId);
+  }
+  for (const vassalId of parentByVassal.keys()) {
+    const visited = new Set<string>();
+    let currentId: string | undefined = vassalId;
+    while (currentId !== undefined) {
+      if (visited.has(currentId)) return false;
+      visited.add(currentId);
+      currentId = parentByVassal.get(currentId);
+    }
+  }
+
+  const victory = value.victory as VictoryState | undefined;
+  if (victory && (!factionIds.has(victory.winnerFactionId)
+    || victory.summary.defeatedFactionIds.some((id) => !factionIds.has(id)))) {
+    return false;
+  }
+  return true;
+}
+
 /** Validates everything shared by schema v2 and v3 (all fields except schemaVersion/chronicle). */
 function isGameStateBody(value: Record<string, unknown>): boolean {
   return true
@@ -316,7 +445,8 @@ function isGameStateBody(value: Record<string, unknown>): boolean {
         && (relation.discontent === undefined || typeof relation.discontent === "number"
           && Number.isFinite(relation.discontent) && relation.discontent >= 0 && relation.discontent <= 100)
         && (relation.pendingAttackTargetTerritoryId === undefined
-          || typeof relation.pendingAttackTargetTerritoryId === "string")));
+          || typeof relation.pendingAttackTargetTerritoryId === "string")))
+    && hasValidGameStateReferences(value);
 }
 
 function cloneJson<T>(value: T): T {
