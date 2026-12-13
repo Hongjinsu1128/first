@@ -210,33 +210,21 @@ No implementation should begin past C0 until the decisions in §8 are resolved.
 - v3→v4 migration fixtures for old saves with no marches, outbound marches, returning marches, legacy units, relics, vassals, and victory state.
 - Deterministic save/load/replay at each order lifecycle boundary.
 
-## 8. Open decisions required before coding
+## 8. Historical open decisions — superseded by C0/C1
 
-### D1 — CORE SPEC internal stat inconsistency (blocking)
-The unit table and supplied `resolveCombat` function disagree on some numeric values (for example, defense columns versus hard-coded defender coefficients). This is a **parameter-source conflict**, not a conflict about foundational laws. Extract every numeric coefficient into one versioned parameter set, then resolve duplicate/conflicting values as a baseline parameter decision. Do not treat current function literals as immutable laws, and do not silently blend the table and function. Record the selected baseline as the initial balance version; later balance patches may change it without changing the invariants in §1.0.
+The questions below were blocking in the original source audit. They are no longer active as written because the user approved the C0 decisions U1–U15 and the C1 document now contains detailed candidates. The canonical source of truth is the unified rulebook plus the C1 candidate; this supporting audit must not be used to reopen already approved C0 decisions.
 
-### D2 — Legacy siege migration (blocking)
-How should one old `siege_engine` unit convert to the two new types? Options: all ram, all catapult, fixed split (requires a ratio), or preserve as a non-trainable legacy unit until retired. Recommendation: preserve as a legacy compatibility unit in migrated saves; new recruitment uses ram/catapult. This avoids inventing unit composition and avoids duplicating the old count.
+| Historical item | Current disposition | Canonical reference |
+|---|---|---|
+| D1 — DEF table vs hard-coded defense coefficients | Resolved in C0: DEF_INF/DEF_CAV table is the sole canonical defense source; old literals are excluded. | Unified Rulebook §20 U1; C1 §4, §27 |
+| D2 — legacy siege_engine conversion | Resolved in C0: preserve the original count in legacy reserve; never split automatically into ram/catapult. | Unified Rulebook §20 U10; C1 §24 |
+| D3 — territory loyalty/garrison defaults | Resolved as a policy: no invented defaults and no free legacy garrisons. New-world spawn values remain C1 candidates requiring approval. | Unified Rulebook §20 U8–U9; C1 §17 |
+| D4 — world terrain mapping | C0 requires explicit exhaustive mapping and rejects unknown IDs. Current eight-ID candidate mapping is documented; jungle/desert/volcanic semantics remain C1 candidates. | Unified Rulebook §20 U7; C1 §21 |
+| D5 — VASSAL_STRIKE capture | Resolved in C0: VASSAL_STRIKE may damage loyalty but cannot capture; only ASSAULT can capture. | Unified Rulebook §20 U6 |
+| D6 — REINFORCE lifecycle | Resolved in C0: reserve real source garrison, preserve owner, return survivors to origin; permanent stationing is a separate action. | Unified Rulebook §6.4; C1 §5.5, §19 |
+| D7 — SPD/FOOD units | Resolved in C0: SPD is tiles/game-hour and FOOD is per unit/game-hour, paid by the owning faction. Detailed time/supply behavior is a C1 candidate. | Unified Rulebook §10; C1 §18 |
 
-### D3 — Territory defaults (blocking)
-CORE SPEC provides loyalty behavior but does not define initial loyalty, building durability, or default garrison for every existing territory. These must be specified before schema v4 migration. Recommendation: define a single default loyalty value, derive wall/building levels from existing territory/building ownership only where evidence exists, and never synthesize a free garrison.
-
-### D4 — World terrain mapping (blocking)
-Approve an exhaustive mapping from eight current world terrain values to four combat terrain values. Proposed initial mapping for discussion:
-- snowfield, tundra → snow
-- highland → highland
-- forest, jungle → forest
-- coast, desert, volcanic → plains
-This is a proposal only; do not code it without approval.
-
-### D5 — Vassal strike capture semantics
-The prose says vassal strike uses full engagement, but the supplied function sets `captured` only for `assault`. Recommendation: vassal strike can defeat/disable the target and reduce loyalty but cannot directly transfer territory; the overlord must issue an assault or a separate post-war claim. Confirm.
-
-### D6 — Reinforcement garrison lifecycle
-Confirm whether reinforcement is a temporary battle-only contribution that returns home after defense, or a permanent stationing action. Recommendation: temporary battle-only contribution, with separate garrison transfer later.
-
-### D7 — Movement and food upkeep units
-CORE SPEC SPD/FOOD are not fully defined as game-time units in the current web clock. Confirm the conversion baseline (e.g. SPD in tiles/hour and FOOD as food per unit per hour) before movement/upkeep integration. Recommendation: use tiles/hour and food/hour, then calibrate only after deterministic mechanics are correct.
+Remaining gates are not unresolved source questions: C1 candidate approval, runtime exact-match/property/integration tests, migration design approval, and separate implementation authorization remain pending. No implementation is authorized by this audit.
 
 ## 9. Non-goals of this design
 
@@ -284,7 +272,7 @@ U1–U15 were explicitly approved by the user on 2026-12-13 and are recorded in 
 
 | ID | Approved direction | Current design follow-up |
 |---|---|---|
-| D1 | Use DEF_INF/DEF_CAV table as the only canonical defense stats; target-by-target counter weighting | C1 Q formulas and G-01–G-18 |
+| D1 | Use DEF_INF/DEF_CAV table as the only canonical defense stats; target-by-target counter weighting | C1 Q formulas and G-01–G-20 |
 | D2 | Preserve legacy `siege_engine`; never split it automatically into ram/catapult | v3→new-schema migration proposal in C1 §24 |
 | D3 | No invented loyalty/garrison defaults; new world generation must provide explicit tables | C1 §17 candidate values; require explicit generator config |
 | D4 | Exhaustive visual-terrain→combat-terrain mapping; unmapped IDs are errors | C1 §21; volcanic/jungle/desert mappings remain provisional |
@@ -298,4 +286,4 @@ The approval fixes rule semantics, not all balance numbers or schema choices. C1
 
 C0 is complete: U1–U15 have explicit user approval and are reflected in the unified rulebook. C1 design is maintained in `COMBAT_C1_FORMULA_TEST_DRAFT.md`, including formula candidates, parameter bounds, deterministic rounding, golden vectors, migration requirements, and a single resolver contract.
 
-C1 is not considered approved merely because the draft is complete. Independent Q arithmetic verification for G-01–G-18 is recorded in C1 §26. Runtime TypeScript exact-match tests, automated design checks, and user review remain required. Runtime implementation, GameState schema changes, and save migration remain prohibited until C1 is accepted and implementation is separately authorized.
+C1 is not considered approved merely because the draft is complete. Independent Q arithmetic verification for G-01–G-18 is recorded in C1 §26 (G-01–G-10 and G-19–G-20 arithmetic; G-11–G-18 conversion/policy/boundary review). Runtime TypeScript exact-match tests, automated design checks, and user review remain required. Runtime implementation, GameState schema changes, and save migration remain prohibited until C1 is accepted and implementation is separately authorized.
