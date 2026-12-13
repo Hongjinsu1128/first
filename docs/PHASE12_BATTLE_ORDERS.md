@@ -32,3 +32,11 @@ These are structural and ruleset mismatches, not merely missing UI controls. Tra
 ## Completion criteria
 
 Safe battle-report transparency and regression tests pass without altering the current combat formula or GameState schema. Deferred mechanics remain clearly identified as not implemented.
+
+
+## 완료 기록
+- PR #44 병합: https://github.com/Hongjinsu1128/first/pull/44
+- main SHA: dccc006358875ca2170de975295cc7903446c48d
+- CI 9개 통과: Phase 12 Battle Report Validation 포함 기존 8개 검증 모두 통과.
+- 전투 알림/전투 이력에 실제 공격군·방어군 손실 합계를 표시.
+- CORE SPEC의 다섯 출병 명령은 현재 Core의 병종/지형/충성도/거점 주둔 모델과 충돌하여 구현 보류. 밸런스 수치 및 GameState schema는 변경하지 않음.
