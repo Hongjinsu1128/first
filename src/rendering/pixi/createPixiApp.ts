@@ -108,6 +108,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     cameraLayer.addChildAt(mapBackground, 0);
     worldLayer.addChild(tileLayer, terrainDetailLayer, territoryLayer, supplyLayer, routeLayer, markerLayer);
     const tileByPosition = new Map(initialState.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
+    let lastTerrainTiles: typeof initialState.worldTiles | null = null;
     let zoom = 1;
     let panX = 0;
     let panY = 0;
@@ -160,15 +161,16 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     const draw = () => {
       const state = core.getSnapshot();
       const selection = ui.getSnapshot().selectedId;
-      tileLayer.clear();
-      terrainDetailLayer.clear();
       routeLayer.clear();
       supplyLayer.clear();
       territoryLayer.clear();
       markerLayer.removeChildren().forEach((child) => child.destroy());
 
       const tileStateByPosition = new Map(state.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
-      for (const tile of state.worldTiles) {
+      if (state.worldTiles !== lastTerrainTiles) {
+        tileLayer.clear();
+        terrainDetailLayer.clear();
+        for (const tile of state.worldTiles) {
         const x = tile.x * TILE_SIZE;
         const y = tile.y * TILE_SIZE;
         tileLayer.rect(x + 1, y + 3, TILE_SIZE - 2, TILE_SIZE - 2).fill({ color: 0x101b1a, alpha: 0.24 });
@@ -226,6 +228,8 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
           detail(0x553d38, 0.85, 1.4);
           terrainDetailLayer.circle(x + 17, y + 19, 1.8).fill({ color: 0xd46b43, alpha: 0.8 });
         }
+        }
+        lastTerrainTiles = state.worldTiles;
       }
 
       const drawBoundary = (x1: number, y1: number, x2: number, y2: number, color: number) => {
