@@ -45,7 +45,7 @@ function formatDuration(seconds: number): string {
   return minutes > 0 ? `${minutes}분` : `${seconds}초`;
 }
 
-export function SidePanel({ activeTab, onTabChange }: { activeTab: PanelTab; onTabChange: (tab: PanelTab) => void }) {
+export function SidePanel({ activeTab }: { activeTab: PanelTab }) {
   const runtime = useRuntime();
   const runtimeSnapshot = runtime.state.getSnapshot();
   const { selectedId } = useUiState();
