@@ -63,3 +63,7 @@ Settlement capture updates exactly the tile at the settlement coordinate. This f
 
 ## Task 7.3 implementation note
 Supply routing now traverses the full 4-direction tile graph, using only tiles owned by the faction and its direct overlord/direct vassals. Hostile and neutral tiles remain impassable; hostile/neutral destinations terminate at an adjacent friendly tile. Existing `supplyPathTerritoryIds` remains as a derived compatibility field while `supplyPathTileKeys` stores the complete route.
+
+
+## Task 7.4 implementation note
+Marches now persist a deterministic 4-direction tile route and reverse it for the return leg. The pathfinder accepts caller-supplied positive terrain-entry costs and defaults unspecified terrain to equal cost 1. March duration intentionally remains the existing CORE SPEC distance/slowest-unit calculation; no terrain movement modifiers are activated until their values are specified in the setting or explicitly approved.
