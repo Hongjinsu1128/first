@@ -429,6 +429,7 @@ export function applyCombatResult(
     casualties: result.casualties,
     rulesetVersion: result.rulesetVersion,
     balanceParameterVersion: result.balanceParameterVersion,
+    worldGenerationVersion: input.worldGenerationVersion,
     gameSecondQ: input.command.arrivalGameSecondQ,
   };
   const nextState: CombatWorldState = {

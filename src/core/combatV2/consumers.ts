@@ -189,6 +189,7 @@ export function toCombatChronicleEvent(
     casualties: result.casualties,
     rulesetVersion: result.rulesetVersion,
     balanceParameterVersion: result.balanceParameterVersion,
+    worldGenerationVersion: input.worldGenerationVersion,
     gameSecondQ: input.command.arrivalGameSecondQ,
   };
 }
