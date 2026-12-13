@@ -19,6 +19,7 @@ try {
     "src/core/combatV2/settlementTypes.ts",
     "src/core/combatV2/settlement.ts",
     "src/core/combatV2/marchSupply.ts",
+    "src/core/combatV2/marchSupply.ts",
     "src/core/types.ts",
   ];
   const compile = spawnSync(path.join(root, "node_modules", ".bin", "tsc"), [
@@ -42,6 +43,7 @@ try {
           .replaceAll('from "./canonical"', 'from "./canonical.js"')
           .replaceAll('from "./resolver"', 'from "./resolver.js"')
           .replaceAll('from "./marchSupply"', 'from "./marchSupply.js"')
+          .replaceAll('from "./marchSupply"', 'from "./marchSupply.js"')
           .replaceAll('from "./settlementTypes"', 'from "./settlementTypes.js"')
           .replaceAll('from "./types"', 'from "./types.js"')
           .replaceAll('from "../types"', 'from "../types.js"');
@@ -55,6 +57,7 @@ try {
   const resolver = await import(pathToFileURL(path.join(output, "combatV2", "resolver.js")).href);
   const canonical = await import(pathToFileURL(path.join(output, "combatV2", "canonical.js")).href);
   const settlement = await import(pathToFileURL(path.join(output, "combatV2", "settlement.js")).href);
+  const marchSupply = await import(pathToFileURL(path.join(output, "combatV2", "marchSupply.js")).href);
   const marchSupply = await import(pathToFileURL(path.join(output, "combatV2", "marchSupply.js")).href);
   const Q = 1_000_000n;
 
