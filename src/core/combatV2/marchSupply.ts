@@ -483,6 +483,12 @@ export function releaseMarchFoodReservation(
 
 /** Support arrivals are committed before attacks; each phase then uses canonical time/territory/command order. */
 export function sortCombatTickEvents(events: readonly CombatTickEvent[]): CombatTickEvent[] {
+  if (events.length === 0) return [];
+  const tick = events[0].arrivalGameSecondQ;
+  if (tick < 0n || events.some((event) => event.arrivalGameSecondQ !== tick
+    || !event.territoryId.trim() || !event.commandId.trim())) {
+    throw new Error("A combat tick batch must contain valid events from one game-time instant.");
+  }
   const compare = (a: CombatTickEvent, b: CombatTickEvent): number =>
     a.arrivalGameSecondQ < b.arrivalGameSecondQ ? -1
       : a.arrivalGameSecondQ > b.arrivalGameSecondQ ? 1
