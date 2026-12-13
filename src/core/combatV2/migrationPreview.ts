@@ -448,7 +448,7 @@ export function previewV3CombatMigration(
     territoryRows.push({ id: territoryId, ownerFactionId, position: { x, y }, visualTerrainId, combatTerrainId });
     territoryTerrain.push({
       territoryId, ownerFactionId, visualTerrainId, combatTerrainId,
-      hasExplicitInitialState: config?.territoryInitialStates[territoryId] !== undefined,
+      hasExplicitInitialState: initialStates[territoryId] !== undefined,
     });
   }
 
