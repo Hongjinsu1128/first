@@ -779,3 +779,28 @@ button:disabled { filter: grayscale(.6); }
 
 .landing-new-game { padding: 13px 16px; border: 1px solid #d6bd8866; background: #151c19a8; color: #d9c79f; font-size: 12px; box-shadow: inset 0 1px #fff1; }
 .landing-new-game:hover { border-color: #d6bd88; background: #29352a; color: #fff0c8; }
+
+
+/* Basic unit portrait cards: shared Eldoria watercolor-webtoon art direction. */
+.army-unit-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin: 12px 0 14px; }
+.army-unit-card { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 8px; border: 1px solid #8e8063; border-radius: 8px; background: linear-gradient(145deg,#2b302a,#1c2522); color: #e8dfca; text-align: left; cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+.army-unit-card:hover { border-color: #c8ad72; transform: translateY(-1px); }
+.army-unit-card.is-selected { border-color: #d9bd7b; background: linear-gradient(145deg,#45402f,#26312a); box-shadow: inset 0 0 0 1px #d9bd7b44, 0 0 12px #d9bd7b18; }
+.army-unit-art { display: grid; place-items: center; flex: 0 0 58px; width: 58px; height: 58px; overflow: hidden; border-radius: 6px; background: radial-gradient(ellipse at 50% 38%,#b6aa8c 0%,#5d6257 72%,#343b35 100%); }
+.army-unit-art img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.army-unit-placeholder { color: #d4bd83; font-size: 27px; }
+.army-unit-card-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.army-unit-card-copy strong { color: #f0e5ca; font-size: 12px; line-height: 1.25; }
+.army-unit-card-copy small { color: #b8b09d; font-size: 10px; }
+.army-training-selection { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 10px; padding: 9px 10px; border-left: 2px solid #c5a86b; background: #d9c9a10d; color: #e4d8bd; font-size: 11px; }
+.army-training-selection span { color: #bdb39d; }
+.army-owned-list li { align-items: center; }
+.army-owned-unit { display: inline-flex; align-items: center; gap: 8px; }
+.army-owned-unit img,.army-owned-placeholder { display: inline-grid; place-items: center; width: 34px; height: 34px; object-fit: contain; border-radius: 5px; background: #b4a78622; }
+.army-owned-placeholder { color: #d4bd83; font-size: 19px; }
+@media (max-width: 460px) {
+  .army-unit-grid { gap: 6px; }
+  .army-unit-card { gap: 6px; padding: 6px; }
+  .army-unit-art { flex-basis: 48px; width: 48px; height: 48px; }
+  .army-unit-card-copy strong { font-size: 11px; }
+}
