@@ -239,7 +239,56 @@ try {
   };
   assert.equal(checkCoronationEligibility(belowPrestige, player.id).eligible, false,
     "one point below the prestige threshold must block coronation");
-  console.log("PASS: AI initialization, autonomous production, tribute, joint attack, grand-lord promotion, coronation thresholds, and state validation");
+  // Rank-based governance: lords cannot rule vassals; grand lords may hold three;
+  // kings retain the existing eight-vassal limit. Grand lords may issue joint attacks.
+  const grandLord = {
+    ...promotionFaction,
+    rank: "grand_lord",
+    isKing: false,
+    units: { ...promotionFaction.units, spearman: 100 },
+  };
+  const grandLordVassal = {
+    ...hostile,
+    units: { ...hostile.units, spearman: 20 },
+  };
+  const thirdFaction = initial.factions.find((f) => f.id !== player.id && f.id !== hostile.id);
+  assert.ok(thirdFaction, "fixture needs another faction for grand-lord vassalage");
+  const grandLordState = {
+    ...initial,
+    factions: initial.factions.map((f) => f.id === player.id ? grandLord
+      : f.id === hostile.id ? grandLordVassal : f),
+    territories: [
+      ...initial.territories.filter((t) => t.id !== hostileCapital.id),
+      { ...hostileCapital, position: { x: playerCapital.position.x + 1, y: playerCapital.position.y } },
+    ],
+  };
+  assert.ok(calculateVassalAcceptanceScore(grandLordState, player.id, hostile.id) >= 100,
+    "grand-lord rank bonus must contribute to acceptance score");
+  let grandLordWithVassal = establishVassalage(grandLordState, player.id, hostile.id);
+  assert.equal(grandLordWithVassal.vassalRelations.at(-1).overlordFactionId, player.id,
+    "grand lord must be allowed to establish a direct vassal");
+  assert.throws(() => establishVassalage(initial, player.id, hostile.id),
+    /grand lord or king/, "ordinary lord must not establish vassalage");
+  const grandLordAttackTarget = initial.territories.find((t) =>
+    t.ownerFactionId !== null && t.ownerFactionId !== player.id && t.ownerFactionId !== hostile.id);
+  assert.ok(grandLordAttackTarget, "fixture needs a hostile joint-attack target");
+  const grandLordOrder = requestJointAttack(grandLordWithVassal, player.id, grandLordAttackTarget.id);
+  assert.ok(grandLordOrder.vassalRelations.some((r) =>
+    r.overlordFactionId === player.id && r.pendingAttackTargetTerritoryId === grandLordAttackTarget.id),
+    "grand lord must be allowed to issue a joint-attack order");
+  assert.throws(() => requestJointAttack(initial, hostile.id, grandLordAttackTarget.id),
+    /grand lord or king/, "ordinary lord must not issue joint-attack orders");
+
+  const threeVassalRelations = Array.from({ length: 3 }, (_, index) => ({
+    overlordFactionId: player.id, vassalFactionId: "sub-vassal-" + index,
+    tributeRate: 0.1, tributeIntervalSeconds: 3600, nextTributeAt: 3600,
+  }));
+  const atGrandLordCap = { ...grandLordState, vassalRelations: threeVassalRelations };
+  assert.throws(() => establishVassalage(atGrandLordCap, player.id, hostile.id),
+    /at most 3 direct vassals/, "grand lord must be limited to three direct vassals");
+  assert.equal(isGameState(grandLordWithVassal), true,
+    "grand-lord direct vassal relation must remain serializable");
+  console.log("PASS: AI, tribute, rank-based vassalage, grand-lord joint attack, promotion, coronation and save validation");
 } finally {
   await server.close();
 }
