@@ -18,3 +18,5 @@ export {
   checkCoronationEligibility, CORONATION_RULES, countControlledRegions,
   checkGrandLordPromotionEligibility, performGrandLordPromotion, GRAND_LORD_PROMOTION_RULES,
 } from "./kingdom";
+
+export { RANK_GOVERNANCE_RULES } from "./aiFactions";
