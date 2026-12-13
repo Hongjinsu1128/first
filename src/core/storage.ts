@@ -239,7 +239,7 @@ function isMarch(value: unknown): value is MarchState {
     && (value.supplyPathTerritoryIds === undefined || Array.isArray(value.supplyPathTerritoryIds)
       && value.supplyPathTerritoryIds.every((id) => typeof id === "string" && id.length > 0))
     && (value.supplyPathTileKeys === undefined || Array.isArray(value.supplyPathTileKeys)
-      && value.supplyPathTileKeys.every((key) => typeof key === "string" && /^\\d+,\\d+$/.test(key)))
+      && value.supplyPathTileKeys.every((key) => typeof key === "string" && /^\d+,\d+$/.test(key)))
     && (value.supplyConnected === undefined || typeof value.supplyConnected === "boolean")
     && (value.supplyPenaltyActive === undefined || typeof value.supplyPenaltyActive === "boolean")
     && (value.nextSupplyUpkeepAt === undefined || isFiniteNonNegative(value.nextSupplyUpkeepAt));
