@@ -605,7 +605,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 | Domain | Required data |
 |---|---|
 | Save metadata | schemaVersion, combatRulesetVersion, balanceParameterVersion, worldGenerationVersion, elapsedGameSecondsQ |
-| Faction resources | resourceBalanceQ by resource ID; reservedResourceQ if a reservation system exists |
+| Faction resources | resourceBalanceQ by resource ID; reservedResourceQ if a reservation system exists; economy adapter owns production deltas |
 | Territory combat | loyalty, local garrison stacks, local buildings, wall level, explicit captureProtected + reason/source, occupation state |
 | Unit stack | stackId, ownerFactionId, unitId, quantity, currentLocation, sourceTerritoryId, state (garrison/marching/occupying/reserved/returning/disbanded) |
 | March | origin, destination, path, current tile, movement remainder, supply state, fractional FOOD remainder, occupying/withdraw transition |
@@ -650,7 +650,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 |---|---|
 | Player UI | 명령 입력/결과 표시만 수행. 전투력·손실·점령을 자체 계산하지 않음 |
 | AI | 플레이어와 같은 command validation/resolver 사용. 별도 AI 전투식 금지 |
-| Automation | 명령 예약/실행만 담당. resolver 결과를 재해석하지 않음 |
+| Automation | 명령 예약/실행만 담당. resolver 결과를 재해석하지 않음 |\n| Economy | 생산/세금 등 외부 생산 델타를 Q 단위로 공급. 전투 resolver는 생산량을 계산하지 않음 |
 | Battle report | CombatResult DTO의 수치를 그대로 표시 |
 | World Chronicle | 동일 DTO에서 사건을 생성. 보고서와 다른 수치 재계산 금지 |
 | Replay | snapshot + recorded versions로 같은 resolver를 실행하거나 저장된 immutable result를 재생 |
