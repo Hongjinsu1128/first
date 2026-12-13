@@ -108,29 +108,30 @@ Exit: duplicate command, stale snapshot, partial write, transaction rollback 테
 
 Exit: 플레이어/AI/자동 전투가 같은 입력에서 같은 결과를 내고, 보고서·Chronicle·replay·저장 값이 일치한다.
 
-## 8. I7 — v3 세이브 호환·마이그레이션
+## 8. I7 — v3 세이브 호환·마이그레이션 preview
 
-마이그레이션은 기능 구현과 별도 브랜치/PR로 수행한다.
+I7은 기존 GameState v3를 변경하지 않는 read-only migration preview까지 구현했다.
 
-1. v3 원본 payload와 hash를 불변 백업한다.
-2. dry-run에서 변환 가능/불가 필드와 손실 가능성을 보고한다.
-3. faction-level 병력은 자동으로 영지에 분배하지 않고 legacy reserve에 보존한다.
-4. heavy_cavalry→cavalry 변환은 승인된 매핑일 때만 1:1 수량 보존으로 수행하며, 신규 전투 파라미터에 따른 능력 변화는 미리보기한다.
-5. siege_engine은 분할하지 않고 legacy reserve에 보존한다.
-6. faction-level buildings를 territory-local 건물로 분배하지 않는다.
-7. loyalty/garrison/captureProtected 누락은 생성하지 않는다. 사용자가 선택한 신규 배치 절차가 끝나기 전 신규 전투를 비활성화한다.
-8. resource decimal → Q는 원본 JSON decimal token에서 정확한 십진 유리수로 파싱한 뒤 roundHalfEven으로 변환한다. 전투 파라미터 decimal은 C1 §15.1에 따라 floor 변환하므로 두 변환 정책을 혼용하지 않는다.
-9. migration ID, source hash, target schema version, 결과 hash, validation report를 기록한다.
-10. 전체 검증 후 원자적으로 commit하며, 실패 시 원본 v3를 그대로 사용한다.
+1. 원본 v3 JSON을 lossless parser로 읽고 모든 숫자 토큰을 원문 decimal/exponent 문자열로 보존한다. IEEE-754 Number를 거치지 않는다.
+2. 자원값은 exact rational parsing과 round-half-even으로 Q 변환하며, 원문 토큰 및 residual을 preview report에 남긴다. 전투 파라미터 변환의 floor 규칙과 혼용하지 않는다.
+3. source payload hash, migration config hash, target schema version으로 deterministic migrationId를 만든다.
+4. 저장된 worldSeed/크기와 worldGenerationVersion을 명시하고, 재생성된 타일·기후·territory owner 일치 및 시각 지형→전투 지형 매핑을 검증한다. volcanic→highland는 provisional warning이다.
+5. 모든 영지의 loyalty, recovery progress, local garrison(빈 배열 포함), local buildings(빈 객체 포함), wall, capture protection, occupation을 명시적으로 제공해야 한다. 누락/불일치는 preview blocked다.
+6. 명시 config의 spearman/archer garrison과 local building/wall만 기존 faction pool에서 차감한다. 자동 병력/건물 분배는 하지 않으며, heavy_cavalry와 siege_engine은 legacy reserve로 그대로 보존한다.
+7. 기존 in-flight march는 원본 v3 payload에 보존한다. 일부 필드만 보고 CombatMarchOrder를 추정 생성하지 않는다.
+8. preview는 projection/report만 반환한다. GameState v3, localStorage, export/import, 기존 save에 대한 write/apply 함수는 없다.
+9. ready_for_approval은 migration 승인이 아니다. 실제 v3→v4 적용은 dry-run 검토와 별도 G3 명시 승인 후에만 설계/수행할 수 있다.
 
-Exit: v3 fixture 전체에서 dry-run과 rollback이 검증되고, 사용자 승인 없이 실제 세이브에 자동 적용되지 않는다.
-
+Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationId, 누락/초과 배치 blocker, TypeScript/build 및 기존 회귀 검증 통과. Actual migration apply는 G3 승인 전 금지.
+ 
 ## 9. I8 — 출시 전 필수 검증
 
+현재 상태: 자동화 QA 진행 중. Combat V2는 기존 GameState v3의 live consumer로 전환되지 않았으며, I8의 isolated-domain QA와 실제 schema migration/production release 승인은 분리한다.
+
 - Unit: Q arithmetic, formulas, validator, command semantics, state transitions.
-- Property: force conservation, resource conservation, ownership uniqueness, deterministic output, idempotency.
-- Integration: applier transaction, save/load, migration, AI/player parity, Chronicle/replay parity.
-- Browser E2E: march arrival, reinforcement timing, battle lock, supply pause/resume, capture, retreat, legacy reserve.
+- Property: force conservation, resource conservation, ownership uniqueness, deterministic output, idempotency. PR #61 adds a deterministic 624-case casualty-conservation/replay-stability sweep.
+- Integration: isolated applier transaction, save/load/replay DTO, read-only migration preview, AI/player parity, Chronicle/replay parity. Live v3 consumer activation remains blocked until G3.
+- Browser E2E: legacy march arrival, reinforcement timing, battle lock, supply pause/resume, capture, retreat, legacy reserve. Combat V2 domain behavior is covered by deterministic Node tests until the approved state migration exists.
 - Regression: Phase 1–15 기존 테스트 전부 유지.
 - Performance: 최대 병력/세력/영지 수에서 resolver와 scheduler 비용 측정.
 - Manual QA: 새 월드 생성, v3 불러오기, 미리보기, 전투 5개 명령, 새로고침/재접속, 전투 기록 재생.
@@ -163,7 +164,7 @@ Exit: v3 fixture 전체에서 dry-run과 rollback이 검증되고, 사용자 승
 - 승인자: 프로젝트 소유자(대화상 명시 승인)
 - 승인 대상: C1 v0.4 설계 후보를 구현 기준으로 채택, I0–I8 순차 착수
 - 승인 제외: production 배포, 실제 세이브 변환/덮어쓰기, 미검증 데이터 자동 보정
-- 현재 진행: I0–I6 기반 구현 완료(PR #54~#57 병합); I7 lossless JSON parser 및 v3 migration preview 구현(PR #58 검증 중); 실제 migration apply는 G3 별도 승인 대기
+- 현재 진행: I0–I7 기반 구현 및 read-only migration preview 완료(PR #54~#57, #59, #60 병합); I8 자동화 QA 진행 중. 실제 migration apply는 G3 별도 승인, production release는 G4 별도 승인 대기
 
 
 ---
@@ -174,7 +175,7 @@ Exit: v3 fixture 전체에서 dry-run과 rollback이 검증되고, 사용자 승
 
 - 하나의 정규 resolver와 하나의 원자적 applier만 사용한다.
 - 모든 소비자가 동일한 CombatResult를 사용한다.
-- G-01~G-20 및 property/integration/E2E 테스트가 통과한다.
+- G-01~G-20 및 property/integration/E2E 테스트가 통과한다. G-01~G-04 교정 exact-match와 624-case deterministic property sweep는 build에 연결되어 있다.
 - 기존 v3 세이브 원본 보존과 명시적 migration 검증이 통과한다.
 - ruleset/parameter/schema/world-generation 버전이 모두 기록된다.
 - 전투 보고서와 Chronicle은 결과를 재계산하지 않는다.
