@@ -100,6 +100,7 @@ try {
   await page.getByRole("button", { name: "일시정지" }).click();
   await page.getByRole("button", { name: "재개" }).waitFor();
   const savedTime = await gameSeconds();
+  await page.locator(".hud-utility-menu summary").click();
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await page.getByText("저장 완료", { exact: true }).waitFor({ timeout: 5000 });
 
@@ -116,6 +117,7 @@ try {
   if (restoredTime < savedTime) throw new Error("Save restore lost elapsed time: saved " + savedTime + ", restored " + restoredTime);
 
   await page.getByRole("button", { name: "일시정지" }).click();
+  await page.locator(".hud-utility-menu summary").click();
   page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "가져오기", exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles(exportedSavePath);
