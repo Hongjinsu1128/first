@@ -1,61 +1,55 @@
-# Post Phase 15 — Deferred Decisions for User Review
+# Post-Phase-15 — Remaining Design Decisions
 
-Phase 10–15 implementation work is complete. The following issues were deliberately not changed because they require a game-design or compatibility decision. They are collected here for the requested discussion after Phase 15.
+Phase 1–15 implementation is complete. Runtime/gameplay development is currently paused by user instruction. This document tracks design questions only; it does not authorize implementation.
 
-## 1. Battle command model (Phase 12)
+## 1. Combat system — target direction approved
 
-**User decision (2026-12-13): adopt option B — CORE SPEC v1.0 combat system as the target.** Detailed migration/integration draft: `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md`. This approves the target direction, not yet every ambiguous formula/default or legacy-save conversion listed in that design.
+**User decision (2026-12-13): adopt CORE SPEC v1.0 option B as the target combat system.**
 
-CORE SPEC lists five march orders:
-- raid
-- skirmish
-- assault
-- reinforce
-- vassal_strike
+The target system consists of:
+- Five units: `spearman`, `archer`, `cavalry`, `ram`, `catapult`.
+- Five orders: `raid`, `skirmish`, `assault`, `reinforce`, `vassal_strike`.
+- Four combat terrains: `plains`, `highland`, `forest`, `snow`.
 
-The current web Core has a single march/arrival combat flow. Its unit roster is four types (spearman, archer, heavy_cavalry, siege_engine), while the specification's combat code uses five (spearman, archer, cavalry, ram, catapult). The current web world uses eight terrain types while the specification uses four. The web territory model also lacks the per-settlement loyalty, target-building durability, siege damage, and garrison/upkeep structures required by the specified modes.
+The user further directed that foundational combat laws must be defined independently of tunable balance values, like physical laws that apply universally. The design now distinguishes invariants from versioned balance parameters.
 
-**Decision needed:** whether to migrate the web model to the CORE SPEC combat types, adapt the specification to the current web model, or define a versioned hybrid. No combat balance values were changed in Phase 12.
+Detailed migration and integration plan: [CORE SPEC Combat Migration Design](CORE_SPEC_COMBAT_MIGRATION_DESIGN.md).
+
+**Still unresolved before implementation:** source formula/parameter conflicts, migration of legacy `siege_engine`, defaults for territory loyalty/buildings/garrisons, mapping of eight world terrain types to four combat terrains, vassal-strike capture semantics, reinforcement lifecycle, and movement/upkeep units. These are listed as D1–D7 in the design document.
 
 ## 2. World dimensions and regional concepts
 
-- Setting/CORE documentation has referenced a 30×30 world; current web default is 48×32.
-- CORE SPEC coronation/victory logic and current web victory code use four climate zones.
-- Other design text references nine political regions. Climate zones and political regions may be distinct concepts, but their relationship is not fully reconciled.
-
-**Decision needed:** define canonical map dimensions and explicitly distinguish political regions from climate zones.
+- Setting/CORE materials have referenced a 30×30 world; current web default is 48×32.
+- Four climate zones are used by current world generation and victory logic.
+- Other setting text references nine political regions. Political regions and climate zones must be defined as separate concepts.
+- Decide the canonical world dimensions and the role/identity of political regions before changing generation or victory logic.
 
 ## 3. Faction scale
 
 - Setting materials describe roughly 45–54 factions.
-- Current web default uses the player plus seven AI factions.
-
-**Decision needed:** decide whether the smaller count is an intentional web MVP scope or whether the world generator must scale to the larger setting.
+- Current web default uses one player plus seven AI factions.
+- Decide whether the smaller count is intentional web scope or whether world generation should scale to the setting.
 
 ## 4. Legacy content counts
 
 - Setting references 20 house legacies; current web definitions contain 18.
 - Setting references 27–36 imperial legacies; current web definitions contain 8.
+- Establish canonical lists, IDs/renaming policy, and any impact on coronation thresholds before content migration.
 
-**Decision needed:** canonical content list, migration/renaming policy, and impact on coronation thresholds. Existing approved thresholds were preserved.
+## 5. Economy and balance
 
-## 5. Unit roster and combat/economy values
-
-- CORE SPEC battle engine uses five unit types; web Core uses four.
-- Combat strength, movement, upkeep, building costs, production, and other economy values differ or remain provisional in code.
-
-**Decision needed:** approve a single source of truth and a versioned balance/migration plan before changing gameplay values.
+- Combat, movement, upkeep, building costs, production, and starting resources include provisional or implementation-specific values.
+- Balance values may change through versioned balance patches, but must not redefine foundational game rules.
+- Do not change values or save semantics while development is paused.
 
 ## 6. Manual release checks
 
-Automated validation for PR #50 passed 12/12 checks, including production build, browser smoke, battle E2E, and the Phase 15 victory/save regression. The manual checklist in RELEASE_READINESS.md remains unchecked because no hands-on device testing or production deployment was performed.
-
-**Decision needed:** decide whether to run manual desktop/mobile QA and where/how to deploy before calling the web build production-released.
+Automated CI for Phase 15 passed on its merged commit. The manual checklist in `RELEASE_READINESS.md` remains unchecked. No hands-on device QA or production deployment has been performed.
 
 ## Preserved baseline
 
 - GameState schema v3.
-- Existing save migration/export/import path.
+- Existing save export/import path and saved-game data.
 - Existing Godot source project unchanged.
-- No changes to PR #1 or PR #22.
-- Phase 12 command-mode work remains explicitly deferred, not silently treated as implemented.
+- Phase 1–15 roadmap work completed.
+- No runtime implementation of the new CORE SPEC combat model has begun.
