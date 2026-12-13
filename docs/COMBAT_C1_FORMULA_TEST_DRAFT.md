@@ -1,6 +1,6 @@
 # 전투 C1 계산식·파라미터·골든 테스트 기준안 v0.4
 
-> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / I0–I6 런타임 검증 진행 중**
+> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / I0–I6 병합 완료; I7 v3 migration preview 검증 진행 중**
 > 선행 기준: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` v0.4 — C0 승인
 > 범위: 순수 전투 계산과 결과 정산 계약을 수식·경계값·테스트 벡터로 구체화한다.
 > 승인: 2026-12-13 사용자 승인으로 이 C1 v0.4를 런타임 구현 기준으로 채택했다. 수치값은 버전 관리되는 밸런스 파라미터이며 불변 법칙이 아니다.
@@ -835,3 +835,14 @@ C1 v0.4는 2026-12-13 사용자 명시 승인으로 전투 런타임 구현의 �
 - [x] G-01–G-20 및 속성/경계 검증 정의
 
 **아직 남은 검증/승인:** G-01–G-20을 TypeScript exact-match 테스트로 옮기는 작업, 자동화된 속성/통합 테스트, 사용자 C1 승인, 별도 런타임 구현 승인. 문서 수준 설계가 닫혔더라도 이 네 항목은 완료된 것으로 표시하지 않는다.
+
+
+## 29. I7 migration preview 검증 경계
+
+- v3 JSON 원본 숫자 토큰을 IEEE-754 Number 변환 없이 보존하는 lossless parser를 사용한다.
+- 자원 Q 변환은 exact rational 및 round-half-even 정책을 적용하고 변환 residual을 preview 결과에 기록한다.
+- migration preview는 read-only projection이다. GameState v3, localStorage, export/import 및 기존 세이브를 수정하지 않는다.
+- 모든 영지의 loyalty, recovery progress, local garrison, local buildings, wall, capture protection, occupation을 명시해야 preview가 ready 상태가 된다.
+- 기존 faction pool에서 명시된 병력/건물 배치만 차감한다. heavy_cavalry와 siege_engine은 자동 변환하지 않고 legacy reserve로 보존한다.
+- 기존 in-flight march는 원본 payload에 보존하며 CombatMarchOrder로 추정 변환하지 않는다.
+- ready_for_approval은 G3 승인이나 실제 migration apply 권한을 뜻하지 않는다. 실제 v3→v4 변환은 별도 명시 승인이 필요하다.

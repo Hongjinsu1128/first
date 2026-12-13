@@ -1,7 +1,7 @@
 # 전투 시스템 구현 로드맵 — Combat Implementation Plan v0.1
 
-> 상태: **I0–I5 구현 기반 병합 완료 / I6 소비자 어댑터 구현·검증 진행 중(2026-12-13)**
-> 선행 문서: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` (C0 승인), `COMBAT_C1_FORMULA_TEST_DRAFT.md` (C1 v0.4 사용자 승인 완료; G-01~G-04 불일치 기록)
+> 상태: **I0–I6 구현 기반 병합 완료 / I7 v3 마이그레이션 dry-run 구현·검증 진행 중(2026-12-13)**
+> 선행 문서: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` (C0 승인), `COMBAT_C1_FORMULA_TEST_DRAFT.md` (C1 v0.4 사용자 승인 완료; G-01~G-04 기대값은 PR #59에서 교정)
 > 목적: C1 승인 이후 실제 웹 런타임에 통합할 때 작업 순서·의존성·검증·롤백 기준을 고정한다.
 > 범위: 본 계획에 따른 단계별 런타임 구현은 사용자 승인되었다. GameState/세이브 스키마 전환은 I7 및 G3 검증 이후, 실제 세이브 마이그레이션은 dry-run·미리보기·별도 승인 이후에만 허용한다. Production 배포는 G4 별도 승인 전까지 금지한다.
 
@@ -163,7 +163,7 @@ Exit: v3 fixture 전체에서 dry-run과 rollback이 검증되고, 사용자 승
 - 승인자: 프로젝트 소유자(대화상 명시 승인)
 - 승인 대상: C1 v0.4 설계 후보를 구현 기준으로 채택, I0–I8 순차 착수
 - 승인 제외: production 배포, 실제 세이브 변환/덮어쓰기, 미검증 데이터 자동 보정
-- 현재 진행: I0–I5 기반 구현 완료(PR #54~#56 병합); I6 report/AI/Chronicle/replay 공통 어댑터 구현(PR #57 검증 중); I7 GameState v3 migration 대기
+- 현재 진행: I0–I6 기반 구현 완료(PR #54~#57 병합); I7 lossless JSON parser 및 v3 migration preview 구현(PR #58 검증 중); 실제 migration apply는 G3 별도 승인 대기
 
 
 ---
@@ -182,17 +182,15 @@ Exit: v3 fixture 전체에서 dry-run과 rollback이 검증되고, 사용자 승
 - 롤백과 수동 QA가 완료되고 사용자 출시 승인을 받았다.
 
 
-## 13. 구현 중 발견한 설계 불일치 기록
+## 13. 골든 벡터 기준값 교정 기록
 
-### C1-DISCREPANCY-001 — G-01~G-04 방어력 기대값 충돌
+### G-01~G-04 — 방어력 기준 및 파생 기대값 교정
 
-- C1 §3.1 파라미터 manifest: spearman DEF_INF=45, cavalry DEF_INF=20.
-- C1 §4/§27.3 방어력 식: 공격 편성이 전부 비기병이면 두 방어 병종 모두 DEF_INF를 사용한다.
-- G-01 입력(방어 spearman 8, cavalry 2, 공격 전원 비기병, plains, wall 0)을 위 표/식에 그대로 대입하면 DefensePower=8×45+2×20=400이 된다.
-- 그러나 G-01은 DefensePower=450, PowerRatio=1.658888을 기대한다. G-02~G-04의 손실률/결과도 이 450 기대값을 전제로 작성되어 있다.
-- 현재 구현은 명시된 표와 식을 따르며 400을 산출한다. 기대값 450에 맞추려고 능력치/공식을 임의 변경하지 않는다.
-- **보류 범위:** G-01~G-04 exact-match 승인. 관련 expected values와 파라미터 정의를 재검토하기 전까지 해당 벡터를 통과 처리하지 않는다.
-- **계속 진행:** 독립적으로 일치하는 G-05~G-20, 명령별 경계·속성 테스트 및 다른 I3 작업은 계속한다.
+- C1 §4/§27.3에 따라 방어 기여 DEF_INF/DEF_CAV 선택은 공격군의 비기병/기병 구성비로 결정한다.
+- G-01 공격군은 전원 비기병이므로 수비 창병·기병 모두 DEF_INF를 사용한다.
+- 따라서 DefensePower는 `8×45 + 2×20 = 400`, PowerRatio는 1.866250이다. 기존 450/1.658888은 수비 기병에 DEF_CAV를 적용한 잘못된 기준값이었다.
+- G-02 RAID, G-03 SKIRMISH, G-04 ASSAULT 및 G-10 충성도 기대값을 동일한 교정 전투력 기준으로 독립 재계산했다.
+- PR #59에서 골든 벡터 문서와 exact-match 회귀 검증을 수정했다. 전투 규칙, 계산식, 병종 능력치, BalanceParameterVersion 값은 변경하지 않았다.
 
 ### G-20 입력 해석
 
@@ -204,15 +202,15 @@ G-20의 90 ram 방어군은 field support로 해석한다. C1 §4/§27.3에 따�
 - I0: 사용자 C1 v0.4 및 I0–I8 구현 승인 기록 완료.
 - I1: canonical domain DTO, UnitStack/TerritoryCombatState, RulesetVersion/BalanceParameterVersion 분리 완료.
 - I2: BigInt Q=1,000,000 arithmetic, decimal string parser, rational exponent, parameter manifest/validator 구현. 런타임 exact tests는 build에 연결됨.
-- I3: 순수 resolver 구현. RAID/SKIRMISH/ASSAULT/VASSAL_STRIKE, 무방비/동률, 최대잔여 손실 배분, 공성·충성도·약탈, SHA-256 output hash 구현. G-05~G-20 중 독립적으로 정합한 일부 벡터와 경계 테스트가 우선 추가됨. G-01~G-04는 C1-DISCREPANCY-001로 보류.
+- I3: 순수 resolver 구현. RAID/SKIRMISH/ASSAULT/VASSAL_STRIKE, 무방비/동률, 최대잔여 손실 배분, 공성·충성도·약탈, SHA-256 output hash 구현. G-01~G-04 교정 기대값 exact-match와 G-05~G-20 벡터/경계 테스트를 함께 검증한다.
 - I4: canonical JSON/SHA-256, stack reservation, territory lock, copy-on-write atomic applier, idempotency ledger, rollback and Chronicle event 구현. PR #55 병합 완료.
 - I5: slowest-unit movement, per-edge terrain modifier, safe-stop food reservation, awaiting_supply/resume, fractional FOOD remainder, owner-paid upkeep, friendly return tie-break, support-arrival-first tick ordering 구현. PR #56 병합 완료.
-- I6: 동일 CombatResult에서 player report view, faction-side AI outcome, Chronicle event, replay/save record를 파생하는 adapter 구현. replay canonical serialization/BigInt revival 및 resolver 재실행 검증 추가. PR #57 CI 검증 중. 실제 GameState v3 consumer 전환은 I7 전까지 수행하지 않음.
+- I6: 동일 CombatResult에서 player report view, faction-side AI outcome, Chronicle event, replay/save record를 파생하는 adapter 구현. replay canonical serialization/BigInt revival 및 resolver 재실행 검증 추가. PR #57 병합 완료. 실제 GameState v3 consumer 전환은 I7 migration preview 및 G3 승인 이후까지 보류.
 
 검증 경계:
 - PR #54 병합 커밋: `8a6315dce3d71adc090867ef69ad7ddf51b974f3`.
 - PR #55: `https://github.com/Hongjinsu1128/first/pull/55`.
-- G-01~G-04는 표/식과 expected values 불일치가 해결되기 전까지 통과 처리하지 않는다.
+- G-01~G-04는 PR #59에서 교정된 기대값을 기준으로 exact-match 회귀 테스트에 포함했다.
 - I4는 신규 격리 도메인 state에서만 동작한다. GameState v3, legacy combat, existing save payloads는 변경하지 않았다.
 - 실제 v3 migration은 I7/G3 승인 전 수행하지 않는다. Production release는 G4 승인 전 수행하지 않는다.
 
@@ -238,4 +236,17 @@ G-20의 90 ram 방어군은 field support로 해석한다. C1 §4/§27.3에 따�
 - Replay serialize/deserialize는 BigInt Q 필드를 손실 없이 왕복하고, 재생 시 동일 resolver를 다시 실행해 output hash를 검증한다.
 - Settlement와 downstream consumer는 동일한 `createCombatChronicleEvent` 생성기를 공유한다. `CombatChronicleEvent`는 WorldGenerationVersion, canonical input snapshot hash, canonical output hash도 기록한다. 현행 GameState v3 Chronicle union/저장 구조에는 아직 삽입하지 않는다.
 - AI의 `evaluateCombatForAI`는 같은 pure resolver를 직접 호출하고, 다중 소유자 전투의 own/friendly/opposing loss 및 side-level 승패를 파생한다. UI report view model과 AI adapter는 현재 legacy 소비자에 아직 연결하지 않았다. I7 state adapter/migration과 I8 QA 전에 live consumer 전환을 주장하지 않는다.
-- PR #57: `https://github.com/Hongjinsu1128/first/pull/57`. CI 검증 중.
+- PR #57: `https://github.com/Hongjinsu1128/first/pull/57` 병합 완료.
+- PR #59: `https://github.com/Hongjinsu1128/first/pull/59` 골든 벡터 기준값 교정 및 exact-match 검증 병합 완료.
+
+
+## 17. I7 구현 기록 — lossless v3 migration preview
+
+- 원본 JSON의 숫자 토큰을 IEEE-754 `Number`로 바꾸지 않는 lossless parser를 추가했다. 지수 표기와 소수점 원문을 decimal rational로 변환한다.
+- Q 변환은 exact rational 기반 round-half-even을 사용하고, 원문 토큰과 residual numerator/denominator를 preview에 남긴다.
+- GameState v3 envelope/state schema를 모두 확인하고, source payload hash와 config hash로 deterministic migrationId를 만든다.
+- 저장된 worldSeed/크기에서 world를 재생성해 타일/기후를 비교하고, 시각 지형→전투 지형 매핑을 검증한다. volcanic→highland는 provisional warning이다.
+- 각 영지마다 loyalty, loyalty recovery progress, garrison(빈 배열 포함), local buildings(빈 객체 포함), wall, capture protection, occupation을 명시적으로 제공해야 한다. 하나라도 빠지면 preview는 blocked다.
+- 명시 배치된 spearman/archer garrison과 local building/wall만 기존 faction pool에서 차감한다. heavy_cavalry와 siege_engine은 legacy reserve에 그대로 남기며 cavalry/ram/catapult으로 자동 변환하지 않는다.
+- 기존 march는 원본 v3 payload에 그대로 보존하고 CombatMarchOrder로 추정 변환하지 않는다.
+- PR #58은 projection만 반환한다. localStorage/export/import/기존 save를 수정하는 migration apply 함수는 없다. 실제 v3→v4 적용은 G3 별도 명시 승인 후에만 가능하다.

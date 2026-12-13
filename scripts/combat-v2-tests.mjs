@@ -21,6 +21,10 @@ try {
     "src/core/combatV2/marchSupply.ts",
     "src/core/combatV2/consumers.ts",
     "src/core/combatV2/events.ts",
+    "src/core/combatV2/losslessJson.ts",
+    "src/core/combatV2/migrationPreview.ts",
+    "src/core/worldGen.ts",
+    "src/core/constants.ts",
     "src/core/types.ts",
   ];
   const compile = spawnSync(path.join(root, "node_modules", ".bin", "tsc"), [
@@ -46,6 +50,10 @@ try {
           .replaceAll('from "./marchSupply"', 'from "./marchSupply.js"')
           .replaceAll('from "./consumers"', 'from "./consumers.js"')
           .replaceAll('from "./events"', 'from "./events.js"')
+          .replaceAll('from "./losslessJson"', 'from "./losslessJson.js"')
+          .replaceAll('from "./migrationPreview"', 'from "./migrationPreview.js"')
+          .replaceAll('from "../worldGen"', 'from "../worldGen.js"')
+          .replaceAll('from "./constants"', 'from "./constants.js"')
           .replaceAll('from "./settlementTypes"', 'from "./settlementTypes.js"')
           .replaceAll('from "./types"', 'from "./types.js"')
           .replaceAll('from "../types"', 'from "../types.js"');
@@ -61,6 +69,9 @@ try {
   const settlement = await import(pathToFileURL(path.join(output, "combatV2", "settlement.js")).href);
   const marchSupply = await import(pathToFileURL(path.join(output, "combatV2", "marchSupply.js")).href);
   const consumers = await import(pathToFileURL(path.join(output, "combatV2", "consumers.js")).href);
+  const losslessJson = await import(pathToFileURL(path.join(output, "combatV2", "losslessJson.js")).href);
+  const migrationPreview = await import(pathToFileURL(path.join(output, "combatV2", "migrationPreview.js")).href);
+  const worldGen = await import(pathToFileURL(path.join(output, "worldGen.js")).href);
   const Q = 1_000_000n;
 
   assert.equal(canonical.sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
@@ -108,8 +119,6 @@ try {
     lootableResourcesQ,
     rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
   });
-  // G-01~G-04: exact-match golden vectors. These baselines use DEF_INF for
-  // both defending infantry and cavalry because the attacking composition is all infantry.
   const goldenStacks = (prefix, owner, state, entries) => entries.map(([unit, quantity], index) =>
     makeStack(`${prefix}-${index + 1}`, owner, unit, quantity, state));
   const makeGoldenInput = ({ commandType, attackers, defenders, wallLevel = 0 }) => withSnapshotHash({
@@ -496,7 +505,83 @@ try {
     ...consumerBundle.replay, canonicalOutputHash: "0".repeat(64),
   }));
 
-  console.log("Combat V2 arithmetic, settlement, march/supply and consumer replay tests passed.");
+
+  const losslessTree = losslessJson.parseLosslessJson('{"precise":9007199254740993.125,"exponent":1.25e-6,"items":[0,-0,3]}');
+  assert.equal(losslessTree.precise.raw, "9007199254740993.125");
+  assert.equal(losslessTree.exponent.raw, "1.25e-6");
+  assert.equal(losslessJson.nonNegativeDecimalTokenToQ(losslessTree.exponent).valueQ, 1n);
+  assert.equal(losslessJson.nonNegativeDecimalTokenToQ(
+    losslessJson.parseLosslessJson('0.0000005'), 
+  ).valueQ, 0n);
+  assert.equal(losslessJson.nonNegativeDecimalTokenToQ(
+    losslessJson.parseLosslessJson('0.0000015'),
+  ).valueQ, 2n);
+  assert.equal(losslessJson.nonNegativeDecimalTokenToQ(
+    losslessJson.parseLosslessJson('0.0000025'),
+  ).valueQ, 2n);
+  assert.equal(losslessJson.decimalTokenToSafeInteger(
+    losslessJson.parseLosslessJson('1e3'), "safe integer",
+  ), 1000);
+  assert.throws(() => losslessJson.parseLosslessJson('{"duplicate":1,"duplicate":2}'));
+  assert.throws(() => losslessJson.nonNegativeDecimalTokenToQ(losslessJson.parseLosslessJson('-0.1')));
+
+  const migrationWorld = worldGen.generateWorld("migration-fixture", {
+    width: 2, height: 2, villageCount: 0, ruinCount: 0, aiFactionCount: 0,
+  });
+  const migrationTilesJson = JSON.stringify(migrationWorld.tiles.map((tile) => ({ ...tile, ownerFactionId: tile.x === 0 && tile.y === 0 ? "f1" : null })));
+  const rawV3Save = `{"format":"eldoria-save","version":3,"savedAt":"2026-12-13T00:00:00.000Z","state":{"schemaVersion":3,"worldSeed":"migration-fixture","worldWidth":2,"worldHeight":2,"elapsedSeconds":123.125,"factions":[{"id":"f1","name":"Faction One","resources":{"wood":0.0000005,"stone":1.2345675,"iron":100,"food":0,"gold":10},"units":{"spearman":10,"archer":4,"heavy_cavalry":2,"siege_engine":1},"buildings":{"wall":2,"barracks":1,"farm":3,"stable":1}}],"marches":[],"territories":[{"id":"t1","ownerFactionId":"f1","position":{"x":0,"y":0},"kind":"capital"}],"worldTiles":${migrationTilesJson},"chronicle":[]}}`;
+  const migrationConfig = {
+    worldGenerationVersion: "eldoria-world/1",
+    territoryInitialStates: {
+      t1: {
+        loyalty: 75,
+        loyaltyRecoveryProgressSecondsQ: 0n,
+        localGarrison: [{
+          stackId: "migration-garrison-1", ownerFactionId: "f1", unitId: "spearman",
+          quantity: 3, sourceTerritoryId: "t1", currentLocation: { x: 0, y: 0 }, state: "garrison",
+        }],
+        localBuildings: { barracks: 1 },
+        wallLevel: 1,
+        captureProtection: { protected: false, reason: null, source: null },
+        occupation: null,
+      },
+    },
+  };
+  const migration = migrationPreview.previewV3CombatMigration(rawV3Save, migrationConfig);
+  assert.equal(migration.status, "ready_for_approval");
+  assert.equal(migration.actualMigrationApplied, false);
+  assert.equal(migration.originalPayloadUnchanged, true);
+  assert.equal(migration.projection.elapsedGameSecondsQ, 123_125_000n);
+  assert.equal(migration.projection.combatWorld.factions.f1.resourcesQ.wood, 0n);
+  assert.equal(migration.projection.combatWorld.factions.f1.resourcesQ.stone, 1_234_568n);
+  assert.equal(migration.projection.legacyUnitReserveByFaction.f1.spearman, 7);
+  assert.equal(migration.projection.legacyUnitReserveByFaction.f1.heavy_cavalry, 2);
+  assert.equal(migration.projection.legacyUnitReserveByFaction.f1.siege_engine, 1);
+  assert.equal(migration.projection.legacyFactionBuildingsByFaction.f1.barracks, 0);
+  assert.equal(migration.projection.legacyFactionBuildingsByFaction.f1.wall, 1);
+  assert.equal(migration.projection.combatWorld.territories.t1.localGarrison[0].quantity, 3);
+  assert.equal(migration.projection.worldGenerationVersion, "eldoria-world/1");
+  assert.equal(migration.migrationId,
+    migrationPreview.previewV3CombatMigration(rawV3Save, migrationConfig).migrationId);
+  const blockedMigration = migrationPreview.previewV3CombatMigration(rawV3Save);
+  assert.equal(blockedMigration.status, "blocked");
+  assert.equal(blockedMigration.projection, undefined);
+  assert.equal(blockedMigration.actualMigrationApplied, false);
+  const excessiveGarrison = {
+    ...migrationConfig,
+    territoryInitialStates: {
+      ...migrationConfig.territoryInitialStates,
+      t1: {
+        ...migrationConfig.territoryInitialStates.t1,
+        localGarrison: [{
+          ...migrationConfig.territoryInitialStates.t1.localGarrison[0], quantity: 99,
+        }],
+      },
+    },
+  };
+  assert.equal(migrationPreview.previewV3CombatMigration(rawV3Save, excessiveGarrison).status, "blocked");
+
+  console.log("Combat V2 arithmetic, settlement, march/supply, consumer replay and v3 migration-preview tests passed.");
 } finally {
   rmSync(output, { recursive: true, force: true });
 }
