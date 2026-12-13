@@ -48,6 +48,8 @@ try {
   assert.equal(battleEvent.primaryFactionId, player.id);
   assert.equal(battleEvent.secondaryFactionId, enemy.id);
   assert.equal(battleEvent.territoryId, enemyCapital.id);
+  assert.equal(battleEvent.territoryName, `수도 (${enemyCapital.position.x}, ${enemyCapital.position.y})`);
+  assert.equal(captureEvent.territoryName, battleEvent.territoryName);
   assert.equal(battleEvent.data.winner, "attacker");
   assert.equal(battleEvent.data.captured, true);
   assert.equal(typeof battleEvent.data.attackerLosses, "number");
@@ -64,6 +66,10 @@ try {
   // Name snapshots do not follow later renames.
   const renamed = { ...battle.state, factions: battle.state.factions.map((f) => f.id === player.id ? { ...f, name: "Renamed" } : f) };
   assert.equal(renamed.chronicle[0].primaryFactionName, player.name);
+  const movedTerritory = { ...battle.state, territories: battle.state.territories.map((item) => item.id === enemyCapital.id ? { ...item, kind: "city", position: { x: item.position.x + 1, y: item.position.y + 1 } } : item) };
+  assert.equal(movedTerritory.chronicle[0].territoryName, battleEvent.territoryName, "historical territory label is immutable");
+  assert.equal(isGameState(movedTerritory), true);
+  assert.equal(describeChronicleEvent(battleEvent).includes(battleEvent.territoryName), true);
   assert.equal(isGameState(renamed), true);
 
   // Neutral conquest records battle (null defender) + neutral claim; a lost battle records no capture.
@@ -239,6 +245,7 @@ try {
     [{ ...ev, id: "chr_000099" }],
     [{ ...ev, atSeconds: -1 }],
     [{ ...ev, primaryFactionName: "" }],
+    [{ ...ev, territoryName: "" }],
     [{ ...ev, data: { reason: "nope" } }],
     [{ ...ev, secondaryFactionId: undefined, secondaryFactionName: undefined }],
     [ev, { ...rich.chronicle[1], seq: 2, id: "chr_000002", atSeconds: ev.atSeconds - 1 }],
@@ -250,6 +257,8 @@ try {
     assert.throws(() => serializeGameState({ ...rich, chronicle: candidate }));
   }
   assert.equal(isGameState({ ...rich, chronicle: undefined }), false, "v3 requires a chronicle");
+  const legacyEventWithoutTerritoryName = { ...battleEvent }; delete legacyEventWithoutTerritoryName.territoryName;
+  assert.equal(isChronicleList([legacyEventWithoutTerritoryName]), true, "legacy event without territory snapshot remains valid");
   const corruptEnvelope = JSON.stringify({ format: "eldoria-save", version: 3, savedAt: "x", state: { ...rich, chronicle: [{ junk: true }] } });
   assert.throws(() => deserializeGameState(corruptEnvelope));
   const corruptLoaded = await loadGame({ read: async () => ({ kind: "found", data: corruptEnvelope }), write: async () => ({ kind: "ok" }), clear: async () => ({ kind: "ok" }) });
