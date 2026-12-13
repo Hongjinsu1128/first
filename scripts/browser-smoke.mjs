@@ -31,6 +31,7 @@ try {
     mapArtwork: canvas.dataset.mapArtwork,
     mapProjection: canvas.dataset.mapProjection,
     mapAngleDegrees: Number(canvas.dataset.mapAngleDegrees),
+    mapArtworkProjection: canvas.dataset.mapArtworkProjection,
   }));
   if (mapSize.width <= 0 || mapSize.height <= 0) throw new Error("World map canvas has no renderable size");
   if (mapSize.worldWidth !== 30 || mapSize.worldHeight !== 30) {
@@ -39,6 +40,9 @@ try {
   if (mapSize.mapArtwork !== "loaded") throw new Error("Original map artwork was not loaded");
   if (mapSize.mapProjection !== "isometric" || mapSize.mapAngleDegrees !== 45) {
     throw new Error("World map must use the 45-degree isometric camera: " + JSON.stringify(mapSize));
+  }
+  if (mapSize.mapArtworkProjection !== "diamond-aligned") {
+    throw new Error("Original diamond map artwork must remain aligned with the projected tile field: " + JSON.stringify(mapSize));
   }
 
   const mapBounds = await mapCanvas.boundingBox();

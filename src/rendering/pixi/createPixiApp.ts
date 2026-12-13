@@ -59,6 +59,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     app.canvas.dataset.mapArtwork = "loaded";
     app.canvas.dataset.mapProjection = "isometric";
     app.canvas.dataset.mapAngleDegrees = "45";
+    app.canvas.dataset.mapArtworkProjection = "diamond-aligned";
     host.appendChild(app.canvas);
     app.canvas.tabIndex = 0;
     app.canvas.setAttribute("role", "application");
@@ -91,12 +92,18 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
 
     const worldWidth = worldWidthTiles * TILE_SIZE;
     const worldHeight = worldHeightTiles * TILE_SIZE;
+    const projectedWidth = (worldWidth + worldHeight) * Math.SQRT1_2;
     const mapBackground = new Sprite(mapTexture);
-    mapBackground.width = worldWidth;
-    mapBackground.height = worldHeight;
+    // The source artwork already contains a diamond-shaped continent. Keep its
+    // orientation upright and scale its square canvas to the projected world
+    // bounds; rotating it with the tile grid would turn the continent sideways.
+    mapBackground.width = projectedWidth;
+    mapBackground.height = projectedWidth;
+    mapBackground.position.set(-projectedWidth / 2, -projectedWidth / 2);
     mapBackground.eventMode = "none";
     worldLayer.pivot.set(worldWidth / 2, worldHeight / 2);
-    worldLayer.addChild(mapBackground, tileLayer, territoryLayer, supplyLayer, routeLayer, markerLayer);
+    cameraLayer.addChild(mapBackground);
+    worldLayer.addChild(tileLayer, territoryLayer, supplyLayer, routeLayer, markerLayer);
     const tileByPosition = new Map(initialState.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
     let zoom = 1;
     let panX = 0;
@@ -209,6 +216,14 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
         routeLayer.stroke({ color, width: 2.5, alpha: 0.95 });
         routeLayer.circle((march.destination.x + 0.5) * TILE_SIZE, (march.destination.y + 0.5) * TILE_SIZE, 3.5).fill({ color });
       }
+
+      // Crisp outer frame: the complete 30x30 tile field projects to a diamond.
+      territoryLayer.moveTo(0, 0)
+        .lineTo(worldWidth, 0)
+        .lineTo(worldWidth, worldHeight)
+        .lineTo(0, worldHeight)
+        .closePath()
+        .stroke({ color: 0xd8c28b, alpha: 0.95, width: 3 });
 
       for (const territory of state.territories) {
         const faction = state.factions.find((item) => item.id === territory.ownerFactionId);
