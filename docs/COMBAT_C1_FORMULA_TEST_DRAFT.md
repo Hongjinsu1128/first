@@ -123,8 +123,8 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 `defenderLossRateQ = mulQ(skirmishCapQ, divQ(AttackPowerQ, denominatorQ))`.
 
 - `skirmishCap` 후보 기본값 0.45, 허용 범위 0.40–0.50.
-- `denominatorQ=0`은 유효한 전투가 아니므로 명령 거부.
-- 한쪽 전투력이 0이면 결과 코드는 `no_engagement`; 양측 손실·공성·충성도 피해를 모두 0으로 한다. 임의 전멸은 없다.
+- `denominatorQ=0`(양측 전투력 모두 0)이면 명령 거부. 정확히 한쪽만 0이면 다음 분기의 `no_engagement`를 적용한다.
+- 정확히 한쪽 전투력만 0이면 결과 코드는 `no_engagement`; 양측 손실·공성·충성도 피해를 모두 0으로 한다. 임의 전멸은 없다.
 - 기본 충성도 피해 0, 점령 불가. 단, 유효 교전의 부분 공성은 `siegeEffectivenessQ = skirmishCapQ`로 허용한다. no_engagement면 0이다.
 
 ### 5.4 ASSAULT / VASSAL_STRIKE
@@ -424,10 +424,10 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 
 - 방어 병력이 0이면 대상 조성 비율을 계산하지 않는다. 결과는 `unopposed`로 분기하며 DefensePower=0, PowerRatio는 `null`로 기록한다. 표시용 공격력은 상성 중립값 1.0으로 `Σ(A_i × ATK_i × terrainAttackModifier(i))`를 계산하되, 이 값으로 손실률이나 우세비를 계산하지 않는다.
 - RAID는 공격군이 유효하면 무방비 약탈을 허용한다. 손실은 0이며 약탈은 생존 병력 적재량으로 제한한다.
-- ASSAULT/VASSAL_STRIKE는 무방비여도 공격 승리로 기록한다. 공격자 손실률 0, 방어자 손실률 1.0(방어 병력 수량은 0), siegeEffectiveness 1로 처리하고 충성도·점령 조건은 별도 검증한다. 충성도 0이 아닌 영지는 무방비라는 이유만으로 즉시 소유권을 바꾸지 않는다.
+- ASSAULT/VASSAL_STRIKE는 무방비여도 공격 승리로 기록한다. 공격자 손실률 Q=0, 방어자 손실률 Q=Q(방어 병력 수량은 0), siegeEffectivenessQ=Q로 처리하고 충성도·점령 조건은 별도 검증한다. 충성도 0이 아닌 영지는 무방비라는 이유만으로 즉시 소유권을 바꾸지 않는다.
 - SKIRMISH는 한쪽 전투력이 0이면 `no_engagement`이며 손실·공성·충성도 피해를 모두 0으로 한다.
 - REINFORCE는 적대 전투가 아니라 배치 명령이므로 PowerRatio 계산 대상이 아니다.
-- 모든 전투 입력은 정수의 0 이상 병력, 유효 병종 ID, 유효 지형, 유효한 소유자, 유한한 Q 파라미터여야 한다. 소수 병력, NaN, Infinity, 음수, 미등록 ID는 계산 전 거부한다.
+- 모든 공격 명령은 공격자 병력이 1개체 이상 있어야 한다. 공격자 병력 0은 명령 거부이며, SKIRMISH의 정확히 한쪽 전투력 0 분기는 방어 측 0인 유효한 입력에 적용한다. 모든 전투 입력은 정수의 0 이상 병력, 유효 병종 ID, 유효 지형, 유효한 소유자, 유한한 Q 파라미터여야 한다. 소수 병력, NaN, Infinity, 음수, 미등록 ID는 계산 전 거부한다.
 
 ## 16. 공성·건물 선택 확정 제안
 
