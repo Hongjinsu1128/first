@@ -13,9 +13,9 @@ The target system consists of:
 
 The user further directed that foundational combat laws must be defined independently of tunable balance values, like physical laws that apply universally. The design now distinguishes invariants from versioned balance parameters.
 
-Primary unified rules draft: [Unified Combat Rulebook Draft](UNIFIED_COMBAT_RULEBOOK_DRAFT.md). Supporting source audit and migration plan: [CORE SPEC Combat Migration Design](CORE_SPEC_COMBAT_MIGRATION_DESIGN.md).\n\nThe unified draft proposes one attack/defense formula based on the unit-stat table, explicit target-by-target counter weighting, a single ordered resolution pipeline, and fixed command permissions. All proposed values remain balance parameters; the document is not runtime authorization.
+Primary unified rules draft: [Unified Combat Rulebook Draft](UNIFIED_COMBAT_RULEBOOK_DRAFT.md). Supporting source audit and migration plan: [CORE SPEC Combat Migration Design](CORE_SPEC_COMBAT_MIGRATION_DESIGN.md).\n\nThe unified draft v0.2 now includes a C0 self-audit and explicit recommended dispositions for U1–U15. It proposes one attack/defense formula based on the unit-stat table, explicit target-by-target counter weighting, a single ordered resolution pipeline, and fixed command permissions. Recommendations remain unapproved until reviewed; all proposed values remain balance parameters. The document is not runtime authorization.
 
-**Still unresolved before implementation:** source formula/parameter conflicts, migration of legacy `siege_engine`, defaults for territory loyalty/buildings/garrisons, mapping of eight world terrain types to four combat terrains, vassal-strike capture semantics, reinforcement lifecycle, and movement/upkeep units. These are listed as D1–D7 in the design document.
+**Next approval gate:** review the U1–U15 recommendation matrix in section 20 of the unified draft. The main policy choices still requiring explicit approval are tie/draw behavior, skirmish and assault loss formulas, loyalty and siege damage, initial loyalty/garrison generation, food-shortage behavior, captured garrison disposition, and legacy `siege_engine` handling. No runtime implementation or save migration is authorized.
 
 ## 2. World dimensions and regional concepts
 
