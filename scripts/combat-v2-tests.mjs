@@ -12,6 +12,7 @@ try {
   const sources = [
     "src/core/combatV2/versions.ts",
     "src/core/combatV2/fixedPoint.ts",
+    "src/core/combatV2/canonical.ts",
     "src/core/combatV2/types.ts",
     "src/core/combatV2/parameters.ts",
     "src/core/combatV2/resolver.ts",
@@ -35,6 +36,7 @@ try {
           .replaceAll('from "./versions"', 'from "./versions.js"')
           .replaceAll('from "./fixedPoint"', 'from "./fixedPoint.js"')
           .replaceAll('from "./parameters"', 'from "./parameters.js"')
+          .replaceAll('from "./canonical"', 'from "./canonical.js"')
           .replaceAll('from "../types"', 'from "../types.js"');
         writeFileSync(file, source);
       }
@@ -44,8 +46,10 @@ try {
   const fixed = await import(pathToFileURL(path.join(output, "combatV2", "fixedPoint.js")).href);
   const parameters = await import(pathToFileURL(path.join(output, "combatV2", "parameters.js")).href);
   const resolver = await import(pathToFileURL(path.join(output, "combatV2", "resolver.js")).href);
+  const canonical = await import(pathToFileURL(path.join(output, "combatV2", "canonical.js")).href);
   const Q = 1_000_000n;
 
+  assert.equal(canonical.sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   assert.equal(fixed.decimalToQ("1.12"), 1_120_000n);
   assert.equal(fixed.decimalToQ("0.0000009"), 0n);
   assert.throws(() => fixed.decimalToQ("1e3"), TypeError);
@@ -85,12 +89,13 @@ try {
     fieldSupportStacks: defenderCount > 0 && supportDefender ? [makeStack("d-1", "defender", defenderUnit, defenderCount, "reserved")] : [],
     lootableResourcesQ,
     rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
-    snapshotHash: "snapshot-test",
+    snapshotHash: canonical.sha256Hex("snapshot-test"),
   });
   const raid = resolver.resolveCombat(makeInput({
     commandType: "raid", attackerUnit: "spearman", attackerCount: 9,
     defenderUnit: "spearman", defenderCount: 7,
   }));
+  assert.match(raid.canonicalOutputHash, /^[0-9a-f]{64}$/);
   assert.equal(raid.attackPowerQ, 315_000_000n);
   assert.equal(raid.defensePowerQ, 315_000_000n);
   assert.equal(raid.resultCode, "equal_exchange");
