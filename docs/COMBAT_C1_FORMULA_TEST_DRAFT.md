@@ -569,8 +569,8 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 - 공격자 손실 2, 방어자 손실 1. 공격 우세가 아니므로 약탈 0. 공성/충성도/점령 효과 0.
 
 ### G-20 — 동률 SKIRMISH 제한 교전 및 부분 공성
-- 공격군: 공성추 100, AttackPower=3,000. 방어군: 공성추 150, DefensePower=3,000.
-- skirmishCapQ=450,000이므로 양측 손실률은 225,000. 공격자 손실 22/생존 78, 방어자 손실 33/생존 117.
+- 공격군: 공성추 100, AttackPower=100×30×0.60=1,800. 방어군: 공성추 90, DefensePower=90×20=1,800.
+- skirmishCapQ=450,000이므로 양측 손실률은 225,000. 공격자 손실 22/생존 78, 방어자 손실 20/생존 70.
 - 공격 측 성벽 5, ramWallDivisor=4, siegeEffectivenessQ=450,000이면 wallDamage=floor(78×0.45/(5×4))=1.
 - 건물 피해/충성도 피해/점령은 0.
 
@@ -719,7 +719,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 | G-17 | all local garrison participates in defense; losing ASSAULT leaves 0 surviving participating garrison | design review; runtime test pending |
 | G-18 | same arrival second/territory sorts cmd-a before cmd-b; cmd-b validates against cmd-a's applied state | design review; runtime test pending |
 | G-19 | A=9 spearmen and D=7 spearmen produce 315/315 power; RAID loss rate 0.25 each; losses A=2, D=1; loot 0 | independent arithmetic pass; runtime test pending |
-| G-20 | A=100 ram, D=150 ram produce 3000/3000 power; SKIRMISH loss rate 0.225 each; losses A=22, D=33; surviving ram=78; wall 5/divisor 4 gives damage 1; loyalty/capture 0 | independent arithmetic pass; runtime test pending |
+| G-20 | A=100 ram (ATK 30 × counter 0.60) and D=90 ram (DEF_INF 20) produce 1800/1800 power; SKIRMISH loss rate 0.225 each; losses A=22, D=20; surviving ram=78; wall 5/divisor 4 gives damage 1; loyalty/capture 0 | independent arithmetic pass; runtime test pending |
 
 ### 26.1 재계산 경계
 
