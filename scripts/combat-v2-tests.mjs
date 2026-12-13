@@ -361,10 +361,14 @@ try {
   ]).territoryId, "alpha");
   const sortedTick = marchSupply.sortCombatTickEvents([
     { phase: "attack", arrivalGameSecondQ: 0n, territoryId: "target", commandId: "cmd-b" },
-    { phase: "support_arrival", arrivalGameSecondQ: 10n, territoryId: "target", commandId: "support-z" },
+    { phase: "support_arrival", arrivalGameSecondQ: 0n, territoryId: "target", commandId: "support-z" },
     { phase: "attack", arrivalGameSecondQ: 0n, territoryId: "target", commandId: "cmd-a" },
   ]);
   assert.deepEqual(sortedTick.map((event) => event.commandId), ["support-z", "cmd-a", "cmd-b"]);
+  assert.throws(() => marchSupply.sortCombatTickEvents([
+    { phase: "support_arrival", arrivalGameSecondQ: 1n, territoryId: "target", commandId: "support" },
+    { phase: "attack", arrivalGameSecondQ: 2n, territoryId: "target", commandId: "attack" },
+  ]));
   assert.throws(() => marchSupply.dispatchCombatMarch({
     marchId: "march-poor", commandId: "march-test", ownerFactionId: "attacker",
     stackIds: ["march-a"], pathTileKeys: pathTiles, safeStopIndex: 6,
