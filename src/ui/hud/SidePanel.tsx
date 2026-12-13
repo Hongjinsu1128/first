@@ -5,6 +5,7 @@ import {
 } from "../../core";
 import { useRuntime } from "../../app/runtime/RuntimeContext";
 import { GovernancePanel } from "./GovernancePanel";
+import { ChroniclePanel } from "./ChroniclePanel";
 import { useUiState, useGameSnapshot } from "../hooks/useGame";
 
 type PanelTab = "economy" | "army" | "legacy" | "realm" | "chronicle";
@@ -186,6 +187,7 @@ export function SidePanel() {
         )}
         {tab === "chronicle" && (
           <section>
+            <ChroniclePanel snapshot={snapshot} />
             <h3>전투 및 행군 기록</h3>
             {snapshot.victory && <div className="hud-victory"><strong>패권 정복 달성</strong><span>승리 세력: {snapshot.victory.winnerFactionId}</span><span>점령 거점: {snapshot.victory.summary.controlledTerritoryCount}</span></div>}
             <h4>진행 중인 행군</h4>

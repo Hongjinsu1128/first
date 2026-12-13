@@ -31,6 +31,12 @@ try {
   await page.getByRole("heading", { name: "왕 즉위" }).waitFor();
   await page.getByRole("heading", { name: "대영주 승급 조건" }).waitFor();
 
+  await page.getByRole("button", { name: "연대기" }).click();
+  await page.getByRole("heading", { name: "세계 연대기" }).waitFor();
+  await page.getByTestId("world-chronicle").getByLabel("분류").selectOption("military");
+  await page.getByTestId("world-chronicle").getByLabel("세력").waitFor();
+  await page.getByRole("button", { name: "통치" }).click();
+
   const initial = await gameSeconds();
   await page.waitForTimeout(1500);
   const afterNormalSpeed = await gameSeconds();
@@ -72,7 +78,7 @@ try {
 
   console.log(JSON.stringify({
     result: "PASS",
-    checks: ["new game", "Pixi world map canvas", "governance HUD and promotion requirements", "1x progression", "pause", "5x speed", "20x speed", "manual save", "reload restore", "default controls after reload"],
+    checks: ["new game", "Pixi world map canvas", "governance HUD and promotion requirements", "world chronicle panel and filters", "1x progression", "pause", "5x speed", "20x speed", "manual save", "reload restore", "default controls after reload"],
     savedGameSeconds: savedTime,
     restoredGameSeconds: restoredTime,
   }, null, 2));
