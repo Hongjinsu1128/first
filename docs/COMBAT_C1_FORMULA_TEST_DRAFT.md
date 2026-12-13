@@ -402,8 +402,8 @@ C1 통과 조건:
 
 ## 14. 다음 단계
 
-1. 15–25장의 설계 후보를 사용자 검토 대상으로 고정한다.
-2. G-01~G-18을 독립 계산기로 재검산하고 Q 정수 expected 값을 확정한다.
+1. 15–28장의 설계 후보를 사용자 검토 대상으로 고정한다.
+2. G-01~G-20을 독립 계산기로 재검산하고 Q 정수 expected 값을 확정한다.
 3. C1 설계 PR의 자동 검증을 통과시킨다.
 4. 결과를 검토받은 뒤에만 C1 완료 여부를 선언한다.
 
@@ -574,7 +574,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 
 C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 것을 제안한다. 다만 다음은 문서 작성만으로 승인된 것으로 간주하지 않는다.
 
-1. 15–25장의 Q 정밀도, 충성도 회복, 초기 loyalty/garrison 후보 수치, 공성 대상 선택, 보급/동시성 규칙, 마이그레이션·통합 계약에 대한 최종 사용자 승인.
+1. 15–28장의 Q 정밀도, 충성도 회복, 초기 loyalty/garrison 후보 수치, 공성 대상 선택, 보급/동시성 규칙, 마이그레이션·통합 계약에 대한 최종 사용자 승인.
 2. heavy_cavalry→cavalry 매핑과 legacy siege_engine 보존 필드의 구체적 저장 마이그레이션.
 3. 신규 territory-local building/garrison/loyalty와 awaiting_supply 상태를 담을 GameState schema 설계.
 4. §26의 독립 산술 재계산을 실제 구현 언어의 테스트 코드로 옮겨 exact match 하는 작업.
@@ -706,8 +706,8 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 | G-16 | loyalty 99 + one 24h peaceful interval = 100; 12h interval gives 0; siege blocks recovery | design review; runtime test pending |
 | G-17 | all local garrison participates in defense; losing ASSAULT leaves 0 surviving participating garrison | design review; runtime test pending |
 | G-18 | same arrival second/territory sorts cmd-a before cmd-b; cmd-b validates against cmd-a's applied state | design review; runtime test pending |
-| G-19 | equal-power RAID applies 0.25 loss rate to both sides; loot remains 0 | arithmetic pass; runtime test pending |
-| G-20 | equal-power SKIRMISH applies 0.225 loss rate to both sides; partial siege effectiveness is 0.45; loyalty/capture remain 0 | arithmetic pass; runtime test pending |
+| G-19 | A=9 spearmen and D=7 spearmen produce 315/315 power; RAID loss rate 0.25 each; losses A=2, D=1; loot 0 | independent arithmetic pass; runtime test pending |
+| G-20 | A=100 ram, D=150 ram produce 3000/3000 power; SKIRMISH loss rate 0.225 each; losses A=22, D=33; surviving ram=78; wall 5/divisor 4 gives damage 1; loyalty/capture 0 | independent arithmetic pass; runtime test pending |
 
 ### 26.1 재계산 경계
 
