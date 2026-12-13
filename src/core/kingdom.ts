@@ -78,6 +78,71 @@ export function checkCoronationEligibility(state: GameState, factionId: string):
   return { eligible: Object.values(requirements).every((requirement) => requirement.met), requirements };
 }
 
+export const GRAND_LORD_PROMOTION_RULES = {
+  minimumSettlements: 3,
+  minimumPrestige: 300,
+  minimumDistinctHouseLegacies: 2,
+} as const;
+
+export interface GrandLordPromotionEligibility {
+  eligible: boolean;
+  requirements: {
+    settlements: { current: number; required: number; met: boolean };
+    prestige: { current: number; required: number; met: boolean };
+    houseLegacies: { current: number; required: number; met: boolean };
+  };
+}
+
+/** Checks the CORE SPEC v1.0 requirements for promotion to grand lord. */
+export function checkGrandLordPromotionEligibility(
+  state: GameState,
+  factionId: string,
+): GrandLordPromotionEligibility {
+  const faction = state.factions.find((item) => item.id === factionId);
+  if (!faction) throw new Error("Unknown faction: " + factionId + ".");
+
+  const settlements = state.territories.filter((item) =>
+    item.ownerFactionId === factionId
+      && (item.kind === "capital" || item.kind === "city" || item.kind === "village")).length;
+  const prestige = faction.prestige ?? 0;
+  const houseLegacies = Object.values(faction.legacyProgress.houseLegacyLevels)
+    .filter((level) => (level ?? 0) > 0).length;
+  const requirements = {
+    settlements: { current: settlements, required: GRAND_LORD_PROMOTION_RULES.minimumSettlements,
+      met: settlements >= GRAND_LORD_PROMOTION_RULES.minimumSettlements },
+    prestige: { current: prestige, required: GRAND_LORD_PROMOTION_RULES.minimumPrestige,
+      met: prestige >= GRAND_LORD_PROMOTION_RULES.minimumPrestige },
+    houseLegacies: { current: houseLegacies, required: GRAND_LORD_PROMOTION_RULES.minimumDistinctHouseLegacies,
+      met: houseLegacies >= GRAND_LORD_PROMOTION_RULES.minimumDistinctHouseLegacies },
+  };
+  return { eligible: Object.values(requirements).every((requirement) => requirement.met), requirements };
+}
+
+/** Applies grand-lord promotion without changing resources or coronation requirements. */
+export function performGrandLordPromotion(state: GameState, factionId: string): GameState {
+  const faction = state.factions.find((item) => item.id === factionId);
+  if (!faction) throw new Error("Unknown faction: " + factionId + ".");
+  if (faction.isKing || faction.rank === "king") {
+    throw new Error("A crowned king cannot be promoted to grand lord.");
+  }
+  if (faction.rank === "grand_lord") {
+    throw new Error("Faction is already a grand lord: " + factionId + ".");
+  }
+  const eligibility = checkGrandLordPromotionEligibility(state, factionId);
+  if (!eligibility.eligible) {
+    const unmet = Object.entries(eligibility.requirements)
+      .filter(([, requirement]) => !requirement.met)
+      .map(([key]) => key);
+    throw new Error("Grand lord promotion requirements not met: " + unmet.join(", ") + ".");
+  }
+  return {
+    ...state,
+    factions: state.factions.map((item) => item.id === factionId
+      ? { ...item, rank: "grand_lord" as const }
+      : item),
+  };
+}
+
 /** CORE SPEC v1.0 does not define a coronation resource cost. */
 export function performCoronation(state: GameState, factionId: string): GameState {
   const faction = state.factions.find((item) => item.id === factionId);
@@ -92,6 +157,6 @@ export function performCoronation(state: GameState, factionId: string): GameStat
   }
   return {
     ...state,
-    factions: state.factions.map((item) => item.id === factionId ? { ...item, isKing: true } : item),
+    factions: state.factions.map((item) => item.id === factionId ? { ...item, isKing: true, rank: "king" as const } : item),
   };
 }
