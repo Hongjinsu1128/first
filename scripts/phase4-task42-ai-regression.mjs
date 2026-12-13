@@ -16,6 +16,7 @@ try {
   const { createGameStore } = await server.ssrLoadModule("/src/core/store.ts");
   const { generateWorld } = await server.ssrLoadModule("/src/core/worldGen.ts");
   const { setTerritoryOwner, getTileControlComponents } = await server.ssrLoadModule("/src/core/tileTerritory.ts");
+  const { setTerritoryOwner, getTileControlComponents } = await server.ssrLoadModule("/src/core/tileTerritory.ts");
 
   const initial = createInitialState({ seed: "phase4-task42-ai-regression" });
   const player = initial.factions.find((f) => !f.aiControlled);
