@@ -37,6 +37,17 @@ export const AI_FACTION_RULES = {
 } as const;
 
 const RESOURCE_KEYS: readonly ResourceType[] = ["wood", "stone", "iron", "food", "gold"];
+
+export type RulerRank = "lord" | "grand_lord" | "king";
+export const RANK_GOVERNANCE_RULES = {
+  maxDirectVassals: { lord: 0, grand_lord: 3, king: 8 },
+  acceptanceRankBonus: { lord: 0, grand_lord: 15, king: 45 },
+} as const;
+
+function getRulerRank(faction: FactionGameState): RulerRank {
+  if (faction.isKing || faction.rank === "king") return "king";
+  return faction.rank === "grand_lord" ? "grand_lord" : "lord";
+}
 const RESOURCE_BUILDINGS: readonly BuildingType[] = [
   "lumber_mill", "quarry", "iron_mine", "farm", "trading_post",
 ];
@@ -106,7 +117,7 @@ export function calculateVassalAcceptanceScore(
   const overlordTargets = targetIds(overlordFactionId);
   const sharesEnemy = [...targetIds(vassalFactionId)].some((id) => overlordTargets.has(id));
   const powerScore = Math.min(75, Math.max(0, powerRatio * 25));
-  const rankBonus = overlord.isKing ? 45 : 0;
+  const rankBonus = RANK_GOVERNANCE_RULES.acceptanceRankBonus[getRulerRank(overlord)];
   const geoScore = (isAdjacent ? 15 : 0) + (sharesEnemy ? 15 : 0);
   const existingOverlord = (state.vassalRelations ?? []).find((r) => r.vassalFactionId === vassalFactionId);
   const overlordPenalty = existingOverlord
@@ -125,7 +136,7 @@ export function establishVassalage(
   const overlord = factionById(state, overlordFactionId);
   const vassal = factionById(state, vassalFactionId);
   if (vassal.isKing) throw new Error("A crowned king cannot become a vassal.");
-  if (!overlord.isKing) throw new Error("Only a crowned king can establish vassalage.");
+  const overlordRank = getRulerRank(overlord);\n  if (overlordRank === "lord") throw new Error("Only a grand lord or king can establish vassalage.");
   const relations = state.vassalRelations ?? [];
   if (relations.some((relation) => relation.vassalFactionId === vassalFactionId)) {
     throw new Error("Faction is already a vassal.");
@@ -184,7 +195,7 @@ export function requestJointAttack(
   }
   const matching = (state.vassalRelations ?? []).filter((relation) =>
     relation.overlordFactionId === overlordFactionId);
-  if (matching.length === 0) throw new Error("The king has no vassal factions.");
+  if (matching.length === 0) throw new Error("The ruler has no direct vassal factions.");
   return {
     ...state,
     vassalRelations: (state.vassalRelations ?? []).map((relation) =>
