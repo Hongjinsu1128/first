@@ -63,7 +63,7 @@ export function TopBar() {
           <time className="hud-game-time" aria-label="게임 경과 시간">{formatGameTime(snapshot.elapsedSeconds)}</time>
         </div>
         <div className="hud-time-controls" role="group" aria-label="게임 시간 제어">
-          <button type="button" className="pause-button" onClick={() => runtime.setPaused(!runtimeState.paused)} aria-pressed={runtimeState.paused}>
+          <button type="button" className="pause-button" onClick={() => runtime.setPaused(!runtimeState.paused)} aria-pressed={runtimeState.paused} aria-label={runtimeState.paused ? "재개" : "일시정지"}>
             {runtimeState.paused ? "▶ 재개" : "Ⅱ 정지"}
           </button>
           {[1, 5, 20].map((speed) => (
@@ -75,9 +75,9 @@ export function TopBar() {
           <summary aria-label="저장 및 게임 메뉴">⚙ 메뉴</summary>
           <div className="hud-utility-popover">
             {saveLabel && <span className="hud-save-status" role="status" aria-live="polite">{saveLabel}</span>}
-            <button type="button" onClick={() => void runtime.save()} disabled={runtimeState.saveStatus === "saving"}>게임 저장</button>
-            <button type="button" onClick={exportSave}>저장 파일 내보내기</button>
-            <button type="button" onClick={() => importInput.current?.click()} disabled={runtimeState.saveStatus === "saving"}>저장 파일 가져오기</button>
+            <button type="button" onClick={() => void runtime.save()} disabled={runtimeState.saveStatus === "saving"} aria-label="저장">게임 저장</button>
+            <button type="button" onClick={exportSave} aria-label="내보내기">저장 파일 내보내기</button>
+            <button type="button" onClick={() => importInput.current?.click()} disabled={runtimeState.saveStatus === "saving"} aria-label="가져오기">저장 파일 가져오기</button>
             {fileStatus && <span className="hud-save-status" role="status" aria-live="polite">{fileStatus}</span>}
           </div>
         </details>
