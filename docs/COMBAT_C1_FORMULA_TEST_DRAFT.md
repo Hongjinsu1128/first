@@ -61,6 +61,8 @@
 | snowDefense | 1.10 | > 0 |
 | snowMovement | 0.90 | > 0 |
 | assaultLoyaltyBase | 20 | integer 0–100 |
+| assaultLoyaltySurvivorBonus | 15 | integer >= 0 |
+| buildingLoyaltyDamage | 5 | integer >= 0 |
 | ramWallDivisor | 4 | integer > 0; inherited from CORE SPEC siege formula |
 | catapultBuildingDivisor | 5 | integer > 0; inherited from CORE SPEC siege formula |
 | raidLootCarryMultiplier | 1.00 | >= 0 |
