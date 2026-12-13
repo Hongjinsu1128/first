@@ -55,3 +55,7 @@
 
 ## Task 7.2 implementation note
 Settlement capture updates exactly the tile at the settlement coordinate. This follows the existing setting that villages/ruins change hands through capture while avoiding an unapproved radius or automatic territorial expansion. `getTileControlComponents` reports 4-direction connected components deterministically; isolated components are observable but do not receive an invented gameplay penalty. Any broader claim/expansion rule remains a separate decision.
+
+
+## Task 7.2 implementation note
+Settlement capture updates exactly the tile at the settlement coordinate. This follows the existing setting that villages/ruins change hands through capture while avoiding an unapproved radius or automatic territorial expansion. `getTileControlComponents` reports 4-direction connected components deterministically; isolated components are observable but do not receive an invented gameplay penalty. Any broader claim/expansion rule remains a separate decision.
