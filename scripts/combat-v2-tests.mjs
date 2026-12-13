@@ -76,9 +76,10 @@ try {
     stackId, ownerFactionId, unitId, quantity, sourceTerritoryId: ownerFactionId + "-home",
     currentLocation: { x: 0, y: 0 }, state,
   });
+  const withSnapshotHash = (snapshot) => ({ ...snapshot, snapshotHash: canonical.hashCombatInputSnapshot(snapshot) });
   const makeInput = ({ commandType, attackerUnit, attackerCount, defenderUnit, defenderCount, wallLevel = 0,
     supportDefender = false, attackerStacks: customAttackers, localBuildings = {}, loyalty = 100,
-    lootableResourcesQ = { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n } }) => ({
+    lootableResourcesQ = { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n } }) => withSnapshotHash({
     battleId: "cmd-test", command: {
       commandId: "cmd-test", ownerFactionId: "attacker", commandType,
       targetTerritoryId: "target", originTerritoryId: "attacker-home", arrivalGameSecondQ: 0n,
@@ -95,7 +96,6 @@ try {
     fieldSupportStacks: defenderCount > 0 && supportDefender ? [makeStack("d-1", "defender", defenderUnit, defenderCount, "reserved")] : [],
     lootableResourcesQ,
     rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
-    snapshotHash: canonical.sha256Hex("snapshot-test"),
   });
   const raid = resolver.resolveCombat(makeInput({
     commandType: "raid", attackerUnit: "spearman", attackerCount: 9,
@@ -214,7 +214,7 @@ try {
   assert.equal(reservedWorld.unitStacks["a-1"].state, "reserved");
   assert.equal(reservedWorld.territories["attacker-home"].localGarrison.length, 0);
   assert.throws(() => settlement.reserveCombatStacks(reservedWorld, "other-command", ["a-1"]));
-  const settlementInput = {
+  const settlementInput = withSnapshotHash({
     battleId: "settle-test",
     command: {
       commandId: "settle-test", ownerFactionId: "attacker", commandType: "raid",
@@ -226,8 +226,7 @@ try {
     fieldSupportStacks: [],
     lootableResourcesQ: fullResources,
     rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
-    snapshotHash: canonical.sha256Hex("settlement-snapshot"),
-  };
+  });
   const settlementResult = resolver.resolveCombat(settlementInput);
   const lockedWorld = settlement.lockCombatTerritory(reservedWorld, "target", "settle-test").state;
   assert.throws(() => settlement.lockCombatTerritory(lockedWorld, "target", "other-battle"));
@@ -269,7 +268,7 @@ try {
     reservations: {}, territoryLocks: {}, appliedBattles: {}, chronicle: [],
   };
   const captureReserved = settlement.reserveCombatStacks(captureWorld, "capture-test", ["capture-a"]);
-  const captureInput = {
+  const captureInput = withSnapshotHash({
     battleId: "capture-test",
     command: {
       commandId: "capture-test", ownerFactionId: "attacker", commandType: "assault",
@@ -281,8 +280,7 @@ try {
     fieldSupportStacks: [],
     lootableResourcesQ: fullResources,
     rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
-    snapshotHash: canonical.sha256Hex("capture-snapshot"),
-  };
+  });
   const captureResult = resolver.resolveCombat(captureInput);
   assert.equal(captureResult.captureEligible, true);
   const captureLocked = settlement.lockCombatTerritory(captureReserved, "target", "capture-test").state;
