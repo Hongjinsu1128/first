@@ -108,6 +108,64 @@ try {
     lootableResourcesQ,
     rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
   });
+  // G-01~G-04: exact-match golden vectors. These baselines use DEF_INF for
+  // both defending infantry and cavalry because the attacking composition is all infantry.
+  const goldenStacks = (prefix, owner, state, entries) => entries.map(([unit, quantity], index) =>
+    makeStack(`${prefix}-${index + 1}`, owner, unit, quantity, state));
+  const makeGoldenInput = ({ commandType, attackers, defenders, wallLevel = 0 }) => withSnapshotHash({
+    battleId: "golden-test", command: {
+      commandId: "golden-test", ownerFactionId: "attacker", commandType,
+      targetTerritoryId: "target", originTerritoryId: "attacker-home", arrivalGameSecondQ: 0n,
+      participantCommandIds: [],
+    },
+    attackerStacks: goldenStacks("ga", "attacker", "marching", attackers),
+    territory: {
+      territoryId: "target", ownerFactionId: "defender", loyalty: 100,
+      loyaltyRecoveryProgressSecondsQ: 0n,
+      localGarrison: goldenStacks("gd", "defender", "garrison", defenders),
+      localBuildings: {}, wallLevel, captureProtection: { protected: false, reason: null, source: null },
+      occupation: null, visualTerrainId: "plain", combatTerrainId: "plains",
+    },
+    fieldSupportStacks: [], lootableResourcesQ: { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n },
+    rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
+  });
+  const g01 = resolver.resolveCombat(makeGoldenInput({
+    commandType: "raid", attackers: [["spearman", 10], ["archer", 5]],
+    defenders: [["spearman", 8], ["cavalry", 2]],
+  }));
+  assert.equal(g01.attackPowerQ, 746_500_000n);
+  assert.equal(g01.defensePowerQ, 400_000_000n);
+  assert.equal(g01.powerRatioQ, 1_866_250n);
+
+  const g02 = resolver.resolveCombat(makeGoldenInput({
+    commandType: "raid", attackers: [["spearman", 10], ["archer", 5]],
+    defenders: [["spearman", 8], ["cavalry", 2]],
+  }));
+  assert.equal(g02.resultCode, "attacker_win");
+  assert.equal(g02.casualties.find((item) => item.stackId === "ga-1").losses, 1);
+  assert.equal(g02.casualties.find((item) => item.stackId === "ga-2").losses, 1);
+  assert.equal(g02.casualties.find((item) => item.stackId === "gd-1").losses, 3);
+  assert.equal(g02.casualties.find((item) => item.stackId === "gd-2").losses, 1);
+
+  const g03 = resolver.resolveCombat(makeGoldenInput({
+    commandType: "skirmish", attackers: [["spearman", 10], ["archer", 5]],
+    defenders: [["spearman", 8], ["cavalry", 2]],
+  }));
+  assert.equal(g03.casualties.find((item) => item.stackId === "ga-1").losses, 1);
+  assert.equal(g03.casualties.find((item) => item.stackId === "ga-2").losses, 1);
+  assert.equal(g03.casualties.find((item) => item.stackId === "gd-1").losses, 2);
+  assert.equal(g03.casualties.find((item) => item.stackId === "gd-2").losses, 0);
+
+  const g04 = resolver.resolveCombat(makeGoldenInput({
+    commandType: "assault", attackers: [["spearman", 10], ["archer", 5]],
+    defenders: [["spearman", 8], ["cavalry", 2]],
+  }));
+  assert.equal(g04.resultCode, "attacker_win");
+  assert.equal(g04.casualties.find((item) => item.stackId === "ga-1").losses, 3);
+  assert.equal(g04.casualties.find((item) => item.stackId === "ga-2").losses, 2);
+  assert.equal(g04.casualties.find((item) => item.stackId === "gd-1").losses, 8);
+  assert.equal(g04.casualties.find((item) => item.stackId === "gd-2").losses, 2);
+
   const raid = resolver.resolveCombat(makeInput({
     commandType: "raid", attackerUnit: "spearman", attackerCount: 9,
     defenderUnit: "spearman", defenderCount: 7,
