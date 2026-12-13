@@ -401,6 +401,24 @@ try {
   const replayRoundTrip = consumers.deserializeCombatReplayRecord(replayJson);
   assert.equal(replayRoundTrip.result.canonicalOutputHash, consumerResult.canonicalOutputHash);
   assert.equal(consumers.verifyCombatReplayRecord(replayRoundTrip).canonicalOutputHash, consumerResult.canonicalOutputHash);
+
+  const vassalInput = makeInput({
+    commandType: "vassal_strike", attackerUnit: "spearman", attackerCount: 9,
+    defenderUnit: "spearman", defenderCount: 7,
+    attackerStacks: [
+      { ...makeStack("overlord-stack", "attacker", "spearman", 9, "marching"), commandId: "cmd-test" },
+      { ...makeStack("vassal-stack", "vassal", "spearman", 3, "marching"), commandId: "cmd-test" },
+    ],
+  });
+  const vassalResult = resolver.resolveCombat(vassalInput);
+  const vassalAI = consumers.toCombatAIOutcome(vassalInput, vassalResult, "vassal");
+  assert.equal(vassalAI.isAttackerSide, true);
+  assert.equal(vassalAI.won, true);
+  assert.equal(vassalAI.captureEligible, false);
+  assert.equal(vassalAI.lootQ.gold, 0n);
+  assert.equal(vassalAI.friendlyLosses,
+    vassalResult.casualties.find((row) => row.stackId === "overlord-stack").losses);
+
   assert.match(consumers.combatConsumerBundleHash(consumerBundle), /^[0-9a-f]{64}$/);
   assert.throws(() => consumers.verifyCombatReplayRecord({
     ...consumerBundle.replay, canonicalOutputHash: "0".repeat(64),
