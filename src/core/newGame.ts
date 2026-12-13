@@ -65,6 +65,7 @@ export function createInitialState(options: NewGameOptions): GameState {
 
   return initializeAIFactions({
     schemaVersion: GAME_STATE_SCHEMA_VERSION,
+    chronicle: [],
     worldSeed: options.seed,
     worldWidth: world.width,
     worldHeight: world.height,

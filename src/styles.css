@@ -93,3 +93,19 @@ input, select { min-width: 0; border: 1px solid #465a73; border-radius: 6px; bac
 .governance-meta strong { color: #e5e7eb; font-variant-numeric: tabular-nums; }
 .governance-vassal .hud-field { margin-bottom: 6px; }
 .governance-events li { justify-content: flex-start; line-height: 1.45; }
+
+/* Phase 8.1 World Chronicle */
+.chronicle-panel { margin-bottom: 18px; }
+.chronicle-list { display: flex; flex-direction: column; gap: 6px; padding: 0; margin: 8px 0; list-style: none; }
+.chronicle-event { padding: 8px; border: 1px solid #34475d; border-left-width: 3px; border-radius: 6px; background: #202e40; font-size: 12px; }
+.chronicle-event p { margin: 4px 0 0; line-height: 1.45; color: #d5deea; }
+.chronicle-event-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #9fb2c9; }
+.chronicle-event-head time { font-variant-numeric: tabular-nums; }
+.chronicle-tag { padding: 2px 7px; border-radius: 999px; background: #30445b; color: #c5d7eb; font-size: 10px; }
+.chronicle-event.is-military { border-left-color: #c05b5b; } .chronicle-tag.is-military { background: #642f37; color: #ffb5bd; }
+.chronicle-event.is-territorial { border-left-color: #5b9ac0; } .chronicle-tag.is-territorial { background: #2d4a64; color: #b5dcff; }
+.chronicle-event.is-political { border-left-color: #b98755; } .chronicle-tag.is-political { background: #5b4b2d; color: #f1d49a; }
+.chronicle-event.is-economic { border-left-color: #6bb07a; } .chronicle-tag.is-economic { background: #2d5b3a; color: #b5f1c3; }
+.chronicle-event.is-world { border-left-color: #a07bd0; } .chronicle-tag.is-world { background: #46306b; color: #dcc4ff; }
+.chronicle-pager { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 12px; color: #aebed1; }
+.chronicle-pager button { padding: 5px 6px; font-size: 11px; }

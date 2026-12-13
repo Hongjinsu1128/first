@@ -1,3 +1,4 @@
+import { appendChronicle } from "./chronicle";
 import type { GameState } from "./storage";
 import { generateWorld } from "./worldGen";
 
@@ -135,12 +136,12 @@ export function performGrandLordPromotion(state: GameState, factionId: string): 
       .map(([key]) => key);
     throw new Error("Grand lord promotion requirements not met: " + unmet.join(", ") + ".");
   }
-  return {
+  return appendChronicle({
     ...state,
     factions: state.factions.map((item) => item.id === factionId
       ? { ...item, rank: "grand_lord" as const }
       : item),
-  };
+  }, [{ type: "grand_lord_promotion", primaryFactionId: factionId, data: {} }]);
 }
 
 /** CORE SPEC v1.0 does not define a coronation resource cost. */
@@ -155,8 +156,8 @@ export function performCoronation(state: GameState, factionId: string): GameStat
       .map(([key]) => key);
     throw new Error("Coronation requirements not met: " + unmet.join(", ") + ".");
   }
-  return {
+  return appendChronicle({
     ...state,
     factions: state.factions.map((item) => item.id === factionId ? { ...item, isKing: true, rank: "king" as const } : item),
-  };
+  }, [{ type: "coronation", primaryFactionId: factionId, data: {} }]);
 }

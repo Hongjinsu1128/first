@@ -3,6 +3,7 @@ import { calculateEconomyRates } from "./economy";
 import { enqueueBuilding, enqueueUnitTraining } from "./queues";
 import type { BuildingType, ResourceType } from "./types";
 import type { FactionGameState, GameState } from "./storage";
+import { appendChronicle } from "./chronicle";
 
 export type TributePolicy = "generous" | "standard" | "harsh";
 export type VassalState = "loyal" | "restless" | "disloyal" | "rebellion";
@@ -164,7 +165,7 @@ export function establishVassalage(
     throw new Error("Vassalage would create a hierarchy cycle.");
   }
   const now = state.elapsedSeconds;
-  return {
+  return appendChronicle({
     ...state,
     factions: state.factions.map((item) => item.id === vassalFactionId
       ? { ...item, aiControlled: true }
@@ -178,7 +179,7 @@ export function establishVassalage(
       tributePolicy: "standard",
       discontent: 0,
     }],
-  };
+  }, [{ type: "vassalage_established", primaryFactionId: overlordFactionId, secondaryFactionId: vassalFactionId, data: {} }]);
 }
 
 /** Queues a joint attack request; the vassal remains an independently controlled faction. */
@@ -263,11 +264,20 @@ export function setVassalTributePolicy(
     item.overlordFactionId === overlordFactionId && item.vassalFactionId === vassalFactionId);
   if (!relation) throw new Error("The faction is not a direct vassal of this overlord.");
   const tributeRate = VASSAL_POLICY_RULES.tributeRate[policy];
-  return {
+  const previousPolicy = getVassalPolicy(relation);
+  const updated: GameState = {
     ...state,
     vassalRelations: (state.vassalRelations ?? []).map((item) =>
       item === relation ? { ...item, tributePolicy: policy, tributeRate } : item),
   };
+  // Only a real change is history; re-selecting the current policy records nothing.
+  if (previousPolicy === policy) return updated;
+  return appendChronicle(updated, [{
+    type: "tribute_policy_changed",
+    primaryFactionId: overlordFactionId,
+    secondaryFactionId: vassalFactionId,
+    data: { from: previousPolicy, to: policy },
+  }]);
 }
 
 function factionPowerRatio(state: GameState, relation: VassalRelation): number {
@@ -492,12 +502,16 @@ export function tickAIFactions(state: GameState, dtSeconds: number): AIFactionTi
         }
         events.push({ kind: "vassal_rebellion", overlordFactionId: relation.overlordFactionId,
           vassalFactionId: relation.vassalFactionId, discontent, targetTerritoryId: capital?.id ?? "", marchId });
+        next = appendChronicle(next, [{ type: "vassalage_ended", primaryFactionId: relation.overlordFactionId,
+          secondaryFactionId: relation.vassalFactionId, data: { reason: "rebellion" } }]);
         ended = true; break;
       }
       if (vassalState === "disloyal"
         && getVassalDecisionRoll(next.worldSeed, relation.vassalFactionId, hour, "independence") < 0.15) {
         events.push({ kind: "vassal_independence", overlordFactionId: relation.overlordFactionId,
           vassalFactionId: relation.vassalFactionId, discontent });
+        next = appendChronicle(next, [{ type: "vassalage_ended", primaryFactionId: relation.overlordFactionId,
+          secondaryFactionId: relation.vassalFactionId, data: { reason: "independence" } }]);
         ended = true; break;
       }
       relation.nextTributeAt += relation.tributeIntervalSeconds;
