@@ -126,7 +126,7 @@ Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationI
  
 ## 9. I8 — 출시 전 필수 검증
 
-현재 상태: 자동화 QA 진행 중. Combat V2는 기존 GameState v3의 live consumer로 전환되지 않았으며, I8의 isolated-domain QA와 실제 schema migration/production release 승인은 분리한다.
+현재 상태: 자동화 QA 통과. 수동 QA는 미완료이며, Combat V2는 기존 GameState v3의 live consumer로 전환되지 않았다. I8 isolated-domain QA와 실제 schema migration/production release 승인은 분리한다.
 
 - Unit: Q arithmetic, formulas, validator, command semantics, state transitions.
 - Property: force conservation, resource conservation, ownership uniqueness, deterministic output, idempotency. PR #61 adds a deterministic 624-case casualty-conservation/replay-stability sweep.
