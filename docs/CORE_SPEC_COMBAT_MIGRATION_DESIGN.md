@@ -1,8 +1,8 @@
 # CORE SPEC v1.0 Combat System — Migration & Integration Design (Draft)
 
-Status: **Design draft — B direction approved. Combat foundations are defined independently from tunable balance parameters; implementation and save migration remain unapproved.**
+Status: **C0 baseline approved (U1–U15). C1 formulas/migration remain design candidates; runtime implementation and save migration are not approved.**
 
-Decision recorded: adopt the five-unit / five-command / four-combat-terrain model in `docs/eldoria_core_spec_v1.md` as the target combat ruleset. The unified rule semantics and canonical formula proposal are now centralized in [`UNIFIED_COMBAT_RULEBOOK_DRAFT.md`](UNIFIED_COMBAT_RULEBOOK_DRAFT.md). This document is supporting evidence for source audit and migration planning; where its older open-decision wording differs from the newer unified draft, treat the unified draft as the current proposal, not as an approved runtime rule. No source values or saves are silently changed.
+Decision recorded: adopt the five-unit / five-command / four-combat-terrain model in `docs/eldoria_core_spec_v1.md` as the target combat ruleset. The approved C0 rule semantics are centralized in [`UNIFIED_COMBAT_RULEBOOK_DRAFT.md`](UNIFIED_COMBAT_RULEBOOK_DRAFT.md). C1 formula, parameter, migration, and resolver candidates are centralized in [`COMBAT_C1_FORMULA_TEST_DRAFT.md`](COMBAT_C1_FORMULA_TEST_DRAFT.md). This document is supporting evidence for source audit and migration planning; it does not override either canonical document. No source values or saves are silently changed.
 
 ## 1. Target ruleset
 
@@ -22,8 +22,8 @@ The identifiers and values above are copied from CORE SPEC v1.0. No balancing ch
 
 | Order | Intended outcome | Combat cap / siege | Post-combat behavior |
 |---|---|---|---|
-| `raid` | Hit-and-run, prioritize loot | Loss formula in source; no siege | Calculate loot from surviving carry capacity, then return |
-| `skirmish` | Limited engagement, no conquest | Stop at 40–50% cap (default 45%); partial siege | Apply loyalty reduction only under source condition; never capture |
+| `raid` | Hit-and-run, prioritize loot | C1 command-specific loss formula; no siege | Proportional faction-resource loot by surviving carry capacity, then return |
+| `skirmish` | Limited engagement, no conquest | Both sides take bounded losses (default cap 45%); partial siege only on valid engagement | Loyalty damage 0 by default; never capture; survivors return |
 | `assault` | Full conquest attempt | Continue to annihilation; full siege when attacker has advantage | Apply loyalty reduction; capture when resulting loyalty <= 0 |
 | `reinforce` | Join friendly/subject territory defense | Not a standalone call to `resolveCombat`; aggregate eligible garrisons before battle | Food upkeep charged to dispatching faction |
 | `vassal_strike` | Overlord calls eligible vassals into a coordinated offensive | Full-engagement calculation in supplied source | Vassal dispatch/refusal from policy and discontent; capture behavior needs an explicit source-rule decision (see §8) |
