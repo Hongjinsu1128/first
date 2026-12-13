@@ -2,7 +2,8 @@ import { RESOURCE_TYPES, type ResourceType } from "../types";
 import { canonicalJson, sha256Hex } from "./canonical";
 import { qToDecimal } from "./fixedPoint";
 import { resolveCombat } from "./resolver";
-import type { CombatInputSnapshot, CombatResult } from "./types";
+import { COMBAT_PARAMETER_MANIFEST } from "./parameters";
+import type { CombatInputSnapshot, CombatParameterManifest, CombatResult } from "./types";
 import type { CombatChronicleEvent } from "./settlementTypes";
 import { createCombatChronicleEvent } from "./events";
 
@@ -181,6 +182,16 @@ export function toCombatAIOutcome(input: CombatInputSnapshot, result: CombatResu
 }
 
 export const toCombatChronicleEvent = createCombatChronicleEvent;
+
+/** AI planning uses the same pure resolver and then projects the result for the requesting faction. */
+export function evaluateCombatForAI(
+  input: CombatInputSnapshot,
+  factionId: string,
+  manifest: CombatParameterManifest = COMBAT_PARAMETER_MANIFEST,
+): { readonly result: CombatResult; readonly outcome: CombatAIOutcome } {
+  const result = resolveCombat(input, manifest);
+  return { result, outcome: toCombatAIOutcome(input, result, factionId) };
+}
 
 export function createCombatReplayRecord(
   input: CombatInputSnapshot,
