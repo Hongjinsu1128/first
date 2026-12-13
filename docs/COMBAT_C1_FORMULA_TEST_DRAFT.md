@@ -648,24 +648,24 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 
 | Vector | Independent expected result | Review status |
 |---|---|---|
-| G-01 | AttackPowerQ 746500000; DefensePowerQ 450000000; PowerRatioQ 1658888 | arithmetic arithmetic arithmetic arithmetic arithmetic arithmetic arithmetic arithmetic arithmetic arithmetic design review; runtime test pending |
-| G-02 | attackerLossRateQ 150703; defenderLossRateQ 414722; losses A spear 1/archer 1, D spear 3/cavalry 1 | design review; runtime test pending |
-| G-03 | attackerLossRateQ 169243; defenderLossRateQ 280756; losses A spear 1/archer 1, D spear 2/cavalry 0 | design review; runtime test pending |
-| G-04 | exponent 3/2; winnerLossRateQ 468028; attacker losses spear 5/archer 2; defender losses 10 | design review; runtime test pending |
-| G-05 | equal Q powers 500000000/500000000; draw; losses 0/0; no follow-up effects | design review; runtime test pending |
-| G-06 | unopposed RAID; 2 spearmen carry 80; available resource 30; loot 30; losses 0 | design review; runtime test pending |
-| G-07 | loot 100 from gold 100/food 50/wood 50; allocation 50/25/25 | design review; runtime test pending |
-| G-08 | 10 spearmen at lossRateQ 250000; loss 2; survivors 8 | pass |
-| G-09 | surviving ram 20/wall 5/divisor 4 → wall damage 1; catapult 20/building 4/divisor 5 → building damage 1 | pass |
-| G-10 | attackerLossRateQ 468028; baseDrop 27; building loyalty damage 5; total damage 32; loyalty 60→28; no capture | pass |
+| G-01 | AttackPowerQ 746500000; DefensePowerQ 450000000; PowerRatioQ 1658888 | arithmetic pass |
+| G-02 | attackerLossRateQ 150703; defenderLossRateQ 414722; losses A spear 1/archer 1, D spear 3/cavalry 1 | arithmetic pass |
+| G-03 | attackerLossRateQ 169243; defenderLossRateQ 280756; losses A spear 1/archer 1, D spear 2/cavalry 0 | arithmetic pass |
+| G-04 | exponent 3/2; winnerLossRateQ 468028; attacker losses spear 5/archer 2; defender losses 10 | arithmetic pass |
+| G-05 | equal Q powers 500000000/500000000; draw; losses 0/0; no follow-up effects | arithmetic pass |
+| G-06 | unopposed RAID; 2 spearmen carry 80; available resource 30; loot 30; losses 0 | arithmetic pass |
+| G-07 | loot 100 from gold 100/food 50/wood 50; allocation 50/25/25 | arithmetic pass |
+| G-08 | 10 spearmen at lossRateQ 250000; loss 2; survivors 8 | arithmetic pass |
+| G-09 | surviving ram 20/wall 5/divisor 4 → wall damage 1; catapult 20/building 4/divisor 5 → building damage 1 | arithmetic pass |
+| G-10 | attackerLossRateQ 468028; baseDrop 27; building loyalty damage 5; total damage 32; loyalty 60→28; no capture | arithmetic pass |
 | G-11 | Q scale conversion: 1.12→1120000 and 0.88→880000; same inputs preserve same integer outputs | conversion pass; determinism runtime test pending |
-| G-12 | wall 0 and building 0 both return damage 0 without division | pass |
-| G-13 | level-5 building tie resolves to lexicographically first canonical building ID | pass |
-| G-14 | local garrison 100 + field support 100 + wall bonus 20 = defense 220; field support receives no wall bonus | pass |
-| G-15 | 6 path edges / SPD 3 = 2 game-hours = 7200 game-seconds; at 5x this is 1440 real seconds | pass |
-| G-16 | loyalty 99 + one 24h peaceful interval = 100; 12h interval gives 0; siege blocks recovery | pass |
-| G-17 | all local garrison participates in defense; losing ASSAULT leaves 0 surviving participating garrison | pass |
-| G-18 | same arrival second/territory sorts cmd-a before cmd-b; cmd-b validates against cmd-a's applied state | pass |
+| G-12 | wall 0 and building 0 both return damage 0 without division | design review; runtime test pending |
+| G-13 | level-5 building tie resolves to lexicographically first canonical building ID | design review; runtime test pending |
+| G-14 | local garrison 100 + field support 100 + wall bonus 20 = defense 220; field support receives no wall bonus | arithmetic pass; runtime test pending |
+| G-15 | 6 path edges / SPD 3 = 2 game-hours = 7200 game-seconds; at 5x this is 1440 real seconds | arithmetic pass |
+| G-16 | loyalty 99 + one 24h peaceful interval = 100; 12h interval gives 0; siege blocks recovery | design review; runtime test pending |
+| G-17 | all local garrison participates in defense; losing ASSAULT leaves 0 surviving participating garrison | design review; runtime test pending |
+| G-18 | same arrival second/territory sorts cmd-a before cmd-b; cmd-b validates against cmd-a's applied state | design review; runtime test pending |
 
 ### 26.1 재계산 경계
 
