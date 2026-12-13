@@ -46,7 +46,6 @@ export function VillageView({ selectedBuilding, onSelectBuilding }: {
               const resource = BUILDING_DEFINITIONS[building].produces!;
               const multiplier = player.relicEffects.filter((effect) => effect.type === "resource_production").reduce((value, effect) => value * (1 + Math.max(0, effect.value)), 1);
               const rate = level * (RESOURCE_PRODUCTION_PER_LEVEL[building] ?? 0) * multiplier;
-              const base = RESOURCE_PRODUCTION_PER_LEVEL[building] ?? 0;
               return (
                 <button type="button" key={building}
                   className={selectedBuilding === building ? "village-site is-selected" : "village-site"}
