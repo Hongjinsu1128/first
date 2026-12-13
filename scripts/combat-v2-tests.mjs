@@ -23,6 +23,7 @@ try {
     "src/core/combatV2/events.ts",
     "src/core/combatV2/losslessJson.ts",
     "src/core/combatV2/migrationPreview.ts",
+    "src/core/combatV2/migrationApply.ts",
     "src/core/worldGen.ts",
     "src/core/constants.ts",
     "src/core/types.ts",
@@ -52,6 +53,7 @@ try {
           .replaceAll('from "./events"', 'from "./events.js"')
           .replaceAll('from "./losslessJson"', 'from "./losslessJson.js"')
           .replaceAll('from "./migrationPreview"', 'from "./migrationPreview.js"')
+          .replaceAll('from "./migrationApply"', 'from "./migrationApply.js"')
           .replaceAll('from "../worldGen"', 'from "../worldGen.js"')
           .replaceAll('from "./constants"', 'from "./constants.js"')
           .replaceAll('from "./settlementTypes"', 'from "./settlementTypes.js"')
@@ -71,6 +73,7 @@ try {
   const consumers = await import(pathToFileURL(path.join(output, "combatV2", "consumers.js")).href);
   const losslessJson = await import(pathToFileURL(path.join(output, "combatV2", "losslessJson.js")).href);
   const migrationPreview = await import(pathToFileURL(path.join(output, "combatV2", "migrationPreview.js")).href);
+  const migrationApply = await import(pathToFileURL(path.join(output, "combatV2", "migrationApply.js")).href);
   const worldGen = await import(pathToFileURL(path.join(output, "worldGen.js")).href);
   const Q = 1_000_000n;
 
@@ -583,6 +586,39 @@ try {
     },
   };
   assert.equal(migrationPreview.previewV3CombatMigration(rawV3Save, excessiveGarrison).status, "blocked");
+  // G3: stage v4 as a verified sidecar; never overwrite the active v3 save.
+  const migrationStorage = new Map([["eldoria:save:v1", rawV3Save]]);
+  const storageAdapter = {
+    getItem: (key) => migrationStorage.get(key) ?? null,
+    setItem: (key, value) => migrationStorage.set(key, value),
+    removeItem: (key) => migrationStorage.delete(key),
+  };
+  const staged = migrationApply.stageV3CombatMigration(
+    rawV3Save, "eldoria:save:v1", migration, storageAdapter,
+  );
+  assert.equal(staged.status, "staged");
+  assert.equal(storageAdapter.getItem("eldoria:save:v1"), rawV3Save);
+  assert.equal(storageAdapter.getItem(staged.backupKey), rawV3Save);
+  const stagedArchive = JSON.parse(storageAdapter.getItem(staged.archiveKey));
+  assert.equal(stagedArchive.activation, "staged_not_active");
+  assert.equal(stagedArchive.sourcePayloadHash, canonical.sha256Hex(rawV3Save));
+  assert.equal(stagedArchive.projectionHash, canonical.sha256Hex(stagedArchive.projectionCanonicalJson));
+  assert.equal(
+    migrationApply.stageV3CombatMigration(rawV3Save, "eldoria:save:v1", migration, storageAdapter).status,
+    "already_staged",
+  );
+  assert.throws(() => migrationApply.stageV3CombatMigration(
+    rawV3Save + " ", "eldoria:save:v1", migration, storageAdapter,
+  ), /changed after preview/);
+  const blockedPreview = migrationPreview.previewV3CombatMigration(rawV3Save);
+  assert.throws(() => migrationApply.stageV3CombatMigration(
+    rawV3Save, "eldoria:save:v1", blockedPreview, storageAdapter,
+  ), /blocked/);
+  migrationApply.discardStagedCombatMigration("eldoria:save:v1", migration.migrationId, storageAdapter);
+  assert.equal(storageAdapter.getItem(staged.archiveKey), null);
+  assert.equal(storageAdapter.getItem(staged.backupKey), rawV3Save);
+  assert.equal(storageAdapter.getItem("eldoria:save:v1"), rawV3Save);
+
 
   // I8 deterministic property sweep: casualty conservation, bounds and replay stability.
   const propertyCommands = ["raid", "skirmish", "assault", "vassal_strike"];
@@ -649,7 +685,7 @@ try {
   assert.ok(performanceElapsedMs < 5_000,
     `1,000-stack-per-side resolver exceeded 5s: ${performanceElapsedMs.toFixed(1)}ms`);
 
-  console.log("Combat V2 arithmetic, settlement, march/supply, consumer replay and v3 migration-preview tests and I8 deterministic property sweep and performance test passed.");
+  console.log("Combat V2 arithmetic, settlement, march/supply, consumer replay and v3 migration-preview/staging tests, I8 deterministic property sweep and performance test passed.");
 } finally {
   rmSync(output, { recursive: true, force: true });
 }
