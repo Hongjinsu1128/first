@@ -84,7 +84,7 @@ function getStacks(
   stackIds: readonly string[],
   stacksById: Readonly<Record<string, UnitStack>>,
   ownerFactionId?: string,
-  allowedStates: readonly UnitStack["state"][] = ["reserved", "marching"],
+  allowedStates: readonly UnitStack["state"][] = ["reserved", "marching", "returning"],
 ): UnitStack[] {
   if (stackIds.length === 0 || new Set(stackIds).size !== stackIds.length) {
     throw new Error("March requires unique, non-empty stack IDs.");
@@ -363,7 +363,8 @@ export function advanceCombatMarch(
   assertFoodAccount(account);
   if (elapsedGameSecondsQ < 0n) throw new RangeError("Elapsed game time cannot be negative.");
   const allowedStates: readonly UnitStack["state"][] = order.state === "occupying" ? ["occupying"]
-    : order.state === "stationed" ? ["stationed"] : ["reserved", "marching"];
+    : order.state === "stationed" ? ["stationed"]
+      : order.resumeState === "returning" ? ["reserved", "marching", "returning"] : ["reserved", "marching"];
   const stacks = getStacks(order.stackIds, stacksById, order.ownerFactionId, allowedStates);
   const foodRate = calculateFoodRatePerHour(stacks, manifest);
   if (order.state === "awaiting_supply" || order.state === "occupying" || order.state === "stationed") {
