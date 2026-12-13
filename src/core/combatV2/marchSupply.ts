@@ -267,6 +267,7 @@ export function dispatchCombatMarch(
     readonly stackIds: readonly string[];
     readonly pathTileKeys: readonly string[];
     readonly safeStopIndex: number;
+    readonly travelState?: "outbound" | "returning";
     readonly arrivalState: "occupying" | "stationed" | "returning";
     readonly gameSecondQ: bigint;
   },
@@ -291,6 +292,7 @@ export function dispatchCombatMarch(
   if (stacks.some((stack) => stack.commandId !== input.commandId)) {
     throw new Error("Every march stack must be reserved by the initiating command.");
   }
+  const travelState = input.travelState ?? "outbound";
   const orderBase: CombatMarchOrder = {
     marchId: input.marchId,
     commandId: input.commandId,
@@ -299,8 +301,8 @@ export function dispatchCombatMarch(
     pathTileKeys: [...input.pathTileKeys],
     currentTileIndex: 0,
     progressOnEdgeQ: 0n,
-    state: input.safeStopIndex === 0 ? "awaiting_supply" : "outbound",
-    resumeState: "outbound",
+    state: input.safeStopIndex === 0 ? "awaiting_supply" : travelState,
+    resumeState: travelState,
     arrivalState: input.arrivalState,
     safeStopIndex: input.safeStopIndex,
     reservedFoodQ: 0n,
