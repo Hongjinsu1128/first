@@ -19,10 +19,11 @@ This directory is intentionally split into **current reference documents** and *
 ## Rules for reading documents
 
 1. `PROJECT_STATUS.md` describes what is actually implemented now.
-2. Setting and CORE SPEC describe intended game design; where they conflict with implementation, consult the explicit decisions and migration design.
-3. `CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` records the selected combat direction but does not authorize implementation or migration.
-4. Balance values are not foundational laws. See the combat design's invariant/parameter separation.
-5. Documents under `archive/` are preserved for traceability. They may describe obsolete proposals, old architecture, completed work, or superseded instructions. Do not use them as current task instructions.
+2. Setting and CORE SPEC describe intended game design. For combat, the C0-approved clauses in `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` override conflicting CORE SPEC wording.
+3. `COMBAT_C1_FORMULA_TEST_DRAFT.md` contains unapproved formula/parameter candidates; do not treat them as final rules until user approval.
+4. `CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` records the source audit and migration boundary but does not authorize implementation or migration.
+5. Balance values are not foundational laws. See the combat design's invariant/parameter separation.
+6. Documents under `archive/` are preserved for traceability. They may describe obsolete proposals, old architecture, completed work, or superseded instructions. Do not use them as current task instructions.
 
 ## Archive map
 
