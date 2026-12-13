@@ -83,7 +83,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     const heading = new Text({ text: "ELDORIA · 대륙 지도", style: { fill: "#f2e8cf", fontSize: 18, fontWeight: "bold" } });
     const details = new Text({ text: "", style: { fill: "#f2e8cf", fontSize: 13, stroke: { color: "#17232c", width: 3 } } });
     const legend = new Text({
-      text: "색상: 타일 통제 세력 · 청록선: 보급 경로 · 선: 행군 경로 · 수도/마을/유적 · 휠: 확대/축소 · 드래그: 이동",
+      text: "색상: 타일 통제 세력 · 선: 행군 경로 · 수도/마을/유적 · 휠: 확대/축소 · 드래그: 이동",
       style: { fill: "#e5dcc7", fontSize: 12, stroke: { color: "#17232c", width: 3 } },
     });
     interfaceLayer.addChild(heading, details, legend);
@@ -245,7 +245,6 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
 
       for (const march of state.marches) {
         const color = factionColor(march.factionId);
-        const supplyKeys = march.supplyConnected ? march.supplyPathTileKeys ?? [] : [];
         if (supplyKeys.length > 1) {
           const points = supplyKeys.map((key) => key.split(",").map(Number));
           supplyLayer.moveTo((points[0][0] + 0.5) * TILE_SIZE, (points[0][1] + 0.5) * TILE_SIZE);
