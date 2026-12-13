@@ -29,12 +29,17 @@ try {
     worldWidth: Number(canvas.dataset.worldWidth),
     worldHeight: Number(canvas.dataset.worldHeight),
     mapArtwork: canvas.dataset.mapArtwork,
+    mapProjection: canvas.dataset.mapProjection,
+    mapAngleDegrees: Number(canvas.dataset.mapAngleDegrees),
   }));
   if (mapSize.width <= 0 || mapSize.height <= 0) throw new Error("World map canvas has no renderable size");
   if (mapSize.worldWidth !== 30 || mapSize.worldHeight !== 30) {
     throw new Error("New game world must be 30x30: " + JSON.stringify(mapSize));
   }
   if (mapSize.mapArtwork !== "loaded") throw new Error("Original map artwork was not loaded");
+  if (mapSize.mapProjection !== "isometric" || mapSize.mapAngleDegrees !== 45) {
+    throw new Error("World map must use the 45-degree isometric camera: " + JSON.stringify(mapSize));
+  }
 
   const keyboardMap = page.locator(".map-host canvas");
   await keyboardMap.focus();
@@ -126,7 +131,7 @@ try {
 
   console.log(JSON.stringify({
     result: "PASS",
-    checks: ["new game", "30x30 world dimensions", "original map artwork loaded", "Pixi world map canvas", "governance HUD and promotion requirements", "world chronicle panel and filters", "1x progression", "pause", "5x speed", "20x speed", "manual save", "portable save export", "reload restore", "portable save import", "keyboard map navigation", "mobile and tablet responsive layout"],
+    checks: ["new game", "30x30 world dimensions", "original map artwork loaded", "45-degree isometric map projection", "isometric tile hit testing", "Pixi world map canvas", "governance HUD and promotion requirements", "world chronicle panel and filters", "1x progression", "pause", "5x speed", "20x speed", "manual save", "portable save export", "reload restore", "portable save import", "keyboard map navigation", "mobile and tablet responsive layout"],
     savedGameSeconds: savedTime,
     restoredGameSeconds: restoredTime,
   }, null, 2));
