@@ -99,7 +99,10 @@ export interface CombatResult {
   readonly captureEligible: boolean;
   readonly captureApplied: false;
   readonly lootQ: Readonly<Record<ResourceType, bigint>>;
+  /** SHA-256 of the canonical immutable input snapshot. */
   readonly snapshotHash: string;
+  /** SHA-256 of the canonical result DTO, excluding this field. */
+  readonly canonicalOutputHash: string;
   readonly calculationTraceVersion: string;
 }
 
