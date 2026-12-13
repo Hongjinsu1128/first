@@ -63,7 +63,9 @@
 | assaultLoyaltyBase | 20 | integer 0–100 |
 | assaultLoyaltySurvivorBonus | 15 | integer >= 0 |
 | buildingLoyaltyDamage | 5 | integer >= 0 |
-| loyaltyRecoveryAmount | 1 | integer >= 0 per recovery interval |\n| loyaltyRecoveryIntervalHours | 24 | integer > 0 game-hours |\n| territoryBuildingLevelCap | 20 | integer >= 1; candidate validation cap |
+| loyaltyRecoveryAmount | 1 | integer >= 0 per recovery interval |
+| loyaltyRecoveryIntervalHours | 24 | integer > 0 game-hours |
+| territoryBuildingLevelCap | 20 | integer >= 1; candidate validation cap |
 | ramWallDivisor | 4 | integer > 0; inherited from CORE SPEC siege formula |
 | catapultBuildingDivisor | 5 | integer > 0; inherited from CORE SPEC siege formula |
 | raidLootCarryMultiplier | 1.00 | >= 0 |
@@ -362,7 +364,8 @@ Q expected: attackerLossRateQ=468028, loyaltyDamage=32.
 - 점령 시 방어 주둔군 처리와 다세력 소유권: 19장.
 - 동일 tick/동일 영지 명령 잠금 순서: 20장.
 - 현행 worldGen의 8개 지형 전체 매핑: 21장.
-- 추가 골든 벡터 및 불변식: 22장.\n- 세이브 마이그레이션 및 단일 resolver 통합 계약: 24–25장.
+- 추가 골든 벡터 및 불변식: 22장.
+- 세이브 마이그레이션 및 단일 resolver 통합 계약: 24–25장.
 
 C1 통과 조건:
 1. 15–25장의 규칙/파라미터 후보를 사용자 승인 또는 수정한다.
