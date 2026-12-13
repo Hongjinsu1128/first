@@ -150,9 +150,10 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 - 공성 피해는 일반 ATK/DEF 전투력과 분리한다.
 - ASSAULT에서 승리/전투 지속 조건을 만족한 경우에만 생존 공성 병기의 피해를 적용한다.
-- `wallDamage = min(currentWall, floor(survivingRam × siegeEffectiveness / (currentWall × ramWallDivisor)))`.
-- `buildingDamage = min(selectedBuildingLevel, floor(survivingCatapult × siegeEffectiveness / (selectedBuildingLevel × catapultBuildingDivisor)))`.
-- `siegeEffectiveness`: RAID 0; SKIRMISH의 유효 교전은 `skirmishCap`; ASSAULT/VASSAL_STRIKE는 공격 측 승리 시 1, 그 외 0.
+- `survivingRam = attackerRamCount - allocatedAttackerLosses.ram`; `survivingCatapult = attackerCatapultCount - allocatedAttackerLosses.catapult`.
+- `wallDamage = min(currentWall, floor(survivingRam × siegeEffectiveness / (currentWall × ramWallDivisor)))` when `currentWall > 0`, otherwise 0.
+- `buildingDamage = min(selectedBuildingLevel, floor(survivingCatapult × siegeEffectiveness / (selectedBuildingLevel × catapultBuildingDivisor)))` when `selectedBuildingLevel > 0`, otherwise 0.
+- `siegeEffectiveness`: RAID 0; SKIRMISH의 유효 교전은 `skirmishCap`(no_engagement면 0); ASSAULT/VASSAL_STRIKE는 공격 측 승리 시 1, 그 외 0.
 - 공성 병기는 각자의 대상만 피해를 준다. ram은 건물, catapult는 성벽에 피해를 주지 않는다.
 - 대상이 0이면 피해 0. 음수 레벨·피해는 검증 오류다.
 - 피해 대상 건물 선택 우선순위는 C1 미결: 가장 높은 레벨, 전략 중요도, 또는 명령 명시 선택 중 하나를 정해야 한다.
@@ -296,6 +297,34 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | Loss | 2 |
 | Survivors | 8 |
 | Invariant | 10 = 2 + 8 |
+
+### Vector G-09 — ASSAULT 공성 피해
+
+| Input | Value |
+|---|---:|
+| survivingRam | 20 |
+| currentWall | 5 |
+| ramWallDivisor | 4 |
+| wallDamage | 1 |
+| survivingCatapult | 20 |
+| selectedBuildingLevel | 4 |
+| catapultBuildingDivisor | 5 |
+| buildingDamage | 1 |
+
+### Vector G-10 — ASSAULT 충성도 피해
+
+| Input | Value |
+|---|---:|
+| attackerLossRate | 0.46803038904 |
+| defenderLossRate | 1.0 |
+| assaultLoyaltyBase | 20 |
+| assaultLoyaltySurvivorBonus | 15 |
+| buildingDamage | 1 |
+| buildingLoyaltyDamage | 5 |
+| loyaltyDamage | 32 |
+| currentLoyalty | 60 |
+| nextLoyalty | 28 |
+| captured | no |
 
 ## 12. 필수 경계·속성 테스트
 
