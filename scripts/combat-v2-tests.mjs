@@ -18,6 +18,7 @@ try {
     "src/core/combatV2/resolver.ts",
     "src/core/combatV2/settlementTypes.ts",
     "src/core/combatV2/settlement.ts",
+    "src/core/combatV2/marchSupply.ts",
     "src/core/types.ts",
   ];
   const compile = spawnSync(path.join(root, "node_modules", ".bin", "tsc"), [
@@ -40,6 +41,7 @@ try {
           .replaceAll('from "./parameters"', 'from "./parameters.js"')
           .replaceAll('from "./canonical"', 'from "./canonical.js"')
           .replaceAll('from "./resolver"', 'from "./resolver.js"')
+          .replaceAll('from "./marchSupply"', 'from "./marchSupply.js"')
           .replaceAll('from "./settlementTypes"', 'from "./settlementTypes.js"')
           .replaceAll('from "./types"', 'from "./types.js"')
           .replaceAll('from "../types"', 'from "../types.js"');
@@ -53,6 +55,7 @@ try {
   const resolver = await import(pathToFileURL(path.join(output, "combatV2", "resolver.js")).href);
   const canonical = await import(pathToFileURL(path.join(output, "combatV2", "canonical.js")).href);
   const settlement = await import(pathToFileURL(path.join(output, "combatV2", "settlement.js")).href);
+  const marchSupply = await import(pathToFileURL(path.join(output, "combatV2", "marchSupply.js")).href);
   const Q = 1_000_000n;
 
   assert.equal(canonical.sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
@@ -291,7 +294,74 @@ try {
   assert.equal(captureApplied.state.unitStacks["capture-a"].state, "occupying");
   assert.equal(captureApplied.state.unitStacks["d-1"].state, "disbanded");
 
-  console.log("Combat V2 arithmetic, resolver, SHA-256 and atomic settlement tests passed.");
+
+  const marchStack = { ...makeStack("march-a", "attacker", "catapult", 1, "reserved"), commandId: "march-test" };
+  const marchStacks = { "march-a": marchStack };
+  const marchAccount = { factionId: "attacker", balanceQ: 100n * Q, reservedQ: 0n };
+  const pathTiles = ["t0", "t1", "t2", "t3", "t4", "t5", "t6"];
+  const neutralModifiers = { movementModifierQByTileKey: {} };
+  const fullMarch = marchSupply.dispatchCombatMarch({
+    marchId: "march-full", commandId: "march-test", ownerFactionId: "attacker",
+    stackIds: ["march-a"], pathTileKeys: pathTiles, safeStopIndex: 6,
+    arrivalState: "occupying", gameSecondQ: 0n,
+  }, marchStacks, marchAccount, neutralModifiers);
+  assert.equal(fullMarch.travelTimeToSafeStopQ, 7_200n * Q);
+  assert.equal(marchSupply.calculateEdgeTravelTimeQ(3n * Q), 1_200n * Q);
+  const fullMarchAdvanced = marchSupply.advanceCombatMarch(
+    fullMarch.order, marchStacks, fullMarch.account, 7_200n * Q, neutralModifiers,
+  );
+  assert.equal(fullMarchAdvanced.order.currentTileIndex, 6);
+  assert.equal(fullMarchAdvanced.order.state, "occupying");
+  assert.equal(fullMarchAdvanced.foodCostQ, 6n * Q);
+  assert.equal(fullMarchAdvanced.account.balanceQ, 94n * Q);
+  assert.equal(fullMarchAdvanced.account.reservedQ, 0n);
+  assert.equal(marchSupply.advanceGameClockQ(0n, 1_440n * Q, 5n * Q), 7_200n * Q);
+
+  const firstSegment = marchSupply.dispatchCombatMarch({
+    marchId: "march-segmented", commandId: "march-test", ownerFactionId: "attacker",
+    stackIds: ["march-a"], pathTileKeys: pathTiles, safeStopIndex: 3,
+    arrivalState: "occupying", gameSecondQ: 0n,
+  }, marchStacks, marchAccount, neutralModifiers);
+  const atSupplyStop = marchSupply.advanceCombatMarch(
+    firstSegment.order, marchStacks, firstSegment.account, 3_600n * Q, neutralModifiers,
+  );
+  assert.equal(atSupplyStop.order.currentTileIndex, 3);
+  assert.equal(atSupplyStop.order.state, "awaiting_supply");
+  assert.equal(atSupplyStop.account.balanceQ, 97n * Q);
+  const resumed = marchSupply.resumeCombatMarch(
+    atSupplyStop.order, marchStacks, atSupplyStop.account, 6, neutralModifiers,
+  );
+  assert.equal(resumed.resumed, true);
+  const arrivedAfterResupply = marchSupply.advanceCombatMarch(
+    resumed.order, marchStacks, resumed.account, 3_600n * Q, neutralModifiers,
+  );
+  assert.equal(arrivedAfterResupply.order.state, "occupying");
+  assert.equal(arrivedAfterResupply.account.balanceQ, 94n * Q);
+
+  assert.equal(marchSupply.calculateFoodCostQ(3n, 1_800n * Q).costQ, 1_500_000n);
+  const shortageCharge = marchSupply.chargeFoodUpkeep(
+    { factionId: "attacker", balanceQ: Q, reservedQ: 0n }, 3n, 3_600n * Q,
+  );
+  assert.equal(shortageCharge.foodCostQ, Q);
+  assert.equal(shortageCharge.account.balanceQ, 0n);
+  assert.equal(shortageCharge.shortage, true);
+  assert.equal(marchSupply.findNextSafeSupplyStopIndex(pathTiles, 0, new Set(["t1", "t3", "t5"])), 5);
+  assert.equal(marchSupply.chooseFriendlyReturnDestination(3, [
+    { territoryId: "zeta", pathIndex: 1 }, { territoryId: "alpha", pathIndex: 5 },
+  ]).territoryId, "alpha");
+  const sortedTick = marchSupply.sortCombatTickEvents([
+    { phase: "attack", arrivalGameSecondQ: 0n, territoryId: "target", commandId: "cmd-b" },
+    { phase: "support_arrival", arrivalGameSecondQ: 10n, territoryId: "target", commandId: "support-z" },
+    { phase: "attack", arrivalGameSecondQ: 0n, territoryId: "target", commandId: "cmd-a" },
+  ]);
+  assert.deepEqual(sortedTick.map((event) => event.commandId), ["support-z", "cmd-a", "cmd-b"]);
+  assert.throws(() => marchSupply.dispatchCombatMarch({
+    marchId: "march-poor", commandId: "march-test", ownerFactionId: "attacker",
+    stackIds: ["march-a"], pathTileKeys: pathTiles, safeStopIndex: 6,
+    arrivalState: "occupying", gameSecondQ: 0n,
+  }, marchStacks, { factionId: "attacker", balanceQ: Q, reservedQ: 0n }, neutralModifiers));
+
+  console.log("Combat V2 arithmetic, resolver, atomic settlement and march/supply tests passed.");
 } finally {
   rmSync(output, { recursive: true, force: true });
 }
