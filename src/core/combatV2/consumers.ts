@@ -244,7 +244,7 @@ function reviveCombatQValues(value: unknown, key = "", qContainer = false): unkn
     const record = value as Record<string, unknown>;
     const revived: Record<string, unknown> = {};
     for (const [childKey, child] of Object.entries(record)) {
-      revived[childKey] = reviveCombatQValues(child, childKey, childKey.endsWith("Q"));
+      revived[childKey] = reviveCombatQValues(child, childKey, qContainer || childKey.endsWith("Q"));
     }
     return revived;
   }
