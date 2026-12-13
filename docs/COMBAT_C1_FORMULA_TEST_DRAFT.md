@@ -259,10 +259,12 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | Defender | spearman 8, cavalry 2 |
 | Terrain / wall | plains / 0 |
 | AttackPower | 746.5 |
-| DefensePower | 450.0 |
-| PowerRatio | 1.658888 |
+| DefensePower | 400.0 |
+| PowerRatio | 1.866250 |
 
-Q expected: AttackPowerQ=746500000, DefensePowerQ=450000000, PowerRatioQ=1658888.
+Q expected: AttackPowerQ=746500000, DefensePowerQ=400000000, PowerRatioQ=1866250.
+
+방어 측은 공격군이 전부 보병이므로 창병·기병 모두 DEF_INF를 사용한다. 따라서 `8×45 + 2×20 = 400`이며, 기병 DEF_CAV 45를 적용하지 않는다.
 
 계산: 창병 상성 가중치 `0.8×1.00 + 0.2×1.35 = 1.07`; 궁수 `0.8×1.30 + 0.2×1.00 = 1.24`. 방어는 공격군이 전부 비기병이므로 DEF_INF 사용.
 
@@ -271,28 +273,28 @@ Q expected: AttackPowerQ=746500000, DefensePowerQ=450000000, PowerRatioQ=1658888
 | Input | Value |
 |---|---:|
 | PowerRatio | 1.658888 |
-| Attacker loss rate | 0.150703 |
-| Defender loss rate | 0.414722 |
+| Attacker loss rate | 0.133958 |
+| Defender loss rate | 0.466562 |
 | Attacker total loss | 2 |
 | Attacker losses | spearman 1, archer 1 |
 | Defender total loss | 4 |
 | Defender losses | spearman 3, cavalry 1 |
 
-Q expected: attackerLossRateQ=150703, defenderLossRateQ=414722.
+Q expected: attackerLossRateQ=133958, defenderLossRateQ=466562.
 
 ### Vector G-03 — SKIRMISH 상한 손실
 
 | Input | Value |
 |---|---:|
 | skirmishCap | 0.45 |
-| Attacker loss rate | 0.169243 |
-| Defender loss rate | 0.280756 |
+| Attacker loss rate | 0.156999 |
+| Defender loss rate | 0.293000 |
 | Attacker total loss | 2 |
 | Attacker losses | spearman 1, archer 1 |
 | Defender total loss | 2 |
 | Defender losses | spearman 2, cavalry 0 |
 
-Q expected: attackerLossRateQ=169243, defenderLossRateQ=280756.
+Q expected: attackerLossRateQ=156999, defenderLossRateQ=293000.
 
 ### Vector G-04 — ASSAULT 승리 측 손실
 
@@ -301,13 +303,13 @@ Q expected: attackerLossRateQ=169243, defenderLossRateQ=280756.
 | assaultLossExponent | 1.50 |
 | assaultLossCap | 0.95 |
 | Winner power | 746.5 |
-| Loser power | 450.0 |
-| Winner loss rate | 0.468028 |
-| Winner total loss | 7 |
-| Winner losses | spearman 5, archer 2 |
+| Loser power | 400.0 |
+| Winner loss rate | 0.392232 |
+| Winner total loss | 5 |
+| Winner losses | spearman 3, archer 2 |
 | Loser losses | all 10 defenders |
 
-Q expected: assaultExponent=3/2, winnerLossRateQ=468028.
+Q expected: assaultExponent=3/2, winnerLossRateQ=392232.
 
 ### Vector G-05 — ASSAULT 동률
 
@@ -369,18 +371,18 @@ Q expected: assaultExponent=3/2, winnerLossRateQ=468028.
 
 | Input | Value |
 |---|---:|
-| attackerLossRate | 0.468028 |
+| attackerLossRate | 0.392232 |
 | defenderLossRate | 1.0 |
 | assaultLoyaltyBase | 20 |
 | assaultLoyaltySurvivorBonus | 15 |
 | buildingDamage | 1 |
 | buildingLoyaltyDamage | 5 |
-| loyaltyDamage | 32 |
+| loyaltyDamage | 34 |
 | currentLoyalty | 60 |
-| nextLoyalty | 28 |
+| nextLoyalty | 26 |
 | captured | no |
 
-Q expected: attackerLossRateQ=468028, loyaltyDamage=32.
+Q expected: attackerLossRateQ=392232, loyaltyDamage=34.
 
 ## 12. 필수 경계·속성 테스트
 
@@ -411,7 +413,7 @@ Q expected: attackerLossRateQ=468028, loyaltyDamage=32.
 C1 승인 상태:
 - 2026-12-13 사용자 승인으로 C1 v0.4를 구현 기준으로 채택했다. 이 승인은 별도의 런타임 구현 승인을 포함한다.
 - 승인된 설계와 구현 검증 완료는 구분한다. G-01~G-20 exact-match, 경계/속성/통합 테스트, 버전/마이그레이션 검증은 구현 과정에서 완료해야 한다.
-- G-01~G-04는 현재 표/식과 기대값 사이의 산술 불일치가 확인되어 보류한다. 불일치 해결 전 기대값을 임의 변경하거나 통과 처리하지 않는다.
+- G-01~G-04의 초기 기대값은 방어 병종 DEF_INF/DEF_CAV 선택을 잘못 적용해 과대 산정되었다. 공격군이 전부 보병인 벡터에서는 수비 창병·기병 모두 DEF_INF를 적용하도록 기대값을 재계산하고, §26의 독립 계산 및 런타임 exact-match 테스트로 확인한다.
 - 실제 v3 세이브 변환은 별도 dry-run/미리보기와 G3 승인 이후에만 수행한다. production 배포는 G4 별도 승인 이후에만 수행한다.
 
 ## 14. 구현 단계
@@ -714,16 +716,16 @@ C1 v0.4는 2026-12-13 사용자 명시 승인으로 전투 런타임 구현의 �
 
 | Vector | Independent expected result | Review status |
 |---|---|---|
-| G-01 | AttackPowerQ 746500000; DefensePowerQ 450000000; PowerRatioQ 1658888 | arithmetic pass |
-| G-02 | attackerLossRateQ 150703; defenderLossRateQ 414722; losses A spear 1/archer 1, D spear 3/cavalry 1 | arithmetic pass |
-| G-03 | attackerLossRateQ 169243; defenderLossRateQ 280756; losses A spear 1/archer 1, D spear 2/cavalry 0 | arithmetic pass |
-| G-04 | exponent 3/2; winnerLossRateQ 468028; attacker losses spear 5/archer 2; defender losses 10 | arithmetic pass |
+| G-01 | AttackPowerQ 746500000; DefensePowerQ 400000000; PowerRatioQ 1866250 | corrected; independent arithmetic pass |
+| G-02 | attackerLossRateQ 133958; defenderLossRateQ 466562; losses A spear 1/archer 1, D spear 3/cavalry 1 | corrected; independent arithmetic pass |
+| G-03 | attackerLossRateQ 156999; defenderLossRateQ 293000; losses A spear 1/archer 1, D spear 2/cavalry 0 | corrected; independent arithmetic pass |
+| G-04 | exponent 3/2; winnerLossRateQ 392232; attacker losses spear 3/archer 2; defender losses 10 | corrected; independent arithmetic pass |
 | G-05 | equal Q powers 500000000/500000000; draw; losses 0/0; no follow-up effects | arithmetic pass |
 | G-06 | unopposed RAID; 2 spearmen carry 80; available resource 30; loot 30; losses 0 | arithmetic pass |
 | G-07 | loot 100 from gold 100/food 50/wood 50; allocation 50/25/25 | arithmetic pass |
 | G-08 | 10 spearmen at lossRateQ 250000; loss 2; survivors 8 | arithmetic pass |
 | G-09 | surviving ram 20/wall 5/divisor 4 → wall damage 1; catapult 20/building 4/divisor 5 → building damage 1 | arithmetic pass |
-| G-10 | attackerLossRateQ 468028; baseDrop 27; building loyalty damage 5; total damage 32; loyalty 60→28; no capture | arithmetic pass |
+| G-10 | attackerLossRateQ 392232; baseDrop 29; building loyalty damage 5; total damage 34; loyalty 60→26; no capture | corrected; independent arithmetic pass |
 | G-11 | Q scale conversion: 1.12→1120000 and 0.88→880000; same inputs preserve same integer outputs | conversion pass; determinism runtime test pending |
 | G-12 | wall 0 and building 0 both return damage 0 without division | design review; runtime test pending |
 | G-13 | level-5 building tie resolves to lexicographically first canonical building ID | design review; runtime test pending |
