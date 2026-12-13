@@ -200,12 +200,12 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ## 8. 약탈 배분
 
-- `lootableResourceQ_k`는 방어 세력의 faction-level 가용 자원 잔액(wood/stone/iron/food/gold)을 Q 단위로 표현한 값이다. 별도 예약/에스크로 필드가 존재하면 예약분을 제외하며, 현행 v3처럼 예약 필드가 없으면 예약량은 0으로 본다. 영지 귀속 자산은 faction-level RAID 약탈 대상에 자동 합산하지 않는다.
+- `lootableResource_k = floor(max(0, targetFaction.resources[k] - reservedResources[k]))`이며 대상은 faction-level wood/stone/iron/food/gold 잔액이다. 별도 예약/에스크로 필드가 존재하면 예약분을 제외하며, 현행 v3처럼 예약 필드가 없으면 예약량은 0으로 본다. 영지 귀속 자산은 faction-level RAID 약탈 대상에 자동 합산하지 않는다.
 1. `carryBaseQ = Σ(survivingUnitCount_i × CARRY_i) × Q`; `carryCapacity = floor(mulQ(carryBaseQ, raidLootCarryMultiplierQ) / Q)`로 최종 정수 내림한다.
-2. `totalLoot = min(carryCapacity, floor(Σ lootableResourceQ_k / Q))`. 총 가용 자원이 0이면 `totalLoot=0`으로 종료하며 나눗셈을 하지 않는다.
-3. `totalLootableResourcesQ = Σ lootableResourceQ_k`. 각 자원은 정수 분수 `numerator_k = totalLoot × lootableResourceQ_k`, `denominator = totalLootableResourcesQ`로 몫/나머지를 계산한다. Q 부동소수점 대신 정확한 정수 나머지를 최대잔여법에 사용한다.
+2. `totalLoot = min(carryCapacity, Σ lootableResource_k)`. 총 가용 자원이 0이면 `totalLoot=0`으로 종료하며 나눗셈을 하지 않는다.
+3. 각 자원은 정수 분수 `numerator_k = totalLoot × lootableResource_k`, `denominator = Σ lootableResource_k`로 몫/나머지를 계산한다. 정확한 정수 나머지를 최대잔여법에 사용한다.
 4. floor 후 잔여량을 소수 잔여가 큰 자원부터 1씩 배분한다. 동률은 canonical resource ID 오름차순.
-5. 어떤 자원도 가용 보유량을 초과해 약탈할 수 없고 음수 잔액을 만들 수 없다. 약탈한 정수 자원은 Q 단위에서 `loot_k × Q`만큼 차감한다.
+5. 어떤 자원도 가용 보유량을 초과해 약탈할 수 없고 음수 잔액을 만들 수 없다. 약탈한 정수 자원만 대상 세력 잔액에서 차감한다.
 6. 공격자가 패배하거나 전투가 성립하지 않으면 약탈량 0. 생존 병력과 화물은 출발지로 귀환한다.
 
 ## 9. 행군·식량 기준
