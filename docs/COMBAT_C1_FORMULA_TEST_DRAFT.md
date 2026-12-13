@@ -132,7 +132,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 - 승리 측 손실률: `min(assaultLossCapQ, pow15Q(divQ(loserPowerQ, winnerPowerQ)))` for the candidate exponent 1.50.
 - 패배 측 손실률: 1.0.
 - 패배 측 전투 참가 병력은 전멸 처리한다. 승리 측은 위 비율만큼 손실한다.
-- `winnerPower=0`은 승리 분기로 진입할 수 없다. `loserPower=0`이면 승리 측 손실률 0.
+- `winnerPowerQ=0`은 승리 분기로 진입할 수 없다. `loserPowerQ=0`이면 승리 측 손실률 Q=0.
 - VASSAL_STRIKE는 동일 손실률을 사용하지만 실제 손실 수량은 각 소유 세력별 스택으로 배분한다.
 - ASSAULT/VASSAL_STRIKE에서 공격 측이 승리한 경우 `siegeEffectivenessQ=Q`; 공격 측이 패배하거나 draw면 0이다.
 - VASSAL_STRIKE는 조건 충족 시 충성도 피해를 줄 수 있지만 점령할 수 없다. 점령은 ASSAULT에만 허용한다.
@@ -154,11 +154,11 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 ### 7.1 성벽 및 건물 피해
 
 - 공성 피해는 일반 ATK/DEF 전투력과 분리한다.
-- 명령별 `siegeEffectiveness`가 0보다 큰 경우에만 생존 공성 병기의 피해를 적용한다. SKIRMISH는 유효 교전 시 제한 공성, ASSAULT/VASSAL_STRIKE는 공격 측 승리 시 공성을 허용한다.
+- 명령별 `siegeEffectivenessQ`가 0보다 큰 경우에만 생존 공성 병기의 피해를 적용한다. SKIRMISH는 유효 교전 시 제한 공성, ASSAULT/VASSAL_STRIKE는 공격 측 승리 시 공성을 허용한다.
 - `survivingRam = attackerRamCount - allocatedAttackerLosses.ram`; `survivingCatapult = attackerCatapultCount - allocatedAttackerLosses.catapult`.
 - `wallDamage = min(currentWall, floor(survivingRam × siegeEffectivenessQ / (Q × currentWall × ramWallDivisor)))` when `currentWall > 0`, otherwise 0.
 - `buildingDamage = min(selectedBuildingLevel, floor(survivingCatapult × siegeEffectivenessQ / (Q × selectedBuildingLevel × catapultBuildingDivisor)))` when `selectedBuildingLevel > 0`, otherwise 0.
-- `siegeEffectiveness`: RAID 0; SKIRMISH의 유효 교전은 `skirmishCap`(no_engagement면 0); ASSAULT/VASSAL_STRIKE는 공격 측 승리 시 1, 그 외 0.
+- `siegeEffectivenessQ`: RAID 0; SKIRMISH의 유효 교전은 `skirmishCapQ`(no_engagement면 0); ASSAULT/VASSAL_STRIKE는 공격 측 승리 시 Q, 그 외 0.
 - 공성 병기는 각자의 대상만 피해를 준다. ram은 건물, catapult는 성벽에 피해를 주지 않는다.
 - 대상이 0이면 피해 0. 음수 레벨·피해는 검증 오류다.
 - 피해 대상 건물 선택 우선순위는 16장의 결정 후보를 따른다.
@@ -167,7 +167,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 - 충성도 범위는 0–100, 결과는 `clamp(currentLoyalty - loyaltyDamage, 0, 100)`.
 - RAID/SKIRMISH/REINFORCE의 충성도 피해는 0. SKIRMISH는 기본 비활성 정책을 유지한다.
-- ASSAULT/VASSAL_STRIKE에서 공격 측이 승리하고 방어 측 손실률이 1.0이면 `baseDrop = assaultLoyaltyBase + floor((Q - attackerLossRateQ) × assaultLoyaltySurvivorBonus / Q)`; `loyaltyDamage = baseDrop + buildingDamage × buildingLoyaltyDamage`.
+- ASSAULT/VASSAL_STRIKE에서 공격 측이 승리하고 방어 측 손실률 Q가 Q이면 `baseDrop = assaultLoyaltyBase + floor((Q - attackerLossRateQ) × assaultLoyaltySurvivorBonus / Q)`; `loyaltyDamage = baseDrop + buildingDamage × buildingLoyaltyDamage`.
 - 후보 파라미터: `assaultLoyaltyBase=20`, `assaultLoyaltySurvivorBonus=15`, `buildingLoyaltyDamage=5`.
 - 충성도 결과는 `max(0, currentLoyalty - loyaltyDamage)`이며 한 전투에서 한 번만 적용한다. VASSAL_STRIKE는 충성도를 낮출 수 있지만 점령은 할 수 없다.
 
