@@ -16,6 +16,22 @@ function cloneRecord<T>(record: Readonly<Record<string, T>>): Record<string, T> 
   return { ...record };
 }
 
+function compareUtf8(a: string, b: string): number {
+  const encoder = new TextEncoder();
+  const left = encoder.encode(a), right = encoder.encode(b);
+  for (let i = 0; i < Math.min(left.length, right.length); i += 1) {
+    if (left[i] !== right[i]) return left[i] - right[i];
+  }
+  return left.length - right.length;
+}
+
+function compareStack(a: UnitStack, b: UnitStack): number {
+  return compareUtf8(a.ownerFactionId, b.ownerFactionId)
+    || compareUtf8(a.sourceTerritoryId, b.sourceTerritoryId)
+    || compareUtf8(a.unitId, b.unitId)
+    || compareUtf8(a.stackId, b.stackId);
+}
+
 function stackSnapshotMatches(current: UnitStack | undefined, snapshot: UnitStack): boolean {
   return current !== undefined
     && current.stackId === snapshot.stackId
@@ -90,6 +106,9 @@ function validateApplyEnvelope(input: CombatInputSnapshot, result: CombatResult)
     const amount = result.lootQ[resource];
     if (typeof amount !== "bigint" || amount < 0n || amount % 1_000_000n !== 0n) {
       throw new RangeError(`Invalid integer Q loot amount: ${resource}`);
+    }
+    if (amount > input.lootableResourcesQ[resource]) {
+      throw new Error(`Combat loot exceeds the locked available amount: ${resource}`);
     }
     if (input.command.commandType !== "raid" && amount !== 0n) {
       throw new Error("Only RAID may apply faction resource loot.");
@@ -180,6 +199,8 @@ export function reserveCombatStacks(
   if (new Set(stackIds).size !== stackIds.length) throw new Error("Duplicate stack IDs in reservation request.");
   const stacks = cloneRecord(state.unitStacks);
   const reservations = cloneRecord(state.reservations);
+  const territories = cloneRecord(state.territories);
+  let changed = false;
   for (const stackId of stackIds) {
     const stack = stacks[stackId];
     if (!stack) throw new Error(`Unknown stack in reservation request: ${stackId}`);
@@ -196,16 +217,30 @@ export function reserveCombatStacks(
       previousState: stack.state,
       previousCommandId: stack.commandId ?? null,
     };
+    if (stack.state === "garrison" || stack.state === "stationed") {
+      const origin = territories[stack.sourceTerritoryId];
+      if (!origin || !origin.localGarrison.some((unit) => unit.stackId === stackId)) {
+        throw new Error(`Garrison stack is not present in its source territory: ${stackId}`);
+      }
+      territories[stack.sourceTerritoryId] = {
+        ...origin,
+        localGarrison: origin.localGarrison.filter((unit) => unit.stackId !== stackId),
+      };
+    }
     reservations[stackId] = reservation;
     stacks[stackId] = { ...stack, state: "reserved", commandId };
+    changed = true;
   }
-  return { ...state, revision: state.revision + 1, unitStacks: stacks, reservations };
+  return changed ? {
+    ...state, revision: state.revision + 1, unitStacks: stacks, reservations, territories,
+  } : state;
 }
 
 export function releaseCombatReservations(state: CombatWorldState, commandId: string): CombatWorldState {
   assertRevision(state);
   const stacks = cloneRecord(state.unitStacks);
   const reservations = cloneRecord(state.reservations);
+  const territories = cloneRecord(state.territories);
   let changed = false;
   for (const [stackId, reservation] of Object.entries(reservations)) {
     if (reservation.commandId !== commandId) continue;
@@ -218,10 +253,18 @@ export function releaseCombatReservations(state: CombatWorldState, commandId: st
     } else {
       stacks[stackId] = { ...restored, commandId: reservation.previousCommandId };
     }
+    if (reservation.previousState === "garrison" || reservation.previousState === "stationed") {
+      const origin = territories[restored.sourceTerritoryId];
+      if (!origin) throw new Error(`Missing source territory for released garrison stack: ${stackId}`);
+      territories[restored.sourceTerritoryId] = {
+        ...origin,
+        localGarrison: [...origin.localGarrison, stacks[stackId]].sort(compareStack),
+      };
+    }
     delete reservations[stackId];
     changed = true;
   }
-  return changed ? { ...state, revision: state.revision + 1, unitStacks: stacks, reservations }
+  return changed ? { ...state, revision: state.revision + 1, unitStacks: stacks, reservations, territories }
     : state;
 }
 
