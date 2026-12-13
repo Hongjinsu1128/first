@@ -379,7 +379,7 @@ Q expected: attackerLossRateQ=468028, loyaltyDamage=32.
 
 ## 13. C1 미결정 목록 및 통과 조건
 
-기존 초안에서 미결로 분류했던 주제는 15–25장에서 계산·데이터·통합 후보를 제안했다. 다만 제안값은 사용자 승인 전의 설계 후보이며, C1 통과로 간주하지 않는다.
+기존 초안에서 미결로 분류했던 주제는 15–28장에서 계산·데이터·통합 후보를 제안했다. 다만 제안값은 사용자 승인 전의 설계 후보이며, C1 통과로 간주하지 않는다.
 
 - 고정소수점 Q=1,000,000 및 결정론적 정수 제곱근: 15장.
 - 공성 0레벨 경계와 건물 대상 선택: 16장.
@@ -392,8 +392,8 @@ Q expected: attackerLossRateQ=468028, loyaltyDamage=32.
 - 세이브 마이그레이션 및 단일 resolver 통합 계약: 24–25장.
 
 C1 통과 조건:
-1. 15–25장의 규칙/파라미터 후보를 사용자 승인 또는 수정한다.
-2. §26의 독립 산술 재계산 기록을 확인하고, G-01~G-18을 TypeScript 런타임 테스트로 옮겨 exact match를 검증한다.
+1. 15–28장의 규칙/파라미터 후보를 사용자 승인 또는 수정한다.
+2. §26의 독립 산술 재계산 기록을 확인하고, G-01~G-20을 TypeScript 런타임 테스트로 옮겨 exact match를 검증한다.
 3. 필수 경계·속성 테스트를 구현해 통과시킨다.
 4. RulesetVersion, BalanceParameterVersion, Save Schema Version을 분리한 마이그레이션 계획을 검증한다.
 5. 사용자가 C1 완료를 확인하고 별도로 구현을 승인한다.
@@ -706,11 +706,13 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 | G-16 | loyalty 99 + one 24h peaceful interval = 100; 12h interval gives 0; siege blocks recovery | design review; runtime test pending |
 | G-17 | all local garrison participates in defense; losing ASSAULT leaves 0 surviving participating garrison | design review; runtime test pending |
 | G-18 | same arrival second/territory sorts cmd-a before cmd-b; cmd-b validates against cmd-a's applied state | design review; runtime test pending |
+| G-19 | equal-power RAID applies 0.25 loss rate to both sides; loot remains 0 | arithmetic pass; runtime test pending |
+| G-20 | equal-power SKIRMISH applies 0.225 loss rate to both sides; partial siege effectiveness is 0.45; loyalty/capture remain 0 | arithmetic pass; runtime test pending |
 
 ### 26.1 재계산 경계
 
 - G-01~G-10의 산술 expected 값은 현재 Q 연산 순서에 대해 재현됐다.
-- G-11~G-18은 산술 또는 결정적 정책 분기 기준을 대조했다. 이 중 동시성·원자성·상태 해시 검증은 실제 구현 테스트가 별도로 필요하다.
+- G-11~G-20은 산술 또는 결정적 정책 분기 기준을 대조했다. 이 중 동시성·원자성·상태 해시 검증은 실제 구현 테스트가 별도로 필요하다.
 - 이 검증은 C1 후보 수치의 밸런스 적절성을 승인하지 않는다. 수식의 산술 일관성만 확인한다.
 - 런타임 구현 전 G-01~G-18을 TypeScript 테스트로 옮기고, 각 결과 DTO 전체를 exact match 해야 한다.
 
