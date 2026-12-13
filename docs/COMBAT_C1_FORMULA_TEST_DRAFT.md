@@ -418,7 +418,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 - 비율의 비교·동률 판정은 표시용 소수 문자열이 아닌 Q 정수값으로 한다. UI에 표시할 때만 소수로 변환한다.
 - 유리수 거듭제곱은 `powIntegerQ(xQ,p)`를 `result=Q`에서 시작해 p회 `mulQ(result,xQ)`를 반복해 계산한다. `powRationalQ(xQ,p,q)=floorRoot_q(powIntegerQ(xQ,p) × Q^(q-1))`이며 `floorRoot_q`는 BigInt 기반 정수 q제곱근(floor integer nth-root)이다. 지수 3/2의 경우 `ratio2=mulQ(xQ,xQ)`, `ratio3=mulQ(ratio2,xQ)`, `pow15Q=isqrt(ratio3×Q)`와 같다. p와 q는 1–8의 양의 정수다. 플랫폼별 Math.pow/Math.sqrt 결과에 의존하지 않는다.
 - 손실률과 피해량은 계산 단계마다 Q 단위로 내림한다. 병력/자원 최종 수량은 6장의 최대잔여법으로 정수화한다. 최소 1 손실 같은 암묵적 보정은 금지한다.
-- 파라미터 버전은 Q 스케일, 연산 순서, 정수 제곱근 알고리즘 ID를 포함한다. 이 계약을 바꾸면 BalanceParameterVersion이 아니라 CombatRulesetVersion도 올린다.
+- CombatRulesetVersion은 Q 스케일, 중간 연산 순서, `bigint-floor-nth-root-bisect-v1` 알고리즘 ID를 고정한다. 이 계산 계약을 바꾸면 CombatRulesetVersion을 올린다. BalanceParameterVersion에는 공격/방어/손실 계수와 유리수 지수 p/q 등 수치만 기록한다.
 
 ### 15.2 전투력 및 무방비 분기
 
