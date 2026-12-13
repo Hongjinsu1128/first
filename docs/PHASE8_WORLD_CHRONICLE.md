@@ -1,11 +1,12 @@
 # Phase 8.1 — World Chronicle 설계
 
 ## 이벤트 스키마 (`src/core/chronicle.ts`)
-`ChronicleEvent` = `{ id, seq, type, atSeconds, primaryFactionId, primaryFactionName, secondaryFactionId?, secondaryFactionName?, territoryId?, data }`
+`ChronicleEvent` = `{ id, seq, type, atSeconds, primaryFactionId, primaryFactionName, secondaryFactionId?, secondaryFactionName?, territoryId?, territoryName?, data }`
 
 - `seq`: 1부터 시작하는 append-only 순번이며 항상 `index + 1`. `id = chr_` + 6자리 0패딩 `seq` (결정론적, 충돌 불가).
 - `atSeconds`: 기록 시점의 `state.elapsedSeconds`. 로그 전체에서 단조 비감소(기록 시 clamp, 로드 시 검증).
 - 세력 이름은 기록 시점 스냅샷으로 저장하여 이후 이름 변경에 영향받지 않는다. 세력 ID는 안정 참조.
+- 현재 영토 도메인에는 고유 이름 필드가 없으므로, 거점 종류와 좌표로 만든 설명형 위치명(예: `수도 (x, y)`, `도시 (x, y)`)을 `territoryName`에 기록 시점 스냅샷으로 저장한다. 정식 고유 지명은 아니며, 추후 지명 시스템 도입 시 신규 이벤트부터 해당 이름을 저장한다. 기존 이벤트의 `territoryName` 누락은 허용하고 UI는 `territoryId`로 대체한다.
 - 분류(category)는 `type`에서 파생되므로 저장하지 않는다 (`CHRONICLE_EVENT_CATEGORY`).
 
 | 분류 | type | primary / secondary | data |
@@ -40,7 +41,7 @@
 append 순서 = 로그 순서 = `seq` 순서. 같은 타임스탬프의 이벤트는 기록된 인과 순서(전투 → 점령)를 유지한다.
 
 ## UI (`ChroniclePanel`, 패널의 "연대기" 탭)
-분류 필터·세력 필터(주/부 세력 모두 포함), 인게임 시간(`N일 HH:MM`), 분류 태그, 한 줄 요약(저장된 이름 스냅샷 기반). 최신순 25건 단위 페이지와 처음/이전/다음/최신 이동으로 대용량에서도 한 페이지만 렌더링한다.
+분류 필터·세력 필터(주/부 세력 모두 포함), 인게임 시간(`N일 HH:MM`), 분류 태그, 한 줄 요약(세력 이름 및 영토 위치명 스냅샷 기반). 최신순 25건 단위 페이지와 처음/이전/다음/최신 이동으로 대용량에서도 한 페이지만 렌더링한다.
 
 ## 테스트
 `scripts/phase8-chronicle.mjs` (CI: `phase8-chronicle.yml`): 전투/점령, 중립 점령·패배 시 점령 없음, AI 이벤트, 즉위/승급, 봉신 수립·정책 변경·독립·반란, 패권 승리, 실패 명령 무기록, 중복 방지, 결정론적 순서, 저장·내보내기 왕복, v1/v2 마이그레이션, 잘못된 데이터, 5만 건 규모, 기존 결과 불변. 브라우저 스모크에 연대기 패널/필터 확인 추가.
