@@ -1,77 +1,59 @@
-# PROJECT_STATUS.md — 현재 프로젝트 상태
+# ELDORIA — Project Status
 
-> 최종 갱신: 2026-12-13
-> 기준 저장소: Hongjinsu1128/first / main
-> 기준 커밋: 4a7da3086fc1ec8c8d423c0bd0e8f8352469c557
+> Updated: 2026-12-13  
+> Repository: `Hongjinsu1128/first`  
+> Main baseline: `2565dc124ea50f12841279f2ae870db7d6e183c3`
 
-## 1. 프로젝트 개요
+## 1. Project overview
 
-- 활성 프로젝트: ELDORIA 웹 전략 시뮬레이션
-- 보존 프로젝트: 기존 Godot 4 버전 (원본 보존, 현재 웹 개발과 분리)
-- 기술 스택: Vite + TypeScript + React + PixiJS
-- 아키텍처: 순수 TypeScript Core가 게임 규칙/상태를 소유하고 React/Pixi는 명령과 표시를 담당
+- Active product: ELDORIA web strategy simulation.
+- Legacy Godot 4 project: preserved separately; not part of current web work.
+- Stack: Vite, TypeScript, React, PixiJS.
+- Architecture: pure TypeScript Core owns game rules and state; React/Pixi handle presentation and user commands.
 
-## 2. 개발 진행 현황
+## 2. Development status
 
-| 단계 | 상태 |
+- Phase 1–15 implementation roadmap: completed and merged.
+- User has paused further runtime/gameplay development. Until instructed otherwise, do not modify runtime code, game rules, balance, schemas, or saves.
+- Current work is documentation organization and design clarification only.
+- Phase 12 implemented battle casualty reporting. The five CORE SPEC battle orders are not yet implemented.
+- No production deployment or hands-on desktop/mobile QA is claimed.
+
+## 3. Current implementation baseline
+
+- World generation: 48×32; four climate zones.
+- Neutral villages: 36; ancient ruins: 8.
+- Factions: one player plus seven AI factions.
+- House legacy definitions: 18.
+- GameState schema: v3.
+- Deterministic tile march and supply routes; persistent world chronicle.
+- Existing saves and the legacy Godot project must be preserved.
+- Current combat implementation is not yet the CORE SPEC combat system.
+
+## 4. Approved combat direction
+
+The user selected **CORE SPEC v1.0 (option B)** as the target combat ruleset.
+
+- Target unit roster: spearman, archer, cavalry, ram, catapult.
+- Target orders: raid, skirmish, assault, reinforce, vassal_strike.
+- Target combat terrain: plains, highland, forest, snow.
+- Combat foundations must be invariant and separated from tunable balance parameters.
+- The detailed migration design is `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md`.
+- This is a design direction only. No runtime implementation or schema migration is authorized by this decision alone.
+- Formula coefficient conflicts, legacy siege-unit conversion, territory defaults, terrain mapping, vassal-strike capture semantics, reinforcement lifecycle, and movement/upkeep units remain open in the design document.
+
+## 5. Canonical documents
+
+Read `docs/README.md` for the current document index.
+
+| Purpose | Canonical document |
 |---|---|
-| Phase 1 — 코어 데이터·월드 생성·저장 | 완료 |
-| Phase 2 — 경제·건설·병력 생산 | 완료 |
-| Phase 3 — 행군·전투·유산 계승 | 완료 |
-| Phase 4 — 왕 즉위·AI·승리 판정 | 완료 |
-| Phase 5 — Pixi 지도·React HUD | 완료 |
-| Phase 6 — 통치 위계·봉신 정책 | 완료 |
-| Phase 7 — 타일 영토·보급·경로 | 완료 |
-| Phase 8.1 — 세계 연대기 | 완료 |
-| Phase 9 — 규칙 정합성·상태 무결성 | 완료 |
-| Phase 10 — 저장 파일 백업·복원 | 완료 |
-| Phase 11 — 접근성·반응형 UX | 완료 |
-| Phase 12 — 전투 보고·명령 호환성 | 안전 범위 완료, 다섯 명령 모드 보류 |
-| Phase 13 — 외교·봉신 운영 | 완료 |
-| Phase 14 — 전략 AI·시뮬레이션 신뢰성 | 완료 |
-| Phase 15 — 출시 준비·최종 검증 | 자동화 완료, 수동 QA 대기 |
+| Current project status | `docs/PROJECT_STATUS.md` |
+| World setting | `docs/eldoria_setting_v04.md` |
+| Core game specification | `docs/eldoria_core_spec_v1.md` |
+| Combat migration/design | `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` |
+| Remaining design decisions | `docs/POST_PHASE15_DISCUSSION.md` |
+| Player instructions | `docs/PLAYER_GUIDE.md` |
+| Release checklist | `docs/RELEASE_READINESS.md` |
 
-## 3. 현재 구현 기준
-
-- 월드 기본 크기 48×32, 4개 기후대
-- 중립 마을 36개, 고대 유적 8개
-- 플레이어 1개 + AI 7개 세력
-- 가문 유산 18개
-- GameState schema v3
-- 결정론적 타일 행군 및 보급 경로
-- 영구 세계 연대기
-- 저장 데이터 교차 참조/월드/경로 무결성 검증
-- 왕 즉위/대영주 승급/봉신 위계는 채택된 CORE SPEC v1.0 기준
-
-## 4. 주의할 미결정 사항
-
-- CORE SPEC의 30×30 / 9개 권역 / 45~54세력 / 가문 유산 20개 / 황실 유산 27~36개와 현재 구현의 차이
-- 기본 병종 4종과 CORE SPEC의 5종 차이
-- 전투·경제·초기 자원·중립 수호군·행군 속도의 임시 밸런스 수치
-- 지형별 이동 비용, 도로, 영토 확장 규칙
-
-미결정 사항은 기존 월드/세이브/시드 호환성 검토와 명시적 규칙 결정 없이 변경하지 않는다.
-
-## 5. Phase 10–15 개발 계획
-
-상세 계획은 `docs/PHASE10_15_ROADMAP.md`를 참조한다.
-
-| 단계 | 목표 | 상태 |
-|---|---|---|
-| Phase 10 | 저장 파일 백업·복원 | 완료 |
-| Phase 11 | 접근성·반응형 UX | 완료 |
-| Phase 12 | 전투 명령·전술 전투 | 완료 (명령 체계 일부 보류) |
-| Phase 13 | 외교·봉신 운영 | 완료 |
-| Phase 14 | 전략 AI·시뮬레이션 신뢰성 | 완료 |
-| Phase 15 | 출시 준비·최종 검증 | 완료 |
-
-사용자 지시에 따라 Phase 10부터 15까지 순차 진행한다. 해결이 어려운 개별 작업은 보류하고 독립 작업을 계속하며, Phase 15 이후 보류 항목은 docs/POST_PHASE15_DISCUSSION.md에 정리되어 있으며 사용자와 논의한다.
-
-
-## Phase 15 완료 결과
-- PR #50 병합: 4a7da3086fc1ec8c8d423c0bd0e8f8352469c557.
-- Phase 15 및 전체 필수 CI 12개 통과.
-- 플레이어 안내서: docs/PLAYER_GUIDE.md.
-- 출시 체크리스트: docs/RELEASE_READINESS.md.
-- 보류 규칙/데이터 모델 결정: docs/POST_PHASE15_DISCUSSION.md.
-- 수동 기기 QA와 프로덕션 배포는 수행하지 않았으며 출시 체크리스트에 미완료로 남겨 둔다.
+Historical phase plans, implementation notes, early proposals, and old operating documents are retained under `docs/archive/`. They are historical references, not current instructions or sources of truth.
