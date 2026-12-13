@@ -21,7 +21,6 @@ try {
     "src/core/combatV2/marchSupply.ts",
     "src/core/combatV2/consumers.ts",
     "src/core/combatV2/events.ts",
-    "src/core/combatV2/marchSupply.ts",
     "src/core/types.ts",
   ];
   const compile = spawnSync(path.join(root, "node_modules", ".bin", "tsc"), [
