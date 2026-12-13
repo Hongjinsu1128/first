@@ -9,6 +9,7 @@ import { refreshMarchSupply } from "./supply";
 import { recordHegemonyVictory } from "./victory";
 import { awardCapturePrestige } from "./kingdom";
 import type { GameState } from "./storage";
+import { setTerritoryOwner } from "./tileTerritory";
 
 export interface SimulationTickOptions {
   dtSeconds: number;
@@ -90,12 +91,7 @@ export function tickSimulation(
       const captured = result.report.winner === "attacker";
       if (captured) {
         state = awardCapturePrestige(state, arrival.factionId);
-        state = {
-          ...state,
-          territories: state.territories.map((item) => item.id === territory.id
-            ? { ...item, ownerFactionId: arrival.factionId }
-            : item),
-        };
+        state = setTerritoryOwner(state, territory.id, arrival.factionId);
       }
       resolvedBattles.push({
         marchId: arrival.marchId,
