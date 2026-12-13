@@ -31,7 +31,10 @@ export type AIFactionEvent =
   | { kind: "ai_training_queued"; factionId: string; unitType: string; quantity: number }
   | { kind: "tribute_paid"; overlordFactionId: string; vassalFactionId: string; resources: Record<ResourceType, number> }
   | { kind: "joint_attack_dispatched"; overlordFactionId: string; vassalFactionId: string; targetTerritoryId: string; marchId: string }
-  | { kind: "joint_attack_unavailable"; overlordFactionId: string; vassalFactionId: string; targetTerritoryId: string };
+  | { kind: "joint_attack_unavailable"; overlordFactionId: string; vassalFactionId: string; targetTerritoryId: string }
+  | { kind: "vassal_strike_refused"; overlordFactionId: string; vassalFactionId: string; targetTerritoryId: string }
+  | { kind: "vassal_independence"; overlordFactionId: string; vassalFactionId: string; discontent: number }
+  | { kind: "vassal_rebellion"; overlordFactionId: string; vassalFactionId: string; discontent: number; targetTerritoryId: string; marchId?: string };
 
 export const AI_FACTION_RULES = {
   decisionIntervalSeconds: 300,
@@ -233,6 +236,15 @@ export function getVassalPolicy(relation: VassalRelation): TributePolicy {
   return "harsh";
 }
 
+/** Stable seeded FNV-1a roll in [0, 1), independent of runtime RNG and call order. */
+export function getVassalDecisionRoll(worldSeed: string, vassalFactionId: string, gameHour: number,
+  decision: "strike_refusal" | "independence"): number {
+  const input = worldSeed + "|" + vassalFactionId + "|" + gameHour + "|" + decision;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i += 1) { hash ^= input.charCodeAt(i); hash = Math.imul(hash, 0x01000193); }
+  return (hash >>> 0) / 0x1_0000_0000;
+}
+
 export function getVassalState(discontent: number): VassalState {
   if (discontent >= VASSAL_POLICY_RULES.stateThresholds.rebellion) return "rebellion";
   if (discontent >= VASSAL_POLICY_RULES.stateThresholds.disloyal) return "disloyal";
@@ -348,6 +360,7 @@ function dispatchVassalAttack(
   relation: VassalRelation,
   targetTerritoryId: string,
   now: number,
+  dispatchRate: number,
 ): { state: GameState; event: AIFactionEvent } {
   const vassal = factionById(state, relation.vassalFactionId);
   if (state.marches.some((march) => march.factionId === relation.vassalFactionId)) {
@@ -362,7 +375,7 @@ function dispatchVassalAttack(
   }
   const units: Record<string, number> = {};
   for (const unitType of ["spearman", "archer", "heavy_cavalry", "siege_engine"]) {
-    const amount = Math.floor((vassal.units[unitType] ?? 0) * AI_FACTION_RULES.jointAttackGarrisonShare);
+    const amount = Math.floor((vassal.units[unitType] ?? 0) * dispatchRate);
     if (amount > 0) units[unitType] = amount;
   }
   if (Object.keys(units).length === 0) {
@@ -442,38 +455,69 @@ export function tickAIFactions(state: GameState, dtSeconds: number): AIFactionTi
   const now = state.elapsedSeconds + dtSeconds;
   let next: GameState = { ...state };
   const events: AIFactionEvent[] = [];
-  const dueRelations = (next.vassalRelations ?? []).map((relation) => ({ ...relation }));
-
-  for (const relation of dueRelations) {
+  const activeRelations: VassalRelation[] = [];
+  for (const original of next.vassalRelations ?? []) {
+    const relation: VassalRelation = { ...original };
+    let ended = false;
     while (now >= relation.nextTributeAt) {
       const policy = getVassalPolicy(relation);
       const powerRatio = factionPowerRatio(next, relation);
-      const policyDelta = VASSAL_POLICY_RULES.discontentPerHour[policy];
-      const weaknessDelta = powerRatio < 1.5 ? VASSAL_POLICY_RULES.weakOverlordDiscontentPerHour : 0;
-      const discontent = Math.min(100, Math.max(0, (relation.discontent ?? 0) + policyDelta + weaknessDelta));
-      relation.tributePolicy = policy;
-      relation.discontent = discontent;
+      const delta = VASSAL_POLICY_RULES.discontentPerHour[policy]
+        + (powerRatio < 1.5 ? VASSAL_POLICY_RULES.weakOverlordDiscontentPerHour : 0);
+      const discontent = Math.min(100, Math.max(0, (relation.discontent ?? 0) + delta));
+      relation.tributePolicy = policy; relation.discontent = discontent;
       relation.tributeRate = VASSAL_POLICY_RULES.tributeRate[policy];
-      const result = payTribute(next, relation, policy, discontent);
-      next = result.state;
+      const paid = payTribute(next, relation, policy, discontent);
+      next = paid.state;
       events.push({ kind: "tribute_paid", overlordFactionId: relation.overlordFactionId,
-        vassalFactionId: relation.vassalFactionId, resources: result.paid });
+        vassalFactionId: relation.vassalFactionId, resources: paid.paid });
+      const hour = Math.floor(relation.nextTributeAt / relation.tributeIntervalSeconds);
+      const vassalState = getVassalState(discontent);
+      if (vassalState === "rebellion") {
+        const vassal = factionById(next, relation.vassalFactionId);
+        const capital = next.territories.find(t => t.ownerFactionId === relation.overlordFactionId && t.kind === "capital");
+        let marchId: string | undefined;
+        if (capital && !next.marches.some(m => m.factionId === vassal.id)) {
+          const units: Record<string, number> = {};
+          const share = VASSAL_POLICY_RULES.strikeDispatchRate[policy];
+          for (const type of ["spearman","archer","heavy_cavalry","siege_engine"]) {
+            const count = Math.floor((vassal.units[type] ?? 0) * share);
+            if (count > 0) units[type] = count;
+          }
+          if (Object.keys(units).length) {
+            marchId = "vassal-rebellion-" + vassal.id + "-" + hour;
+            try { next = dispatchMarch(next, { id: marchId, factionId: vassal.id, destination: capital.position, units }); }
+            catch { marchId = undefined; }
+          }
+        }
+        events.push({ kind: "vassal_rebellion", overlordFactionId: relation.overlordFactionId,
+          vassalFactionId: relation.vassalFactionId, discontent, targetTerritoryId: capital?.id ?? "", marchId });
+        ended = true; break;
+      }
+      if (vassalState === "disloyal"
+        && getVassalDecisionRoll(next.worldSeed, relation.vassalFactionId, hour, "independence") < 0.15) {
+        events.push({ kind: "vassal_independence", overlordFactionId: relation.overlordFactionId,
+          vassalFactionId: relation.vassalFactionId, discontent });
+        ended = true; break;
+      }
       relation.nextTributeAt += relation.tributeIntervalSeconds;
     }
+    if (ended) continue;
     if (relation.pendingAttackTargetTerritoryId) {
-      const result = dispatchVassalAttack(next, relation, relation.pendingAttackTargetTerritoryId, now);
-      next = result.state;
-      events.push(result.event);
+      const state = getVassalState(relation.discontent ?? 0);
+      const hour = Math.floor(now / relation.tributeIntervalSeconds);
+      if (state === "restless" && getVassalDecisionRoll(next.worldSeed, relation.vassalFactionId, hour, "strike_refusal") < 0.30) {
+        events.push({ kind: "vassal_strike_refused", overlordFactionId: relation.overlordFactionId,
+          vassalFactionId: relation.vassalFactionId, targetTerritoryId: relation.pendingAttackTargetTerritoryId });
+      } else {
+        const dispatched = dispatchVassalAttack(next, relation, relation.pendingAttackTargetTerritoryId, now,
+          VASSAL_POLICY_RULES.strikeDispatchRate[getVassalPolicy(relation)]);
+        next = dispatched.state; events.push(dispatched.event);
+      }
     }
+    activeRelations.push({ ...relation, pendingAttackTargetTerritoryId: undefined });
   }
-
-  next = {
-    ...next,
-    vassalRelations: dueRelations.map((relation) => ({
-      ...relation,
-      pendingAttackTargetTerritoryId: undefined,
-    })),
-  };
+  next = { ...next, vassalRelations: activeRelations };
 
   for (const faction of [...next.factions]) {
     if (!faction.aiControlled) continue;
