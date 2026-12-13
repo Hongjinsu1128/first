@@ -62,7 +62,8 @@
 | snowMovement | 0.90 | > 0 |
 | assaultLoyaltyBase | 20 | integer 0–100 |
 | assaultLoyaltySurvivorBonus | 15 | integer >= 0 |
-| buildingLoyaltyDamage | 5 | integer >= 0 |\n| loyaltyRecoveryAmount | 1 | integer >= 0 per recovery interval |\n| loyaltyRecoveryIntervalHours | 24 | integer > 0 game-hours |\n| territoryBuildingLevelCap | 20 | integer >= 1; candidate validation cap |
+| buildingLoyaltyDamage | 5 | integer >= 0 |
+| loyaltyRecoveryAmount | 1 | integer >= 0 per recovery interval |\n| loyaltyRecoveryIntervalHours | 24 | integer > 0 game-hours |\n| territoryBuildingLevelCap | 20 | integer >= 1; candidate validation cap |
 | ramWallDivisor | 4 | integer > 0; inherited from CORE SPEC siege formula |
 | catapultBuildingDivisor | 5 | integer > 0; inherited from CORE SPEC siege formula |
 | raidLootCarryMultiplier | 1.00 | >= 0 |
