@@ -581,9 +581,9 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 ### 24.1 버전 분리
 
 - `CombatRulesetVersion`: 전투 법칙, 명령 의미, 산식 순서, 결과 판정 의미가 바뀔 때 증가한다.
-- `BalanceParameterVersion`: 병종 능력치, 계수, 충성도 회복량, 초기 생성 수량 등 규칙 의미를 바꾸지 않는 수치 조정에 증가한다.
+- `BalanceParameterVersion`: 병종 능력치, 계수, 충성도 회복량, 초기 loyalty/garrison/local building 수량 등 규칙 의미를 바꾸지 않는 수치 조정에 증가한다.
 - `SaveSchemaVersion`: 저장 구조/필드/직렬화 형식이 바뀔 때 증가한다.
-- `WorldGenerationVersion`: 지형 생성, 영지 생성, 초기 loyalty/garrison 표가 바뀌어 새 월드 생성 결과가 달라질 때 증가한다.
+- `WorldGenerationVersion`: 지형/영지 생성 알고리즘, 배치 구조, 생성되는 terrain ID 집합이 바뀔 때 증가한다. 숫자형 초기 loyalty/garrison/building 값만 바뀌면 BalanceParameterVersion만 올린다. terrain ID 변경으로 전투 지형 매핑이 달라지면 CombatRulesetVersion도 함께 올린다.
 - 세 버전은 서로 대체하지 않는다. 세이브는 자신이 생성된 네 버전을 기록해야 한다.
 
 ### 24.2 v3 → 신규 스키마 전환 원칙
