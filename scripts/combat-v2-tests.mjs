@@ -66,22 +66,24 @@ try {
     stackId, ownerFactionId, unitId, quantity, sourceTerritoryId: ownerFactionId + "-home",
     currentLocation: { x: 0, y: 0 }, state,
   });
-  const makeInput = ({ commandType, attackerUnit, attackerCount, defenderUnit, defenderCount, wallLevel = 0, supportDefender = false }) => ({
+  const makeInput = ({ commandType, attackerUnit, attackerCount, defenderUnit, defenderCount, wallLevel = 0,
+    supportDefender = false, attackerStacks: customAttackers, localBuildings = {}, loyalty = 100,
+    lootableResourcesQ = { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n } }) => ({
     battleId: "cmd-test", command: {
       commandId: "cmd-test", ownerFactionId: "attacker", commandType,
       targetTerritoryId: "target", originTerritoryId: "attacker-home", arrivalGameSecondQ: 0n,
       participantCommandIds: [],
     },
-    attackerStacks: [makeStack("a-1", "attacker", attackerUnit, attackerCount, "marching")],
+    attackerStacks: customAttackers ?? [makeStack("a-1", "attacker", attackerUnit, attackerCount, "marching")],
     territory: {
-      territoryId: "target", ownerFactionId: "defender", loyalty: 100,
+      territoryId: "target", ownerFactionId: "defender", loyalty,
       loyaltyRecoveryProgressSecondsQ: 0n,
       localGarrison: defenderCount > 0 && !supportDefender ? [makeStack("d-1", "defender", defenderUnit, defenderCount, "garrison")] : [],
-      localBuildings: {}, wallLevel, captureProtection: { protected: false, reason: null, source: null },
+      localBuildings, wallLevel, captureProtection: { protected: false, reason: null, source: null },
       occupation: null, visualTerrainId: "plain", combatTerrainId: "plains",
     },
     fieldSupportStacks: defenderCount > 0 && supportDefender ? [makeStack("d-1", "defender", defenderUnit, defenderCount, "reserved")] : [],
-    lootableResourcesQ: { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n },
+    lootableResourcesQ,
     rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
     snapshotHash: "snapshot-test",
   });
@@ -108,7 +110,65 @@ try {
   assert.equal(skirmish.loyaltyDamage, 0);
   assert.equal(skirmish.captureEligible, false);
 
-  console.log("Combat V2 arithmetic and parameter manifest tests passed.");
+
+  const assaultDraw = resolver.resolveCombat(makeInput({
+    commandType: "assault", attackerUnit: "spearman", attackerCount: 9,
+    defenderUnit: "spearman", defenderCount: 7,
+  }));
+  assert.equal(assaultDraw.resultCode, "draw");
+  assert.equal(assaultDraw.casualties.reduce((total, item) => total + item.losses, 0), 0);
+  assert.equal(assaultDraw.wallDamage, 0);
+  assert.equal(assaultDraw.loyaltyDamage, 0);
+  assert.equal(assaultDraw.captureEligible, false);
+
+  const unopposedRaid = resolver.resolveCombat(makeInput({
+    commandType: "raid", attackerUnit: "spearman", attackerCount: 2,
+    defenderUnit: "spearman", defenderCount: 0,
+    lootableResourcesQ: { wood: 30n * Q, stone: 0n, iron: 0n, food: 0n, gold: 0n },
+  }));
+  assert.equal(unopposedRaid.resultCode, "unopposed");
+  assert.equal(unopposedRaid.lootQ.wood, 30n * Q);
+
+  const proportionalLoot = resolver.resolveCombat(makeInput({
+    commandType: "raid", attackerUnit: "archer", attackerCount: 4,
+    defenderUnit: "spearman", defenderCount: 0,
+    lootableResourcesQ: { wood: 50n * Q, stone: 0n, iron: 0n, food: 50n * Q, gold: 100n * Q },
+  }));
+  assert.equal(proportionalLoot.lootQ.gold, 50n * Q);
+  assert.equal(proportionalLoot.lootQ.food, 25n * Q);
+  assert.equal(proportionalLoot.lootQ.wood, 25n * Q);
+
+  const boundedRaid = resolver.resolveCombat(makeInput({
+    commandType: "raid", attackerUnit: "spearman", attackerCount: 10,
+    defenderUnit: "spearman", defenderCount: 10,
+  }));
+  assert.equal(boundedRaid.casualties.find((item) => item.stackId === "a-1").losses, 2);
+  assert.equal(boundedRaid.casualties.find((item) => item.stackId === "d-1").losses, 2);
+
+  const siege = resolver.resolveCombat(makeInput({
+    commandType: "assault", attackerUnit: "ram", attackerCount: 20,
+    defenderUnit: "spearman", defenderCount: 0, wallLevel: 5, loyalty: 60,
+    attackerStacks: [
+      makeStack("ram-stack", "attacker", "ram", 20, "marching"),
+      makeStack("catapult-stack", "attacker", "catapult", 20, "marching"),
+    ],
+    localBuildings: { farm: 4, barracks: 4 },
+  }));
+  assert.equal(siege.wallDamage, 1);
+  assert.equal(siege.selectedBuildingId, "barracks");
+  assert.equal(siege.buildingDamage, 1);
+  assert.equal(siege.loyaltyDamage, 40);
+  assert.equal(siege.loyaltyAfter, 20);
+  assert.equal(siege.captureEligible, false);
+
+  const assaultCaptureCandidate = resolver.resolveCombat(makeInput({
+    commandType: "assault", attackerUnit: "spearman", attackerCount: 20,
+    defenderUnit: "spearman", defenderCount: 7, loyalty: 0,
+  }));
+  assert.equal(assaultCaptureCandidate.resultCode, "attacker_win");
+  assert.equal(assaultCaptureCandidate.casualties.find((item) => item.stackId === "d-1").survivors, 0);
+
+  console.log("Combat V2 arithmetic, resolver and C1 independent golden tests passed.");
 } finally {
   rmSync(output, { recursive: true, force: true });
 }
