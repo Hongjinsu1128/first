@@ -1,7 +1,7 @@
 import type { ImperialLegacyDefinition } from "./types";
 import { establishVassalage, requestJointAttack } from "./aiFactions";
 import type { BattleResolvedEvent, Command, CommandReport, CommandResult, GameState, GameStore } from "./api";
-import { performCoronation } from "./kingdom";
+import { performCoronation, performGrandLordPromotion } from "./kingdom";
 import { dispatchMarch } from "./march";
 import { enqueueBuilding, enqueueUnitTraining } from "./queues";
 import { tickSimulation } from "./simulation";
@@ -57,6 +57,8 @@ function reduce(
       }
       case "Coronate":
         return { state: performCoronation(state, command.factionId) };
+      case "PromoteToGrandLord":
+        return { state: performGrandLordPromotion(state, command.factionId) };
       case "EstablishVassalage":
         return { state: establishVassalage(state, command.overlordFactionId, command.vassalFactionId) };
       case "RequestJointAttack":
