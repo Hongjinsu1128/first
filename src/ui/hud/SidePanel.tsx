@@ -10,7 +10,6 @@ import { ChroniclePanel } from "./ChroniclePanel";
 import { useUiState, useGameSnapshot } from "../hooks/useGame";
 
 export type PanelTab = "economy" | "world" | "army" | "legacy" | "realm" | "chronicle";
-const BUILDINGS = Object.keys(BUILDING_DEFINITIONS) as BuildingType[];
 const UNITS = Object.keys(UNIT_DEFINITIONS) as UnitType[];
 const UNIT_KEYS: UnitType[] = ["spearman", "archer", "heavy_cavalry", "siege_engine"];
 const RESOURCE_NAMES: Record<string, string> = { wood: "목재", stone: "석재", iron: "철광", food: "식량", gold: "금화" };
@@ -111,7 +110,8 @@ export function SidePanel({ activeTab, selectedBuilding }: { activeTab: PanelTab
         {activeTab === "economy" && (
           <section>
             <h3>건물 건설</h3>
-            <p className="hud-building-focus">{BUILDING_DEFINITIONS[buildingType].name} · 현재 레벨 {player.buildings?.[buildingType] ?? 0}</p>\n            <p className="hud-cost">{formatCost(BUILDING_QUEUE_RULES[buildingType]((player.buildings?.[buildingType] ?? 0) + 1).cost)}</p>
+            <p className="hud-building-focus">{BUILDING_DEFINITIONS[buildingType].name} · 현재 레벨 {player.buildings?.[buildingType] ?? 0}</p>
+            <p className="hud-cost">{formatCost(BUILDING_QUEUE_RULES[buildingType]((player.buildings?.[buildingType] ?? 0) + 1).cost)}</p>
             <p className="hud-muted">예상 건설 시간 {formatDuration(BUILDING_QUEUE_RULES[buildingType]((player.buildings?.[buildingType] ?? 0) + 1).durationSeconds)}</p>
             <button type="button" className="hud-primary" onClick={submitBuilding}>{(player.buildings?.[buildingType] ?? 0) > 0 ? "레벨 업그레이드 예약" : "건설 대기열 추가"}</button>
             <h3>건설 대기열</h3>
