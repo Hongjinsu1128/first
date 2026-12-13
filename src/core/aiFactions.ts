@@ -195,6 +195,10 @@ export function requestJointAttack(
   }
   const matching = (state.vassalRelations ?? []).filter((relation) =>
     relation.overlordFactionId === overlordFactionId);
+  const overlordRank = getRulerRank(factionById(state, overlordFactionId));
+  if (overlordRank === "lord") {
+    throw new Error("Only a grand lord or king can issue joint attack orders.");
+  }
   if (matching.length === 0) throw new Error("The ruler has no direct vassal factions.");
   return {
     ...state,
