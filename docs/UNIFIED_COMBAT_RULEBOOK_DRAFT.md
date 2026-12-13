@@ -518,10 +518,8 @@ FOOD는 식량 단위/개체/게임시간으로 정의하는 안을 제안한다
 | skirmishCapDefault | 0.45 | 기본 기습 교전 상한 |
 | skirmishCapMin | 0.40 | 기습 교전 상한 최소 |
 | skirmishCapMax | 0.50 | 기습 교전 상한 최대 |
-| assaultBaseLoss | 0.45 | 전면전 승리 측 손실 계수 |
 | assaultLossCap | 0.95 | 전면전 승리 측 손실 상한 |
-| assaultRatioFloor | 0.40 | 전면전 열세 측 우세비 하한 |
-| assaultRatioCap | 2.50 | 전면전 우세비 상한 |
+| assaultLossExponent | 1.50 | 전면전 승리 측 손실 지수 후보 |
 | wallDefensePerLevel | 0.04 | 성벽 레벨당 방어력 증가율 |
 | garrisonArcherDefense | 1.15 | 주둔 궁수 방어 배율 |
 | plainsCavalryAttack | 1.12 | 평야 경기병 공격 배율 |
@@ -531,7 +529,6 @@ FOOD는 식량 단위/개체/게임시간으로 정의하는 안을 제안한다
 | forestSiegeSpeed | 0.88 | 숲 공성 이동 배율 |
 | snowDefense | 1.10 | 설원 방어 배율 |
 | snowMarchSpeed | 0.90 | 설원 이동 배율 |
-| skirmishLoyaltyBase | 3 | 기습 충성도 최소 감소량 후보 |
 | assaultLoyaltyBase | 20 | 전면전 충성도 기본 감소량 후보 |
 | ramWallDivisor | 4 | 공성추 성벽 피해 산식 분모 후보 |
 | catapultBuildingDivisor | 5 | 투석기 건물 피해 산식 분모 후보 |
