@@ -67,10 +67,24 @@ try {
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await page.getByText("저장 완료", { exact: true }).waitFor({ timeout: 5000 });
 
+  const [saveDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "내보내기", exact: true }).click(),
+  ]);
+  const exportedSavePath = await saveDownload.path();
+  if (!exportedSavePath) throw new Error("Portable save export did not produce a file");
+
   await page.reload({ waitUntil: "networkidle" });
   await page.locator(".hud-game-time").waitFor();
   const restoredTime = await gameSeconds();
   if (restoredTime < savedTime) throw new Error("Save restore lost elapsed time: saved " + savedTime + ", restored " + restoredTime);
+
+  await page.getByRole("button", { name: "일시정지" }).click();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "가져오기", exact: true }).click();
+  await page.locator('input[type="file"]').setInputFiles(exportedSavePath);
+  await page.getByText("저장 파일을 불러왔습니다. 게임은 일시정지 상태입니다.", { exact: true }).waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: "재개" }).waitFor();
 
   await page.getByRole("button", { name: "일시정지" }).waitFor();
   await page.getByRole("button", { name: "1x" }).waitFor();
@@ -78,7 +92,7 @@ try {
 
   console.log(JSON.stringify({
     result: "PASS",
-    checks: ["new game", "Pixi world map canvas", "governance HUD and promotion requirements", "world chronicle panel and filters", "1x progression", "pause", "5x speed", "20x speed", "manual save", "reload restore", "default controls after reload"],
+    checks: ["new game", "Pixi world map canvas", "governance HUD and promotion requirements", "world chronicle panel and filters", "1x progression", "pause", "5x speed", "20x speed", "manual save", "portable save export", "reload restore", "portable save import", "default controls after reload"],
     savedGameSeconds: savedTime,
     restoredGameSeconds: restoredTime,
   }, null, 2));
