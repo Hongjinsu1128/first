@@ -399,6 +399,13 @@ try {
   const pathState = { ...initial, factions: initial.factions.map((faction) => faction.id === pathPlayer.id ? { ...faction, units: { ...faction.units, spearman: 100 } } : faction) };
   const pathDispatched = dispatchMarch(pathState, { id: "pathfinding-test", factionId: pathPlayer.id, destination: pathTarget.position, units: { spearman: 1 } });
   assert.ok(pathDispatched.marches[0].pathTileKeys.length > 0, "new marches must persist their tile route");
+  assert.equal(pathDispatched.marches[0].remainingSeconds,
+    (pathDispatched.marches[0].pathTileKeys.length - 1) / 4 * 3600,
+    "march duration must use cardinal tile-path distance and the slowest deployed unit speed");
+  const disconnectedPathState = { ...initial, worldTiles: initial.worldTiles.filter((tile) =>
+    tile.x === 0 && tile.y === 0 || tile.x === 2 && tile.y === 0) };
+  assert.equal(findMarchPath(disconnectedPathState, { x: 0, y: 0 }, { x: 2, y: 0 }), null,
+    "pathfinding must reject destinations disconnected from the tile graph");
 
   // Phase 7.2: captured settlements update exactly their tile; connectivity is deterministic.
   const neutralVillage = initial.territories.find((territory) => territory.kind === "village" && territory.ownerFactionId === null);
