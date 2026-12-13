@@ -157,9 +157,8 @@ export function toCombatAIOutcome(input: CombatInputSnapshot, result: CombatResu
   return {
     battleId: result.battleId,
     factionId,
-    won: isAttackerSide
-      ? result.resultCode === "attacker_win" || result.resultCode === "unopposed"
-      : result.resultCode === "defender_win",
+    won: result.winnerFactionId !== null
+      && (isAttackerSide ? attackerSide.has(result.winnerFactionId) : defenderSide.has(result.winnerFactionId)),
     resultCode: result.resultCode, ownLosses, friendlyLosses, opposingLosses, ownLossesByUnit,
     captureEligible: result.captureEligible && factionId === input.command.ownerFactionId,
     isAttackerSide, lootQ: factionId === input.command.ownerFactionId ? result.lootQ : noLoot,
