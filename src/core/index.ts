@@ -19,4 +19,7 @@ export {
   checkGrandLordPromotionEligibility, performGrandLordPromotion, GRAND_LORD_PROMOTION_RULES,
 } from "./kingdom";
 
-export { RANK_GOVERNANCE_RULES } from "./aiFactions";
+export {
+  RANK_GOVERNANCE_RULES, VASSAL_POLICY_RULES, getVassalPolicy, getVassalState,
+} from "./aiFactions";
+export type { TributePolicy, VassalState } from "./aiFactions";

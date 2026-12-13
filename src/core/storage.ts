@@ -60,6 +60,9 @@ export interface VassalRelationState {
   tributeRate: number;
   tributeIntervalSeconds: number;
   nextTributeAt: number;
+  /** Optional for legacy saves; defaults are derived from tributeRate and zero. */
+  tributePolicy?: "generous" | "standard" | "harsh";
+  discontent?: number;
   pendingAttackTargetTerritoryId?: string;
 }
 
@@ -273,6 +276,9 @@ export function isGameState(value: unknown): value is GameState {
         && relation.tributeRate >= 0 && relation.tributeRate <= 1
         && isFiniteNonNegative(relation.tributeIntervalSeconds) && relation.tributeIntervalSeconds > 0
         && isFiniteNonNegative(relation.nextTributeAt)
+        && (relation.tributePolicy === undefined || ["generous", "standard", "harsh"].includes(String(relation.tributePolicy)))
+        && (relation.discontent === undefined || typeof relation.discontent === "number"
+          && Number.isFinite(relation.discontent) && relation.discontent >= 0 && relation.discontent <= 100)
         && (relation.pendingAttackTargetTerritoryId === undefined
           || typeof relation.pendingAttackTargetTerritoryId === "string")));
 }

@@ -4,7 +4,8 @@ import { createServer } from "vite";
 const server = await createServer({ server: { middlewareMode: true }, appType: "custom" });
 try {
   const { createInitialState } = await server.ssrLoadModule("/src/core/newGame.ts");
-  const { initializeAIFactions, establishVassalage, requestJointAttack, tickAIFactions, calculateVassalAcceptanceScore } =
+  const { initializeAIFactions, establishVassalage, requestJointAttack, tickAIFactions,
+    calculateVassalAcceptanceScore, getVassalState, setVassalTributePolicy } =
     await server.ssrLoadModule("/src/core/aiFactions.ts");
   const { tickSimulation } = await server.ssrLoadModule("/src/core/simulation.ts");
   const { findSupplyPath, refreshMarchSupply } = await server.ssrLoadModule("/src/core/supply.ts");
@@ -46,6 +47,8 @@ try {
   vassalState = establishVassalage(vassalState, player.id, hostile.id);
   vassalState = {
     ...vassalState,
+    factions: vassalState.factions.map((f) => f.id === hostile.id
+      ? { ...f, buildings: { ...f.buildings, lumber_mill: 10 } } : f),
     vassalRelations: vassalState.vassalRelations.map((relation) => ({
       ...relation, nextTributeAt: 0,
     })),
@@ -143,6 +146,56 @@ try {
   assert.ok(isGameState(supplyCharged), "supply route and attrition state must remain serializable");
 
   assert.ok(isGameState(joint.state), "AI/vassal state must remain serializable and valid");
+
+  // Phase 6.3: policy rates, hourly discontent boundaries, policy commands and old-save defaults.
+  assert.equal(getVassalState(39), "loyal", "discontent 39 must remain loyal");
+  assert.equal(getVassalState(40), "restless", "discontent 40 must become restless");
+  assert.equal(getVassalState(70), "disloyal", "discontent 70 must become disloyal");
+  assert.equal(getVassalState(90), "rebellion", "discontent 90 must become rebellion");
+  const policyFixture = {
+    ...vassalState,
+    factions: vassalState.factions.map((f) => f.id === hostile.id
+      ? { ...f, units: { ...f.units, spearman: 20 }, buildings: { ...f.buildings, lumber_mill: 10 },
+        resources: { ...f.resources, wood: 100 } }
+      : f.id === player.id ? { ...f, units: { ...f.units, spearman: 100 } } : f),
+    vassalRelations: vassalState.vassalRelations.map((relation) => ({
+      ...relation, tributePolicy: "standard", tributeRate: 0.2, discontent: 39, nextTributeAt: 0,
+    })),
+  };
+  const policyTick = tickAIFactions(policyFixture, 0);
+  const policyRelation = policyTick.state.vassalRelations.find((r) => r.vassalFactionId === hostile.id);
+  assert.equal(policyRelation.discontent, 39, "standard policy must preserve discontent when the overlord is strong");
+  assert.equal(policyRelation.tributePolicy, "standard", "hourly tick must persist the active policy");
+  assert.ok(policyTick.state.factions.find((f) => f.id === player.id).resources.wood
+    > policyFixture.factions.find((f) => f.id === player.id).resources.wood,
+    "standard policy must transfer a share of hourly production");
+  const harshPolicy = setVassalTributePolicy(policyFixture, player.id, hostile.id, "harsh");
+  assert.equal(harshPolicy.vassalRelations[0].tributeRate, 0.35, "harsh policy must set a 35% rate");
+  assert.equal(harshPolicy.vassalRelations[0].discontent, 39, "changing policy must not erase existing discontent");
+  const weakOverlordFixture = {
+    ...policyFixture,
+    factions: policyFixture.factions.map((f) => f.id === player.id
+      ? { ...f, units: { ...f.units, spearman: 10 } } : f),
+    vassalRelations: policyFixture.vassalRelations.map((r) => ({
+      ...r, tributePolicy: "harsh", tributeRate: 0.35, nextTributeAt: 0,
+    })),
+  };
+  const harshTick = tickAIFactions(weakOverlordFixture, 0);
+  assert.equal(harshTick.state.vassalRelations[0].discontent, 46,
+    "harsh policy adds 3 discontent and a weaker overlord adds 4 per game hour");
+  assert.equal(isGameState(harshTick.state), true, "policy and discontent fields must pass save validation");
+  const policyStore = createGameStore(policyFixture);
+  assert.equal(policyStore.dispatch({ type: "SetVassalTributePolicy",
+    overlordFactionId: player.id, vassalFactionId: hostile.id, policy: "generous" }).ok, true,
+    "store must expose vassal tribute policy changes");
+  assert.equal(policyStore.getSnapshot().vassalRelations[0].tributePolicy, "generous",
+    "store policy command must persist the selected policy");
+  const legacyRelationState = {
+    ...vassalState,
+    vassalRelations: vassalState.vassalRelations.map(({ tributePolicy, discontent, ...r }) => r),
+  };
+  assert.equal(isGameState(legacyRelationState), true,
+    "older vassal saves without policy/discontent must remain valid");
 
   // Grand-lord promotion: exact CORE SPEC thresholds, rank transition and legacy-save compatibility.
   const promotionFaction = {
