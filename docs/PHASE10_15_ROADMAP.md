@@ -73,3 +73,15 @@
 - 필수 CI 실패가 코드 결함이면 수정 후 재검증한다. 외부 환경/미결정 규칙/위험한 마이그레이션으로 막히면 해당 부분을 보류하고 나머지 독립 작업으로 이동한다.
 - 사용자 승인 없이 기존 PR #1/#22, Godot 원본, 확정되지 않은 밸런스/세계 구조를 변경하지 않는다.
 - Phase 15 종료 후 모든 보류 항목을 사용자와 함께 검토한다.
+
+
+## Phase 10–15 완료 기록
+- Phase 10: PR #40 — portable save export/import.
+- Phase 11: PR #42 — keyboard accessibility and responsive HUD.
+- Phase 12: PR #44 — battle casualty reports; five command modes deferred due to model/ruleset mismatch.
+- Phase 13: PR #46 — diplomacy/vassal status and persistent history.
+- Phase 14: PR #48 — AI status visibility and deterministic 60-tick long-run simulation.
+- Phase 15: PR #50 — hegemony/victory/save release regression, player guide, release checklist.
+- Phase 15 main SHA: `4a7da3086fc1ec8c8d423c0bd0e8f8352469c557`.
+- PR #50 CI: 12/12 checks passed, including Phase 15 Release Readiness, TypeScript, production build, browser smoke, and T8 battle E2E.
+- Manual release checklist remains unexecuted; automated CI is not a production deployment certification.

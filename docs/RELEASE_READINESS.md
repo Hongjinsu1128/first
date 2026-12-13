@@ -1,15 +1,15 @@
 # Release Readiness Checklist
 
 ## Automated validation
-- [ ] Phase 9 state integrity and corrupt-state rejection
-- [ ] Phase 10 portable save export/import and browser round-trip
-- [ ] Phase 12 deterministic battle report and chronicle consistency
-- [ ] Phase 13 diplomacy thresholds and persistent chronicle visibility
-- [ ] Phase 14 60-tick deterministic AI long-run replay
-- [ ] Phase 15 hegemony, victory recording, idempotence, and save round-trip
-- [ ] TypeScript check and production build
-- [ ] Runtime Browser Smoke Test
-- [ ] T8 Battle Arrival Browser E2E
+- [x] Phase 9 state integrity and corrupt-state rejection
+- [x] Phase 10 portable save export/import and browser round-trip
+- [x] Phase 12 deterministic battle report and chronicle consistency
+- [x] Phase 13 diplomacy thresholds and persistent chronicle visibility
+- [x] Phase 14 60-tick deterministic AI long-run replay
+- [x] Phase 15 hegemony, victory recording, idempotence, and save round-trip
+- [x] TypeScript check and production build
+- [x] Runtime Browser Smoke Test
+- [x] T8 Battle Arrival Browser E2E
 
 ## Manual release checks
 - [ ] Start a fresh game and confirm the map/HUD load without browser console errors.
@@ -32,3 +32,11 @@
 - Any balance changes or schema migrations requiring design approval.
 
 A checked CI suite is evidence of code validation, not a production deployment or a substitute for final manual release approval.
+
+
+## Phase 15 automated completion
+- PR #50 merged: https://github.com/Hongjinsu1128/first/pull/50
+- main SHA: 4a7da3086fc1ec8c8d423c0bd0e8f8352469c557
+- All 12 CI checks passed, including the dedicated Phase 15 release-readiness journey.
+- The manual checklist above remains intentionally unchecked. No production deployment or hands-on device QA is claimed.
+- Deferred ruleset and data-model decisions: see `docs/POST_PHASE15_DISCUSSION.md`.
