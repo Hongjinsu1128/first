@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { useRuntime } from "./runtime/RuntimeContext";
 import { useStoreSnapshot } from "../ui/hooks/useStoreSnapshot";
 import { Hud } from "../ui/hud/Hud";
@@ -16,7 +16,7 @@ function BootScreen({ title, detail, action }: { title: string; detail: string; 
   );
 }
 
-function NewGameScreen({ onStart }: { onStart: () => void }) {
+function NewGameScreen({ onStart, onContinue }: { onStart: () => void; onContinue?: () => void }) {
   return (
     <main className="landing-screen" style={{ "--eldoria-hero": `url("${import.meta.env.BASE_URL}assets/eldoria/hero-realm.svg")` } as CSSProperties}>
       <div className="landing-backdrop" aria-hidden="true" />
@@ -30,7 +30,12 @@ function NewGameScreen({ onStart }: { onStart: () => void }) {
         <h1>제국은 무너졌다.<br /><em>왕국의 시대가 시작된다.</em></h1>
         <p className="landing-story">고대 제국의 폐허 위에 흩어진 18개 귀족 가문의 유산.<br />황실의 비밀을 찾아 대륙을 통일하고, 당신의 왕국을 세우십시오.</p>
         <div className="landing-actions">
-          <button type="button" className="landing-start" aria-label="새 게임 시작" onClick={onStart}><span>새로운 왕국 세우기</span><strong>→</strong></button>
+          {onContinue ? (
+            <>
+              <button type="button" className="landing-start" aria-label="왕국 이어하기" onClick={onContinue}><span>왕국 이어하기</span><strong>→</strong></button>
+              <button type="button" className="landing-new-game" onClick={onStart}>새로운 왕국 개척</button>
+            </>
+          ) : <button type="button" className="landing-start" aria-label="새 게임 시작" onClick={onStart}><span>새로운 왕국 세우기</span><strong>→</strong></button>}
           <span className="landing-note">60 × 60 대륙 · 7개 경쟁 세력 · 끝없는 패권 전쟁</span>
         </div>
       </section>
@@ -46,13 +51,24 @@ function NewGameScreen({ onStart }: { onStart: () => void }) {
 
 export function App() {
   const runtime = useRuntime();
+  const [entered, setEntered] = useState(false);
   const state = useStoreSnapshot(runtime.state);
 
   if (state.screen === "loading") {
     return <BootScreen title="저장 데이터 확인 중" detail="브라우저 저장소를 확인하고 있습니다." />;
   }
   if (state.screen === "new-game") {
-    return <NewGameScreen onStart={runtime.startNewGame} />;
+    return <NewGameScreen onStart={() => { runtime.startNewGame(); setEntered(true); }} />;
+  }
+  if (state.screen === "ready" && !entered) {
+    return <NewGameScreen
+      onContinue={() => setEntered(true)}
+      onStart={() => {
+        if (!window.confirm("현재 왕국을 새 왕국으로 교체할까요? 저장하지 않은 진행 상황은 사라집니다.")) return;
+        runtime.startNewGame();
+        setEntered(true);
+      }}
+    />;
   }
   if (state.screen === "error") {
     const detail = state.loadResult?.kind === "corrupt"
