@@ -65,7 +65,7 @@
 | buildingLoyaltyDamage | 5 | integer >= 0 |
 | loyaltyRecoveryAmount | 1 | integer >= 0 per recovery interval |
 | loyaltyRecoveryIntervalHours | 24 | integer > 0 game-hours |
-| territoryBuildingLevelCap | 20 | integer >= 1; candidate validation cap |
+| territoryBuildingLevelCap | 20 | integer >= 1; candidate validation cap |\n| reinforceHoldHours | 24 | positive game-hours; maximum temporary defense window if no battle resolves |
 | ramWallDivisor | 4 | integer > 0; inherited from CORE SPEC siege formula |
 | catapultBuildingDivisor | 5 | integer > 0; inherited from CORE SPEC siege formula |
 | raidLootCarryMultiplier | 1.00 | >= 0 |
@@ -137,6 +137,23 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 - ASSAULT/VASSAL_STRIKE에서 공격 측이 승리한 경우 `siegeEffectivenessQ=Q`; 공격 측이 패배하거나 draw면 0이다.
 - VASSAL_STRIKE는 조건 충족 시 충성도 피해를 줄 수 있지만 점령할 수 없다. 점령은 ASSAULT에만 허용한다.
 
+### 5.5 병력 귀환·점유 상태 전이
+
+| Command | After resolution |
+|---|---|
+| RAID | surviving attackers and cargo return to the recorded origin |
+| SKIRMISH | surviving attackers return to the recorded origin |
+| ASSAULT | if capture succeeds, surviving attackers enter temporary `occupying` state on the captured territory; otherwise survivors return to origin |
+| REINFORCE | surviving support units return to their own source territory after the defense battle resolves or the temporary hold expires |
+| VASSAL_STRIKE | each vassal's survivors return to that vassal's recorded source territory |
+
+- `occupying` is not the same as permanent garrison. Occupying forces remain owned by the attacker and contribute as field support in a later defense; they do not receive local wall bonuses.
+- A separate explicit `station` action transfers occupying forces into the territory's permanent local garrison. A separate `withdraw` action sends them home.
+- A successful ASSAULT that does not reduce loyalty to 0 does not capture; its survivors return rather than occupying the territory.
+- A REINFORCE order joins one defense battle. If no battle locks before `reinforceHoldHours` expires, surviving support units begin returning.
+- A losing side follows the casualty rule; eliminated units do not return. A draw causes surviving attacking forces to withdraw.
+- The return destination is the original source territory ID, not the faction capital. If that source is hostile or inaccessible at return time, use the safe-return rule in §18.
+
 ## 6. 정수 손실 배분
 
 전체 병력 수량 `N`, Q 손실률 `rQ`에 대해 `totalLoss = floor(N × rQ / Q)`.
@@ -202,7 +219,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 - 전투 잠금 시점에 참가 세력, 병력 스택, 영지 소유자, 충성도, 성벽/건물, 지형, 적용 효과를 snapshot한다.
 - 잠금 후 도착한 증원은 현재 전투에서 제외하고 다음 별도 명령/전투로 처리한다.
 - 손실과 식량 비용은 병력 소유 세력에 귀속한다. 종주국이 봉신 병력을 소유한 것으로 합산하지 않는다.
-- 지원군은 실제 출발 주둔지에서 예약/차감한다. 전투 종료 후 생존자는 원 출발지로 귀환한다. 영구 주둔은 별도 이전 명령.
+- 모든 배치 명령은 명시된 sourceTerritoryId의 실제 가용 주둔군에서 예약/차감한다. 전투 종료 후 생존자는 명령별 §5.5 전이 계약을 따른다. 영구 주둔은 별도 station 명령.
 - `commandId` 중복 적용은 결과를 다시 계산하거나 중복 차감하지 않고 이미 확정된 결과를 반환한다.
 - 병력·자원·영지·충성도·연대기 중 하나라도 적용 실패 시 전체 결과를 롤백한다.
 
@@ -454,8 +471,8 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 - 출발 시 예상 경로 전체 식량을 선불 차감하지 않는다. 다만 현재 보유 식량으로 다음 안전 정지 지점까지 유지할 수 없으면 신규 파병을 거부한다.
 - 경로상의 안전 정지 지점은 병력이 소유/동맹 세력의 보급이 가능한 타일 중 현재 위치에서 도달 가능한 가장 먼 타일로 한다. 그런 타일이 없다면 현재 위치에서 멈춘다. 정지 시 march 상태는 `awaiting_supply`이며 현재 타일을 기록한다.
 - 보급 대기 중에는 실제 경과 시간에 대한 FOOD를 동일하게 부과한다. 식량이 0이면 추가 차감은 0으로 제한하고 사망/전투력 페널티를 중첩하지 않는다.
-- 이동 재개 조건은 다음 경로 구간(다음 안전 보급 지점까지)의 예상 FOOD를 소유 세력이 보유했을 때다. 보급량이 충분해진 시점부터 다음 tick에 재개하며, 경로/소유권이 바뀌었다면 경로를 다시 계산한다.
-- 이동·귀환·대기 중 모두 FOOD를 부과한다. 전투 중에는 전투 시작부터 결과 적용까지 실제 경과 게임 시간만 부과하며, 전투 시간은 별도 시뮬레이션 시간이므로 임의의 고정 추가 비용을 만들지 않는다.
+- 이동 재개 조건은 다음 경로 구간(다음 안전 보급 지점까지)의 예상 FOOD를 소유 세력이 보유했을 때다. 보급량이 충분해진 시점부터 다음 tick에 재개하며, 경로/소유권이 바뀌었다면 경로를 다시 계산한다.\n- 귀환 원점 영지가 적대 세력 소유로 바뀌었거나 경로가 끊겼다면 원래 경로상의 가장 가까운 friendly supply node를 목적지로 재선택한다. 거리 동률은 territoryId 오름차순이다. 안전한 목적지가 없으면 현재 안전 타일에서 awaiting_supply로 대기하며 병력/화물을 삭제하지 않는다.
+- 이동·귀환·대기·occupying 상태 중 모두 FOOD를 부과한다. 전투 중에는 전투 시작부터 결과 적용까지 실제 경과 게임 시간만 부과하며, 전투 시간은 별도 시뮬레이션 시간이므로 임의의 고정 추가 비용을 만들지 않는다.
 - 현행 v3 MarchState에는 `awaiting_supply` 상태/누적 소수 식량/안전 정지 위치를 표현할 필드가 없다. 따라서 위 계약은 신규 Combat/March Schema 설계 요구사항이며 현행 런타임에 소급 적용하지 않는다.
 
 ## 19. 점령·주둔군·다세력 정산
@@ -585,8 +602,8 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 |---|---|
 | Save metadata | schemaVersion, combatRulesetVersion, balanceParameterVersion, worldGenerationVersion |
 | Territory combat | loyalty, local garrison stacks, local buildings, wall level, occupation/protection state |
-| Unit stack | stackId, ownerFactionId, unitId, quantity, currentLocation, sourceTerritoryId, state |
-| March | origin, destination, path, current tile, movement remainder, supply state, fractional FOOD remainder |
+| Unit stack | stackId, ownerFactionId, unitId, quantity, currentLocation, sourceTerritoryId, state (garrison/marching/occupying/reserved/returning/disbanded) |
+| March | origin, destination, path, current tile, movement remainder, supply state, fractional FOOD remainder, occupying/withdraw transition |
 | Command | commandId, owner, type, target, created/arrival game time, status |
 | Battle lock | battleId, territoryId, participant snapshot, locked state hash, ruleset/parameter versions |
 | Battle result | immutable input snapshot reference, result DTO, force/resource/territory deltas, applied flag |
