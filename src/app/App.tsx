@@ -58,7 +58,7 @@ export function App() {
     return <BootScreen title="저장 데이터 확인 중" detail="브라우저 저장소를 확인하고 있습니다." />;
   }
   if (state.screen === "new-game") {
-    return <NewGameScreen onStart={runtime.startNewGame} />;
+    return <NewGameScreen onStart={() => { runtime.startNewGame(); setEntered(true); }} />;
   }
   if (state.screen === "ready" && !entered) {
     return <NewGameScreen
