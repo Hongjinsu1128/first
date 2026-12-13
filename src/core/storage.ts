@@ -338,8 +338,6 @@ function hasValidGameStateReferences(value: Record<string, unknown>): boolean {
       || !factionIds.has(march.factionId)
       || march.origin.x >= width || march.origin.y >= height
       || march.destination.x >= width || march.destination.y >= height
-      || (march.supplyPathTerritoryIds ?? []).some((id) => !territoryIds.has(id))
-      || (march.supplyPathTileKeys !== undefined && !isValidPath(march.supplyPathTileKeys))
       || (march.pathTileKeys !== undefined && !isValidPath(march.pathTileKeys))) {
       return false;
     }
