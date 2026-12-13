@@ -123,7 +123,7 @@ export function SidePanel({ activeTab, selectedBuilding }: { activeTab: PanelTab
             )}
           </section>
         )}
-        {activeTab === "army" && (
+        {activeTab === "world" && (\n          <section><h3>세계 지도</h3><p className="hud-muted">중앙 지도에서 영토를 선택하면 소유 세력과 출정 정보를 확인할 수 있습니다.</p></section>\n        )}\n        {activeTab === "army" && (
           <section>
             <h3>병력 훈련</h3>
             <label className="hud-field">병종
