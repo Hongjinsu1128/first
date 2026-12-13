@@ -59,6 +59,7 @@
 **완료 기록:** PR #48 병합, main SHA `906201c1401b06097f0508e8d2f22b5db7f633e7`. 필수 CI 11개 통과.
 
 ## Phase 15 — Release Readiness & Final Validation (출시 준비·최종 검증)
+상세 산출물: `docs/PLAYER_GUIDE.md`, `docs/RELEASE_READINESS.md`
 **목표:** 프로젝트를 일관된 빌드·테스트·문서·사용자 안내 상태로 마무리한다.
 - 새 게임부터 패권 승리까지 주요 사용자 여정의 브라우저 E2E 검증
 - 세이브 마이그레이션/백업 복원/손상 파일 보호 최종 점검
