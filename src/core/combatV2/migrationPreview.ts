@@ -2,7 +2,7 @@ import { RESOURCE_TYPES, type ResourceType } from "../types";
 import { generateWorld } from "../worldGen";
 import { canonicalJson, sha256Hex } from "./canonical";
 import { COMBAT_PARAMETER_MANIFEST } from "./parameters";
-import { COMBAT_Q_SCALE } from "./versions";
+import { BALANCE_PARAMETER_VERSION, COMBAT_Q_SCALE, COMBAT_RULESET_VERSION } from "./versions";
 import type {
   CanonicalBuildingId,
   CombatTerrain,
@@ -62,6 +62,8 @@ export interface CombatMigrationProjection {
   readonly worldWidth: number;
   readonly worldHeight: number;
   readonly worldGenerationVersion: string;
+  readonly combatRulesetVersion: typeof COMBAT_RULESET_VERSION;
+  readonly balanceParameterVersion: typeof BALANCE_PARAMETER_VERSION;
   readonly elapsedGameSecondsQ: bigint;
   readonly combatWorld: CombatWorldState;
   readonly legacyUnitReserveByFaction: Readonly<Record<string, Readonly<Record<string, number>>>>;
@@ -168,6 +170,7 @@ function validateInitialState(
   allocatedBuildings: Record<string, Record<string, number>>,
   allocatedWall: Record<string, number>,
   stackIds: Set<string>,
+  elapsedGameSecondsQ: bigint,
   blockers: string[],
 ): TerritoryCombatState | null {
   const garrison = Array.isArray(initial.localGarrison) ? initial.localGarrison : [];
@@ -190,6 +193,7 @@ function validateInitialState(
     && typeof initial.occupation.occupyingFactionId === "string"
     && typeof initial.occupation.sinceGameSecondQ === "bigint"
     && initial.occupation.sinceGameSecondQ >= 0n
+    && initial.occupation.sinceGameSecondQ <= elapsedGameSecondsQ
     && factionIds.has(initial.occupation.occupyingFactionId)
   );
   const occupation = occupationValid ? initial.occupation : null;
@@ -404,6 +408,8 @@ export function previewV3CombatMigration(
     if (savedTiles.has(key)) addBlocker(blockers, `Duplicate world tile coordinate: ${key}`);
     const terrain = asString(tile.terrain, `worldTiles[${index}].terrain`);
     const climateZone = asString(tile.climateZone, `worldTiles[${index}].climateZone`);
+    const tileOwner = asNullableString(tile.ownerFactionId, `worldTiles[${index}].ownerFactionId`);
+    if (tileOwner !== null && !factionIds.has(tileOwner)) addBlocker(blockers, `World tile ${key} references unknown faction ${tileOwner}.`);
     savedTiles.set(key, { terrain, climateZone });
     const generatedTile = generatedTiles.get(key);
     if (!generatedTile || generatedTile.terrain !== terrain || generatedTile.climateZone !== climateZone) {
@@ -465,7 +471,7 @@ export function previewV3CombatMigration(
     if (!initial || typeof initial !== "object" || !row.combatTerrainId) continue;
     const territoryState = validateInitialState(
       row.id, row.ownerFactionId, row.position, initial, factionIds,
-      legacyUnits, legacyBuildings, allocatedBuildings, allocatedWall, stackIds, blockers,
+      legacyUnits, legacyBuildings, allocatedBuildings, allocatedWall, stackIds, elapsedGameSecondsQ, blockers,
     );
     if (!territoryState) continue;
     const completed: TerritoryCombatState = {
@@ -524,6 +530,8 @@ export function previewV3CombatMigration(
     worldWidth,
     worldHeight,
     worldGenerationVersion: config!.worldGenerationVersion,
+    combatRulesetVersion: COMBAT_RULESET_VERSION,
+    balanceParameterVersion: BALANCE_PARAMETER_VERSION,
     elapsedGameSecondsQ,
     combatWorld: {
       revision: 0,
