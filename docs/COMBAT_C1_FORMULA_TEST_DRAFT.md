@@ -1,6 +1,6 @@
 # 전투 C1 계산식·파라미터·골든 테스트 기준안 v0.4
 
-> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / I0–I6 병합 완료; I7 v3 migration preview 검증 진행 중**
+> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / I0–I7 병합 완료; I8 automated QA 진행 중**
 > 선행 기준: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` v0.4 — C0 승인
 > 범위: 순수 전투 계산과 결과 정산 계약을 수식·경계값·테스트 벡터로 구체화한다.
 > 승인: 2026-12-13 사용자 승인으로 이 C1 v0.4를 런타임 구현 기준으로 채택했다. 수치값은 버전 관리되는 밸런스 파라미터이며 불변 법칙이 아니다.
@@ -846,3 +846,11 @@ C1 v0.4는 2026-12-13 사용자 명시 승인으로 전투 런타임 구현의 �
 - 기존 faction pool에서 명시된 병력/건물 배치만 차감한다. heavy_cavalry와 siege_engine은 자동 변환하지 않고 legacy reserve로 보존한다.
 - 기존 in-flight march는 원본 payload에 보존하며 CombatMarchOrder로 추정 변환하지 않는다.
 - ready_for_approval은 G3 승인이나 실제 migration apply 권한을 뜻하지 않는다. 실제 v3→v4 변환은 별도 명시 승인이 필요하다.
+
+
+## 30. I8 자동화 QA 진행 기록
+
+- Combat V2 golden vectors G-01~G-04 corrected exact-match tests run as part of `npm run build`.
+- Added deterministic property sweep over 624 command/force-size combinations for casualty conservation, non-negative bounded values, and identical replay output hashes.
+- Migration preview fixture verifies exact decimal conversion, source payload hash, legacy march ID preservation, explicit config blockers, garrison over-allocation rejection, and no write/apply behavior.
+- Full CI is required before marking I8 complete. G3 actual migration approval and G4 production approval remain separate and are not implied by passing automated tests.

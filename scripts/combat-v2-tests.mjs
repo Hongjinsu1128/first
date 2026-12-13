@@ -529,7 +529,7 @@ try {
     width: 2, height: 2, villageCount: 0, ruinCount: 0, aiFactionCount: 0,
   });
   const migrationTilesJson = JSON.stringify(migrationWorld.tiles.map((tile) => ({ ...tile, ownerFactionId: tile.x === 0 && tile.y === 0 ? "f1" : null })));
-  const rawV3Save = `{"format":"eldoria-save","version":3,"savedAt":"2026-12-13T00:00:00.000Z","state":{"schemaVersion":3,"worldSeed":"migration-fixture","worldWidth":2,"worldHeight":2,"elapsedSeconds":123.125,"factions":[{"id":"f1","name":"Faction One","resources":{"wood":0.0000005,"stone":1.2345675,"iron":100,"food":0,"gold":10},"units":{"spearman":10,"archer":4,"heavy_cavalry":2,"siege_engine":1},"buildings":{"wall":2,"barracks":1,"farm":3,"stable":1}}],"marches":[],"territories":[{"id":"t1","ownerFactionId":"f1","position":{"x":0,"y":0},"kind":"capital"}],"worldTiles":${migrationTilesJson},"chronicle":[]}}`;
+  const rawV3Save = `{"format":"eldoria-save","version":3,"savedAt":"2026-12-13T00:00:00.000Z","state":{"schemaVersion":3,"worldSeed":"migration-fixture","worldWidth":2,"worldHeight":2,"elapsedSeconds":123.125,"factions":[{"id":"f1","name":"Faction One","resources":{"wood":0.0000005,"stone":1.2345675,"iron":100,"food":0,"gold":10},"units":{"spearman":10,"archer":4,"heavy_cavalry":2,"siege_engine":1},"buildings":{"wall":2,"barracks":1,"farm":3,"stable":1}}],"marches":[{"id":"legacy-march-1","units":{"spearman":1}}],"territories":[{"id":"t1","ownerFactionId":"f1","position":{"x":0,"y":0},"kind":"capital"}],"worldTiles":${migrationTilesJson},"chronicle":[]}}`;
   const migrationConfig = {
     worldGenerationVersion: "eldoria-world/1",
     territoryInitialStates: {
@@ -551,6 +551,9 @@ try {
   assert.equal(migration.status, "ready_for_approval");
   assert.equal(migration.actualMigrationApplied, false);
   assert.equal(migration.originalPayloadUnchanged, true);
+  assert.equal(migration.sourcePayloadHash, canonical.sha256Hex(rawV3Save));
+  assert.equal(migration.legacyMarchCount, 1);
+  assert.deepEqual(migration.projection.legacyMarchIds, ["legacy-march-1"]);
   assert.equal(migration.projection.elapsedGameSecondsQ, 123_125_000n);
   assert.equal(migration.projection.combatWorld.factions.f1.resourcesQ.wood, 0n);
   assert.equal(migration.projection.combatWorld.factions.f1.resourcesQ.stone, 1_234_568n);
@@ -581,7 +584,41 @@ try {
   };
   assert.equal(migrationPreview.previewV3CombatMigration(rawV3Save, excessiveGarrison).status, "blocked");
 
-  console.log("Combat V2 arithmetic, settlement, march/supply, consumer replay and v3 migration-preview tests passed.");
+  // I8 deterministic property sweep: casualty conservation, bounds and replay stability.
+  const propertyCommands = ["raid", "skirmish", "assault", "vassal_strike"];
+  let propertyCases = 0;
+  for (const commandType of propertyCommands) {
+    for (let attackerCount = 1; attackerCount <= 12; attackerCount += 1) {
+      for (let defenderCount = 0; defenderCount <= 12; defenderCount += 1) {
+        const input = makeInput({
+          commandType, attackerUnit: "spearman", attackerCount,
+          defenderUnit: "spearman", defenderCount,
+        });
+        const result = resolver.resolveCombat(input);
+        const replay = resolver.resolveCombat(input);
+        assert.equal(result.canonicalOutputHash, replay.canonicalOutputHash);
+        const seenStackIds = new Set();
+        for (const casualty of result.casualties) {
+          assert.equal(seenStackIds.has(casualty.stackId), false);
+          seenStackIds.add(casualty.stackId);
+          assert.ok(Number.isSafeInteger(casualty.initial) && casualty.initial >= 0);
+          assert.ok(Number.isSafeInteger(casualty.losses) && casualty.losses >= 0);
+          assert.ok(Number.isSafeInteger(casualty.survivors) && casualty.survivors >= 0);
+          assert.equal(casualty.losses + casualty.survivors, casualty.initial);
+          if (casualty.stackId === "a-1") assert.ok(casualty.initial === attackerCount);
+          if (casualty.stackId === "d-1") assert.ok(casualty.initial === defenderCount);
+        }
+        assert.ok(result.casualties.reduce((sum, casualty) => sum + casualty.losses, 0) <= attackerCount + defenderCount);
+        assert.ok(result.wallDamage >= 0 && result.buildingDamage >= 0 && result.loyaltyDamage >= 0);
+        assert.ok(result.loyaltyAfter >= 0 && result.loyaltyAfter <= 100);
+        assert.equal(result.captureApplied, false);
+        propertyCases += 1;
+      }
+    }
+  }
+  assert.equal(propertyCases, 4 * 12 * 13);
+
+  console.log("Combat V2 arithmetic, settlement, march/supply, consumer replay and v3 migration-preview tests and I8 deterministic property sweep passed.");
 } finally {
   rmSync(output, { recursive: true, force: true });
 }
