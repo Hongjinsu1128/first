@@ -1,6 +1,6 @@
 # 전투 C1 계산식·파라미터·골든 테스트 기준안 v0.4
 
-> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / 런타임 exact-match 검증 진행 중**
+> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / I0–I4 런타임 검증 진행 중**
 > 선행 기준: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` v0.4 — C0 승인
 > 범위: 순수 전투 계산과 결과 정산 계약을 수식·경계값·테스트 벡터로 구체화한다.
 > 승인: 2026-12-13 사용자 승인으로 이 C1 v0.4를 런타임 구현 기준으로 채택했다. 수치값은 버전 관리되는 밸런스 파라미터이며 불변 법칙이 아니다.
@@ -596,17 +596,17 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 - 결정성: 같은 RulesetVersion/BalanceParameterVersion/input snapshot이면 결과 DTO의 canonical serialization이 byte-for-byte 같다.
 - 원자성: 결과 적용 실패 주입 시 어떤 부분 상태도 외부에 노출되지 않는다.
 
-## 23. C1 종료 상태와 남은 승인 경계
+## 23. C1 승인 상태와 남은 검증 경계
 
-C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 것을 제안한다. 다만 다음은 문서 작성만으로 승인된 것으로 간주하지 않는다.
+C1 v0.4는 2026-12-13 사용자 명시 승인으로 전투 런타임 구현의 기준 설계로 채택되었다. 승인은 I0–I8의 단계별 구현 착수를 허용하지만, 아래의 개별 검증/출시 게이트를 생략하지 않는다.
 
-1. 15–28장의 Q 정밀도, 충성도 회복, 초기 loyalty/garrison 후보 수치, 공성 대상 선택, 보급/동시성 규칙, 마이그레이션·통합 계약에 대한 최종 사용자 승인.
-2. heavy_cavalry→cavalry 매핑과 legacy siege_engine 보존 필드의 구체적 저장 마이그레이션.
-3. 신규 territory-local building/garrison/loyalty와 awaiting_supply 상태를 담을 GameState schema 설계.
-4. §26의 독립 산술 재계산을 실제 구현 언어의 테스트 코드로 옮겨 exact match 하는 작업.
-5. UI/AI/Chronicle/replay/save가 단일 resolver/DTO를 소비하도록 하는 런타임 통합 설계.
+1. G-01~G-04는 §3.1의 DEF_INF 표와 §4/§27.3 방어력 식을 그대로 계산한 결과(DefensePower 400)와 G-01 expected(450)가 충돌한다. G-02~G-04도 450을 전제로 하므로 해당 벡터는 수식/기대값이 합의되기 전까지 exact-match 승인에서 제외한다. 구현은 표와 식을 따르며 expected를 맞추기 위해 규칙을 임의 변경하지 않는다.
+2. G-05~G-20의 나머지 벡터는 구현 언어의 exact-match 테스트와 경계/속성 테스트를 통해 각각 검증한다. 독립 재계산 기록과 런타임 통과 여부를 구분한다.
+3. heavy_cavalry→cavalry, legacy siege_engine 보존, 신규 영지별 배치, loyalty/garrison 초기화의 저장 적용은 I7/G3 migration 승인 전 실제 저장 데이터에 적용하지 않는다.
+4. 신규 territory-local building/garrison/loyalty, awaiting_supply, march lifecycle은 I5–I7에서 구현하되 현행 GameState v3와 기존 세이브를 병행 보존한다.
+5. UI/AI/Chronicle/replay/save 소비자 전환은 I6에서 수행하며, I8 전체 자동·수동 QA 및 G4 사용자 출시 승인 전 production에 배포하지 않는다.
 
-따라서 현재 상태는 **C1 설계안 완성 후보(승인 및 구현 전)**다. C0 승인 범위는 유지되며, 이 문서 추가만으로 C1 승인이나 런타임·세이브 마이그레이션 승인이 발생하지 않는다.
+따라서 현재 상태는 **C1 v0.4 승인 완료 / 런타임 검증 진행 중**이다. C0 U1–U15 기준은 유지하며, C1 수치값은 BalanceParameterVersion으로만 조정한다.
 
 ## 24. 기존 세이브 호환·마이그레이션 설계 후보
 
