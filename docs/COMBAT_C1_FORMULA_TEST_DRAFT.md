@@ -65,7 +65,8 @@
 | buildingLoyaltyDamage | 5 | integer >= 0 |
 | loyaltyRecoveryAmount | 1 | integer >= 0 per recovery interval |
 | loyaltyRecoveryIntervalHours | 24 | integer > 0 game-hours |
-| territoryBuildingLevelCap | 20 | integer >= 1; candidate validation cap |\n| reinforceHoldHours | 24 | positive game-hours; maximum temporary defense window if no battle resolves |
+| territoryBuildingLevelCap | 20 | integer >= 1; candidate validation cap |
+| reinforceHoldHours | 24 | positive game-hours; maximum temporary defense window if no battle resolves |
 | ramWallDivisor | 4 | integer > 0; inherited from CORE SPEC siege formula |
 | catapultBuildingDivisor | 5 | integer > 0; inherited from CORE SPEC siege formula |
 | raidLootCarryMultiplier | 1.00 | >= 0 |
@@ -471,7 +472,8 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 - 출발 시 예상 경로 전체 식량을 선불 차감하지 않는다. 다만 현재 보유 식량으로 다음 안전 정지 지점까지 유지할 수 없으면 신규 파병을 거부한다.
 - 경로상의 안전 정지 지점은 병력이 소유/동맹 세력의 보급이 가능한 타일 중 현재 위치에서 도달 가능한 가장 먼 타일로 한다. 그런 타일이 없다면 현재 위치에서 멈춘다. 정지 시 march 상태는 `awaiting_supply`이며 현재 타일을 기록한다.
 - 보급 대기 중에는 실제 경과 시간에 대한 FOOD를 동일하게 부과한다. 식량이 0이면 추가 차감은 0으로 제한하고 사망/전투력 페널티를 중첩하지 않는다.
-- 이동 재개 조건은 다음 경로 구간(다음 안전 보급 지점까지)의 예상 FOOD를 소유 세력이 보유했을 때다. 보급량이 충분해진 시점부터 다음 tick에 재개하며, 경로/소유권이 바뀌었다면 경로를 다시 계산한다.\n- 귀환 원점 영지가 적대 세력 소유로 바뀌었거나 경로가 끊겼다면 원래 경로상의 가장 가까운 friendly supply node를 목적지로 재선택한다. 거리 동률은 territoryId 오름차순이다. 안전한 목적지가 없으면 현재 안전 타일에서 awaiting_supply로 대기하며 병력/화물을 삭제하지 않는다.
+- 이동 재개 조건은 다음 경로 구간(다음 안전 보급 지점까지)의 예상 FOOD를 소유 세력이 보유했을 때다. 보급량이 충분해진 시점부터 다음 tick에 재개하며, 경로/소유권이 바뀌었다면 경로를 다시 계산한다.
+- 귀환 원점 영지가 적대 세력 소유로 바뀌었거나 경로가 끊겼다면 원래 경로상의 가장 가까운 friendly supply node를 목적지로 재선택한다. 거리 동률은 territoryId 오름차순이다. 안전한 목적지가 없으면 현재 안전 타일에서 awaiting_supply로 대기하며 병력/화물을 삭제하지 않는다.
 - 이동·귀환·대기·occupying 상태 중 모두 FOOD를 부과한다. 전투 중에는 전투 시작부터 결과 적용까지 실제 경과 게임 시간만 부과하며, 전투 시간은 별도 시뮬레이션 시간이므로 임의의 고정 추가 비용을 만들지 않는다.
 - 현행 v3 MarchState에는 `awaiting_supply` 상태/누적 소수 식량/안전 정지 위치를 표현할 필드가 없다. 따라서 위 계약은 신규 Combat/March Schema 설계 요구사항이며 현행 런타임에 소급 적용하지 않는다.
 
