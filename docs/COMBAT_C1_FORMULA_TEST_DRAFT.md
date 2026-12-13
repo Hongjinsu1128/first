@@ -400,7 +400,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 
 - 방어 병력이 0이면 대상 조성 비율을 계산하지 않는다. 결과는 `unopposed`로 분기하며 DefensePower=0, PowerRatio는 `null`로 기록한다. 표시용 공격력은 상성 중립값 1.0으로 `Σ(A_i × ATK_i × terrainAttackModifier(i))`를 계산하되, 이 값으로 손실률이나 우세비를 계산하지 않는다.
 - RAID는 공격군이 유효하면 무방비 약탈을 허용한다. 손실은 0이며 약탈은 생존 병력 적재량으로 제한한다.
-- ASSAULT는 무방비여도 전투 승리로 기록할 수 있지만, 충성도·점령 조건은 별도 검증한다. 충성도 0이 아닌 영지는 무방비라는 이유만으로 즉시 소유권을 바꾸지 않는다.
+- ASSAULT/VASSAL_STRIKE는 무방비여도 공격 승리로 기록한다. 공격자 손실률 0, 방어자 손실률 1.0(방어 병력 수량은 0), siegeEffectiveness 1로 처리하고 충성도·점령 조건은 별도 검증한다. 충성도 0이 아닌 영지는 무방비라는 이유만으로 즉시 소유권을 바꾸지 않는다.
 - SKIRMISH는 한쪽 전투력이 0이면 `no_engagement`이며 손실·공성·충성도 피해를 모두 0으로 한다.
 - REINFORCE는 적대 전투가 아니라 배치 명령이므로 PowerRatio 계산 대상이 아니다.
 - 모든 전투 입력은 정수의 0 이상 병력, 유효 병종 ID, 유효 지형, 유효한 소유자, 유한한 Q 파라미터여야 한다. 소수 병력, NaN, Infinity, 음수, 미등록 ID는 계산 전 거부한다.
@@ -581,7 +581,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 |---|---|
 | Save metadata | schemaVersion, combatRulesetVersion, balanceParameterVersion, worldGenerationVersion |
 | Territory combat | loyalty, local garrison stacks, local buildings, wall level, occupation/protection state |
-| Unit stack | ownerFactionId, unitId, quantity, currentLocation, sourceTerritoryId, state |
+| Unit stack | stackId, ownerFactionId, unitId, quantity, currentLocation, sourceTerritoryId, state |
 | March | origin, destination, path, current tile, movement remainder, supply state, fractional FOOD remainder |
 | Command | commandId, owner, type, target, created/arrival game time, status |
 | Battle lock | battleId, territoryId, participant snapshot, locked state hash, ruleset/parameter versions |
