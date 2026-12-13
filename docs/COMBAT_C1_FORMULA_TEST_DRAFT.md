@@ -141,7 +141,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 1. 소유자·병종별 스택의 정확 손실량 `q_k = quantity_k × r`를 구한다.
 2. 각 `q_k`를 floor한다.
 3. `totalLoss - Σfloor(q_k)`만큼 소수 잔여가 큰 스택부터 1씩 추가한다.
-4. 잔여 동률은 `factionId` 오름차순, 그다음 canonical unit ID 오름차순으로 해소한다.
+4. 잔여 동률은 `factionId` → canonical unit ID → `sourceTerritoryId` → `commandId` → `stackId` 오름차순으로 해소한다. 모든 키는 정규 문자열 비교를 사용한다.
 5. 0 이하 수량 스택은 제외한다. 각 손실은 원래 수량을 초과하지 않는다.
 
 이 규칙은 측 전체 손실 수량과 스택별 손실 합계를 일치시킨다. 런타임 구현에서는 부동소수점 오차가 잔여 순서를 바꾸지 않도록 고정 소수점 또는 정확 분수 비교를 사용해야 한다. 이 문서에서 casualty/loss는 전투 편성에서 제거된 수량을 뜻하며, 서사상 사망을 자동 단정하지 않는다. BattleReport와 Chronicle은 기본적으로 `combat_losses`로 기록하고, 사망 여부는 별도 규칙/사건이 명시된 경우에만 표현한다.
@@ -398,7 +398,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 
 ### 15.2 전투력 및 무방비 분기
 
-- 방어 병력이 0이면 대상 조성 비율을 계산하지 않는다. 결과는 `unopposed`로 분기하며 DefensePower=0, PowerRatio는 `null`로 기록한다.
+- 방어 병력이 0이면 대상 조성 비율을 계산하지 않는다. 결과는 `unopposed`로 분기하며 DefensePower=0, PowerRatio는 `null`로 기록한다. 표시용 공격력은 상성 중립값 1.0으로 `Σ(A_i × ATK_i × terrainAttackModifier(i))`를 계산하되, 이 값으로 손실률이나 우세비를 계산하지 않는다.
 - RAID는 공격군이 유효하면 무방비 약탈을 허용한다. 손실은 0이며 약탈은 생존 병력 적재량으로 제한한다.
 - ASSAULT는 무방비여도 전투 승리로 기록할 수 있지만, 충성도·점령 조건은 별도 검증한다. 충성도 0이 아닌 영지는 무방비라는 이유만으로 즉시 소유권을 바꾸지 않는다.
 - SKIRMISH는 한쪽 전투력이 0이면 `no_engagement`이며 손실·공성·충성도 피해를 모두 0으로 한다.
