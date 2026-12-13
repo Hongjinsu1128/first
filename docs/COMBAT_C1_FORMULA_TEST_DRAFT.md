@@ -85,7 +85,7 @@ Siege divisors preserve the CORE SPEC formula shape. C1 uses surviving siege uni
 - garrisonArcherDefenseQ ≥ Q, 모든 terrain modifier Q > 0, raidLootCarryMultiplierQ ≥ 0.
 - wallDefensePerLevelQ ≥ 0, ramWallDivisor/catapultBuildingDivisor/territoryBuildingLevelCap/reinforceHoldHours는 양의 정수다.
 - loyalty 파라미터는 정수이며 recovery amount는 0–100, recovery interval은 양의 게임 시간이다. loyalty 피해 합계는 결과 적용 시 현재 충성도에서 0으로 clamp한다.
-- 모든 병종의 ATK/DEF_INF/DEF_CAV/SPD는 양수, CARRY/FOOD는 0 이상이어야 한다.
+- 모든 병종의 ATK/DEF_INF/DEF_CAV/SPD는 양수, CARRY/FOOD는 0 이상이어야 한다. 상성 행렬은 정규 병종 5×5의 25개 셀을 모두 명시하고 모든 계수는 양수여야 한다.
 - wallLevel 및 local building level은 0–territoryBuildingLevelCap 범위다.
 - 파라미터 오류는 전투 입력 보정으로 숨기지 않는다. manifest validation 실패 시 해당 BalanceParameterVersion으로 전투를 시작할 수 없다.
 
