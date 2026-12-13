@@ -1,4 +1,5 @@
-import { Application, Container, Graphics, Rectangle, Text } from "pixi.js";
+import { Application, Assets, Container, Graphics, Rectangle, Sprite, Text } from "pixi.js";
+import initialMapUrl from "../../../docs/assets/map.png";
 import type { TerrainType } from "../../core/worldGen";
 import type { GameStore } from "../../core";
 import type { UiStore } from "../../ui-state/uiState";
@@ -46,12 +47,14 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     antialias: true,
     autoDensity: true,
     resolution: window.devicePixelRatio || 1,
-  }).then(() => {
+  }).then(async () => {
     initialized = true;
     if (disposed) {
       app.destroy(true, { children: true });
       return;
     }
+    const mapTexture = await Assets.load(initialMapUrl);
+    app.canvas.dataset.mapArtwork = "loaded";
     host.appendChild(app.canvas);
     app.canvas.tabIndex = 0;
     app.canvas.setAttribute("role", "application");
@@ -61,6 +64,8 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     const initialState = core.getSnapshot();
     const worldWidthTiles = initialState.worldWidth;
     const worldHeightTiles = initialState.worldHeight;
+    app.canvas.dataset.worldWidth = String(worldWidthTiles);
+    app.canvas.dataset.worldHeight = String(worldHeightTiles);
     const worldLayer = new Container();
     const tileLayer = new Graphics();
     const routeLayer = new Graphics();
@@ -75,11 +80,15 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       style: { fill: "#e5dcc7", fontSize: 12, stroke: { color: "#17232c", width: 3 } },
     });
     interfaceLayer.addChild(heading, details, legend);
-    worldLayer.addChild(tileLayer, territoryLayer, supplyLayer, routeLayer, markerLayer);
     app.stage.addChild(worldLayer, interfaceLayer);
 
     const worldWidth = worldWidthTiles * TILE_SIZE;
     const worldHeight = worldHeightTiles * TILE_SIZE;
+    const mapBackground = new Sprite(mapTexture);
+    mapBackground.width = worldWidth;
+    mapBackground.height = worldHeight;
+    mapBackground.eventMode = "none";
+    worldLayer.addChild(mapBackground, tileLayer, territoryLayer, supplyLayer, routeLayer, markerLayer);
     const tileByPosition = new Map(initialState.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
     let zoom = 1;
     let panX = 0;
@@ -139,8 +148,8 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       for (const tile of state.worldTiles) {
         const x = tile.x * TILE_SIZE;
         const y = tile.y * TILE_SIZE;
-        tileLayer.rect(x, y, TILE_SIZE, TILE_SIZE).fill(TERRAIN_COLORS[tile.terrain]);
-        tileLayer.rect(x, y, TILE_SIZE, TILE_SIZE).stroke({ color: 0x52665c, alpha: 0.22, width: 0.55 });
+        tileLayer.rect(x, y, TILE_SIZE, TILE_SIZE).fill({ color: TERRAIN_COLORS[tile.terrain], alpha: 0.14 });
+        tileLayer.rect(x, y, TILE_SIZE, TILE_SIZE).stroke({ color: 0x263a31, alpha: 0.58, width: 0.65 });
       }
 
       const drawBoundary = (x1: number, y1: number, x2: number, y2: number, color: number) => {
