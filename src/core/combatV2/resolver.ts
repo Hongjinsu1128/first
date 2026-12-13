@@ -1,5 +1,5 @@
 import { RESOURCE_TYPES, type ResourceType } from "../types";
-import { COMBAT_PARAMETER_MANIFEST, COMBAT_UNIT_IDS } from "./parameters";
+import { COMBAT_PARAMETER_MANIFEST, COMBAT_UNIT_IDS, validateCombatParameterManifest } from "./parameters";
 import { decimalToQ, divQ, mulQ, powRationalQ } from "./fixedPoint";
 import { BALANCE_PARAMETER_VERSION, COMBAT_RULESET_VERSION } from "./versions";
 import type {
@@ -310,6 +310,8 @@ export function resolveCombat(
   manifest: CombatParameterManifest = COMBAT_PARAMETER_MANIFEST,
 ): CombatResult {
   if (manifest.version !== input.balanceParameterVersion) throw new Error("Parameter manifest does not match the input version.");
+  const parameterErrors = validateCombatParameterManifest(manifest);
+  if (parameterErrors.length > 0) throw new Error(`Invalid combat parameter manifest: ${parameterErrors.join("; ")}`);
   const { attacker, localGarrison, support, defenders } = validateSnapshot(input);
   const attackerCounts = aggregate(attacker);
   const defenderCounts = aggregate(defenders);
@@ -391,9 +393,9 @@ export function resolveCombat(
     .reduce((total, stack) => total + stack.survivors, 0);
   const buildingTarget = chooseBuilding(input.territory, input.command.targetBuildingId);
   const wallDamage = siegeDamage(survivingRam, siegeEffectivenessQ, input.territory.wallLevel,
-    parameterQ(manifest, "ramWallDivisor"));
+    parameterQ(manifest, "ramWallDivisor") / Q);
   const buildingDamage = siegeDamage(survivingCatapult, siegeEffectivenessQ, buildingTarget.level,
-    parameterQ(manifest, "catapultBuildingDivisor"));
+    parameterQ(manifest, "catapultBuildingDivisor") / Q);
 
   let loyaltyDamage = 0;
   if ((commandType === "assault" || commandType === "vassal_strike")
