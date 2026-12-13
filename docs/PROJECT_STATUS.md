@@ -2,7 +2,7 @@
 
 > Updated: 2026-12-13  
 > Repository: `Hongjinsu1128/first`  
-> Main baseline: `d63f9a3eb231f435d271233b3ebec168ea8e9f5d`
+> Main baseline: `04c628c9181dd4058ce3e1073addebd103bce3b0`
 
 ## 1. Project overview
 
@@ -21,7 +21,7 @@
 
 ## 3. Current implementation baseline
 
-- World generation: 30×30; four climate zones.
+- World generation: 60×60 (3,600 tiles); four climate zones.
 - Neutral villages: 36; ancient ruins: 8.
 - Factions: one player plus seven AI factions.
 - House legacy definitions: 18.
@@ -56,9 +56,9 @@ The user selected **CORE SPEC v1.0 (option B)** and approved U1–U15 as the C0 
 
 ## 6. Web map presentation and deployment (2026-12-13)
 
-- New worlds use a 30×30 tile grid. Existing saves retain their stored world dimensions and are not rewritten.
+- New worlds use a 60×60 tile grid (3,600 tiles). Existing saves retain their stored world dimensions and are not rewritten.
 - The Pixi renderer loads the original `docs/assets/map.png` artwork and projects the tile grid in a 45-degree isometric view.
-- PR #69 introduced the isometric camera and transformed hit-testing. PR #70 keeps the original diamond-shaped continent artwork upright behind the projected 30×30 tile field, adds the projected world boundary, and extends browser smoke assertions.
+- PR #69 introduced the isometric camera and transformed hit-testing. PR #70 keeps the original diamond-shaped continent artwork upright behind the projected 60×60 tile field, adds the projected world boundary, and extends browser smoke assertions.
 - PR #70 passed all 12 repository CI workflows and was squash-merged as `d63f9a3`. GitHub Pages deployment run `49103058038` completed successfully.
 - Current projection is 2.5D/isometric; it is not a fully modeled 3D world.
 
@@ -80,3 +80,5 @@ Read `docs/README.md` for the current document index.
 | Release checklist | `docs/RELEASE_READINESS.md`
 
 Historical phase plans, implementation notes, early proposals, and old operating documents are retained under `docs/archive/`. They are historical references, not current instructions or sources of truth.
+
+- New-game defaults are now 60×60. Existing GameState v3 saves retain their stored dimensions; starting a fresh game is required to use the expanded map. Village, ruin, faction, and combat balance counts are unchanged in this size-only expansion.
