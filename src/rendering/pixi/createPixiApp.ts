@@ -162,7 +162,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
           const index = TERRAIN_ATLAS_INDEX[tile.terrain];
           let texture = textureCache.get(index);
           if (!texture) {
-            texture = new Texture({ source: terrainAtlas.source, frame: new Rectangle((index % 4) * 96, Math.floor(index / 4) * 96, 96, 96) });
+            texture = new Texture({ source: terrainAtlas.source, frame: new Rectangle((index % 4) * 64, Math.floor(index / 4) * 64, 64, 64) });
             textureCache.set(index, texture);
           }
           const center = tileCenter(tile.x, tile.y);
