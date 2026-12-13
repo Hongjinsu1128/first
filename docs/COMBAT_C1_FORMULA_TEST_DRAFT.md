@@ -292,7 +292,7 @@ Q expected: attackerLossRateQ=169243, defenderLossRateQ=280756.
 
 Q expected: assaultExponent=3/2, winnerLossRateQ=468028.
 
-### Vector G-05 — 동률
+### Vector G-05 — ASSAULT 동률
 
 | Input | Value |
 |---|---:|
@@ -309,7 +309,7 @@ Q expected: assaultExponent=3/2, winnerLossRateQ=468028.
 |---|---:|
 | Attacker | spearman 2 |
 | Defender | none |
-| Result | unopposed_raid |
+| Result | unopposed |
 | Attacker losses | 0 |
 | Defender losses | 0 |
 | Loot capacity | 80 |
@@ -723,7 +723,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 
 ### 26.1 재계산 경계
 
-- G-01~G-10의 산술 expected 값은 현재 Q 연산 순서에 대해 재현됐다.
+- G-01~G-10의 산술 expected 값은 현재 Q 연산 순서에 대해 재현됐다. G-05는 ASSAULT/VASSAL_STRIKE 동률이며 RAID/SKIRMISH의 동률은 G-19/G-20을 따른다.
 - G-11~G-20은 산술 또는 결정적 정책 분기 기준을 대조했다. 이 중 동시성·원자성·상태 해시 검증은 실제 구현 테스트가 별도로 필요하다.
 - 이 검증은 C1 후보 수치의 밸런스 적절성을 승인하지 않는다. 수식의 산술 일관성만 확인한다.
 - 런타임 구현 전 G-01~G-20을 TypeScript 테스트로 옮기고, 각 결과 DTO 전체를 exact match 해야 한다.
