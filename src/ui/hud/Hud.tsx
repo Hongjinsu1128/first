@@ -6,9 +6,9 @@ import { TopBar } from "./TopBar";
 const NAV_ITEMS: { id: PanelTab; icon: string; label: string; detail: string }[] = [
   { id: "economy", icon: "⌂", label: "마을 관리", detail: "건설과 생산" },
   { id: "army", icon: "⚔", label: "군사", detail: "훈련과 출정" },
-  { id: "realm", icon: "♜", label: "통치·외교", detail: "작위와 봉신" },
+  { id: "realm", icon: "♜", label: "통치", detail: "작위와 봉신" },
   { id: "legacy", icon: "✦", label: "가문 유산", detail: "계승과 유물" },
-  { id: "chronicle", icon: "▤", label: "보고서", detail: "전투와 세계사" },
+  { id: "chronicle", icon: "▤", label: "연대기", detail: "전투와 세계사" },
 ];
 
 function RealmNavigation({ activeTab, onSelect }: { activeTab: PanelTab; onSelect: (tab: PanelTab) => void }) {
@@ -50,7 +50,7 @@ export function Hud() {
           <GameCanvas />
         </div>
       </main>
-      <SidePanel activeTab={activeTab} onTabChange={setActiveTab} />
+      <SidePanel activeTab={activeTab} />
       <footer className="hud-bottom">
         <span>ELDORIA <i>·</i> 왕국 경영 시뮬레이션</span>
         <span>영토 확장 <i>·</i> 경제 성장 <i>·</i> 외교와 전쟁</span>
