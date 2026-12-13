@@ -191,9 +191,9 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ### 7.3 점령
 
-- ASSAULT, 정상 전투 완료, 공격 측 승리, 충성도 0, 점령 보호 상태 아님을 모두 만족해야 점령.
+- ASSAULT, 정상 전투 완료, 공격 측 승리, 충성도 0, 명시적 `captureProtected=false`를 모두 만족해야 점령. 보호 여부가 입력에서 누락되면 명령을 거부한다.
 - draw, 패배, no_engagement, 무효 명령은 점령할 수 없다.
-- 점령 판정과 소유권 변경은 계산 엔진의 부수효과가 아니라 원자적 결과 적용 단계에서 처리한다.
+- `captureProtected`는 영지/정치 규칙 모듈이 제공하는 명시적 상태다. 전투 엔진은 수도/영지 종류만 보고 보호 여부를 추론하지 않는다.\n- 점령 판정과 소유권 변경은 계산 엔진의 부수효과가 아니라 원자적 결과 적용 단계에서 처리한다.
 - 영지 귀속 건물·성벽·지역 자원은 영지에 남는다. 세력 공용 자원·유산·세력 공용 건물은 자동 이전하지 않는다.
 - 점령 시 기존 주둔군은 19장의 전투 참가·전멸 계약을 따른다. 별도 비전투 예비군은 별도 데이터로 정의되기 전 자동 생성·이전하지 않는다.
 
@@ -604,7 +604,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 | Domain | Required data |
 |---|---|
 | Save metadata | schemaVersion, combatRulesetVersion, balanceParameterVersion, worldGenerationVersion |
-| Territory combat | loyalty, local garrison stacks, local buildings, wall level, occupation/protection state |
+| Territory combat | loyalty, local garrison stacks, local buildings, wall level, explicit captureProtected + reason/source, occupation state |
 | Unit stack | stackId, ownerFactionId, unitId, quantity, currentLocation, sourceTerritoryId, state (garrison/marching/occupying/reserved/returning/disbanded) |
 | March | origin, destination, path, current tile, movement remainder, supply state, fractional FOOD remainder, occupying/withdraw transition |
 | Command | commandId, owner, type, target, created/arrival game time, status |
