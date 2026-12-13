@@ -21,7 +21,7 @@ This directory is intentionally split into **current reference documents** and *
 
 1. `PROJECT_STATUS.md` describes what is actually implemented now.
 2. Setting and CORE SPEC describe intended game design. For combat, the C0-approved clauses in `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` override conflicting CORE SPEC wording.
-3. `COMBAT_C1_FORMULA_TEST_DRAFT.md` contains a complete document-level C1 candidate through §28. Its G-01–G-20 values were independently recalculated, but runtime exact-match tests and user approval are pending; do not treat candidates as final rules.
+3. `COMBAT_C1_FORMULA_TEST_DRAFT.md` contains a complete document-level C1 candidate through §28. Its G-01–G-10 and G-19–G-20 arithmetic vectors were independently recalculated; G-11–G-18 received conversion/policy/boundary review. Runtime exact-match tests and user approval are pending; do not treat candidates as final rules.
 4. `CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` records the source audit and migration boundary but does not authorize implementation or migration.
 5. Balance values are not foundational laws. See the combat design's invariant/parameter separation.
 6. `COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` defines the implementation sequence only. It does not authorize code/schema/save changes.
