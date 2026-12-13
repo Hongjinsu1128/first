@@ -53,7 +53,7 @@ export function VillageView({ selectedBuilding, onSelectBuilding }: {
               const rate = level * (RESOURCE_PRODUCTION_PER_LEVEL[building] ?? 0) * productionMultiplier;
               return (
                 <button type="button" key={building}
-                  className={selectedBuilding === building ? "village-site is-selected" : "village-site"}
+                  className={`village-site${selectedBuilding === building ? " is-selected" : ""}${level > 0 ? " is-developed" : ""}`}
                   onClick={() => onSelectBuilding(building)}>
                   <span className="village-site-art"><img src={`/assets/eldoria/${asset}.svg`} alt="" /></span>
                   <span className="village-site-copy"><strong>{BUILDING_DEFINITIONS[building].name}</strong><small>{note} · Lv. {level}</small></span>
@@ -98,7 +98,7 @@ export function VillageView({ selectedBuilding, onSelectBuilding }: {
               const level = player.buildings?.[building] ?? 0;
               return (
                 <button type="button" key={building}
-                  className={`village-building village-building-${slot}${selectedBuilding === building ? " is-selected" : ""}`}
+                  className={`village-building village-building-${slot}${selectedBuilding === building ? " is-selected" : ""}${level > 0 ? " is-built" : ""}`}
                   onClick={() => onSelectBuilding(building)} aria-pressed={selectedBuilding === building}>
                   <span className="village-building-art"><img src={`/assets/eldoria/${asset}.svg`} alt="" /></span>
                   <strong>{BUILDING_DEFINITIONS[building].name}</strong>
