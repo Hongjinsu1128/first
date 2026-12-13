@@ -84,6 +84,7 @@ function getStacks(
   stackIds: readonly string[],
   stacksById: Readonly<Record<string, UnitStack>>,
   ownerFactionId?: string,
+  allowedStates: readonly UnitStack["state"][] = ["reserved", "marching"],
 ): UnitStack[] {
   if (stackIds.length === 0 || new Set(stackIds).size !== stackIds.length) {
     throw new Error("March requires unique, non-empty stack IDs.");
@@ -94,7 +95,7 @@ function getStacks(
     if (ownerFactionId !== undefined && stack.ownerFactionId !== ownerFactionId) {
       throw new Error("A single march order cannot mix force owners; vassal forces use separate orders.");
     }
-    if (stack.state !== "reserved" && stack.state !== "marching") {
+    if (!allowedStates.includes(stack.state)) {
       throw new Error(`Stack is not reserved for marching: ${id}`);
     }
     return stack;
@@ -357,7 +358,9 @@ export function advanceCombatMarch(
 ): MarchAdvanceOutcome {
   assertFoodAccount(account);
   if (elapsedGameSecondsQ < 0n) throw new RangeError("Elapsed game time cannot be negative.");
-  const stacks = getStacks(order.stackIds, stacksById, order.ownerFactionId);
+  const allowedStates: readonly UnitStack["state"][] = order.state === "occupying" ? ["occupying"]
+    : order.state === "stationed" ? ["stationed"] : ["reserved", "marching"];
+  const stacks = getStacks(order.stackIds, stacksById, order.ownerFactionId, allowedStates);
   const foodRate = calculateFoodRatePerHour(stacks, manifest);
   if (order.state === "awaiting_supply" || order.state === "occupying" || order.state === "stationed") {
     const charge = chargeFoodUpkeep(account, foodRate, elapsedGameSecondsQ, order.foodRemainderNumerator);
