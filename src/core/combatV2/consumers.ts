@@ -46,6 +46,7 @@ export interface CombatReportViewModel {
   readonly loot: Readonly<Record<ResourceType, string>>;
   readonly rulesetVersion: string;
   readonly balanceParameterVersion: string;
+  readonly worldGenerationVersion: string;
   readonly snapshotHash: string;
   readonly canonicalOutputHash: string;
 }
@@ -71,6 +72,8 @@ export interface CombatReplayRecord {
   readonly battleId: string;
   readonly rulesetVersion: string;
   readonly balanceParameterVersion: string;
+  readonly saveSchemaVersion: number;
+  readonly worldGenerationVersion: string;
   readonly snapshotHash: string;
   readonly canonicalOutputHash: string;
   readonly input: CombatInputSnapshot;
@@ -120,6 +123,7 @@ export function toCombatReportViewModel(
       [resource, qToDecimal(result.lootQ[resource])])) as Record<ResourceType, string>,
     rulesetVersion: result.rulesetVersion,
     balanceParameterVersion: result.balanceParameterVersion,
+    worldGenerationVersion: input.worldGenerationVersion,
     snapshotHash: result.snapshotHash,
     canonicalOutputHash: result.canonicalOutputHash,
   };
@@ -192,6 +196,7 @@ export function toCombatChronicleEvent(
 export function createCombatReplayRecord(
   input: CombatInputSnapshot,
   result: CombatResult,
+  metadata: { readonly saveSchemaVersion: number },
 ): CombatReplayRecord {
   if (input.battleId !== result.battleId || input.snapshotHash !== result.snapshotHash) {
     throw new Error("Cannot create replay record from mismatched combat input/result.");
@@ -200,12 +205,17 @@ export function createCombatReplayRecord(
   if (canonical.canonicalOutputHash !== result.canonicalOutputHash) {
     throw new Error("Replay record result does not match the canonical resolver.");
   }
+  if (!Number.isSafeInteger(metadata.saveSchemaVersion) || metadata.saveSchemaVersion < 1) {
+    throw new RangeError("Replay save schema version must be a positive safe integer.");
+  }
   return {
     format: COMBAT_REPLAY_FORMAT,
     version: COMBAT_REPLAY_VERSION,
     battleId: result.battleId,
     rulesetVersion: result.rulesetVersion,
     balanceParameterVersion: result.balanceParameterVersion,
+    saveSchemaVersion: metadata.saveSchemaVersion,
+    worldGenerationVersion: input.worldGenerationVersion,
     snapshotHash: result.snapshotHash,
     canonicalOutputHash: result.canonicalOutputHash,
     input,
@@ -221,6 +231,8 @@ export function verifyCombatReplayRecord(record: CombatReplayRecord): CombatResu
     || record.snapshotHash !== record.input.snapshotHash || record.snapshotHash !== record.result.snapshotHash
     || record.rulesetVersion !== record.result.rulesetVersion
     || record.balanceParameterVersion !== record.result.balanceParameterVersion
+    || !Number.isSafeInteger(record.saveSchemaVersion) || record.saveSchemaVersion < 1
+    || record.worldGenerationVersion !== record.input.worldGenerationVersion
     || record.canonicalOutputHash !== record.result.canonicalOutputHash) {
     throw new Error("Combat replay record metadata is inconsistent.");
   }
@@ -267,9 +279,10 @@ export function buildCombatConsumerBundle(
   input: CombatInputSnapshot,
   result: CombatResult,
   factionIds: readonly string[],
+  metadata: { readonly saveSchemaVersion: number },
   settlementStatus: "pending" | "applied" = "pending",
 ): CombatConsumerBundle {
-  const replay = createCombatReplayRecord(input, result);
+  const replay = createCombatReplayRecord(input, result, metadata);
   return {
     report: toCombatReportViewModel(input, result, settlementStatus),
     chronicle: toCombatChronicleEvent(input, result),

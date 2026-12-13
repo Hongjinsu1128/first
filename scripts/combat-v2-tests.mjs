@@ -84,7 +84,10 @@ try {
     stackId, ownerFactionId, unitId, quantity, sourceTerritoryId: ownerFactionId + "-home",
     currentLocation: { x: 0, y: 0 }, state,
   });
-  const withSnapshotHash = (snapshot) => ({ ...snapshot, snapshotHash: canonical.hashCombatInputSnapshot(snapshot) });
+  const withSnapshotHash = (snapshot) => {
+    const normalized = { worldGenerationVersion: "eldoria-world/1", ...snapshot };
+    return { ...normalized, snapshotHash: canonical.hashCombatInputSnapshot(normalized) };
+  };
   const makeInput = ({ commandType, attackerUnit, attackerCount, defenderUnit, defenderCount, wallLevel = 0,
     supportDefender = false, attackerStacks: customAttackers, localBuildings = {}, loyalty = 100,
     lootableResourcesQ = { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n } }) => withSnapshotHash({
@@ -386,7 +389,7 @@ try {
   });
   const consumerResult = resolver.resolveCombat(consumerInput);
   const consumerBundle = consumers.buildCombatConsumerBundle(
-    consumerInput, consumerResult, ["defender", "attacker"], "applied",
+    consumerInput, consumerResult, ["defender", "attacker"], { saveSchemaVersion: 3 }, "applied",
   );
   assert.equal(consumerBundle.report.battleId, consumerResult.battleId);
   assert.equal(consumerBundle.report.canonicalOutputHash, consumerResult.canonicalOutputHash);
