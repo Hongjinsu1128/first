@@ -268,7 +268,7 @@ The source code embedded in CORE SPEC v1.0 is the reference for the currently su
 
 ### 10.3 C0 decision ledger — approved baseline
 
-U1–U15 were explicitly approved by the user on 2026-12-13 and are recorded in `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` v0.3. This table is a compact audit index; the unified rulebook is authoritative.
+U1–U15 were explicitly approved by the user on 2026-12-13 and are recorded in `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` v0.4. This table is a compact audit index; the unified rulebook is authoritative.
 
 | ID | Approved direction | Current design follow-up |
 |---|---|---|
@@ -286,4 +286,4 @@ The approval fixes rule semantics, not all balance numbers or schema choices. C1
 
 C0 is complete: U1–U15 have explicit user approval and are reflected in the unified rulebook. C1 design is maintained in `COMBAT_C1_FORMULA_TEST_DRAFT.md`, including formula candidates, parameter bounds, deterministic rounding, golden vectors, migration requirements, and a single resolver contract.
 
-C1 is not considered approved merely because the draft is complete. Independent Q arithmetic verification for G-01–G-18 is recorded in C1 §26 (G-01–G-10 and G-19–G-20 arithmetic; G-11–G-18 conversion/policy/boundary review). Runtime TypeScript exact-match tests, automated design checks, and user review remain required. Runtime implementation, GameState schema changes, and save migration remain prohibited until C1 is accepted and implementation is separately authorized.
+C1 is not considered approved merely because the draft is complete. Independent vector verification for G-01–G-20 is recorded in C1 §26 (G-01–G-10 and G-19–G-20 arithmetic; G-11–G-18 conversion/policy/boundary review). Runtime TypeScript exact-match tests, automated design checks, and user review remain required. Runtime implementation, GameState schema changes, and save migration remain prohibited until C1 is accepted and implementation is separately authorized.
