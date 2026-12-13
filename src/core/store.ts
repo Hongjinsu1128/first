@@ -1,5 +1,5 @@
 import type { ImperialLegacyDefinition } from "./types";
-import { establishVassalage, requestJointAttack } from "./aiFactions";
+import { establishVassalage, requestJointAttack, setVassalTributePolicy } from "./aiFactions";
 import type { BattleResolvedEvent, Command, CommandReport, CommandResult, GameState, GameStore } from "./api";
 import { performCoronation, performGrandLordPromotion } from "./kingdom";
 import { dispatchMarch } from "./march";
@@ -63,6 +63,8 @@ function reduce(
         return { state: establishVassalage(state, command.overlordFactionId, command.vassalFactionId) };
       case "RequestJointAttack":
         return { state: requestJointAttack(state, command.overlordFactionId, command.targetTerritoryId) };
+      case "SetVassalTributePolicy":
+        return { state: setVassalTributePolicy(state, command.overlordFactionId, command.vassalFactionId, command.policy) };
       case "EnqueueBuilding":
         return { state: enqueueBuilding(state, command.factionId, command.buildingType, command.queueId) };
       case "EnqueueUnitTraining":
