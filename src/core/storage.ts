@@ -44,6 +44,8 @@ export interface MarchState {
   supplyPathTerritoryIds?: string[];
   /** Full deterministic tile route, encoded as "x,y" keys. */
   supplyPathTileKeys?: string[];
+  /** Current leg's deterministic marching route, encoded as x,y keys. */
+  pathTileKeys?: string[];
   supplyConnected?: boolean;
   supplyPenaltyActive?: boolean;
   /** Next game-time boundary at which disconnected field rations are charged. */
@@ -240,6 +242,8 @@ function isMarch(value: unknown): value is MarchState {
       && value.supplyPathTerritoryIds.every((id) => typeof id === "string" && id.length > 0))
     && (value.supplyPathTileKeys === undefined || Array.isArray(value.supplyPathTileKeys)
       && value.supplyPathTileKeys.every((key) => typeof key === "string" && /^\d+,\d+$/.test(key)))
+    && (value.pathTileKeys === undefined || Array.isArray(value.pathTileKeys)
+      && value.pathTileKeys.every((key) => typeof key === "string" && key.length > 0))
     && (value.supplyConnected === undefined || typeof value.supplyConnected === "boolean")
     && (value.supplyPenaltyActive === undefined || typeof value.supplyPenaltyActive === "boolean")
     && (value.nextSupplyUpkeepAt === undefined || isFiniteNonNegative(value.nextSupplyUpkeepAt));
