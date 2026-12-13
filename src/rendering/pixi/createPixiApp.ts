@@ -81,12 +81,14 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       style: { fill: "#e7d8b8", fontSize: 10, stroke: { color: "#17232c", width: 3 } },
     });
     interfaceLayer.addChild(interfacePlate, heading, details, legend);
-    worldLayer.rotation = ISO_ANGLE;
     cameraLayer.addChild(worldLayer);
     app.stage.addChild(cameraLayer, interfaceLayer);
 
-    const worldWidth = worldWidthTiles * TILE_SIZE;
-    const worldHeight = worldHeightTiles * TILE_SIZE;
+    const originX = (worldHeightTiles - 1) * STEP_X + TILE_ART_WIDTH / 2;
+    const originY = TILE_ART_HEIGHT * 0.6;
+    const worldWidth = (worldWidthTiles + worldHeightTiles - 2) * STEP_X + TILE_ART_WIDTH;
+    const worldHeight = (worldWidthTiles + worldHeightTiles - 2) * STEP_Y + TILE_ART_HEIGHT;
+    const tileCenter = (x: number, y: number) => ({ x: originX + (x - y) * STEP_X, y: originY + (x + y) * STEP_Y });
     worldLayer.pivot.set(worldWidth / 2, worldHeight / 2);
     worldLayer.addChild(tileLayer, terrainDetailLayer, territoryLayer, routeLayer, markerLayer);
     const tileByPosition = new Map(initialState.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
