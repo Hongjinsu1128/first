@@ -4,7 +4,7 @@
 
 The stable web build is published from `main` to GitHub Pages. Feature development continues on separate branches and is not public until merged to `main`.
 
-Expected site URL:
+Published player URL:
 
 `https://hongjinsu1128.github.io/first/`
 
@@ -15,7 +15,7 @@ Expected site URL:
 3. Ensure Actions are allowed to deploy Pages for this repository.
 4. Merge the deployment workflow to `main`. The workflow builds, runs the combat test suite and TypeScript check, then publishes `dist`.
 
-If the repository owner has not enabled Pages or accepted any required Pages setup prompt, the workflow will stop before publication. No deployment is claimed until the GitHub Actions run succeeds and the site URL loads.
+Initial deployment completed successfully from `main` on 2026-12-13. GitHub Actions run: https://github.com/Hongjinsu1128/first/actions/runs/49099870561. The build, artifact upload, and Pages deployment jobs all succeeded. The published URL is the address above; browser-level manual gameplay and device QA remain outstanding.
 
 ## Release safety
 
