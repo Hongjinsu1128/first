@@ -200,12 +200,12 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ## 8. 약탈 배분
 
-- `lootableResource_k = floor(max(0, targetFaction.resources[k] - reservedResources[k]))`이며 대상은 faction-level wood/stone/iron/food/gold 잔액이다. 별도 예약/에스크로 필드가 존재하면 예약분을 제외하며, 현행 v3처럼 예약 필드가 없으면 예약량은 0으로 본다. 영지 귀속 자산은 faction-level RAID 약탈 대상에 자동 합산하지 않는다.
+- 신규 저장 구조의 faction resource balance는 Q 단위 정수다. `lootableResource_k = floor(max(0, resourcesQ[k] - reservedResourcesQ[k]) / Q)`이며 대상은 faction-level wood/stone/iron/food/gold 잔액이다. 별도 예약/에스크로 필드가 존재하면 예약분을 제외하며, 현행 v3처럼 예약 필드가 없으면 예약량은 0으로 본다. 영지 귀속 자산은 faction-level RAID 약탈 대상에 자동 합산하지 않는다.
 1. `carryBaseQ = Σ(survivingUnitCount_i × CARRY_i) × Q`; `carryCapacity = floor(mulQ(carryBaseQ, raidLootCarryMultiplierQ) / Q)`로 최종 정수 내림한다.
 2. `totalLoot = min(carryCapacity, Σ lootableResource_k)`. 총 가용 자원이 0이면 `totalLoot=0`으로 종료하며 나눗셈을 하지 않는다.
 3. 각 자원은 정수 분수 `numerator_k = totalLoot × lootableResource_k`, `denominator = Σ lootableResource_k`로 몫/나머지를 계산한다. 정확한 정수 나머지를 최대잔여법에 사용한다.
 4. floor 후 잔여량을 소수 잔여가 큰 자원부터 1씩 배분한다. 동률은 canonical resource ID 오름차순.
-5. 어떤 자원도 가용 보유량을 초과해 약탈할 수 없고 음수 잔액을 만들 수 없다. 약탈한 정수 자원만 대상 세력 잔액에서 차감한다.
+5. 어떤 자원도 가용 보유량을 초과해 약탈할 수 없고 음수 잔액을 만들 수 없다. 약탈한 정수 자원은 `resourcesQ[k]`에서 `loot_k × Q`만큼 차감한다.
 6. 공격자가 패배하거나 전투가 성립하지 않으면 약탈량 0. 생존 병력과 화물은 출발지로 귀환한다.
 
 ## 9. 행군·식량 기준
@@ -470,10 +470,10 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 - 게임 시간의 기본 단위는 `elapsedSeconds`의 게임 초이며, 게임 1시간은 정확히 3,600 게임 초다. 현재 march 모듈은 `dtSeconds × gameSpeed`를 게임 초로 사용하고, 이동 속도는 타일/게임 시간으로 계산한다.
 - 경로 거리는 현재 결정론적 타일 경로의 인접 간선 수(`pathTileKeys.length - 1`)로 정의한다. 현재 경로 탐색은 직교 인접 타일 경로이므로 대각선 거리나 유클리드 거리를 사용하지 않는다.
 - 행군 속도는 편성 병종 중 가장 느린 SPD를 기준으로 한다. 지형·날씨·유산 보정은 명시된 modifier pipeline에서 각 효과를 한 번만 적용한다.
-- FOOD는 병력 1명당 게임 시간 1시간 유지비이며 주둔·행군·지원·점유·귀환 등 모든 상태의 병력에 적용한다. 비용은 병력 소유 세력이 부담한다. 경과 게임 시간에 비례해 연속 계산하되 정산은 고정 tick 경계에서 결정론적으로 누적한다. 소수 식량은 내부 Q 단위로 누적하고 자원 표시/차감은 정수 단위 정책을 따른다.
+- FOOD는 병력 1명당 게임 시간 1시간 유지비이며 주둔·행군·지원·점유·귀환 등 모든 상태의 병력에 적용한다. 비용은 병력 소유 세력이 부담한다. `foodCostQ = floor(Σ(unitCount_i × FOOD_i × elapsedGameSeconds × Q) / 3600)`으로 계산하고 faction food balance Q에서 차감한다. 자원 잔액은 Q 단위 정수로 보존하며 표시 시에만 decimal로 변환한다.
 - 출발 시 예상 경로 전체 식량을 선불 차감하지 않는다. 다만 현재 보유 식량으로 다음 안전 정지 지점까지 유지할 수 없으면 신규 파병을 거부한다.
 - 경로상의 안전 정지 지점은 병력이 소유/동맹 세력의 보급이 가능한 타일 중 현재 위치에서 도달 가능한 가장 먼 타일로 한다. 그런 타일이 없다면 현재 위치에서 멈춘다. 정지 시 march 상태는 `awaiting_supply`이며 현재 타일을 기록한다.
-- 보급 대기 중에는 실제 경과 시간에 대한 FOOD를 동일하게 부과한다. 식량이 0이면 추가 차감은 0으로 제한하고 사망/전투력 페널티를 중첩하지 않는다.
+- 보급 대기 중에는 실제 경과 시간에 대한 FOOD를 동일하게 부과한다. 잔액이 부족하면 보유 food Q까지만 차감하고 음수 잔액/food debt를 만들지 않는다. 식량 부족은 자동 사망/전투력 페널티로 이어지지 않는다.
 - 이동 재개 조건은 다음 경로 구간(다음 안전 보급 지점까지)의 예상 FOOD를 소유 세력이 보유했을 때다. 보급량이 충분해진 시점부터 다음 tick에 재개하며, 경로/소유권이 바뀌었다면 경로를 다시 계산한다.
 - 귀환 원점 영지가 적대 세력 소유로 바뀌었거나 경로가 끊겼다면 원래 경로상의 가장 가까운 friendly supply node를 목적지로 재선택한다. 거리 동률은 territoryId 오름차순이다. 안전한 목적지가 없으면 현재 안전 타일에서 awaiting_supply로 대기하며 병력/화물을 삭제하지 않는다.
 - 이동·귀환·대기·occupying 상태 중에도 FOOD를 부과한다. 주둔군/정착 상태의 병력도 동일한 시간 단위로 FOOD를 소비한다. 전투 중에는 전투 시작부터 결과 적용까지 실제 경과 게임 시간만 부과하며, 전투 시간은 별도 시뮬레이션 시간이므로 임의의 고정 추가 비용을 만들지 않는다.
@@ -589,7 +589,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 ### 24.2 v3 → 신규 스키마 전환 원칙
 
 - 원본 v3 save payload를 변경하지 않고 백업/복구 가능하게 보존한다.
-- 기존 faction-level `units`는 territory-local garrison으로 자동 분배하지 않는다. 기존 데이터에는 병력의 영지별 출발지/주둔 위치 정보가 없으므로 분배는 정보 조작이다.
+- 기존 faction-level `units`는 territory-local garrison으로 자동 분배하지 않는다. 기존 데이터에는 병력의 영지별 출발지/주둔 위치 정보가 없으므로 분배는 정보 조작이다. 기존 decimal resource balance는 원본 JSON 숫자 토큰을 십진수로 파싱해 `floor(value × Q)`로 Q 잔액으로 변환하며, IEEE-754 중간값에 의존하지 않는다.
 - 기존 spearman/archer 수량은 legacy reserve로 보존하고, 신규 전투에 편입하려면 플레이어가 명시적으로 영지에 배치하는 변환 단계를 거친다.
 - `heavy_cavalry → cavalry`는 1:1 수량 보존을 초기 변환 후보로 제안한다. 단, 신규 ATK/DEF/SPD/FOOD는 새 파라미터를 사용하므로 전투력/유지비가 달라질 수 있음을 변환 미리보기에서 표시한다. 사용자 승인 전 자동 변환 금지.
 - `siege_engine`은 ram/catapult로 나누지 않고 legacy reserve에 원 수량 그대로 보존한다. 신규 전투 투입 불가 상태를 명시한다.
@@ -604,7 +604,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 
 | Domain | Required data |
 |---|---|
-| Save metadata | schemaVersion, combatRulesetVersion, balanceParameterVersion, worldGenerationVersion |
+| Save metadata | schemaVersion, combatRulesetVersion, balanceParameterVersion, worldGenerationVersion |\n| Faction resources | resourceBalanceQ by resource ID; reservedResourceQ if a reservation system exists |
 | Territory combat | loyalty, local garrison stacks, local buildings, wall level, explicit captureProtected + reason/source, occupation state |
 | Unit stack | stackId, ownerFactionId, unitId, quantity, currentLocation, sourceTerritoryId, state (garrison/marching/occupying/reserved/returning/disbanded) |
 | March | origin, destination, path, current tile, movement remainder, supply state, fractional FOOD remainder, occupying/withdraw transition |
