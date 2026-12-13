@@ -65,8 +65,8 @@ export interface GeneratedWorld {
 }
 
 const DEFAULT_OPTIONS = {
-  width: 48,
-  height: 32,
+  width: 30,
+  height: 30,
   villageCount: 36,
   ruinCount: 8,
   aiFactionCount: 7,
