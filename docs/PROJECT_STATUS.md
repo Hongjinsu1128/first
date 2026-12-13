@@ -2,7 +2,7 @@
 
 > Updated: 2026-12-13  
 > Repository: `Hongjinsu1128/first`  
-> Main baseline: `2565dc124ea50f12841279f2ae870db7d6e183c3`
+> Main baseline: `ea3a786de86b99532c67568a05f0de09696de8fc`
 
 ## 1. Project overview
 
@@ -14,9 +14,9 @@
 ## 2. Development status
 
 - Phase 1–15 implementation roadmap: completed and merged.
-- User has paused further runtime/gameplay development. Until instructed otherwise, do not modify runtime code, game rules, balance, schemas, or saves.
-- Current work is documentation organization and design clarification only.
-- Phase 12 implemented battle casualty reporting. The five CORE SPEC battle orders are not yet implemented.
+- Runtime/gameplay development remains paused. Do not modify runtime code, live balance values, GameState schema, or saves without separate implementation approval.
+- Current work is combat design closure and documentation only.
+- Phase 12 implemented legacy battle casualty reporting. The five CORE SPEC battle orders are not yet implemented.
 - No production deployment or hands-on desktop/mobile QA is claimed.
 
 ## 3. Current implementation baseline
@@ -25,24 +25,31 @@
 - Neutral villages: 36; ancient ruins: 8.
 - Factions: one player plus seven AI factions.
 - House legacy definitions: 18.
-- GameState schema: v3.
-- Deterministic tile march and supply routes; persistent world chronicle.
+- GameState/save schema: v3.
+- Deterministic tile march and supply routes; persistent World Chronicle.
 - Existing saves and the legacy Godot project must be preserved.
-- Current combat implementation is not yet the CORE SPEC combat system.
+- Current runtime combat is not the unified CORE SPEC combat system.
 
 ## 4. Approved combat direction
 
-The user selected **CORE SPEC v1.0 (option B)** as the target combat ruleset.
+The user selected **CORE SPEC v1.0 (option B)** and approved U1–U15 as the C0 combat baseline.
 
 - Target unit roster: spearman, archer, cavalry, ram, catapult.
 - Target orders: raid, skirmish, assault, reinforce, vassal_strike.
 - Target combat terrain: plains, highland, forest, snow.
-- Combat foundations must be invariant and separated from tunable balance parameters.
-- The detailed migration design is `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md`.
-- This is a design direction only. No runtime implementation or schema migration is authorized by this decision alone.
-- Formula coefficient conflicts, legacy siege-unit conversion, territory defaults, terrain mapping, vassal-strike capture semantics, reinforcement lifecycle, and movement/upkeep units remain open in the design document.
+- Foundational combat laws are separated from versioned balance parameters.
+- C0 canonical decisions: `docs/UNIFIED_COMBAT_RULEBOOK_DRAFT.md`.
+- C1 formula/test, migration, and resolver integration candidate: `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md`.
+- Source audit and implementation gap analysis: `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md`.
 
-## 5. Canonical documents
+## 5. Design gate
+
+- C0: approved (U1–U15).
+- C1: full design candidate drafted through formulas, Q fixed-point arithmetic, siege/loyalty/plunder/upkeep, initial territory candidates, march supply, concurrency, v3 migration, and single resolver integration.
+- C1 still requires independent G-01–G-18 verification, automated checks, and user approval.
+- No runtime implementation, GameState schema change, or save migration is authorized yet.
+
+## 6. Canonical documents
 
 Read `docs/README.md` for the current document index.
 
@@ -51,9 +58,11 @@ Read `docs/README.md` for the current document index.
 | Current project status | `docs/PROJECT_STATUS.md` |
 | World setting | `docs/eldoria_setting_v04.md` |
 | Core game specification | `docs/eldoria_core_spec_v1.md` |
-| Combat migration/design | `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` |
+| C0 combat rules baseline | `docs/UNIFIED_COMBAT_RULEBOOK_DRAFT.md` |
+| C1 formula/test/migration/integration candidate | `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md` |
+| Combat source audit | `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` |
 | Remaining design decisions | `docs/POST_PHASE15_DISCUSSION.md` |
 | Player instructions | `docs/PLAYER_GUIDE.md` |
-| Release checklist | `docs/RELEASE_READINESS.md` |
+| Release checklist | `docs/RELEASE_READINESS.md`
 
 Historical phase plans, implementation notes, early proposals, and old operating documents are retained under `docs/archive/`. They are historical references, not current instructions or sources of truth.
