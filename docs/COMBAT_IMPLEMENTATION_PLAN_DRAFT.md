@@ -1,6 +1,6 @@
 # 전투 시스템 구현 로드맵 — Combat Implementation Plan v0.1
 
-> 상태: **I0–I7 구현 병합 완료 / I8 자동화 QA·성능 검증 진행 중(2026-12-13)**
+> 상태: **I0–I7 구현 병합 완료 / I8 자동화 QA·성능 검증 완료; 수동 QA/G3/G4 게이트 대기(2026-12-13)**
 > 선행 문서: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` (C0 승인), `COMBAT_C1_FORMULA_TEST_DRAFT.md` (C1 v0.4 사용자 승인 완료; G-01~G-04 기대값은 PR #59에서 교정)
 > 목적: C1 승인 이후 실제 웹 런타임에 통합할 때 작업 순서·의존성·검증·롤백 기준을 고정한다.
 > 범위: 본 계획에 따른 단계별 런타임 구현은 사용자 승인되었다. GameState/세이브 스키마 전환은 I7 및 G3 검증 이후, 실제 세이브 마이그레이션은 dry-run·미리보기·별도 승인 이후에만 허용한다. Production 배포는 G4 별도 승인 전까지 금지한다.
@@ -126,7 +126,7 @@ Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationI
  
 ## 9. I8 — 출시 전 필수 검증
 
-현재 상태: 자동화 QA 진행 중. Combat V2는 기존 GameState v3의 live consumer로 전환되지 않았으며, I8의 isolated-domain QA와 실제 schema migration/production release 승인은 분리한다.
+현재 상태: 자동화 QA 통과. 수동 QA는 미완료이며, Combat V2는 기존 GameState v3의 live consumer로 전환되지 않았다. I8 isolated-domain QA와 실제 schema migration/production release 승인은 분리한다.
 
 - Unit: Q arithmetic, formulas, validator, command semantics, state transitions.
 - Property: force conservation, resource conservation, ownership uniqueness, deterministic output, idempotency. PR #61 adds a deterministic 624-case casualty-conservation/replay-stability sweep.
@@ -135,8 +135,10 @@ Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationI
 - Browser E2E: legacy march arrival, reinforcement timing, battle lock, supply pause/resume, capture, retreat, legacy reserve. Combat V2 domain behavior is covered by deterministic Node tests until the approved state migration exists.
 - Regression: Phase 1–15 기존 테스트 전부 유지.
 - Performance: 최대 병력/세력/영지 수에서 resolver와 scheduler 비용 측정.
-- Manual QA: 새 월드 생성, v3 불러오기, 미리보기, 전투 5개 명령, 새로고침/재접속, 전투 기록 재생.
-- Release gate: 자동 검증 100% 통과, 중대한 결함 0, 미해결 migration data loss 0, rollback 리허설 통과.
+- Manual QA (pending): 새 월드 생성, 기존 v3 save 선택/백업, read-only preview, 전투 5개 명령, 새로고침/재접속, 전투 기록 재생. G3 전에는 실제 save migration/apply를 시도하지 않는다.
+- Automated QA: PR #61 property sweep(624 cases), PR #62 1,000-stack-per-side resolver performance guard, TypeScript/build, Phase 1–15 regression and browser workflows passed.
+- Remaining I8: manual QA, broader full-world scheduler performance measurement, migration rollback rehearsal after G3-approved migration design.
+- Release gate: 자동 검증 100% 통과, 중대한 결함 0, 미해결 migration data loss 0, rollback 리허설 통과, 수동 QA 완료.
 
 ## 10. 롤백·중단 기준
 
@@ -165,7 +167,7 @@ Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationI
 - 승인자: 프로젝트 소유자(대화상 명시 승인)
 - 승인 대상: C1 v0.4 설계 후보를 구현 기준으로 채택, I0–I8 순차 착수
 - 승인 제외: production 배포, 실제 세이브 변환/덮어쓰기, 미검증 데이터 자동 보정
-- 현재 진행: I0–I7 기반 구현 및 read-only migration preview 완료(PR #54~#57, #59~#61 병합); I8 자동화 QA/성능 검증 진행 중. 실제 migration apply는 G3 별도 승인, production release는 G4 별도 승인 대기
+- 현재 진행: I0–I7 기반 구현 및 read-only migration preview 완료(PR #54~#57, #59~#61 병합); I8 자동화 QA/성능 검증 통과(PR #61~#62); 수동 QA는 미완료. 실제 migration apply는 G3 별도 승인, production release는 G4 별도 승인 대기
 
 
 ---

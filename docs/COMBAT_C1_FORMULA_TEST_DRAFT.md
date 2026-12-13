@@ -1,6 +1,6 @@
 # 전투 C1 계산식·파라미터·골든 테스트 기준안 v0.4
 
-> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / I0–I7 병합 완료; I8 automated property/performance QA 진행 중**
+> 상태: **C1 v0.4 사용자 승인 완료(2026-12-13) / I0–I7 병합 완료; I8 automated property/performance QA 완료; manual QA 대기**
 > 선행 기준: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` v0.4 — C0 승인
 > 범위: 순수 전투 계산과 결과 정산 계약을 수식·경계값·테스트 벡터로 구체화한다.
 > 승인: 2026-12-13 사용자 승인으로 이 C1 v0.4를 런타임 구현 기준으로 채택했다. 수치값은 버전 관리되는 밸런스 파라미터이며 불변 법칙이 아니다.
@@ -861,3 +861,11 @@ C1 v0.4는 2026-12-13 사용자 명시 승인으로 전투 런타임 구현의 �
 - resolver는 attacker/defender 각각 1,000개의 독립 스택이 있는 결정론적 RAID fixture로 실행한다.
 - 결과 casualty 2,000개와 canonical output hash 형식을 확인하고, CI 환경에서 5초 이내 완료를 회귀 상한으로 둔다.
 - 이 기준은 단일 전투 resolver의 bounded regression check이며, 최대 월드 전체 scheduler 성능이나 production release 승인을 의미하지 않는다.
+
+
+## 32. I8 자동화 검증 결과 및 잔여 게이트
+
+- PR #61: 624개 결정론적 전투력/병력 수량 조합에서 casualty conservation, 값 범위, 재실행 output hash 일치 검증.
+- PR #62: 공격/방어 각각 1,000개 스택인 resolver 성능 회귀 검증(5초 상한) 통과.
+- TypeScript, production build(전투 exact/property/performance tests 포함), Phase 1–15 회귀 워크플로, Browser Smoke 및 T8 Battle Arrival E2E가 모두 통과했다.
+- 수동 QA, 실제 v3 migration apply, rollback rehearsal, production 배포는 완료로 표시하지 않는다. 실제 migration은 G3, production은 G4 별도 승인 대상이다.
