@@ -119,7 +119,7 @@ Exit: 플레이어/AI/자동 전투가 같은 입력에서 같은 결과를 내�
 5. siege_engine은 분할하지 않고 legacy reserve에 보존한다.
 6. faction-level buildings를 territory-local 건물로 분배하지 않는다.
 7. loyalty/garrison/captureProtected 누락은 생성하지 않는다. 사용자가 선택한 신규 배치 절차가 끝나기 전 신규 전투를 비활성화한다.
-8. resource decimal → Q는 원본 JSON decimal token에서 정확한 십진 유리수로 변환한다.
+8. resource decimal → Q는 원본 JSON decimal token에서 정확한 십진 유리수로 파싱한 뒤 roundHalfEven으로 변환한다. 전투 파라미터 decimal은 C1 §15.1에 따라 floor 변환하므로 두 변환 정책을 혼용하지 않는다.
 9. migration ID, source hash, target schema version, 결과 hash, validation report를 기록한다.
 10. 전체 검증 후 원자적으로 commit하며, 실패 시 원본 v3를 그대로 사용한다.
 
