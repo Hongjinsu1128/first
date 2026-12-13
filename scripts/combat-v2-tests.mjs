@@ -17,7 +17,7 @@ try {
     "src/core/types.ts",
   ];
   const compile = spawnSync(path.join(root, "node_modules", ".bin", "tsc"), [
-    ...sources, "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "node",
+    ...sources, "--target", "ES2022", "--module", "commonjs", "--moduleResolution", "classic",
     "--strict", "--skipLibCheck", "--noEmitOnError", "--ignoreConfig", "--outDir", output,
   ], { cwd: root, encoding: "utf8" });
   if (compile.status !== 0) {
