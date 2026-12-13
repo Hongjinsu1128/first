@@ -10,8 +10,18 @@ import { ChroniclePanel } from "./ChroniclePanel";
 import { useUiState, useGameSnapshot } from "../hooks/useGame";
 
 export type PanelTab = "economy" | "world" | "army" | "legacy" | "realm" | "chronicle";
-const UNITS = Object.keys(UNIT_DEFINITIONS) as UnitType[];
 const UNIT_KEYS: UnitType[] = ["spearman", "archer", "heavy_cavalry", "siege_engine"];
+const UNIT_ART: Partial<Record<UnitType, string>> = {
+  spearman: "/assets/eldoria/units/spearman.webp",
+  archer: "/assets/eldoria/units/archer.webp",
+  heavy_cavalry: "/assets/eldoria/units/heavy_cavalry.webp",
+};
+const UNIT_ROLE_LABELS: Record<UnitType, string> = {
+  spearman: "보병",
+  archer: "원거리",
+  heavy_cavalry: "기병",
+  siege_engine: "공성",
+};
 const RESOURCE_NAMES: Record<string, string> = { wood: "목재", stone: "석재", iron: "철광", food: "식량", gold: "금화" };
 
 function formatAiCountdown(seconds: number): string {
@@ -129,11 +139,24 @@ export function SidePanel({ activeTab, selectedBuilding }: { activeTab: PanelTab
         {activeTab === "army" && (
           <section>
             <h3>병력 훈련</h3>
-            <label className="hud-field">병종
-              <select value={unitType} onChange={(event) => setUnitType(event.target.value as UnitType)}>
-                {UNITS.map((id) => <option key={id} value={id}>{UNIT_DEFINITIONS[id].name}</option>)}
-              </select>
-            </label>
+            <div className="army-unit-grid" aria-label="훈련할 병종 선택">
+              {UNIT_KEYS.map((id) => (
+                <button type="button" key={id} className={`army-unit-card ${unitType === id ? "is-selected" : ""}`}
+                  aria-pressed={unitType === id} onClick={() => setUnitType(id)}>
+                  <span className="army-unit-art">
+                    {UNIT_ART[id] ? <img src={UNIT_ART[id]} alt="" loading="lazy" /> : <span className="army-unit-placeholder" aria-hidden="true">⚒</span>}
+                  </span>
+                  <span className="army-unit-card-copy">
+                    <strong>{UNIT_DEFINITIONS[id].name}</strong>
+                    <small>{UNIT_ROLE_LABELS[id]}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="army-training-selection">
+              <strong>{UNIT_DEFINITIONS[unitType].name} 훈련</strong>
+              <span>현재 보유 {player.units[unitType] ?? 0}</span>
+            </div>
             <label className="hud-field">훈련 수량
               <input type="number" min="1" max="100" value={quantity} onChange={(event) => setQuantity(Math.max(1, Math.min(100, Number(event.target.value) || 1)))} />
             </label>
@@ -141,7 +164,13 @@ export function SidePanel({ activeTab, selectedBuilding }: { activeTab: PanelTab
             <p className="hud-muted">예상 훈련 시간 {formatDuration(UNIT_QUEUE_RULES[unitType].durationSeconds * quantity)} · 병종별 건물 및 유산 해금 조건 적용</p>
             <button type="button" className="hud-primary" onClick={submitTraining}>훈련 시작</button>
             <h3>보유 병력</h3>
-            <ul className="hud-stat-list">{UNIT_KEYS.map((id) => <li key={id}><span>{UNIT_DEFINITIONS[id].name}</span><strong>{player.units[id] ?? 0}</strong></li>)}</ul>
+            <ul className="hud-stat-list army-owned-list">{UNIT_KEYS.map((id) => <li key={id}>
+              <span className="army-owned-unit">
+                {UNIT_ART[id] ? <img src={UNIT_ART[id]} alt="" loading="lazy" /> : <span className="army-owned-placeholder" aria-hidden="true">⚒</span>}
+                <span>{UNIT_DEFINITIONS[id].name}</span>
+              </span>
+              <strong>{player.units[id] ?? 0}</strong>
+            </li>)}</ul>
             <h3>훈련 대기열</h3>
             {player.queues.units.length === 0 ? <p className="hud-muted">진행 중인 훈련이 없습니다.</p> : (
               <ul className="hud-queue">{player.queues.units.map((entry) => <li key={entry.id}>
