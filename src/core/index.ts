@@ -14,4 +14,7 @@ export { checkHegemonyVictory } from "./victory";
 export type { HegemonyVictoryEligibility } from "./victory";
 export { BUILDING_DEFINITIONS, RESOURCE_DEFINITIONS, UNIT_DEFINITIONS } from "./constants";
 export { BUILDING_QUEUE_RULES, UNIT_QUEUE_RULES } from "./queues";
-export { checkCoronationEligibility, CORONATION_RULES, countControlledRegions } from "./kingdom";
+export {
+  checkCoronationEligibility, CORONATION_RULES, countControlledRegions,
+  checkGrandLordPromotionEligibility, performGrandLordPromotion, GRAND_LORD_PROMOTION_RULES,
+} from "./kingdom";
