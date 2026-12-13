@@ -106,3 +106,27 @@ export function sha256Hex(value: string): string {
   }
   return Array.from(hash, (word) => word.toString(16).padStart(8, "0")).join("");
 }
+
+export function hashCombatInputSnapshot(
+  snapshot: Omit<import("./types").CombatInputSnapshot, "snapshotHash">,
+): string {
+  const compareStack = (a: import("./types").UnitStack, b: import("./types").UnitStack): number =>
+    compareUtf8(a.ownerFactionId, b.ownerFactionId)
+    || compareUtf8(a.sourceTerritoryId, b.sourceTerritoryId)
+    || compareUtf8(a.unitId, b.unitId)
+    || compareUtf8(a.stackId, b.stackId);
+  const normalized = {
+    ...snapshot,
+    command: {
+      ...snapshot.command,
+      participantCommandIds: [...snapshot.command.participantCommandIds].sort(compareUtf8),
+    },
+    attackerStacks: [...snapshot.attackerStacks].sort(compareStack),
+    territory: {
+      ...snapshot.territory,
+      localGarrison: [...snapshot.territory.localGarrison].sort(compareStack),
+    },
+    fieldSupportStacks: [...snapshot.fieldSupportStacks].sort(compareStack),
+  };
+  return sha256Hex(canonicalJson(normalized));
+}
