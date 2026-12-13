@@ -2,6 +2,7 @@ import { resolveMarchBattle } from "./combat";
 import type { BattleReport, UnitCounts } from "./combat";
 import { HOUSE_LEGACY_DEFINITIONS, UNIT_TYPE_LIST } from "./constants";
 import type { FactionGameState, GameState } from "./storage";
+import { setTerritoryOwner } from "./tileTerritory";
 import type {
   HouseLegacyId,
   ImperialLegacyDefinition,
@@ -188,15 +189,8 @@ export function claimTerritoryLegacy(
     };
   }
 
-  return {
-    state: {
-      ...state,
-      factions: state.factions.map((item) => item.id === factionId ? nextFaction : item),
-      territories: state.territories.map((item) =>
-        item.id === territoryId ? { ...item, ownerFactionId: factionId } : item),
-    },
-    claim,
-  };
+  const nextState = { ...state, factions: state.factions.map((item) => item.id === factionId ? nextFaction : item) };
+  return { state: setTerritoryOwner(nextState, territoryId, factionId), claim };
 }
 
 /**
