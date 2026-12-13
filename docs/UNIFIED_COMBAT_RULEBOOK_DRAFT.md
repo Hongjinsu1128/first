@@ -282,10 +282,10 @@ CORE SPEC의 표와 제공 함수는 방어 계산에서 서로 다른 기준을
 - 영지 점령
 - 영구 주둔
 
-손실률 초기 공식 후보(기존 코드 의미 보존):
+손실률 초기 공식 후보(정확한 Q 경계는 C1 문서 참조):
 
-- 공격자 손실률 = `min(raidLossCap, raidBaseLoss / max(raidRatioFloor, PowerRatio))`
-- 방어자 손실률 = `min(raidLossCap, raidBaseLoss × min(raidAdvantageCap, PowerRatio))`
+- 공격자 손실률 = `min(raidLossCapQ, divQ(raidBaseLossQ, max(raidRatioFloorQ, PowerRatioQ)))`
+- 방어자 손실률 = `min(raidLossCapQ, mulQ(raidBaseLossQ, min(raidAdvantageCapQ, PowerRatioQ)))`
 
 약탈량은 `min(대상 가용 자원, 생존 병력의 총 CARRY)`를 넘을 수 없다. 자원 종류별 배분 순서도 파라미터/규칙으로 고정해야 한다.
 
