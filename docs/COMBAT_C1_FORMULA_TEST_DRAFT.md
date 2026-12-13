@@ -633,7 +633,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 
 ### 25.2 결과 DTO 필수 필드
 
-- identity: battleId, commandId, rulesetVersion, balanceParameterVersion.
+- identity: battleId, initiatingCommandId, participantCommandIds(sorted), rulesetVersion, balanceParameterVersion. 한 command는 한 territory battle만 시작하며 기본 `battleId=initiatingCommandId`다.
 - outcome: resultCode, winnerFactionId/null, draw/no_engagement/rejected 분기.
 - snapshot: territory snapshot, participant owners, unit stacks, terrain, applied modifiers.
 - power: attackPowerQ, defensePowerQ, powerRatioQ/null.
@@ -664,6 +664,17 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 - BalanceParameterVersion도 불변 스냅샷으로 보존한다. 기존 버전의 숫자를 덮어쓰지 않는다.
 - 과거 전투 replay는 전투 당시 두 버전을 사용한다. 최신 밸런스 파라미터로 과거 결과를 다시 계산해 기록을 덮어쓰지 않는다.
 - 결과 DTO와 snapshot hash가 불일치하면 replay를 실패 처리하고 임의 보정하지 않는다.
+
+
+
+### 25.5 Canonical serialization and hashes
+
+- Hash input/output는 UTF-8 canonical JSON으로 직렬화한다.
+- Object key는 UTF-8 byte 기준 사전순, array는 각 DTO 필드에 정의된 canonical order를 따른다. 문자열은 Unicode NFC로 정규화하고 공백/들여쓰기를 넣지 않는다.
+- Q/BigInt 값은 canonical base-10 integer string, 일반 정수는 safe integer Number, enum은 고정 ID string으로 직렬화한다. NaN/Infinity/undefined는 금지한다.
+- `canonicalInputHash`와 `canonicalOutputHash`는 canonical JSON bytes의 SHA-256이다. hash algorithm과 canonicalization version은 RulesetVersion에 고정한다.
+- participantCommandIds는 commandId 오름차순으로 정렬한다. participant stacks는 factionId → sourceTerritoryId → unitId → stackId 순으로 정렬한다.
+- 한 initiatingCommandId가 이미 결과를 확정했다면 동일 command의 재시도는 hash 검증 후 기존 결과를 반환한다. 입력 snapshot hash가 달라졌다면 idempotency conflict로 거부한다.
 
 ## 26. 독립 골든 벡터 재계산 기록
 
