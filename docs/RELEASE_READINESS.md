@@ -12,7 +12,7 @@
 - [x] T8 Battle Arrival Browser E2E
 
 ## Manual release checks
-- [ ] Start a fresh game and confirm the 30×30 diamond-shaped isometric map/HUD load without browser console errors.
+- [ ] Start a fresh game and confirm the 60×60 (3,600-tile) diamond-shaped isometric map/HUD load without browser console errors.
 - [ ] Use keyboard map navigation, mouse drag/zoom, and mobile/tablet layouts.
 - [ ] Queue a building and unit training; dispatch a march and observe battle/return.
 - [ ] Save, export, reload, import the export, and verify the game resumes paused.
@@ -23,7 +23,7 @@
 
 ## Compatibility baseline
 - GameState schema v3.
-- New-world dimensions: 30×30; four climate zones; faction count, unit roster, and legacy definitions remain as documented in PROJECT_STATUS.md. Existing saves retain their stored dimensions.
+- New-world dimensions: 60×60 (3,600 tiles); four climate zones; faction count, unit roster, and legacy definitions remain as documented in PROJECT_STATUS.md. Existing saves retain their stored dimensions.
 - Godot source project is outside this web release validation scope.
 
 ## Known deferred items
