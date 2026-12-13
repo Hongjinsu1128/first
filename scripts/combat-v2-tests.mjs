@@ -14,6 +14,7 @@ try {
     "src/core/combatV2/fixedPoint.ts",
     "src/core/combatV2/types.ts",
     "src/core/combatV2/parameters.ts",
+    "src/core/combatV2/resolver.ts",
     "src/core/types.ts",
   ];
   const compile = spawnSync(path.join(root, "node_modules", ".bin", "tsc"), [
@@ -32,7 +33,8 @@ try {
       else if (entry.name.endsWith(".js")) {
         const source = readFileSync(file, "utf8")
           .replaceAll('from "./versions"', 'from "./versions.js"')
-          .replaceAll('from "./fixedPoint"', 'from "./fixedPoint.js"');
+          .replaceAll('from "./fixedPoint"', 'from "./fixedPoint.js"')
+          .replaceAll('from "./parameters"', 'from "./parameters.js');
         writeFileSync(file, source);
       }
     }
@@ -40,6 +42,7 @@ try {
   rewriteImports(output);
   const fixed = await import(pathToFileURL(path.join(output, "combatV2", "fixedPoint.js")).href);
   const parameters = await import(pathToFileURL(path.join(output, "combatV2", "parameters.js")).href);
+  const resolver = await import(pathToFileURL(path.join(output, "combatV2", "resolver.js")).href);
   const Q = 1_000_000n;
 
   assert.equal(fixed.decimalToQ("1.12"), 1_120_000n);
@@ -57,6 +60,52 @@ try {
   assert.equal(fixed.powRationalQ(2n * Q, 3, 2), 2_828_427n);
   assert.equal(fixed.qToDecimal(1_234_567n), "1.234567");
   assert.deepEqual(parameters.validateCombatParameterManifest(parameters.COMBAT_PARAMETER_MANIFEST), []);
+
+  const makeStack = (stackId, ownerFactionId, unitId, quantity, state) => ({
+    stackId, ownerFactionId, unitId, quantity, sourceTerritoryId: ownerFactionId + "-home",
+    currentLocation: { x: 0, y: 0 }, state,
+  });
+  const makeInput = ({ commandType, attackerUnit, attackerCount, defenderUnit, defenderCount, wallLevel = 0 }) => ({
+    battleId: "cmd-test", command: {
+      commandId: "cmd-test", ownerFactionId: "attacker", commandType,
+      targetTerritoryId: "target", originTerritoryId: "attacker-home", arrivalGameSecondQ: 0n,
+      participantCommandIds: [],
+    },
+    attackerStacks: [makeStack("a-1", "attacker", attackerUnit, attackerCount, "marching")],
+    territory: {
+      territoryId: "target", ownerFactionId: "defender", loyalty: 100,
+      loyaltyRecoveryProgressSecondsQ: 0n,
+      localGarrison: defenderCount > 0 ? [makeStack("d-1", "defender", defenderUnit, defenderCount, "garrison")] : [],
+      localBuildings: {}, wallLevel, captureProtection: { protected: false, reason: null, source: null },
+      occupation: null, visualTerrainId: "plain", combatTerrainId: "plains",
+    },
+    fieldSupportStacks: [],
+    lootableResourcesQ: { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n },
+    rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
+    snapshotHash: "snapshot-test",
+  });
+  const raid = resolver.resolveCombat(makeInput({
+    commandType: "raid", attackerUnit: "spearman", attackerCount: 9,
+    defenderUnit: "spearman", defenderCount: 7,
+  }));
+  assert.equal(raid.attackPowerQ, 315_000_000n);
+  assert.equal(raid.defensePowerQ, 315_000_000n);
+  assert.equal(raid.resultCode, "equal_exchange");
+  assert.equal(raid.casualties.find((item) => item.stackId === "a-1").losses, 2);
+  assert.equal(raid.casualties.find((item) => item.stackId === "d-1").losses, 1);
+
+  const skirmish = resolver.resolveCombat(makeInput({
+    commandType: "skirmish", attackerUnit: "ram", attackerCount: 100,
+    defenderUnit: "ram", defenderCount: 90, wallLevel: 5,
+  }));
+  assert.equal(skirmish.attackPowerQ, 1_800_000_000n);
+  assert.equal(skirmish.defensePowerQ, 1_800_000_000n);
+  assert.equal(skirmish.resultCode, "even_skirmish");
+  assert.equal(skirmish.casualties.find((item) => item.stackId === "a-1").losses, 22);
+  assert.equal(skirmish.casualties.find((item) => item.stackId === "d-1").losses, 20);
+  assert.equal(skirmish.wallDamage, 1);
+  assert.equal(skirmish.loyaltyDamage, 0);
+  assert.equal(skirmish.captureEligible, false);
 
   console.log("Combat V2 arithmetic and parameter manifest tests passed.");
 } finally {
