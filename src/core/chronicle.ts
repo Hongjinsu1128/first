@@ -63,6 +63,8 @@ interface ChronicleEventBase<T extends ChronicleEventType> {
   secondaryFactionId?: string;
   secondaryFactionName?: string;
   territoryId?: string;
+  /** Immutable human-readable location label captured when the event is recorded. */
+  territoryName?: string;
   data: ChronicleEventDataMap[T];
 }
 
@@ -74,9 +76,16 @@ export type ChronicleDraft = {
     primaryFactionId: string;
     secondaryFactionId?: string | null;
     territoryId?: string;
+    territoryName?: string;
     data: ChronicleEventDataMap[T];
   }
 }[ChronicleEventType];
+
+/** Stable descriptive label until canonical settlement names exist in the game domain. */
+export function territorySnapshotName(kind: "capital" | "city" | "village" | "ruin", position: { x: number; y: number }): string {
+  const kindName = kind === "capital" ? "수도" : kind === "city" ? "도시" : kind === "village" ? "마을" : "유적";
+  return `${kindName} (${position.x}, ${position.y})`;
+}
 
 export function chronicleEventId(seq: number): string {
   return `chr_${String(seq).padStart(6, "0")}`;
@@ -108,6 +117,7 @@ export function appendChronicle(state: GameState, drafts: readonly ChronicleDraf
       primaryFactionName: primary.name,
       ...(secondary ? { secondaryFactionId: secondary.id, secondaryFactionName: secondary.name } : {}),
       ...(draft.territoryId ? { territoryId: draft.territoryId } : {}),
+      ...(draft.territoryName ? { territoryName: draft.territoryName } : {}),
       data: draft.data,
     } as ChronicleEvent;
     next.push(event);
@@ -159,6 +169,7 @@ export function isChronicleEvent(value: unknown): value is ChronicleEvent {
       || isNonEmptyString(value.secondaryFactionId) && isNonEmptyString(value.secondaryFactionName))
     && (!NEEDS_SECONDARY.includes(type) || value.secondaryFactionId !== undefined)
     && (value.territoryId === undefined || isNonEmptyString(value.territoryId))
+    && (value.territoryName === undefined || isNonEmptyString(value.territoryName))
     && isEventData(type, value.data);
 }
 
@@ -197,7 +208,7 @@ export function queryChronicle(log: readonly ChronicleEvent[], query: ChronicleQ
 export function describeChronicleEvent(event: ChronicleEvent): string {
   const a = event.primaryFactionName;
   const b = event.secondaryFactionName ?? "중립 세력";
-  const where = event.territoryId ? ` (${event.territoryId})` : "";
+  const where = event.territoryName ? ` (${event.territoryName})` : event.territoryId ? ` (${event.territoryId})` : "";
   switch (event.type) {
     case "battle_resolved":
       return `${a}이(가) ${b}와(과) 교전${where} — ${event.data.winner === "attacker" ? `${a} 승리` : `${b} 승리`}`
