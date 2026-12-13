@@ -1,25 +1,23 @@
-# AI_START_HERE.md — 프로젝트 필독 시작 안내서
+# ELDORIA — AI Start Here
 
-## 1. 프로젝트 개요
-- **프로젝트명:** ELDORIA (웹 버전 전환 프로젝트)
-- **작업 저장소:** `first` (기존 Godot 기반 `ELDORIA` 저장소는 일시 중단 및 원본 보존)
-- **현재 단계:** Phase 0 — 운영 문서 확정 및 웹 기술 스택 검토 대기
+## Project state
+- Repository: `Hongjinsu1128/first` (web version).
+- The original Godot 4 project is preserved separately.
+- Phase 1–15 implementation is complete.
+- **Runtime/gameplay development is paused.** Do not change code, rules, balance values, save schemas, or existing saves unless the user explicitly resumes or authorizes that work.
+- Documentation cleanup and design clarification are permitted when requested.
 
-## 2. 토큰 절약을 위한 기본 읽기 규칙 (필수)
-모든 AI 에이전트는 세션을 시작할 때 저장소 전체를 탐색하지 말고 **아래 3가지만 기본으로 읽는다.**
-1. `AI_START_HERE.md` (본 문서)
-2. `docs/PROJECT_STATUS.md` (현재 상태 및 기술 결정 요약)
-3. `docs/TASK_BOARD.md` 내 **본인 담당 섹션**
+## Read first
+1. `docs/README.md` — current document index and source-of-truth map.
+2. `docs/PROJECT_STATUS.md` — current implementation baseline and pause status.
+3. Read only the relevant canonical source/design document for the requested task.
 
-※ 위 3가지를 읽은 뒤, 할당된 태스크 수행에 직접 필요한 파일만 최소한으로 추가 열람한다.
+## Approved combat direction
+The user selected CORE SPEC v1.0 as the target combat model (five unit types, five orders, four combat terrains). This is a design direction, not permission to implement. Foundational combat invariants must be separate from versioned balance parameters. See `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md`.
 
-## 3. 팀 구성 및 권한 요약
-- **총괄 매니저 (사용자):** 프로젝트 방향 결정, 기술 스택 및 주요 산출물 최종 승인, 저장소 반영
-- **PM (ChatGPT):** 작업 분배, 통합 검수, `docs/PROJECT_STATUS.md` 및 공용 문서 최종 갱신
-- **코어·서버·게임 로직 (Claude 1):** 백엔드, 게임 엔진 로직, 데이터 모델 및 상태 처리
-- **프론트엔드·UI·UX (Claude 2):** 화면 레이아웃, 사용자 인터랙션, UI 컴포넌트 및 클라이언트 연동
-
-## 4. 작업 및 보고 프로토콜
-- **추측 금지:** 미결정 사항(기술 스택 등)을 임의로 확정해 구현하지 않는다.
-- **인수인계 필수:** 작업 완료 시 반드시 `docs/HANDOFF_TEMPLATE.md` 양식에 맞춰 **변경 파일, Diff(변경 요약), 테스트 결과**를 보고한다.
-- **상태판 수정 제한:** 공용 상태 문서(`docs/PROJECT_STATUS.md`, `docs/DECISIONS.md`)는 **총괄 매니저 승인 후 PM(ChatGPT)만 최종 갱신**한다.
+## Working rules
+- Never treat archived documents as current instructions or authoritative status.
+- Preserve existing saves, deterministic seed behavior, and the Godot project.
+- Do not invent decisions where the canonical documents show unresolved questions.
+- When implementation is resumed, use a feature branch and verify the exact commit with CI; do not claim local tests unless they were run locally.
+- The user has previously authorized merging clean PRs after required checks pass, but do not merge when checks are pending or failing.
