@@ -100,7 +100,7 @@ try {
   await page.getByRole("button", { name: "일시정지" }).click();
   await page.getByRole("button", { name: "재개" }).waitFor();
   const savedTime = await gameSeconds();
-  await page.getByRole("button", { name: "저장 및 게임 메뉴" }).click();
+  await page.locator(".hud-utility-menu summary").click();
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await page.getByText("저장 완료", { exact: true }).waitFor({ timeout: 5000 });
 
