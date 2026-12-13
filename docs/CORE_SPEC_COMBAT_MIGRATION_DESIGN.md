@@ -1,6 +1,6 @@
 # CORE SPEC v1.0 Combat System — Migration & Integration Design (Draft)
 
-Status: **Design draft — B direction approved; numerical implementation and save migration are not yet approved.**
+Status: **Design draft — B direction approved. Combat foundations are defined independently from tunable balance parameters; implementation and save migration remain unapproved.**
 
 Decision recorded: adopt the five-unit / five-command / four-combat-terrain model in `docs/eldoria_core_spec_v1.md` as the target combat ruleset. This document plans the migration from the current web Core without silently changing source values or destroying existing saves.
 
@@ -40,6 +40,57 @@ CORE SPEC terrain enum is `plains | highland | forest | snow`. Terrain combat mo
 | snow | 1.00 | 1.10 | 0.90 | — |
 
 The current generated world has eight visual/world terrain values and four climate zones. Keep these as separate concepts. Introduce a pure, deterministic world-terrain → combat-terrain adapter with an exhaustive mapping and tests. The mapping must be approved before implementation; no implicit fallback is allowed.
+
+
+### 1.0 Foundational laws vs. balance parameters
+
+The design directive is to treat combat foundations like physical laws: balance patches may change coefficients, but must not arbitrarily change what the system fundamentally means. The project therefore separates **invariants (laws)** from **parameters (tunable values)**. A balance patch may change parameters only; changing an invariant requires a new ruleset version, design rationale, migration/replay review, and explicit approval.
+
+#### Invariants — the laws of combat
+
+1. **Determinism:** identical ruleset version, state snapshot, order, seed, and context produce identical results. Combat never reads wall-clock time, ambient randomness, UI state, or network state.
+2. **One force, one owner:** every deployed unit belongs to exactly one faction throughout its lifecycle. Coalition forces retain contributor ownership; casualties, upkeep, returns, and Chronicle entries are charged to the actual owner.
+3. **Conservation of units:** units move only through explicit states (garrison → march → battle survivors/losses → return/station). Units cannot be duplicated, silently deleted, or appear without recruitment, production, or migration provenance. Rounding remainders follow a documented deterministic rule.
+4. **Command intent is binding:** each command has a distinct purpose and permitted outcome. Raid is loot-and-withdraw; skirmish is limited and never captures; assault is the direct conquest command; reinforce is defensive contribution and cannot itself conquer; vassal_strike is a coordinated subject-force operation. Balance patches cannot turn one command into another.
+5. **Resolution stages are ordered:** validate → assemble attributable forces → derive environment → calculate combat → allocate casualties → apply siege/building effects → apply loyalty → determine capture/occupation → settle loot/upkeep → transition surviving units → append Chronicle. No stage is skipped or casually reordered.
+6. **Environment is contextual, not identity:** climate zone, visual terrain, combat terrain, and political region are separate dimensions. World-to-combat terrain conversion is explicit and exhaustive; no implicit enum casts or climate/region conflation.
+7. **Effects have explicit scope:** terrain, walls, garrison status, relics, and command effects enter through named modifiers with defined scope. No hidden hard-coded multipliers inside the resolver.
+8. **State transitions are atomic and auditable:** one order/battle result is applied at most once. State mutation and Chronicle record describe the same before/after facts.
+9. **Save compatibility is explicit:** ruleset/schema changes have versioned migrations. Missing information is never guessed into existence; unresolved legacy data is preserved or migration stops with a report.
+10. **Balance-independent tests:** invariant tests (no duplication, ownership, command restrictions, deterministic replay, bounded losses, valid transitions) are separate from tests for current parameter values.
+
+#### Tunable parameters — the coefficients of the laws
+
+These may change in balance patches without redefining the combat system, provided their units, ranges, consumers, and version are explicit:
+- Unit attributes: ATK, DEF_INF, DEF_CAV, SPD, CARRY, FOOD.
+- Counter-effectiveness coefficients.
+- Terrain and situational modifiers.
+- Skirmish cap within the rule-defined 0.40–0.50 interval.
+- Casualty coefficients, caps, rounding precision, and command-specific loss coefficients.
+- Wall reduction, building damage, and loyalty-damage coefficients.
+- Recruitment cost/time, upkeep rate, loot conversion, and movement-rate calibration.
+
+Every parameter has one named source in a versioned ruleset table. The resolver consumes that table and does not duplicate numeric literals in formula branches. Parameters declare units (for example, tiles/hour, food/unit/hour, loyalty points) and valid ranges. A balance patch changes the parameter-set version, not the invariants.
+
+#### Resolver contract
+
+The engine calculates from a typed input snapshot and a versioned ruleset:
+- Inputs: command, attacker/defender force by owner, combat terrain, wall/building state, loyalty, garrison context, and applicable modifiers.
+- Outputs: per-owner/per-unit initial force, losses, survivors, winner/outcome, wall/building/loyalty deltas, capture eligibility/result, loot, upkeep liability, and next lifecycle state.
+- The resolver is pure. It does not mutate GameState, consume resources, move units, or append Chronicle events.
+- An application layer validates the snapshot, applies the output once, and records the exact result.
+
+#### Rule vs. balance change policy
+
+| Change | Classification | Required handling |
+|---|---|---|
+| Change cavalry ATK from 95 to 90 | Balance parameter | New parameter-set version + balance tests |
+| Change forest cavalry modifier | Balance parameter | New parameter-set version + terrain tests |
+| Change skirmish from non-capturing to capturing | Foundational law | New combat ruleset version + approval + migration/replay review |
+| Allow raid to hold territory | Foundational law | New combat ruleset version + approval |
+| Change coalition casualty attribution | Foundational law | New combat ruleset version + save/replay audit |
+| Refactor formula while preserving declared semantics | Implementation refactor | Differential tests and deterministic replay |
+| Change save representation only | Data schema | Versioned schema migration; preserve semantic state |
 
 ## 2. Combat engine architecture
 
@@ -162,7 +213,7 @@ No implementation should begin past C0 until the decisions in §8 are resolved.
 ## 8. Open decisions required before coding
 
 ### D1 — CORE SPEC internal stat inconsistency (blocking)
-The unit table defines `DEF_INF / DEF_CAV` values, but the supplied `resolveCombat` code computes defender power with hard-coded values `58 / 28 / 33 / 20 / 10`. The code also contains separate hard-coded attack values and a counter matrix. These are not numerically equivalent to the table. Which is authoritative: (A) execute the supplied function literally, treating the table as reference metadata, or (B) refactor the formula to use the table values? Recommendation: A for a faithful v1.0 port; record the discrepancy and only rebalance in a later version.
+The unit table and supplied `resolveCombat` function disagree on some numeric values (for example, defense columns versus hard-coded defender coefficients). This is a **parameter-source conflict**, not a conflict about foundational laws. Extract every numeric coefficient into one versioned parameter set, then resolve duplicate/conflicting values as a baseline parameter decision. Do not treat current function literals as immutable laws, and do not silently blend the table and function. Record the selected baseline as the initial balance version; later balance patches may change it without changing the invariants in §1.0.
 
 ### D2 — Legacy siege migration (blocking)
 How should one old `siege_engine` unit convert to the two new types? Options: all ram, all catapult, fixed split (requires a ratio), or preserve as a non-trainable legacy unit until retired. Recommendation: preserve as a legacy compatibility unit in migrated saves; new recruitment uses ram/catapult. This avoids inventing unit composition and avoids duplicating the old count.
