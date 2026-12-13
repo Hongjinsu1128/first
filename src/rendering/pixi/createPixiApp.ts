@@ -52,7 +52,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     app.canvas.dataset.mapArtwork = "illustrated-atlas";
     app.canvas.dataset.mapProjection = "isometric";
     app.canvas.dataset.mapAngleDegrees = "45";
-    app.canvas.dataset.mapArtworkProjection = "tile-generated-diamond";
+    app.canvas.dataset.mapArtworkProjection = "illustrated-diamond-atlas";
     host.appendChild(app.canvas);
     app.canvas.tabIndex = 0;
     app.canvas.setAttribute("role", "application");
