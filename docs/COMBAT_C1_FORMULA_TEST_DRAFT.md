@@ -496,7 +496,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 - 같은 commandId는 한 번만 결과를 확정한다. 재요청은 저장된 확정 결과를 반환하며 병력/자원/연대기 효과를 중복 적용하지 않는다.
 - 서로 다른 영지가 같은 병력 스택을 동시에 예약할 수 없다. 먼저 정렬 순서상 예약한 명령이 해당 수량을 잠그고, 후속 명령은 가용 병력이 부족하면 거부한다.
 - 결과 적용은 전투 ID 단위 원자적 트랜잭션이다. 병력, 자원, 영지 소유권, 건물/성벽, 충성도, 행군 상태, Chronicle 중 하나라도 적용 실패 시 전부 롤백한다.
-- 전투 결과 자체에는 난수를 사용하지 않는다. 봉신 파병 참여 선택처럼 명시적으로 난수가 필요한 결정만 버전 고정 PRNG를 사용할 수 있다. 알고리즘은 `FNV-1a-64 + SplitMix64-v1`로 고정한다. seed 구성은 worldSeed/gameTick/orderId/vassalFactionId/decisionKind를 각 UTF-8 byte length prefix와 payload로 정규 직렬화한다. 64-bit overflow는 modulo 2^64로 정의하고 확률 threshold는 Q 정수 비교로 적용한다. 참여 확률/정책은 봉신 governance 모듈이 명시적으로 제공하며 전투 resolver가 임의 기본값을 만들지 않는다. 같은 입력은 같은 참여 결과를 반환해야 한다.
+- 전투 결과 자체에는 난수를 사용하지 않는다. 봉신 파병 참여 선택처럼 명시적으로 난수가 필요한 결정만 버전 고정 PRNG를 사용할 수 있다. 알고리즘은 `FNV-1a-64 + SplitMix64-v1`로 고정한다. FNV-1a 초기값은 `14695981039346656037`, prime은 `1099511628211`이며 각 byte마다 XOR 후 prime 곱을 modulo 2^64로 수행한다. SplitMix64는 state에 `0x9E3779B97F4A7C15`를 더한 뒤 표준 xor-shift/multiply 단계(`0xBF58476D1CE4E5B9`, `0x94D049BB133111EB`)를 적용한다. seed 구성은 worldSeed/gameTick/orderId/vassalFactionId/decisionKind를 각 UTF-8 byte length prefix와 payload로 정규 직렬화한다. 64-bit overflow는 modulo 2^64로 정의하고 확률 threshold는 Q 정수 비교로 적용한다. 참여 확률/정책은 봉신 governance 모듈이 명시적으로 제공하며 전투 resolver가 임의 기본값을 만들지 않는다. 같은 입력은 같은 참여 결과를 반환해야 한다.
 
 ## 21. 지형 매핑 검증 기준
 
