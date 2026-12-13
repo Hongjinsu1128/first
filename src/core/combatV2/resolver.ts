@@ -84,6 +84,16 @@ function validateSnapshot(input: CombatInputSnapshot): {
   if (input.command.targetTerritoryId !== input.territory.territoryId) {
     throw new Error("Combat command target does not match the territory snapshot.");
   }
+  if (typeof input.territory.loyaltyRecoveryProgressSecondsQ !== "bigint"
+    || input.territory.loyaltyRecoveryProgressSecondsQ < 0n) {
+    throw new RangeError("Loyalty recovery progress must be a non-negative Q bigint.");
+  }
+  if (!input.territory.captureProtection || typeof input.territory.captureProtection.protected !== "boolean") {
+    throw new Error("Territory capture protection must be explicit.");
+  }
+  if (input.territory.ownerFactionId === input.command.ownerFactionId) {
+    throw new Error("A faction cannot issue a hostile combat order against its own territory.");
+  }
   if (!Number.isSafeInteger(input.territory.loyalty) || input.territory.loyalty < 0 || input.territory.loyalty > 100) {
     throw new RangeError("Territory loyalty must be an integer from 0 through 100.");
   }
@@ -120,6 +130,9 @@ function validateSnapshot(input: CombatInputSnapshot): {
   for (const stack of [...attacker, ...localGarrison, ...support]) {
     if (ids.has(stack.stackId)) throw new Error(`Duplicate unit stack in combat snapshot: ${stack.stackId}`);
     ids.add(stack.stackId);
+  }
+  if (localGarrison.some((stack) => stack.ownerFactionId !== input.territory.ownerFactionId)) {
+    throw new Error("Local garrison stack owner must match the territory owner.");
   }
   const defenders = [...localGarrison, ...support];
   return { attacker, localGarrison, support, defenders };
@@ -169,15 +182,12 @@ function calculateDefensePower(
   if (attackerTotal === 0n) throw new Error("Attacker composition cannot be empty.");
   const cavalryCount = attacker.cavalry;
   const infantryCount = attackerTotal - cavalryCount;
-  const infantryShareQ = (infantryCount * Q) / attackerTotal;
-  const cavalryShareQ = Q - infantryShareQ;
   const contribution = (unit: CombatUnitId): bigint =>
     (infantryCount * unitStatQ(manifest, unit, "defInf")
       + cavalryCount * unitStatQ(manifest, unit, "defCav")) / attackerTotal;
   const localDefenseQ = sum(UNIT_ORDER.map((unit) => local[unit] * contribution(unit)));
   const supportDefenseQ = sum(UNIT_ORDER.map((unit) => support[unit] * contribution(unit)));
-  const archerContributionQ = infantryShareQ * unitStatQ(manifest, "archer", "defInf") / Q
-    + cavalryShareQ * unitStatQ(manifest, "archer", "defCav") / Q;
+  const archerContributionQ = contribution("archer");
   const archerBonusQ = mulQ(local.archer * archerContributionQ, parameterQ(manifest, "garrisonArcherDefense") - Q);
   const wallBonusQ = mulQ(localDefenseQ, BigInt(wallLevel) * parameterQ(manifest, "wallDefensePerLevel"));
   return mulQ(localDefenseQ + supportDefenseQ + archerBonusQ + wallBonusQ,
@@ -224,8 +234,11 @@ function allocateLosses(stacks: readonly UnitStack[], lossRateQ: bigint): StackC
       losses,
       survivors: stack.quantity - losses,
     };
-  }).sort((a, b) => compareUtf8(a.ownerFactionId, b.ownerFactionId)
-    || compareUtf8(a.unitId, b.unitId) || compareUtf8(a.stackId, b.stackId));
+  }).sort((a, b) => {
+    const left = stacks.find((stack) => stack.stackId === a.stackId)!;
+    const right = stacks.find((stack) => stack.stackId === b.stackId)!;
+    return compareCasualtyTie(left, right);
+  });
 }
 
 function chooseBuilding(
