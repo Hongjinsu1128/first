@@ -86,7 +86,7 @@ try {
   await page.getByText("저장 파일을 불러왔습니다. 게임은 일시정지 상태입니다.", { exact: true }).waitFor({ timeout: 5000 });
   await page.getByRole("button", { name: "재개" }).waitFor();
 
-  await page.getByRole("button", { name: "일시정지" }).waitFor();
+  await page.getByRole("button", { name: "재개" }).waitFor();
   await page.getByRole("button", { name: "1x" }).waitFor();
   if (pageErrors.length) throw new Error("Browser runtime errors: " + pageErrors.join("; "));
 
