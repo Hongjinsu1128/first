@@ -37,6 +37,17 @@ export const AI_FACTION_RULES = {
 } as const;
 
 const RESOURCE_KEYS: readonly ResourceType[] = ["wood", "stone", "iron", "food", "gold"];
+
+export type RulerRank = "lord" | "grand_lord" | "king";
+export const RANK_GOVERNANCE_RULES = {
+  maxDirectVassals: { lord: 0, grand_lord: 3, king: 8 },
+  acceptanceRankBonus: { lord: 0, grand_lord: 15, king: 45 },
+} as const;
+
+function getRulerRank(faction: FactionGameState): RulerRank {
+  if (faction.isKing || faction.rank === "king") return "king";
+  return faction.rank === "grand_lord" ? "grand_lord" : "lord";
+}
 const RESOURCE_BUILDINGS: readonly BuildingType[] = [
   "lumber_mill", "quarry", "iron_mine", "farm", "trading_post",
 ];
@@ -106,7 +117,7 @@ export function calculateVassalAcceptanceScore(
   const overlordTargets = targetIds(overlordFactionId);
   const sharesEnemy = [...targetIds(vassalFactionId)].some((id) => overlordTargets.has(id));
   const powerScore = Math.min(75, Math.max(0, powerRatio * 25));
-  const rankBonus = overlord.isKing ? 45 : 0;
+  const rankBonus = RANK_GOVERNANCE_RULES.acceptanceRankBonus[getRulerRank(overlord)];
   const geoScore = (isAdjacent ? 15 : 0) + (sharesEnemy ? 15 : 0);
   const existingOverlord = (state.vassalRelations ?? []).find((r) => r.vassalFactionId === vassalFactionId);
   const overlordPenalty = existingOverlord
@@ -124,14 +135,16 @@ export function establishVassalage(
   if (overlordFactionId === vassalFactionId) throw new Error("A faction cannot become its own vassal.");
   const overlord = factionById(state, overlordFactionId);
   const vassal = factionById(state, vassalFactionId);
-  if (vassal.isKing) throw new Error("A crowned king cannot become a vassal.");
-  if (!overlord.isKing) throw new Error("Only a crowned king can establish vassalage.");
+  if (vassal.isKing || vassal.rank === "king") throw new Error("A crowned king cannot become a vassal.");
+  const overlordRank = getRulerRank(overlord);
+  if (overlordRank === "lord") throw new Error("Only a grand lord or king can establish vassalage.");
   const relations = state.vassalRelations ?? [];
   if (relations.some((relation) => relation.vassalFactionId === vassalFactionId)) {
     throw new Error("Faction is already a vassal.");
   }
-  if (relations.filter((relation) => relation.overlordFactionId === overlordFactionId).length >= AI_FACTION_RULES.maxVassals) {
-    throw new Error(`A king may have at most ${AI_FACTION_RULES.maxVassals} direct vassals.`);
+  const maxDirectVassals = RANK_GOVERNANCE_RULES.maxDirectVassals[overlordRank];
+  if (relations.filter((relation) => relation.overlordFactionId === overlordFactionId).length >= maxDirectVassals) {
+    throw new Error(`A ${overlordRank.replace("_", " ")} may have at most ${maxDirectVassals} direct vassals.`);
   }
   const acceptanceScore = calculateVassalAcceptanceScore(state, overlordFactionId, vassalFactionId);
   if (acceptanceScore < AI_FACTION_RULES.minimumAcceptanceScore) {
@@ -179,12 +192,13 @@ export function requestJointAttack(
   if (target.ownerFactionId === null || isFriendlyTerritory(state, overlordFactionId, target.ownerFactionId)) {
     throw new Error("Joint attacks require a territory owned by a hostile faction.");
   }
-  if (!factionById(state, overlordFactionId).isKing) {
-    throw new Error("Only a crowned king can issue joint attack orders.");
+  const overlordRank = getRulerRank(factionById(state, overlordFactionId));
+  if (overlordRank === "lord") {
+    throw new Error("Only a grand lord or king can issue joint attack orders.");
   }
   const matching = (state.vassalRelations ?? []).filter((relation) =>
     relation.overlordFactionId === overlordFactionId);
-  if (matching.length === 0) throw new Error("The king has no vassal factions.");
+  if (matching.length === 0) throw new Error("The ruler has no direct vassal factions.");
   return {
     ...state,
     vassalRelations: (state.vassalRelations ?? []).map((relation) =>
