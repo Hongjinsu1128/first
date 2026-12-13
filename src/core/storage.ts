@@ -9,6 +9,7 @@ import type {
   UnitType,
   WorldTileState,
 } from "./types";
+import { isChronicleList, type ChronicleEvent } from "./chronicle";
 import { generateWorld } from "./worldGen";
 
 export interface BuildingQueueEntry {
@@ -108,7 +109,7 @@ export interface VictoryState {
 }
 
 export interface GameState {
-  schemaVersion: 2;
+  schemaVersion: 3;
   worldSeed: string;
   worldWidth: number;
   worldHeight: number;
@@ -122,6 +123,8 @@ export interface GameState {
   vassalRelations?: VassalRelationState[];
   /** Set once when a crowned faction achieves continental hegemony. */
   victory?: VictoryState;
+  /** Append-only World Chronicle (Phase 8.1). Never pruned; see docs/PHASE8_WORLD_CHRONICLE.md. */
+  chronicle: ChronicleEvent[];
 }
 
 export interface StorageLike {
@@ -130,7 +133,7 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
-export const GAME_STATE_SCHEMA_VERSION = 2;
+export const GAME_STATE_SCHEMA_VERSION = 3;
 export const DEFAULT_SAVE_KEY = "eldoria:save:v1";
 
 interface SaveEnvelope {
@@ -263,6 +266,13 @@ function isTerritory(value: unknown): value is TerritoryState {
 export function isGameState(value: unknown): value is GameState {
   return isRecord(value)
     && value.schemaVersion === GAME_STATE_SCHEMA_VERSION
+    && isChronicleList(value.chronicle)
+    && isGameStateBody(value);
+}
+
+/** Validates everything shared by schema v2 and v3 (all fields except schemaVersion/chronicle). */
+function isGameStateBody(value: Record<string, unknown>): boolean {
+  return true
     && typeof value.worldSeed === "string"
     && Number.isSafeInteger(value.worldWidth) && (value.worldWidth as number) >= 2
     && Number.isSafeInteger(value.worldHeight) && (value.worldHeight as number) >= 2
@@ -323,6 +333,15 @@ export function migrateGameState(value: unknown, fromVersion: number): GameState
     if (!isGameState(value)) throw new Error("Save data is incomplete or contains invalid game state values.");
     return cloneJson(value);
   }
+  if (fromVersion === 2) {
+    // v2 -> v3: add an empty chronicle. No history is invented for legacy progress.
+    if (!isRecord(value) || value.schemaVersion !== 2 || !isGameStateBody(value)) {
+      throw new Error("Save data is incomplete or contains invalid game state values.");
+    }
+    const upgraded = { ...value, schemaVersion: GAME_STATE_SCHEMA_VERSION, chronicle: [] };
+    if (!isGameState(upgraded)) throw new Error("Migrated save failed current schema validation.");
+    return cloneJson(upgraded);
+  }
   if (fromVersion !== 1 || !isRecord(value) || value.schemaVersion !== 1) {
     throw new Error(`Unsupported save version: ${String(fromVersion)}.`);
   }
@@ -353,6 +372,7 @@ export function migrateGameState(value: unknown, fromVersion: number): GameState
     worldWidth: generated.width,
     worldHeight: generated.height,
     worldTiles,
+    chronicle: [],
   };
   if (!isGameState(migrated)) throw new Error("Migrated save failed current schema validation.");
   return cloneJson(migrated);

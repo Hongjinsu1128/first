@@ -10,6 +10,32 @@ import { recordHegemonyVictory } from "./victory";
 import { awardCapturePrestige } from "./kingdom";
 import type { GameState } from "./storage";
 import { setTerritoryOwner } from "./tileTerritory";
+import { appendChronicle, type ChronicleDraft } from "./chronicle";
+import type { BattleReport } from "./combat";
+
+const sumLosses = (losses: Record<string, number>): number =>
+  Object.values(losses).reduce((total, count) => total + count, 0);
+
+function battleDraft(
+  report: BattleReport,
+  territoryId: string,
+  attackerFactionId: string,
+  defenderFactionId: string | null,
+  captured: boolean,
+): ChronicleDraft {
+  return {
+    type: "battle_resolved",
+    primaryFactionId: attackerFactionId,
+    secondaryFactionId: defenderFactionId,
+    territoryId,
+    data: {
+      winner: report.winner,
+      captured,
+      attackerLosses: sumLosses(report.attacker.losses),
+      defenderLosses: sumLosses(report.defender.losses),
+    },
+  };
+}
 
 export interface SimulationTickOptions {
   dtSeconds: number;
@@ -73,6 +99,15 @@ export function tickSimulation(
         imperialLegacies: options.imperialLegacies,
       });
       state = result.claim ? awardCapturePrestige(result.state, arrival.factionId) : result.state;
+      state = appendChronicle(state, [
+        battleDraft(result.report, territory.id, arrival.factionId, null, result.claim !== null),
+        ...(result.claim ? [{
+          type: "territory_captured" as const,
+          primaryFactionId: arrival.factionId,
+          territoryId: territory.id,
+          data: { method: "neutral_claim" as const },
+        }] : []),
+      ]);
       resolvedBattles.push({
         marchId: arrival.marchId,
         territoryId: territory.id,
@@ -93,6 +128,16 @@ export function tickSimulation(
         state = awardCapturePrestige(state, arrival.factionId);
         state = setTerritoryOwner(state, territory.id, arrival.factionId);
       }
+      state = appendChronicle(state, [
+        battleDraft(result.report, territory.id, arrival.factionId, territory.ownerFactionId, captured),
+        ...(captured ? [{
+          type: "territory_captured" as const,
+          primaryFactionId: arrival.factionId,
+          secondaryFactionId: territory.ownerFactionId,
+          territoryId: territory.id,
+          data: { method: "conquest" as const },
+        }] : []),
+      ]);
       resolvedBattles.push({
         marchId: arrival.marchId,
         territoryId: territory.id,

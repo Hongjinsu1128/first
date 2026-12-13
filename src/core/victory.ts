@@ -1,3 +1,4 @@
+import { appendChronicle } from "./chronicle";
 import { CLIMATE_ZONES, type ClimateZone } from "./types";
 import type { GameState, VictoryState } from "./storage";
 import { generateWorld } from "./worldGen";
@@ -84,7 +85,14 @@ export function recordHegemonyVictory(state: GameState): GameState {
         elapsedSeconds: state.elapsedSeconds,
       },
     };
-    return { ...state, victory };
+    return appendChronicle({ ...state, victory }, [{
+      type: "hegemony_victory",
+      primaryFactionId: faction.id,
+      data: {
+        controlledTerritoryCount: victory.summary.controlledTerritoryCount,
+        defeatedFactionIds: [...victory.summary.defeatedFactionIds],
+      },
+    }]);
   }
   return state;
 }
