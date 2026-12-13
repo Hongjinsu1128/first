@@ -48,9 +48,9 @@ export function Hud() {
         {activeTab === "economy" ? <VillageView selectedBuilding={selectedBuilding} onSelectBuilding={setSelectedBuilding} /> : (
           <div className="map-frame">
             <div className="map-frame-heading">
-              <span>WORLD ATLAS</span>
-              <strong>대륙 지도</strong>
-              <span className="map-frame-hint">타일을 선택해 영토와 행동을 확인하세요</span>
+              <span>THE REALM OF ELDORIA</span>
+              <strong>왕국 지도</strong>
+              <span className="map-frame-hint">드래그 이동 · 휠 확대 · 타일 선택</span>
             </div>
             <GameCanvas />
           </div>

@@ -33,6 +33,7 @@ try {
   await page.getByRole("button", { name: "세계 지도" }).click();
   const mapCanvas = page.locator(".map-host canvas");
   await mapCanvas.waitFor({ state: "visible", timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector(".map-host canvas")?.dataset.mapArtwork === "illustrated-atlas", null, { timeout: 10000 }).catch(async () => { throw new Error("Terrain atlas did not finish loading: " + JSON.stringify({ artwork: await mapCanvas.getAttribute("data-map-artwork"), pageErrors })); });
   const mapSize = await mapCanvas.evaluate((canvas) => ({
     width: canvas.width,
     height: canvas.height,
@@ -45,15 +46,16 @@ try {
     worldTileCount: Number(canvas.dataset.worldTileCount),
   }));
   if (mapSize.width <= 0 || mapSize.height <= 0) throw new Error("World map canvas has no renderable size");
+  if (mapSize.mapArtwork !== "illustrated-atlas") throw new Error("Illustrated terrain atlas was not loaded");
   if (mapSize.worldWidth !== 60 || mapSize.worldHeight !== 60 || mapSize.worldTileCount !== 3600) {
     throw new Error("New game world must be 60x60 (3,600 tiles): " + JSON.stringify(mapSize));
   }
-  if (mapSize.mapArtwork !== "removed") throw new Error("Original map artwork must not be loaded as a background");
+  if (mapSize.mapArtwork !== "illustrated-atlas") throw new Error("Illustrated terrain atlas must be used for map tiles");
   if (mapSize.mapProjection !== "isometric" || mapSize.mapAngleDegrees !== 45) {
     throw new Error("World map must use the 45-degree isometric camera: " + JSON.stringify(mapSize));
   }
-  if (mapSize.mapArtworkProjection !== "tile-generated-diamond") {
-    throw new Error("The diamond map must be generated entirely from the 60x60 tile field: " + JSON.stringify(mapSize));
+  if (mapSize.mapArtworkProjection !== "illustrated-diamond-atlas") {
+    throw new Error("The diamond map must use the illustrated terrain atlas: " + JSON.stringify(mapSize));
   }
 
   const mapBounds = await mapCanvas.boundingBox();
