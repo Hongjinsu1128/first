@@ -197,11 +197,12 @@ export function createCombatReplayRecord(
   input: CombatInputSnapshot,
   result: CombatResult,
   metadata: { readonly saveSchemaVersion: number },
+  manifest: CombatParameterManifest = COMBAT_PARAMETER_MANIFEST,
 ): CombatReplayRecord {
   if (input.battleId !== result.battleId || input.snapshotHash !== result.snapshotHash) {
     throw new Error("Cannot create replay record from mismatched combat input/result.");
   }
-  const canonical = resolveCombat(input);
+  const canonical = resolveCombat(input, manifest);
   if (canonical.canonicalOutputHash !== result.canonicalOutputHash) {
     throw new Error("Replay record result does not match the canonical resolver.");
   }
@@ -223,7 +224,10 @@ export function createCombatReplayRecord(
   };
 }
 
-export function verifyCombatReplayRecord(record: CombatReplayRecord): CombatResult {
+export function verifyCombatReplayRecord(
+  record: CombatReplayRecord,
+  manifest: CombatParameterManifest = COMBAT_PARAMETER_MANIFEST,
+): CombatResult {
   if (record.format !== COMBAT_REPLAY_FORMAT || record.version !== COMBAT_REPLAY_VERSION) {
     throw new Error("Unsupported combat replay record format/version.");
   }
@@ -236,15 +240,18 @@ export function verifyCombatReplayRecord(record: CombatReplayRecord): CombatResu
     || record.canonicalOutputHash !== record.result.canonicalOutputHash) {
     throw new Error("Combat replay record metadata is inconsistent.");
   }
-  const replayed = resolveCombat(record.input);
+  const replayed = resolveCombat(record.input, manifest);
   if (replayed.canonicalOutputHash !== record.canonicalOutputHash) {
     throw new Error("Combat replay diverged from its canonical result hash.");
   }
   return replayed;
 }
 
-export function serializeCombatReplayRecord(record: CombatReplayRecord): string {
-  verifyCombatReplayRecord(record);
+export function serializeCombatReplayRecord(
+  record: CombatReplayRecord,
+  manifest: CombatParameterManifest = COMBAT_PARAMETER_MANIFEST,
+): string {
+  verifyCombatReplayRecord(record, manifest);
   return canonicalJson(record);
 }
 
@@ -262,7 +269,10 @@ function reviveCombatQValues(value: unknown, key = "", qContainer = false): unkn
   return value;
 }
 
-export function deserializeCombatReplayRecord(serialized: string): CombatReplayRecord {
+export function deserializeCombatReplayRecord(
+  serialized: string,
+  manifest: CombatParameterManifest = COMBAT_PARAMETER_MANIFEST,
+): CombatReplayRecord {
   let parsed: unknown;
   try {
     parsed = reviveCombatQValues(JSON.parse(serialized) as unknown);
@@ -271,7 +281,7 @@ export function deserializeCombatReplayRecord(serialized: string): CombatReplayR
   }
   if (typeof parsed !== "object" || parsed === null) throw new Error("Combat replay must be an object.");
   const record = parsed as CombatReplayRecord;
-  verifyCombatReplayRecord(record);
+  verifyCombatReplayRecord(record, manifest);
   return record;
 }
 
@@ -281,8 +291,9 @@ export function buildCombatConsumerBundle(
   factionIds: readonly string[],
   metadata: { readonly saveSchemaVersion: number },
   settlementStatus: "pending" | "applied" = "pending",
+  manifest: CombatParameterManifest = COMBAT_PARAMETER_MANIFEST,
 ): CombatConsumerBundle {
-  const replay = createCombatReplayRecord(input, result, metadata);
+  const replay = createCombatReplayRecord(input, result, metadata, manifest);
   return {
     report: toCombatReportViewModel(input, result, settlementStatus),
     chronicle: toCombatChronicleEvent(input, result),
