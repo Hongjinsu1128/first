@@ -127,6 +127,9 @@ export function toCombatReportViewModel(
 
 /** AI consumes the same resolved result; this adapter never recalculates battle power or losses. */
 export function toCombatAIOutcome(input: CombatInputSnapshot, result: CombatResult, factionId: string): CombatAIOutcome {
+  if (input.battleId !== result.battleId || input.snapshotHash !== result.snapshotHash) {
+    throw new Error("Cannot project AI outcome from mismatched combat input/result.");
+  }
   if (!factionId.trim()) throw new Error("AI outcome requires a faction ID.");
   const attackerSide = new Set([input.command.ownerFactionId, ...input.attackerStacks.map((stack) => stack.ownerFactionId)]);
   const defenderSide = new Set([
@@ -152,7 +155,11 @@ export function toCombatAIOutcome(input: CombatInputSnapshot, result: CombatResu
   }
   const noLoot: Record<ResourceType, bigint> = { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n };
   return {
-    battleId: result.battleId, factionId, won: result.winnerFactionId === factionId,
+    battleId: result.battleId,
+    factionId,
+    won: isAttackerSide
+      ? result.resultCode === "attacker_win" || result.resultCode === "unopposed"
+      : result.resultCode === "defender_win",
     resultCode: result.resultCode, ownLosses, friendlyLosses, opposingLosses, ownLossesByUnit,
     captureEligible: result.captureEligible && factionId === input.command.ownerFactionId,
     isAttackerSide, lootQ: factionId === input.command.ownerFactionId ? result.lootQ : noLoot,
