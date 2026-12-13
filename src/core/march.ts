@@ -1,5 +1,6 @@
 import type { ResourceAmounts, ResourceType, UnitType } from "./types";
 import type { FactionGameState, GameState, MarchState } from "./storage";
+import { findMarchPath } from "./pathfinding";
 
 export type MarchSpeed = 1 | 5 | 20;
 export type MarchArrivalKind = "destination_reached" | "returned_home";
@@ -112,6 +113,9 @@ export function dispatchMarch(state: GameState, options: DispatchMarchOptions): 
   )?.position;
   if (!origin) throw new Error("Faction has no owned capital territory.");
   const marchUnits = units as MarchState["units"];
+  const pathTileKeys = findMarchPath(state, origin, options.destination);
+  if (!pathTileKeys) throw new Error("March route is outside the generated tile map.");
+  // Preserve existing distance/slowest-unit travel timing until terrain modifiers are specified.
   const remainingSeconds = travelSeconds(origin, options.destination, marchUnits, faction);
 
   const nextFaction: FactionGameState = {
@@ -133,6 +137,7 @@ export function dispatchMarch(state: GameState, options: DispatchMarchOptions): 
     status: "outbound",
     remainingSeconds,
     cargo: {},
+    pathTileKeys,
     nextSupplyUpkeepAt: state.elapsedSeconds + 3600,
   };
 
@@ -209,6 +214,7 @@ export function tickMarches(
         ...march,
         status: "returning",
         remainingSeconds: returnTime,
+        pathTileKeys: march.pathTileKeys ? [...march.pathTileKeys].reverse() : undefined,
       });
     } else {
       recordReturn({ ...march, remainingSeconds: 0 });
