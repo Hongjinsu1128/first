@@ -26,3 +26,6 @@ export type { AIFactionEvent, TributePolicy, VassalState } from "./aiFactions";
 
 export { setTerritoryOwner, getTileControlComponents } from "./tileTerritory";
 export type { TileCoordinate } from "./tileTerritory";
+
+export { findMarchPath } from "./pathfinding";
+export type { TerrainMovementCosts } from "./pathfinding";
