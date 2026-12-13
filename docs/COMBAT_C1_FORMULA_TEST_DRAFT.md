@@ -79,11 +79,12 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 `BaseDefense = Σ_j [ D_j × (attackerInfantryShare × DEF_INF_j + attackerCavalryShare × DEF_CAV_j) ]`.
 
-`DefensePower = BaseDefense × (1 + wallLevel × wallDefensePerLevel) × terrainDefenseModifier × applicableGarrisonModifier`.
+`GarrisonArcherBonus = Σ[localGarrisonArcherCount × archerDefenseContribution × (garrisonArcherDefense - 1)]`.
+`DefensePower = (BaseDefense + GarrisonArcherBonus) × (1 + wallLevel × wallDefensePerLevel) × terrainDefenseModifier`.
 
 - `counter(i,j)`는 C0 상성표의 공격자 i → 대상 j 값이다. 모든 셀을 명시하며 기본값 누락을 허용하지 않는다.
 - `terrainAttackModifier`는 해당 병종에 명시된 효과만 곱한다. 복수 효과의 순서는 파라미터 모듈에서 고정한다.
-- `applicableGarrisonModifier`는 실제 지역 주둔 궁수에게만 적용한다. 야전군/지원군 전체에 일괄 적용하지 않는다.
+- `GarrisonArcherBonus`는 실제 지역 주둔 궁수의 DEF 기여분에만 추가한다. 야전군/지원군 전체에 일괄 적용하지 않는다.
 - 공격군이 0이면 명령 거부. 방어군이 0이면 `DefensePower=0`으로 두고 명령별 무방비 분기를 사용한다. 가상 방어군은 만들지 않는다.
 - `A_total=0`인 비정상 입력은 검증 실패. `D_total=0`은 합법적인 무방비 영지일 수 있다.
 
