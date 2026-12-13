@@ -1,15 +1,22 @@
 import { dispatchMarch } from "./march";
+import { calculateEconomyRates } from "./economy";
 import { enqueueBuilding, enqueueUnitTraining } from "./queues";
 import type { BuildingType, ResourceType } from "./types";
 import type { FactionGameState, GameState } from "./storage";
 
+export type TributePolicy = "generous" | "standard" | "harsh";
+export type VassalState = "loyal" | "restless" | "disloyal" | "rebellion";
+
 export interface VassalRelation {
   overlordFactionId: string;
   vassalFactionId: string;
-  /** Share of each available resource transferred at each tribute interval. */
+  /** Effective hourly tribute rate; retained for compatibility with older saves. */
   tributeRate: number;
   tributeIntervalSeconds: number;
   nextTributeAt: number;
+  /** Missing policy/discontent fields are migrated in-memory from legacy tributeRate. */
+  tributePolicy?: TributePolicy;
+  discontent?: number;
   /** A pending target is consumed when the vassal next evaluates its orders. */
   pendingAttackTargetTerritoryId?: string;
 }
@@ -28,7 +35,7 @@ export type AIFactionEvent =
 
 export const AI_FACTION_RULES = {
   decisionIntervalSeconds: 300,
-  tributeRate: 0.1,
+  tributeRate: 0.2,
   tributeIntervalSeconds: 3600,
   jointAttackGarrisonShare: 0.5,
   trainingBatchSize: 5,
@@ -165,6 +172,8 @@ export function establishVassalage(
       tributeRate: AI_FACTION_RULES.tributeRate,
       tributeIntervalSeconds: AI_FACTION_RULES.tributeIntervalSeconds,
       nextTributeAt: now + AI_FACTION_RULES.tributeIntervalSeconds,
+      tributePolicy: "standard",
+      discontent: 0,
     }],
   };
 }
@@ -208,17 +217,75 @@ export function requestJointAttack(
   };
 }
 
+export const VASSAL_POLICY_RULES = {
+  tributeRate: { generous: 0.1, standard: 0.2, harsh: 0.35 },
+  discontentPerHour: { generous: -2, standard: 0, harsh: 3 },
+  strikeDispatchRate: { generous: 0.4, standard: 0.25, harsh: 0.1 },
+  stateThresholds: { restless: 40, disloyal: 70, rebellion: 90 },
+  weakOverlordDiscontentPerHour: 4,
+} as const;
+
+export function getVassalPolicy(relation: VassalRelation): TributePolicy {
+  if (relation.tributePolicy) return relation.tributePolicy;
+  // Preserve the old fixed 10% tribute behavior for saves created before policies existed.
+  if (relation.tributeRate <= 0.1) return "generous";
+  if (relation.tributeRate <= 0.2) return "standard";
+  return "harsh";
+}
+
+export function getVassalState(discontent: number): VassalState {
+  if (discontent >= VASSAL_POLICY_RULES.stateThresholds.rebellion) return "rebellion";
+  if (discontent >= VASSAL_POLICY_RULES.stateThresholds.disloyal) return "disloyal";
+  if (discontent >= VASSAL_POLICY_RULES.stateThresholds.restless) return "restless";
+  return "loyal";
+}
+
+export function setVassalTributePolicy(
+  state: GameState,
+  overlordFactionId: string,
+  vassalFactionId: string,
+  policy: TributePolicy,
+): GameState {
+  if (!(policy in VASSAL_POLICY_RULES.tributeRate)) throw new Error("Unknown vassal tribute policy.");
+  const relation = (state.vassalRelations ?? []).find((item) =>
+    item.overlordFactionId === overlordFactionId && item.vassalFactionId === vassalFactionId);
+  if (!relation) throw new Error("The faction is not a direct vassal of this overlord.");
+  const tributeRate = VASSAL_POLICY_RULES.tributeRate[policy];
+  return {
+    ...state,
+    vassalRelations: (state.vassalRelations ?? []).map((item) =>
+      item === relation ? { ...item, tributePolicy: policy, tributeRate } : item),
+  };
+}
+
+function factionPowerRatio(state: GameState, relation: VassalRelation): number {
+  const army = (factionId: string) => {
+    const faction = factionById(state, factionId);
+    return Object.values(faction.units).reduce<number>((sum, count) => sum + (count ?? 0), 0);
+  };
+  const overlordArmy = army(relation.overlordFactionId);
+  const vassalArmy = army(relation.vassalFactionId);
+  return vassalArmy > 0 ? overlordArmy / vassalArmy : overlordArmy > 0 ? 3 : 0;
+}
+
 function payTribute(
   state: GameState,
   relation: VassalRelation,
+  policy: TributePolicy,
+  discontent: number,
 ): { state: GameState; paid: Record<ResourceType, number> } {
   const vassal = factionById(state, relation.vassalFactionId);
   const overlord = factionById(state, relation.overlordFactionId);
+  const stateAtPayment = getVassalState(discontent);
+  const stateMultiplier = stateAtPayment === "loyal" ? 1 : stateAtPayment === "restless" ? 0.75 : 0;
+  const rate = VASSAL_POLICY_RULES.tributeRate[policy] * stateMultiplier;
+  const hourlyRates = calculateEconomyRates(state)[vassal.id];
   const paid = {} as Record<ResourceType, number>;
   const vassalResources = { ...vassal.resources };
   const overlordResources = { ...overlord.resources };
   for (const key of RESOURCE_KEYS) {
-    const amount = Math.floor(vassalResources[key] * relation.tributeRate);
+    const producedPerHour = Math.max(0, hourlyRates[key]);
+    const amount = Math.min(vassalResources[key], Math.floor(producedPerHour * rate));
     paid[key] = amount;
     vassalResources[key] -= amount;
     overlordResources[key] += amount;
@@ -379,7 +446,15 @@ export function tickAIFactions(state: GameState, dtSeconds: number): AIFactionTi
 
   for (const relation of dueRelations) {
     while (now >= relation.nextTributeAt) {
-      const result = payTribute(next, relation);
+      const policy = getVassalPolicy(relation);
+      const powerRatio = factionPowerRatio(next, relation);
+      const policyDelta = VASSAL_POLICY_RULES.discontentPerHour[policy];
+      const weaknessDelta = powerRatio < 1.5 ? VASSAL_POLICY_RULES.weakOverlordDiscontentPerHour : 0;
+      const discontent = Math.min(100, Math.max(0, (relation.discontent ?? 0) + policyDelta + weaknessDelta));
+      relation.tributePolicy = policy;
+      relation.discontent = discontent;
+      relation.tributeRate = VASSAL_POLICY_RULES.tributeRate[policy];
+      const result = payTribute(next, relation, policy, discontent);
       next = result.state;
       events.push({ kind: "tribute_paid", overlordFactionId: relation.overlordFactionId,
         vassalFactionId: relation.vassalFactionId, resources: result.paid });
