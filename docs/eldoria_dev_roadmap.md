@@ -254,3 +254,11 @@
 - Task 11.2: HUD 접근성 레이블 및 포커스 표시
 - Task 11.3: 모바일·태블릿 반응형 레이아웃
 - Task 11.4: 키보드/뷰포트 브라우저 회귀 테스트
+
+
+### Phase 12 세부 설계 및 보류 항목
+상세 기록: `docs/PHASE12_BATTLE_ORDERS.md`
+
+- 안전하게 구현 가능한 전투 손실 보고·연대기 일관성·결정론 검증을 진행한다.
+- raid/skirmish/assault/reinforce/vassal_strike 전면 구현은 CORE SPEC과 현행 Core의 병종·지형·충성도·주둔 모델 차이로 보류한다.
+- 보류 사유와 필요한 기획 결정을 문서화하고, 독립적인 후속 Phase는 계속 진행한다.

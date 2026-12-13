@@ -28,6 +28,8 @@ export interface BattleResolvedEvent {
   readonly defenderFactionId: string | null;
   readonly winner: "attacker" | "defender";
   readonly captured: boolean;
+  readonly attackerLosses: number;
+  readonly defenderLosses: number;
 }
 
 export interface CommandReport {
