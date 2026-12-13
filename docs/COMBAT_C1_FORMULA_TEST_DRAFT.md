@@ -467,10 +467,10 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 
 ## 18. 식량·행군 시간 계약
 
-- 게임 시간의 기본 단위는 `elapsedSeconds`의 게임 초이며, 게임 1시간은 정확히 3,600 게임 초다. 현재 march 모듈은 `dtSeconds × gameSpeed`를 게임 초로 사용하고, 이동 속도는 타일/게임 시간으로 계산한다.
+- 신규 규칙의 게임 시계는 `elapsedGameSecondsQ`(Q=1,000,000 게임 초)로 보존한다. 게임 1시간은 정확히 `3600 × Q`다. 실시간 delta는 `realDeltaSecondsQ`와 `gameSpeedQ`로 정규화하고 `elapsedGameSecondsQ += mulQ(realDeltaSecondsQ, gameSpeedQ)`로 누적한다. 현재 런타임의 `dtSeconds × gameSpeed` 의미를 유지하되 소수 초를 잃지 않는다.
 - 경로 거리는 현재 결정론적 타일 경로의 인접 간선 수(`pathTileKeys.length - 1`)로 정의한다. 현재 경로 탐색은 직교 인접 타일 경로이므로 대각선 거리나 유클리드 거리를 사용하지 않는다.
 - 행군 속도는 편성 병종 중 가장 느린 SPD를 기준으로 한다. 지형·날씨·유산 보정은 명시된 modifier pipeline에서 각 효과를 한 번만 적용한다.
-- FOOD는 병력 1명당 게임 시간 1시간 유지비이며 주둔·행군·지원·점유·귀환 등 모든 상태의 병력에 적용한다. 비용은 병력 소유 세력이 부담한다. `foodCostQ = floor(Σ(unitCount_i × FOOD_i × elapsedGameSeconds × Q) / 3600)`으로 계산하고 faction food balance Q에서 차감한다. 자원 잔액은 Q 단위 정수로 보존하며 표시 시에만 decimal로 변환한다.
+- FOOD는 병력 1명당 게임 시간 1시간 유지비이며 주둔·행군·지원·점유·귀환 등 모든 상태의 병력에 적용한다. 비용은 병력 소유 세력이 부담한다. `foodCostQ = floor(Σ(unitCount_i × FOOD_i × elapsedGameSecondsQ) / 3600)`으로 계산하고 faction food balance Q에서 차감한다. 자원 잔액은 Q 단위 정수로 보존하며 표시 시에만 decimal로 변환한다.
 - 출발 시 예상 경로 전체 식량을 선불 차감하지 않는다. 다만 현재 보유 식량으로 다음 안전 정지 지점까지 유지할 수 없으면 신규 파병을 거부한다.
 - 경로상의 안전 정지 지점은 병력이 소유/동맹 세력의 보급이 가능한 타일 중 현재 위치에서 도달 가능한 가장 먼 타일로 한다. 그런 타일이 없다면 현재 위치에서 멈춘다. 정지 시 march 상태는 `awaiting_supply`이며 현재 타일을 기록한다.
 - 보급 대기 중에는 실제 경과 시간에 대한 FOOD를 동일하게 부과한다. 잔액이 부족하면 보유 food Q까지만 차감하고 음수 잔액/food debt를 만들지 않는다. 식량 부족은 자동 사망/전투력 페널티로 이어지지 않는다.
@@ -490,7 +490,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 
 ## 20. 동시성·결정적 처리 순서
 
-- 게임 tick 종료 시 도착한 전투 명령을 큐에 모은 뒤 다음 키의 오름차순으로 처리한다: `arrivalGameSecond`, `territoryId`, `commandId`.
+- 게임 tick 종료 시 도착한 전투 명령을 큐에 모은 뒤 다음 키의 오름차순으로 처리한다: `arrivalGameSecondQ`, `territoryId`, `commandId`.
 - 동일 영지에 대한 첫 명령이 전투 snapshot lock을 획득한다. 같은 영지의 나머지 명령은 해당 lock이 해제된 뒤 처리하며, 앞선 결과가 반영된 최신 상태를 기준으로 유효성·소유권·병력을 다시 검증한다.
 - 잠금 이후 도착한 증원은 이미 잠긴 전투 snapshot에 추가하지 않는다. 해당 명령은 다음 처리 슬롯에서 별도 전투/지원으로 검증한다.
 - 같은 commandId는 한 번만 결과를 확정한다. 재요청은 저장된 확정 결과를 반환하며 병력/자원/연대기 효과를 중복 적용하지 않는다.
@@ -552,7 +552,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 - 별도 예비군 데이터가 존재하면 지역 주둔군 손실과 혼합하지 않고 별도 정책으로 처리한다.
 
 ### G-18 — 같은 tick 명령 순서
-- 동일 arrivalGameSecond/territoryId의 commandId가 `cmd-a`, `cmd-b`이면 항상 cmd-a를 먼저 잠근다.
+- 동일 arrivalGameSecondQ/territoryId의 commandId가 `cmd-a`, `cmd-b`이면 항상 cmd-a를 먼저 잠근다.
 - cmd-a 결과 적용 후 cmd-b의 병력·소유권 검증은 갱신된 상태에서 수행한다.
 - 처리 순서가 배열 입력 순서나 브라우저 실행 순서에 좌우되면 실패다.
 
@@ -604,12 +604,12 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 
 | Domain | Required data |
 |---|---|
-| Save metadata | schemaVersion, combatRulesetVersion, balanceParameterVersion, worldGenerationVersion |
+| Save metadata | schemaVersion, combatRulesetVersion, balanceParameterVersion, worldGenerationVersion, elapsedGameSecondsQ |
 | Faction resources | resourceBalanceQ by resource ID; reservedResourceQ if a reservation system exists |
 | Territory combat | loyalty, local garrison stacks, local buildings, wall level, explicit captureProtected + reason/source, occupation state |
 | Unit stack | stackId, ownerFactionId, unitId, quantity, currentLocation, sourceTerritoryId, state (garrison/marching/occupying/reserved/returning/disbanded) |
 | March | origin, destination, path, current tile, movement remainder, supply state, fractional FOOD remainder, occupying/withdraw transition |
-| Command | commandId, owner, type, target, created/arrival game time, status |
+| Command | commandId, owner, type, target, created/arrival game time Q, status |
 | Battle lock | battleId, territoryId, participant snapshot, locked state hash, ruleset/parameter versions |
 | Battle result | immutable input snapshot reference, result DTO, force/resource/territory deltas, applied flag |
 | Idempotency | commandId/battleId unique key and canonical result hash |
