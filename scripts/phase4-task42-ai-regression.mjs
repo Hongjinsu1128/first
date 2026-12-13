@@ -5,7 +5,7 @@ const server = await createServer({ server: { middlewareMode: true }, appType: "
 try {
   const { createInitialState } = await server.ssrLoadModule("/src/core/newGame.ts");
   const { initializeAIFactions, establishVassalage, requestJointAttack, tickAIFactions,
-    calculateVassalAcceptanceScore, getVassalState, setVassalTributePolicy } =
+    calculateVassalAcceptanceScore, getVassalState, setVassalTributePolicy, getVassalDecisionRoll } =
     await server.ssrLoadModule("/src/core/aiFactions.ts");
   const { tickSimulation } = await server.ssrLoadModule("/src/core/simulation.ts");
   const { findSupplyPath, refreshMarchSupply } = await server.ssrLoadModule("/src/core/supply.ts");
@@ -196,6 +196,37 @@ try {
   };
   assert.equal(isGameState(legacyRelationState), true,
     "older vassal saves without policy/discontent must remain valid");
+
+  // Phase 6.4: deterministic refusal, independence and rebellion.
+  const roll = getVassalDecisionRoll("seed-alpha", hostile.id, 12, "independence");
+  assert.equal(roll, getVassalDecisionRoll("seed-alpha", hostile.id, 12, "independence"));
+  assert.notEqual(roll, getVassalDecisionRoll("seed-beta", hostile.id, 12, "independence"));
+  assert.ok(roll >= 0 && roll < 1);
+  const independenceSeed = Array.from({length:1000},(_,i)=>"independence-"+i)
+    .find(seed=>getVassalDecisionRoll(seed,hostile.id,1,"independence")<0.15);
+  const independenceFixture = {...policyFixture,worldSeed:independenceSeed,
+    vassalRelations:policyFixture.vassalRelations.map(r=>({...r,tributePolicy:"harsh",discontent:67,nextTributeAt:3600}))};
+  const independent = tickAIFactions(independenceFixture,3600);
+  assert.equal(independent.state.vassalRelations.length,0);
+  assert.ok(independent.events.some(e=>e.kind==="vassal_independence"));
+  assert.equal(independent.state.factions.find(f=>f.id===hostile.id).units.spearman,20);
+
+  const rebellionFixture = {...policyFixture,vassalRelations:policyFixture.vassalRelations.map(r=>({
+    ...r,tributePolicy:"harsh",discontent:87,nextTributeAt:3600}))};
+  const rebelled = tickAIFactions(rebellionFixture,3600);
+  assert.equal(rebelled.state.vassalRelations.length,0);
+  assert.ok(rebelled.events.some(e=>e.kind==="vassal_rebellion"));
+  assert.ok(rebelled.state.marches.some(m=>m.id.startsWith("vassal-rebellion-")));
+  assert.ok(rebelled.state.factions.find(f=>f.id===hostile.id).units.spearman<20);
+
+  const refusalSeed = Array.from({length:1000},(_,i)=>"refusal-"+i)
+    .find(seed=>getVassalDecisionRoll(seed,hostile.id,0,"strike_refusal")<0.30);
+  const refusalFixture = {...policyFixture,worldSeed:refusalSeed,
+    vassalRelations:policyFixture.vassalRelations.map(r=>({...r,tributePolicy:"standard",discontent:40,
+      pendingAttackTargetTerritoryId:target.id,nextTributeAt:7200}))};
+  const refused = tickAIFactions(refusalFixture,1);
+  assert.ok(refused.events.some(e=>e.kind==="vassal_strike_refused"));
+  assert.equal(refused.state.marches.some(m=>m.factionId===hostile.id),false);
 
   // Grand-lord promotion: exact CORE SPEC thresholds, rank transition and legacy-save compatibility.
   const promotionFaction = {
