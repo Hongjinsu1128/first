@@ -18,7 +18,6 @@ try {
     "src/core/combatV2/resolver.ts",
     "src/core/combatV2/settlementTypes.ts",
     "src/core/combatV2/settlement.ts",
-    "src/core/combatV2/marchSupply.ts",
     "src/core/combatV2/consumers.ts",
     "src/core/combatV2/events.ts",
     "src/core/combatV2/losslessJson.ts",
@@ -48,7 +47,6 @@ try {
           .replaceAll('from "./parameters"', 'from "./parameters.js"')
           .replaceAll('from "./canonical"', 'from "./canonical.js"')
           .replaceAll('from "./resolver"', 'from "./resolver.js"')
-          .replaceAll('from "./marchSupply"', 'from "./marchSupply.js"')
           .replaceAll('from "./consumers"', 'from "./consumers.js"')
           .replaceAll('from "./events"', 'from "./events.js"')
           .replaceAll('from "./losslessJson"', 'from "./losslessJson.js"')
@@ -69,7 +67,6 @@ try {
   const resolver = await import(pathToFileURL(path.join(output, "combatV2", "resolver.js")).href);
   const canonical = await import(pathToFileURL(path.join(output, "combatV2", "canonical.js")).href);
   const settlement = await import(pathToFileURL(path.join(output, "combatV2", "settlement.js")).href);
-  const marchSupply = await import(pathToFileURL(path.join(output, "combatV2", "marchSupply.js")).href);
   const consumers = await import(pathToFileURL(path.join(output, "combatV2", "consumers.js")).href);
   const losslessJson = await import(pathToFileURL(path.join(output, "combatV2", "losslessJson.js")).href);
   const migrationPreview = await import(pathToFileURL(path.join(output, "combatV2", "migrationPreview.js")).href);
@@ -374,86 +371,6 @@ try {
   assert.equal(captureApplied.state.unitStacks["d-1"].state, "disbanded");
 
 
-  const marchStack = { ...makeStack("march-a", "attacker", "catapult", 1, "reserved"), commandId: "march-test" };
-  const marchStacks = { "march-a": marchStack };
-  const marchAccount = { factionId: "attacker", balanceQ: 100n * Q, reservedQ: 0n };
-  const pathTiles = ["t0", "t1", "t2", "t3", "t4", "t5", "t6"];
-  const neutralModifiers = { movementModifierQByTileKey: {} };
-  const fullMarch = marchSupply.dispatchCombatMarch({
-    marchId: "march-full", commandId: "march-test", ownerFactionId: "attacker",
-    stackIds: ["march-a"], pathTileKeys: pathTiles, safeStopIndex: 6,
-    arrivalState: "occupying", gameSecondQ: 0n,
-  }, marchStacks, marchAccount, neutralModifiers);
-  assert.equal(fullMarch.travelTimeToSafeStopQ, 7_200n * Q);
-  assert.equal(marchSupply.calculateEdgeTravelTimeQ(3n * Q), 1_200n * Q);
-  assert.equal(marchSupply.terrainMovementModifierQ("snow"), 900_000n);
-  assert.equal(marchSupply.calculateEffectiveSpeedQ([
-    makeStack("slow", "attacker", "catapult", 1, "reserved"),
-    makeStack("fast", "attacker", "cavalry", 1, "reserved"),
-  ], 900_000n), 2_700_000n);
-  const fullMarchAdvanced = marchSupply.advanceCombatMarch(
-    fullMarch.order, marchStacks, fullMarch.account, 7_200n * Q, neutralModifiers,
-  );
-  assert.equal(fullMarchAdvanced.order.currentTileIndex, 6);
-  assert.equal(fullMarchAdvanced.order.state, "occupying");
-  assert.equal(fullMarchAdvanced.foodCostQ, 6n * Q);
-  assert.equal(fullMarchAdvanced.account.balanceQ, 94n * Q);
-  assert.equal(fullMarchAdvanced.account.reservedQ, 0n);
-  assert.equal(marchSupply.advanceGameClockQ(0n, 1_440n * Q, 5n * Q), 7_200n * Q);
-
-  const firstSegment = marchSupply.dispatchCombatMarch({
-    marchId: "march-segmented", commandId: "march-test", ownerFactionId: "attacker",
-    stackIds: ["march-a"], pathTileKeys: pathTiles, safeStopIndex: 3,
-    arrivalState: "occupying", gameSecondQ: 0n,
-  }, marchStacks, marchAccount, neutralModifiers);
-  const atSupplyStop = marchSupply.advanceCombatMarch(
-    firstSegment.order, marchStacks, firstSegment.account, 3_600n * Q, neutralModifiers,
-  );
-  assert.equal(atSupplyStop.order.currentTileIndex, 3);
-  assert.equal(atSupplyStop.order.state, "awaiting_supply");
-  assert.equal(atSupplyStop.account.balanceQ, 97n * Q);
-  const resumed = marchSupply.resumeCombatMarch(
-    atSupplyStop.order, marchStacks, atSupplyStop.account, 6, neutralModifiers,
-  );
-  assert.equal(resumed.resumed, true);
-  const arrivedAfterResupply = marchSupply.advanceCombatMarch(
-    resumed.order, marchStacks, resumed.account, 3_600n * Q, neutralModifiers,
-  );
-  assert.equal(arrivedAfterResupply.order.state, "occupying");
-  assert.equal(arrivedAfterResupply.account.balanceQ, 94n * Q);
-
-  assert.equal(marchSupply.calculateFoodCostQ(3n, 1_800n * Q).costQ, 1_500_000n);
-  const foodTickOne = marchSupply.calculateFoodCostQ(1n, Q);
-  const foodTickTwo = marchSupply.calculateFoodCostQ(1n, Q, foodTickOne.remainderNumerator);
-  assert.equal(foodTickOne.costQ + foodTickTwo.costQ,
-    marchSupply.calculateFoodCostQ(1n, 2n * Q).costQ);
-  const shortageCharge = marchSupply.chargeFoodUpkeep(
-    { factionId: "attacker", balanceQ: Q, reservedQ: 0n }, 3n, 3_600n * Q,
-  );
-  assert.equal(shortageCharge.foodCostQ, Q);
-  assert.equal(shortageCharge.account.balanceQ, 0n);
-  assert.equal(shortageCharge.shortage, true);
-  assert.equal(marchSupply.findNextSafeSupplyStopIndex(pathTiles, 0, new Set(["t1", "t3", "t5"])), 5);
-  assert.equal(marchSupply.chooseFriendlyReturnDestination(3, [
-    { territoryId: "zeta", pathIndex: 1 }, { territoryId: "alpha", pathIndex: 5 },
-  ]).territoryId, "alpha");
-  const sortedTick = marchSupply.sortCombatTickEvents([
-    { phase: "attack", arrivalGameSecondQ: 0n, territoryId: "target", commandId: "cmd-b" },
-    { phase: "support_arrival", arrivalGameSecondQ: 0n, territoryId: "target", commandId: "support-z" },
-    { phase: "attack", arrivalGameSecondQ: 0n, territoryId: "target", commandId: "cmd-a" },
-  ]);
-  assert.deepEqual(sortedTick.map((event) => event.commandId), ["support-z", "cmd-a", "cmd-b"]);
-  assert.throws(() => marchSupply.sortCombatTickEvents([
-    { phase: "support_arrival", arrivalGameSecondQ: 1n, territoryId: "target", commandId: "support" },
-    { phase: "attack", arrivalGameSecondQ: 2n, territoryId: "target", commandId: "attack" },
-  ]));
-  assert.throws(() => marchSupply.dispatchCombatMarch({
-    marchId: "march-poor", commandId: "march-test", ownerFactionId: "attacker",
-    stackIds: ["march-a"], pathTileKeys: pathTiles, safeStopIndex: 6,
-    arrivalState: "occupying", gameSecondQ: 0n,
-  }, marchStacks, { factionId: "attacker", balanceQ: Q, reservedQ: 0n }, neutralModifiers));
-
-
   const consumerInput = makeInput({
     commandType: "raid", attackerUnit: "spearman", attackerCount: 9,
     defenderUnit: "spearman", defenderCount: 7,
@@ -685,7 +602,7 @@ try {
   assert.ok(performanceElapsedMs < 5_000,
     `1,000-stack-per-side resolver exceeded 5s: ${performanceElapsedMs.toFixed(1)}ms`);
 
-  console.log("Combat V2 arithmetic, settlement, march/supply, consumer replay and v3 migration-preview/staging tests, I8 deterministic property sweep and performance test passed.");
+  console.log("Combat V2 arithmetic, settlement, consumer replay and v3 migration-preview/staging tests, I8 deterministic property sweep and performance test passed.");
 } finally {
   rmSync(output, { recursive: true, force: true });
 }
