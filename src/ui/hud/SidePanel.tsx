@@ -4,6 +4,7 @@ import {
   checkCoronationEligibility, type BuildingType, type UnitType, type Command,
 } from "../../core";
 import { useRuntime } from "../../app/runtime/RuntimeContext";
+import { GovernancePanel } from "./GovernancePanel";
 import { useUiState, useGameSnapshot } from "../hooks/useGame";
 
 type PanelTab = "economy" | "army" | "legacy" | "realm" | "chronicle";
@@ -164,47 +165,7 @@ export function SidePanel() {
               <ul className="hud-queue">{player.relicEffects.map((effect, index) => <li key={`${effect.type}-${index}`}><strong>{effect.type}</strong><span>{effect.value}</span></li>)}</ul>}
           </section>
         )}
-        {tab === "realm" && (
-          <section>
-            <h3>왕 즉위</h3>
-            {player.isKing ? <p className="hud-success">왕위에 올랐습니다.</p> : coronation ? (
-              <>
-                <p className="hud-muted">CORE SPEC v1.0 기준 즉위 요건</p>
-                <ul className="hud-requirements">
-                  {Object.entries(coronation.requirements).map(([key, requirement]) => {
-                    const labels: Record<string, string> = { settlements: "거점", regionsControlled: "통제 권역", prestige: "명성", houseLegacies: "가문 유산", imperialLegacies: "황실 유산" };
-                    const label = labels[key] ?? key;
-                    const current = requirement.current;
-                    const required = requirement.required;
-                    return <li key={key}><span>{label}</span><strong className={requirement.met ? "is-met" : ""}>{String(current)} / {String(required)}</strong></li>;
-                  })}
-                </ul>
-                <button type="button" className="hud-primary" disabled={!coronation.eligible}
-                  onClick={() => runCommand({ type: "Coronate", factionId: player.id }, "즉위 의식이 완료되었습니다.")}>즉위 의식 진행</button>
-              </>
-            ) : <p className="hud-muted">즉위 조건을 계산할 수 없습니다.</p>}
-            <h3>봉신 세력</h3>
-            {(snapshot.vassalRelations ?? []).filter((relation) => relation.overlordFactionId === player.id).length === 0
-              ? <p className="hud-muted">휘하 봉신이 없습니다.</p>
-              : <ul className="hud-queue">{(snapshot.vassalRelations ?? []).filter((relation) => relation.overlordFactionId === player.id).map((relation) => {
-                const faction = snapshot.factions.find((item) => item.id === relation.vassalFactionId);
-                return <li key={relation.vassalFactionId}><strong>{faction?.name ?? relation.vassalFactionId}</strong><span>공납 {Math.round(relation.tributeRate * 100)}%</span></li>;
-              })}</ul>}
-            <h3>독립 세력 편입</h3>
-            {snapshot.factions.filter((faction) => faction.id !== player.id && faction.aiControlled
-              && !(snapshot.vassalRelations ?? []).some((relation) => relation.vassalFactionId === faction.id)).map((faction) => (
-              <div className="hud-action-row" key={faction.id}><span>{faction.name}</span>
-                <button type="button" disabled={!player.isKing} onClick={() => runCommand({
-                  type: "EstablishVassalage", overlordFactionId: player.id, vassalFactionId: faction.id,
-                }, `${faction.name} 세력을 봉신으로 편입했습니다.`)}>봉신 편입</button>
-              </div>
-            ))}
-            <h3>합동 공격 명령</h3>
-            <p className="hud-muted">{selectedTerritory ? selectedTerritory.id : "지도에서 적대 영토를 선택하세요."}</p>
-            <button type="button" disabled={!player.isKing || !selectedTerritory || !snapshot.vassalRelations?.some((r) => r.overlordFactionId === player.id)}
-              onClick={() => selectedTerritory && runCommand({ type: "RequestJointAttack", overlordFactionId: player.id, targetTerritoryId: selectedTerritory.id }, "봉신에게 합동 공격을 요청했습니다.")}>선택 영토 합동 공격 요청</button>
-          </section>
-        )}
+        {tab === "realm" && <GovernancePanel player={player} snapshot={snapshot} selectedTerritory={selectedTerritory} runCommand={runCommand} />}
         {tab === "chronicle" && (
           <section>
             <h3>전투 및 행군 기록</h3>
