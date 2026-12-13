@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { RESOURCE_DEFINITIONS } from "../../core";
 import { useRuntime } from "../../app/runtime/RuntimeContext";
 import { useStoreSnapshot } from "../hooks/useStoreSnapshot";
@@ -16,6 +17,8 @@ export function TopBar() {
   const runtime = useRuntime();
   const runtimeState = useStoreSnapshot(runtime.state);
   const snapshot = useGameSnapshot();
+  const importInput = useRef<HTMLInputElement>(null);
+  const [fileStatus, setFileStatus] = useState("");
   const player = snapshot.factions.find((faction) => !faction.aiControlled);
   const saveLabel = runtimeState.saveStatus === "saving" ? "저장 중…"
     : runtimeState.saveStatus === "saved" ? "저장 완료"
@@ -47,6 +50,34 @@ export function TopBar() {
       </div>
       {saveLabel && <span className="hud-save-status" role="status" aria-live="polite">{saveLabel}</span>}
       <button type="button" onClick={() => void runtime.save()} disabled={runtimeState.saveStatus === "saving"}>저장</button>
+      <button type="button" onClick={() => {
+        const contents = runtime.exportSave();
+        if (!contents) { setFileStatus("내보내기 실패"); return; }
+        const blob = new Blob([contents], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = "eldoria-save-" + new Date().toISOString().slice(0, 10) + ".json";
+        anchor.click();
+        URL.revokeObjectURL(url);
+        setFileStatus("저장 파일을 내보냈습니다.");
+      }}>내보내기</button>
+      <button type="button" onClick={() => importInput.current?.click()} disabled={runtimeState.saveStatus === "saving"}>가져오기</button>
+      <input ref={importInput} type="file" accept=".json,application/json" hidden aria-label="저장 파일 선택"
+        onChange={async (event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (!file) return;
+          try {
+            const contents = await file.text();
+            if (!window.confirm("현재 게임을 선택한 저장 파일로 교체할까요?")) return;
+            const imported = await runtime.importSave(contents);
+            setFileStatus(imported ? "저장 파일을 불러왔습니다. 게임은 일시정지 상태입니다." : "파일이 손상되었거나 저장에 실패했습니다. 현재 게임은 유지됩니다.");
+          } catch {
+            setFileStatus("파일을 읽지 못했습니다. 현재 게임은 유지됩니다.");
+          }
+        }} />
+      {fileStatus && <span className="hud-save-status" role="status" aria-live="polite">{fileStatus}</span>}
       {runtimeState.battleNotifications.length > 0 && (
         <section className="hud-battle-alert" role="alert" aria-live="assertive">
           <strong>전투 발생 — 20x 진행이 자동 일시정지되었습니다.</strong>

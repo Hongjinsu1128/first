@@ -229,3 +229,19 @@
 - PR #38 병합 완료: a92c0656012cca8390092cd45b04a745ab836819
 - 검증 통과: Phase 9 State Integrity, TypeScript Check, Build and Production Validation, Phase 4.2 AI Faction Regression, Phase 8.1 World Chronicle, Runtime Browser Smoke Test, T8 Battle Arrival Browser E2E.
 - Phase 9의 4개 Task 완료. 게임플레이 수치/세계 구조 미결정 항목은 별도 승인 전까지 보류.
+
+
+---
+
+## Phase 10–15 개발 계획
+
+상세 계획: `docs/PHASE10_15_ROADMAP.md`
+
+- Phase 10 — 저장 파일 백업·복원: 진행 중
+- Phase 11 — 접근성·반응형 UX: 대기
+- Phase 12 — 전투 명령·전술 전투: 대기 (CORE SPEC과 현행 코드 차이 우선 검토)
+- Phase 13 — 외교·봉신 운영: 대기
+- Phase 14 — 전략 AI·시뮬레이션 신뢰성: 대기
+- Phase 15 — 출시 준비·최종 검증: 대기
+
+각 단계는 독립 PR로 검증하며, 안전하게 해결할 수 없는 문제는 해당 작업만 보류하고 다음 독립 작업을 진행한다.

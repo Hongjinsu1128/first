@@ -56,5 +56,8 @@ Do not claim local execution when only GitHub Actions ran. CI PASS is evidence f
 
 ## Next work
 
-- Phase 1~9 are complete in the current roadmap.
-- A Phase 10 roadmap has not yet been approved or added. Do not invent a Phase 10 implementation task until a new plan is established.
+- Phase 1~9 are complete.
+- Phase 10–15 plan is defined in docs/PHASE10_15_ROADMAP.md.
+- Current active phase: Phase 10 Portable Save Management.
+- User authorized sequential autonomous execution through Phase 15; if a specific task is blocked by a defect, external limitation, or unresolved rule, defer only that task and continue independent work.
+- After Phase 15, consolidate deferred issues for user discussion.
