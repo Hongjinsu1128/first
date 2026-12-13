@@ -262,3 +262,12 @@
 - 안전하게 구현 가능한 전투 손실 보고·연대기 일관성·결정론 검증을 진행한다.
 - raid/skirmish/assault/reinforce/vassal_strike 전면 구현은 CORE SPEC과 현행 Core의 병종·지형·충성도·주둔 모델 차이로 보류한다.
 - 보류 사유와 필요한 기획 결정을 문서화하고, 독립적인 후속 Phase는 계속 진행한다.
+
+
+### Phase 13 세부 설계
+상세 설계: `docs/PHASE13_DIPLOMACY_VISIBILITY.md`
+
+- 봉신 편입 수락 점수 및 기준 표시
+- 공납 실효율·다음 정산·대기 중 합동 공격 표시
+- Chronicle 기반 영구 외교 기록
+- 외교 상태/기록 회귀 테스트 및 브라우저 스모크
