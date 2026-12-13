@@ -413,7 +413,7 @@ Q expected: attackerLossRateQ=392232, loyaltyDamage=34.
 C1 승인 상태:
 - 2026-12-13 사용자 승인으로 C1 v0.4를 구현 기준으로 채택했다. 이 승인은 별도의 런타임 구현 승인을 포함한다.
 - 승인된 설계와 구현 검증 완료는 구분한다. G-01~G-20 exact-match, 경계/속성/통합 테스트, 버전/마이그레이션 검증은 구현 과정에서 완료해야 한다.
-- G-01~G-04의 초기 기대값은 방어 병종 DEF_INF/DEF_CAV 선택을 잘못 적용해 과대 산정되었다. 공격군이 전부 보병인 벡터에서는 수비 창병·기병 모두 DEF_INF를 적용하도록 기대값을 재계산하고, §26의 독립 계산 및 런타임 exact-match 테스트로 확인한다.
+- G-01~G-04의 초기 기대값은 공격군의 보병/기병 비중에 따른 방어 스탯 선택을 잘못 적용해 과대 산정되었다. 공격군이 전부 보병인 벡터에서는 수비 창병·기병 모두 DEF_INF를 적용한다. 기대값을 독립 재계산하고 `scripts/combat-v2-tests.mjs`에 공격력·방어력·전투력비·손실률에 따른 병종별 손실 exact-match를 추가했다. CI 실행 결과 확인 전에는 통과로 간주하지 않는다.
 - 실제 v3 세이브 변환은 별도 dry-run/미리보기와 G3 승인 이후에만 수행한다. production 배포는 G4 별도 승인 이후에만 수행한다.
 
 ## 14. 구현 단계
@@ -712,11 +712,11 @@ C1 v0.4는 2026-12-13 사용자 명시 승인으로 전투 런타임 구현의 �
 
 ## 26. 독립 골든 벡터 재계산 기록
 
-> 검증 방식: 저장소 런타임 구현과 별개로 Q=1,000,000 BigInt 정수 연산을 사용해 수식을 재계산했다. 아래는 **문서 수식의 독립 산술 검증**이며, 아직 런타임 테스트 코드/브라우저 실행 결과가 아니다.
+> 검증 방식: 저장소 런타임 구현과 별개로 Q=1,000,000 BigInt 정수 연산을 사용해 수식을 재계산했다. G-01~G-04의 교정된 입력/기대값은 `scripts/combat-v2-tests.mjs`에 exact-match 회귀 검증을 추가했다. 자동화 실행 결과는 CI 확인 전까지 미확인으로 둔다.
 
 | Vector | Independent expected result | Review status |
 |---|---|---|
-| G-01 | AttackPowerQ 746500000; DefensePowerQ 400000000; PowerRatioQ 1866250 | corrected; independent arithmetic pass |
+| G-01 | AttackPowerQ 746500000; DefensePowerQ 400000000; PowerRatioQ 1866250 | corrected; independent arithmetic + exact-match test added (CI pending) |
 | G-02 | attackerLossRateQ 133958; defenderLossRateQ 466562; losses A spear 1/archer 1, D spear 3/cavalry 1 | corrected; independent arithmetic pass |
 | G-03 | attackerLossRateQ 156999; defenderLossRateQ 293000; losses A spear 1/archer 1, D spear 2/cavalry 0 | corrected; independent arithmetic pass |
 | G-04 | exponent 3/2; winnerLossRateQ 392232; attacker losses spear 3/archer 2; defender losses 10 | corrected; independent arithmetic pass |
