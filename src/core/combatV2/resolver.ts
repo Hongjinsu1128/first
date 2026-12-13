@@ -76,8 +76,8 @@ function validateSnapshot(input: CombatInputSnapshot, manifest: CombatParameterM
   if (!input.battleId || input.battleId !== input.command.commandId) {
     throw new Error("For this ruleset, battleId must equal the initiating commandId.");
   }
-  if (!/^[0-9a-f]{64}$/.test(input.snapshotHash)
-    || hashCombatInputSnapshot(({ snapshotHash: _snapshotHash, ...snapshotBody }) => snapshotBody)(input as never)) {
+  const { snapshotHash, ...snapshotBody } = input;
+  if (!/^[0-9a-f]{64}$/.test(snapshotHash) || hashCombatInputSnapshot(snapshotBody) !== snapshotHash) {
     throw new Error("Combat snapshot hash must be the canonical SHA-256 digest of the immutable input.");
   }
   const commandTypes: readonly CombatCommandType[] = ["raid", "skirmish", "assault", "reinforce", "vassal_strike"];
