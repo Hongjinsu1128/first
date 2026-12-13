@@ -402,7 +402,7 @@ export function previewV3CombatMigration(
   } else {
     addBlocker(blockers, "World dimensions exceed the migration preview safety limit.");
   }
-  const savedTiles = new Map<string, { terrain: string; climateZone: string }>();
+  const savedTiles = new Map<string, { terrain: string; climateZone: string; ownerFactionId: string | null }>();
   for (const [index, value] of tileValues.entries()) {
     const tile = asObject(value, `worldTiles[${index}]`);
     const x = asSafeInteger(tile.x, `worldTiles[${index}].x`);
@@ -413,7 +413,7 @@ export function previewV3CombatMigration(
     const climateZone = asString(tile.climateZone, `worldTiles[${index}].climateZone`);
     const tileOwner = asNullableString(tile.ownerFactionId, `worldTiles[${index}].ownerFactionId`);
     if (tileOwner !== null && !factionIds.has(tileOwner)) addBlocker(blockers, `World tile ${key} references unknown faction ${tileOwner}.`);
-    savedTiles.set(key, { terrain, climateZone });
+    savedTiles.set(key, { terrain, climateZone, ownerFactionId: tileOwner });
     const generatedTile = generatedTiles.get(key);
     if (!generatedTile || generatedTile.terrain !== terrain || generatedTile.climateZone !== climateZone) {
       addBlocker(blockers, `Saved world tile ${key} does not match deterministic world generation.`);
@@ -440,8 +440,12 @@ export function previewV3CombatMigration(
     if (territoryCoordinates.has(coordinateKey)) addBlocker(blockers, `Multiple territories occupy coordinate ${coordinateKey}.`);
     territoryCoordinates.add(coordinateKey);
     if (ownerFactionId !== null && !factionIds.has(ownerFactionId)) addBlocker(blockers, `Territory ${territoryId} references unknown owner ${ownerFactionId}.`);
-    const visualTerrainId = savedTiles.get(`${x},${y}`)?.terrain ?? "";
+    const savedTile = savedTiles.get(`${x},${y}`);
+    const visualTerrainId = savedTile?.terrain ?? "";
     if (!visualTerrainId) addBlocker(blockers, `Territory ${territoryId} has no matching world tile.`);
+    if (savedTile && savedTile.ownerFactionId !== ownerFactionId) {
+      addBlocker(blockers, `Territory ${territoryId} owner does not match its world tile control.`);
+    }
     const combatTerrainId = mapCombatTerrain(visualTerrainId);
     if (!combatTerrainId) addBlocker(blockers, `Territory ${territoryId} has unmapped visual terrain ${visualTerrainId}.`);
     if (visualTerrainId === "volcanic") warnings.push("Volcanic terrain maps provisionally to highland combat terrain.");
