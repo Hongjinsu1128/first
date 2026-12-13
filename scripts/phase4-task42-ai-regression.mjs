@@ -15,6 +15,7 @@ try {
     checkGrandLordPromotionEligibility, performGrandLordPromotion } = await server.ssrLoadModule("/src/core/kingdom.ts");
   const { createGameStore } = await server.ssrLoadModule("/src/core/store.ts");
   const { generateWorld } = await server.ssrLoadModule("/src/core/worldGen.ts");
+  const { setTerritoryOwner, getTileControlComponents } = await server.ssrLoadModule("/src/core/tileTerritory.ts");
 
   const initial = createInitialState({ seed: "phase4-task42-ai-regression" });
   const player = initial.factions.find((f) => !f.aiControlled);
@@ -374,7 +375,32 @@ try {
     /at most 3 direct vassals/, "grand lord must be limited to three direct vassals");
   assert.equal(isGameState(grandLordWithVassal), true,
     "grand-lord direct vassal relation must remain serializable");
-  console.log("PASS: AI, tribute, rank-based vassalage, grand-lord joint attack, promotion, coronation and save validation");
+
+  // Phase 7.2: captured settlements update exactly their tile; connectivity is deterministic.
+  const neutralVillage = initial.territories.find((territory) => territory.kind === "village" && territory.ownerFactionId === null);
+  assert.ok(neutralVillage, "tile capture fixture needs a neutral village");
+  const capturedTileState = setTerritoryOwner(initial, neutralVillage.id, player.id);
+  assert.equal(capturedTileState.worldTiles.find((tile) => tile.x === neutralVillage.position.x && tile.y === neutralVillage.position.y).ownerFactionId,
+    player.id, "settlement capture must update the matching tile owner");
+  assert.equal(capturedTileState.worldTiles.filter((tile) => tile.ownerFactionId === player.id).length,
+    initial.worldTiles.filter((tile) => tile.ownerFactionId === player.id).length + 1,
+    "capture must not implicitly expand ownership to neighboring tiles");
+  const componentFixture = {
+    ...capturedTileState,
+    worldTiles: capturedTileState.worldTiles.map((tile) =>
+      tile.x === 0 && tile.y === 0 || tile.x === 1 && tile.y === 0 || tile.x === 4 && tile.y === 4
+        ? { ...tile, ownerFactionId: player.id } : tile),
+  };
+  const components = getTileControlComponents(componentFixture, player.id);
+  assert.deepEqual(components, getTileControlComponents(componentFixture, player.id),
+    "tile connectivity components must be deterministic");
+  assert.ok(components.some((component) => component.length === 2),
+    "cardinally adjacent owned tiles must form one component");
+  assert.ok(components.some((component) => component.length === 1),
+    "isolated owned tiles must remain a separate component without an invented penalty");
+  assert.equal(isGameState(capturedTileState), true, "tile ownership transition must remain save-valid");
+
+  console.log("PASS: AI, tribute, rank-based vassalage, grand-lord joint attack, promotion, coronation, tile capture and continuity");
 } finally {
   await server.close();
 }
