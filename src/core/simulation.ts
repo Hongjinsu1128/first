@@ -10,7 +10,7 @@ import { recordHegemonyVictory } from "./victory";
 import { awardCapturePrestige } from "./kingdom";
 import type { GameState } from "./storage";
 import { setTerritoryOwner } from "./tileTerritory";
-import { appendChronicle, type ChronicleDraft } from "./chronicle";
+import { appendChronicle, territorySnapshotName, type ChronicleDraft } from "./chronicle";
 import type { BattleReport } from "./combat";
 
 const sumLosses = (losses: Record<string, number>): number =>
@@ -22,12 +22,14 @@ function battleDraft(
   attackerFactionId: string,
   defenderFactionId: string | null,
   captured: boolean,
+  territoryName: string,
 ): ChronicleDraft {
   return {
     type: "battle_resolved",
     primaryFactionId: attackerFactionId,
     secondaryFactionId: defenderFactionId,
     territoryId,
+    territoryName,
     data: {
       winner: report.winner,
       captured,
@@ -100,11 +102,12 @@ export function tickSimulation(
       });
       state = result.claim ? awardCapturePrestige(result.state, arrival.factionId) : result.state;
       state = appendChronicle(state, [
-        battleDraft(result.report, territory.id, arrival.factionId, null, result.claim !== null),
+        battleDraft(result.report, territory.id, arrival.factionId, null, result.claim !== null, territorySnapshotName(territory.kind, territory.position)),
         ...(result.claim ? [{
           type: "territory_captured" as const,
           primaryFactionId: arrival.factionId,
           territoryId: territory.id,
+          territoryName: territorySnapshotName(territory.kind, territory.position),
           data: { method: "neutral_claim" as const },
         }] : []),
       ]);
@@ -129,12 +132,13 @@ export function tickSimulation(
         state = setTerritoryOwner(state, territory.id, arrival.factionId);
       }
       state = appendChronicle(state, [
-        battleDraft(result.report, territory.id, arrival.factionId, territory.ownerFactionId, captured),
+        battleDraft(result.report, territory.id, arrival.factionId, territory.ownerFactionId, captured, territorySnapshotName(territory.kind, territory.position)),
         ...(captured ? [{
           type: "territory_captured" as const,
           primaryFactionId: arrival.factionId,
           secondaryFactionId: territory.ownerFactionId,
           territoryId: territory.id,
+          territoryName: territorySnapshotName(territory.kind, territory.position),
           data: { method: "conquest" as const },
         }] : []),
       ]);
