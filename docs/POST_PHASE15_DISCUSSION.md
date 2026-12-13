@@ -13,7 +13,7 @@ The target system consists of:
 
 The user further directed that foundational combat laws must be defined independently of tunable balance values, like physical laws that apply universally. The design now distinguishes invariants from versioned balance parameters.
 
-Detailed migration and integration plan: [CORE SPEC Combat Migration Design](CORE_SPEC_COMBAT_MIGRATION_DESIGN.md).
+Primary unified rules draft: [Unified Combat Rulebook Draft](UNIFIED_COMBAT_RULEBOOK_DRAFT.md). Supporting source audit and migration plan: [CORE SPEC Combat Migration Design](CORE_SPEC_COMBAT_MIGRATION_DESIGN.md).\n\nThe unified draft proposes one attack/defense formula based on the unit-stat table, explicit target-by-target counter weighting, a single ordered resolution pipeline, and fixed command permissions. All proposed values remain balance parameters; the document is not runtime authorization.
 
 **Still unresolved before implementation:** source formula/parameter conflicts, migration of legacy `siege_engine`, defaults for territory loyalty/buildings/garrisons, mapping of eight world terrain types to four combat terrains, vassal-strike capture semantics, reinforcement lifecycle, and movement/upkeep units. These are listed as D1–D7 in the design document.
 
