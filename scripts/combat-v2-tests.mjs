@@ -58,7 +58,6 @@ try {
   const canonical = await import(pathToFileURL(path.join(output, "combatV2", "canonical.js")).href);
   const settlement = await import(pathToFileURL(path.join(output, "combatV2", "settlement.js")).href);
   const marchSupply = await import(pathToFileURL(path.join(output, "combatV2", "marchSupply.js")).href);
-  const marchSupply = await import(pathToFileURL(path.join(output, "combatV2", "marchSupply.js")).href);
   const Q = 1_000_000n;
 
   assert.equal(canonical.sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
