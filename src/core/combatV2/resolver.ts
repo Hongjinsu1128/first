@@ -3,7 +3,7 @@ import { COMBAT_PARAMETER_MANIFEST, COMBAT_UNIT_IDS, validateCombatParameterMani
 import { decimalToQ, divQ, mulQ, powRationalQ } from "./fixedPoint";
 import { BALANCE_PARAMETER_VERSION, COMBAT_RULESET_VERSION } from "./versions";
 import type {
-  CanonicalBuildingId, CombatInputSnapshot, CombatParameterManifest, CombatResult,
+  CanonicalBuildingId, CombatCommandType, CombatInputSnapshot, CombatParameterManifest, CombatResult,
   CombatResultCode, CombatUnitId, StackCasualty, UnitStack,
 } from "./types";
 
@@ -61,7 +61,7 @@ function normalizeStacks(stacks: readonly UnitStack[], label: string): UnitStack
   return result;
 }
 
-function validateSnapshot(input: CombatInputSnapshot): {
+function validateSnapshot(input: CombatInputSnapshot, manifest: CombatParameterManifest): {
   attacker: UnitStack[];
   localGarrison: UnitStack[];
   support: UnitStack[];
@@ -76,7 +76,16 @@ function validateSnapshot(input: CombatInputSnapshot): {
     throw new Error("For this ruleset, battleId must equal the initiating commandId.");
   }
   if (!input.snapshotHash.trim()) throw new Error("Combat snapshot hash must not be empty.");
+  const commandTypes: readonly CombatCommandType[] = ["raid", "skirmish", "assault", "reinforce", "vassal_strike"];
+  if (!commandTypes.includes(input.command.commandType)) throw new Error("Unknown combat command type.");
   if (input.command.commandType === "reinforce") throw new Error("REINFORCE is a deployment order, not a combat resolution.");
+  if (typeof input.command.arrivalGameSecondQ !== "bigint" || input.command.arrivalGameSecondQ < 0n) {
+    throw new RangeError("Command arrival time must be a non-negative Q bigint.");
+  }
+  if (!Array.isArray(input.command.participantCommandIds)
+    || input.command.participantCommandIds.some((id) => typeof id !== "string" || !id.trim())) {
+    throw new Error("Participant command IDs must be non-empty strings.");
+  }
   if (!input.command.commandId.trim() || !input.command.ownerFactionId.trim()
     || !input.command.targetTerritoryId.trim() || !input.command.originTerritoryId.trim()) {
     throw new TypeError("Combat command identity fields must be non-empty.");
@@ -98,7 +107,7 @@ function validateSnapshot(input: CombatInputSnapshot): {
     throw new RangeError("Territory loyalty must be an integer from 0 through 100.");
   }
   if (!Number.isSafeInteger(input.territory.wallLevel) || input.territory.wallLevel < 0
-    || input.territory.wallLevel > Number(parameterQ(COMBAT_PARAMETER_MANIFEST, "territoryBuildingLevelCap") / Q)) {
+    || input.territory.wallLevel > Number(parameterQ(manifest, "territoryBuildingLevelCap") / Q)) {
     throw new RangeError("Wall level is outside the configured territory level range.");
   }
   if (input.territory.captureProtection.protected
@@ -109,9 +118,10 @@ function validateSnapshot(input: CombatInputSnapshot): {
     && (input.territory.captureProtection.reason !== null || input.territory.captureProtection.source !== null)) {
     throw new Error("Unprotected territory must not carry a protection reason or source.");
   }
-  const levelCap = Number(parameterQ(COMBAT_PARAMETER_MANIFEST, "territoryBuildingLevelCap") / Q);
+  const levelCap = Number(parameterQ(manifest, "territoryBuildingLevelCap") / Q);
+  const validBuildings = ["barracks", "farm", "iron_mine", "legacy_hall", "lumber_mill", "quarry", "siege_workshop", "stable", "trading_post"];
   for (const [buildingId, level] of Object.entries(input.territory.localBuildings)) {
-    if (buildingId === "wall" || !Number.isSafeInteger(level) || (level as number) < 0 || (level as number) > levelCap) {
+    if (!validBuildings.includes(buildingId) || !Number.isSafeInteger(level) || (level as number) < 0 || (level as number) > levelCap) {
       throw new RangeError(`Invalid territory-local building level: ${buildingId}`);
     }
   }
@@ -122,9 +132,22 @@ function validateSnapshot(input: CombatInputSnapshot): {
       throw new Error("Neutral territories cannot expose faction-level lootable resources.");
     }
   }
+  if (!["plains", "highland", "forest", "snow"].includes(input.territory.combatTerrainId)) {
+    throw new Error("Unknown combat terrain ID.");
+  }
+  if (!input.territory.visualTerrainId.trim()) throw new Error("Visual terrain ID must not be empty.");
   const attacker = normalizeStacks(input.attackerStacks, "Attacker");
   const localGarrison = normalizeStacks(input.territory.localGarrison, "Local garrison");
   const support = normalizeStacks(input.fieldSupportStacks, "Field support");
+  if (attacker.some((stack) => stack.state !== "marching" && stack.state !== "reserved")) {
+    throw new Error("Attacker stacks must be marching or reserved.");
+  }
+  if (localGarrison.some((stack) => stack.state !== "garrison" && stack.state !== "stationed")) {
+    throw new Error("Local garrison stacks must be garrisoned or stationed.");
+  }
+  if (support.some((stack) => stack.state !== "marching" && stack.state !== "reserved")) {
+    throw new Error("Field support stacks must be marching or reserved.");
+  }
   if (attacker.length === 0) throw new Error("An attack must contain at least one unit.");
   const ids = new Set<string>();
   for (const stack of [...attacker, ...localGarrison, ...support]) {
@@ -312,7 +335,7 @@ export function resolveCombat(
   if (manifest.version !== input.balanceParameterVersion) throw new Error("Parameter manifest does not match the input version.");
   const parameterErrors = validateCombatParameterManifest(manifest);
   if (parameterErrors.length > 0) throw new Error(`Invalid combat parameter manifest: ${parameterErrors.join("; ")}`);
-  const { attacker, localGarrison, support, defenders } = validateSnapshot(input);
+  const { attacker, localGarrison, support, defenders } = validateSnapshot(input, manifest);
   const attackerCounts = aggregate(attacker);
   const defenderCounts = aggregate(defenders);
   const localCounts = aggregate(localGarrison);
