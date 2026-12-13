@@ -324,6 +324,7 @@ export function previewV3CombatMigration(
     "Preview only: no save, local storage, or GameState object is written or modified.",
     "Actual schema conversion requires explicit G3 approval after review of this dry-run report.",
     "G-01 through G-04 combat vectors remain unresolved; a ready migration preview does not authorize live combat activation.",
+    "Existing in-flight v3 marches remain in the untouched legacy payload; no CombatMarchOrder is inferred from partial legacy state.",
   ];
 
   const worldSeed = asString(state.worldSeed, "state.worldSeed");
@@ -339,6 +340,8 @@ export function previewV3CombatMigration(
   const territoryValues = asArray(state.territories, "state.territories");
   const tileValues = asArray(state.worldTiles, "state.worldTiles");
   const marchValues = asArray(state.marches, "state.marches");
+  if (factionValues.length === 0) addBlocker(blockers, "A v3 save must contain at least one faction.");
+  if (territoryValues.length === 0) addBlocker(blockers, "A v3 save must contain at least one territory.");
 
   const factionIds = new Set<string>();
   const factionAccounts: Record<string, CombatFactionAccount> = {};
