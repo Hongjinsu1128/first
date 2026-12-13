@@ -3,6 +3,7 @@ import { canonicalJson, sha256Hex } from "./canonical";
 import { qToDecimal } from "./fixedPoint";
 import { resolveCombat } from "./resolver";
 import type { CombatInputSnapshot, CombatResult } from "./types";
+import type { CombatChronicleEvent } from "./settlementTypes";
 import { createCombatChronicleEvent } from "./events";
 
 export const COMBAT_REPLAY_FORMAT = "eldoria-combat-replay" as const;
