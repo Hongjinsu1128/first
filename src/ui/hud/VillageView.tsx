@@ -44,7 +44,7 @@ export function VillageView({ selectedBuilding, onSelectBuilding }: {
             {RESOURCE_SITES.map(({ building, icon }) => {
               const level = player.buildings?.[building] ?? 0;
               const resource = BUILDING_DEFINITIONS[building].produces!;
-              const rate = rates[resource];
+              const multiplier = player.relicEffects.filter((effect) => effect.type === "resource_production").reduce((value, effect) => value * (1 + Math.max(0, effect.value)), 1);\n              const rate = level * (RESOURCE_PRODUCTION_PER_LEVEL[building] ?? 0) * multiplier;
               const base = RESOURCE_PRODUCTION_PER_LEVEL[building] ?? 0;
               return (
                 <button type="button" key={building}
