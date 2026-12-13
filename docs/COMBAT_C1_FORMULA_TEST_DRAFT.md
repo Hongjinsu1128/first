@@ -615,7 +615,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 | Idempotency | commandId/battleId unique key and canonical result hash |
 | Chronicle | result DTO reference and immutable participant/territory names at resolution |
 
-- 수량은 음수가 될 수 없고, 한 UnitStack은 한 시점에 하나의 location/state만 가진다.
+- UnitStack quantity, loyalty, building level은 음수가 아닌 safe integer로 저장한다. Q 정수(자원 잔액·게임 시각·전투력·비율·FOOD remainder)는 canonical base-10 integer string으로 직렬화하고 BigInt로 읽는다. 문자열은 부호 없는 정수, 선행 0 금지(값 0만 `0`)로 정규화한다. JSON Number의 안전 정수 범위를 넘는 Q 값은 Number로 직렬화하지 않는다. 한 UnitStack은 한 시점에 하나의 location/state만 가진다.
 - 같은 stack을 두 명령이 동시에 예약하지 못하도록 stack reservation ID가 필요하다.
 - 전투 보고서와 replay는 현재 세이브 상태를 다시 계산하지 않고 확정된 snapshot/result를 참조한다.
 
