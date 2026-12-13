@@ -20,3 +20,11 @@
 - 플레이어가 독립 세력의 편입 가능 여부와 현재 봉신의 실효 공납 상태를 UI에서 확인할 수 있다.
 - 영구 외교 기록은 저장/불러오기 후에도 Chronicle을 통해 표시된다.
 - 기존 회귀 테스트와 Phase 13 전용 테스트, 브라우저 스모크가 통과한다.
+
+
+## 완료 기록
+- PR #46 병합: https://github.com/Hongjinsu1128/first/pull/46
+- main SHA: 905af440a3c70895f66a9c14c76c825d2a3777a4
+- CI 10개 통과: Phase 13 Diplomacy Visibility Validation 포함 모든 기존 검증 및 브라우저 스모크 통과.
+- 수락 점수, 실효 공납률, 다음 공납 정산, 대기 중 합동 공격, 영구 Chronicle 외교 기록을 UI에 표시.
+- 기존 외교 정책 수치, 불만도 임계값, GameState schema v3 유지.
