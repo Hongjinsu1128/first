@@ -652,7 +652,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 ### 25.2 결과 DTO 필수 필드
 
 - identity: battleId, initiatingCommandId, participantCommandIds(sorted), rulesetVersion, balanceParameterVersion. 한 command는 한 territory battle만 시작하며 기본 `battleId=initiatingCommandId`다.
-- outcome: resultCode, winnerFactionId/null, draw/no_engagement/rejected 분기.
+- outcome: resultCode(attacker_win, defender_win, equal_exchange, even_skirmish, draw, unopposed, no_engagement, rejected), winnerFactionId/null, command-specific result semantics. REINFORCE는 reinforce_accepted/reinforce_rejected/reinforce_expired command result를 사용한다.
 - snapshot: territory snapshot, participant owners, unit stacks, terrain, applied modifiers.
 - power: attackPowerQ, defensePowerQ, powerRatioQ/null.
 - casualties: ownerFactionId/unitId별 initial/loss/survivor 정수 수량.
