@@ -191,7 +191,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ### 7.3 점령
 
-- ASSAULT, 정상 전투 완료, 공격 측 승리, 충성도 0, 명시적 `captureProtected=false`를 모두 만족해야 점령. 보호 여부가 입력에서 누락되면 명령을 거부한다.
+- ASSAULT, 정상 전투 완료, 공격 측 승리, loyalty/resistance 0, 명시적 `captureProtected=false`를 모두 만족해야 점령. 보호 여부가 입력에서 누락되면 명령을 거부한다. ownerFactionId가 null인 영지는 loyalty를 중립 저항도로 해석하고, 점령 성공 시 ownerFactionId를 공격 세력으로 설정한다.
 - draw, 패배, no_engagement, 무효 명령은 점령할 수 없다.
 - `captureProtected`는 영지/정치 규칙 모듈이 제공하는 명시적 상태다. 전투 엔진은 수도/영지 종류만 보고 보호 여부를 추론하지 않는다.
 - 점령 판정과 소유권 변경은 계산 엔진의 부수효과가 아니라 원자적 결과 적용 단계에서 처리한다.
@@ -458,11 +458,11 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 |---|---:|---|---|
 | capital | 100 | spearman 100, archer 40 | wallLevel 2; barracks 1 |
 | city | 80 | spearman 40, archer 20 | wallLevel 1; farm 1 |
-| village | 60 | spearman 10 | wallLevel 0; farm 1 |
+| village | 60 | none | wallLevel 0; farm 1 |
 | ruin | 0 | none | wallLevel 0; none |
 
 - 후보 수량/레벨은 BalanceParameterVersion에 속한다. 지도 크기·영지 수·세력 수에 따라 보정하려면 별도 결정론적 생성 계수를 명시한다. wallLevel은 별도 방어 필드이며 localBuildings 목록에 중복 저장하지 않는다. 나머지 건물은 영지 귀속 자산이며 faction-level 건물 풀에서 복사하지 않는다.
-- 중립 영지의 초기 충성도는 해당 영지의 기본 거주/저항도이지 특정 세력의 충성도가 아니다. 소유자가 없는 영지는 소유 세력에 대한 충성도 판정에 사용할 수 없다.
+- 중립 영지의 초기 loyalty는 해당 영지의 기본 거주/저항도이지 특정 세력의 충성도가 아니다. ownerFactionId가 null인 영지도 ASSAULT의 저항도 감소/점령 조건에 사용할 수 있다. 초기 중립 village에는 주둔군을 생성하지 않는다. 향후 중립 주둔군을 추가하려면 별도 neutral owner identity와 유지비 계약을 먼저 정의한다.
 - 기존 v3 세이브에는 이 표를 소급 적용하지 않는다. 기존 세이브의 영지별 충성도·주둔군은 데이터가 없으므로 미정 상태로 보존하고, 마이그레이션 승인이 별도로 필요하다.
 
 ## 18. 식량·행군 시간 계약
