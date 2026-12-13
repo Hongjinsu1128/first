@@ -178,7 +178,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ## 8. 약탈 배분
 
-1. `carryCapacity = Σ(survivingUnitCount_i × CARRY_i) × raidLootCarryMultiplier`.
+1. `carryCapacity = floorQ(Σ(survivingUnitCount_i × CARRY_i) × raidLootCarryMultiplier)`; Q 연산 후 최종 적재량은 정수 내림한다.
 2. `totalLoot = min(carryCapacity, Σ lootableResource_k)`. 총 가용 자원이 0이면 `totalLoot=0`으로 종료하며 나눗셈을 하지 않는다.
 3. 각 자원의 정확 배분량은 `exactLoot_k = totalLoot × lootableResource_k / totalLootableResources`.
 4. floor 후 잔여량을 소수 잔여가 큰 자원부터 1씩 배분한다. 동률은 canonical resource ID 오름차순.
