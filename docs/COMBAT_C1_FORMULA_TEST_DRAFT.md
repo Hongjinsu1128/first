@@ -216,7 +216,9 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | Terrain / wall | plains / 0 |
 | AttackPower | 746.5 |
 | DefensePower | 450.0 |
-| PowerRatio | 1.658888 |\n\nQ expected: AttackPowerQ=746500000, DefensePowerQ=450000000, PowerRatioQ=1658888.
+| PowerRatio | 1.658888 |
+
+Q expected: AttackPowerQ=746500000, DefensePowerQ=450000000, PowerRatioQ=1658888.
 
 계산: 창병 상성 가중치 `0.8×1.00 + 0.2×1.35 = 1.07`; 궁수 `0.8×1.30 + 0.2×1.00 = 1.24`. 방어는 공격군이 전부 비기병이므로 DEF_INF 사용.
 
@@ -230,7 +232,9 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | Attacker total loss | 2 |
 | Attacker losses | spearman 1, archer 1 |
 | Defender total loss | 4 |
-| Defender losses | spearman 3, cavalry 1 |\n\nQ expected: attackerLossRateQ=150703, defenderLossRateQ=414722.
+| Defender losses | spearman 3, cavalry 1 |
+
+Q expected: attackerLossRateQ=150703, defenderLossRateQ=414722.
 
 ### Vector G-03 — SKIRMISH 상한 손실
 
@@ -242,7 +246,9 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | Attacker total loss | 2 |
 | Attacker losses | spearman 1, archer 1 |
 | Defender total loss | 2 |
-| Defender losses | spearman 2, cavalry 0 |\n\nQ expected: attackerLossRateQ=169243, defenderLossRateQ=280756.
+| Defender losses | spearman 2, cavalry 0 |
+
+Q expected: attackerLossRateQ=169243, defenderLossRateQ=280756.
 
 ### Vector G-04 — ASSAULT 승리 측 손실
 
@@ -255,7 +261,9 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | Winner loss rate | 0.468028 |
 | Winner total loss | 7 |
 | Winner losses | spearman 5, archer 2 |
-| Loser losses | all 10 defenders |\n\nQ expected: winnerLossRateQ=468028.
+| Loser losses | all 10 defenders |
+
+Q expected: winnerLossRateQ=468028.
 
 ### Vector G-05 — 동률
 
@@ -326,7 +334,9 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | loyaltyDamage | 32 |
 | currentLoyalty | 60 |
 | nextLoyalty | 28 |
-| captured | no |\n\nQ expected: attackerLossRateQ=468028, loyaltyDamage=32.
+| captured | no |
+
+Q expected: attackerLossRateQ=468028, loyaltyDamage=32.
 
 ## 12. 필수 경계·속성 테스트
 
