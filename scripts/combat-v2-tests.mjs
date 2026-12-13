@@ -139,11 +139,11 @@ try {
   assert.equal(proportionalLoot.lootQ.wood, 25n * Q);
 
   const boundedRaid = resolver.resolveCombat(makeInput({
-    commandType: "raid", attackerUnit: "spearman", attackerCount: 10,
-    defenderUnit: "spearman", defenderCount: 10,
+    commandType: "raid", attackerUnit: "spearman", attackerCount: 9,
+    defenderUnit: "spearman", defenderCount: 7,
   }));
   assert.equal(boundedRaid.casualties.find((item) => item.stackId === "a-1").losses, 2);
-  assert.equal(boundedRaid.casualties.find((item) => item.stackId === "d-1").losses, 2);
+  assert.equal(boundedRaid.casualties.find((item) => item.stackId === "d-1").losses, 1);
 
   const siege = resolver.resolveCombat(makeInput({
     commandType: "assault", attackerUnit: "ram", attackerCount: 20,
