@@ -120,13 +120,13 @@ I7은 기존 GameState v3를 변경하지 않는 read-only migration preview까�
 6. 명시 config의 spearman/archer garrison과 local building/wall만 기존 faction pool에서 차감한다. 자동 병력/건물 분배는 하지 않으며, heavy_cavalry와 siege_engine은 legacy reserve로 그대로 보존한다.
 7. 기존 in-flight march는 원본 v3 payload에 보존한다. 일부 필드만 보고 CombatMarchOrder를 추정 생성하지 않는다.
 8. preview는 projection/report만 반환한다. GameState v3, localStorage, export/import, 기존 save에 대한 write/apply 함수는 없다.
-9. ready_for_approval은 migration 승인이 아니다. 실제 v3→v4 적용은 dry-run 검토와 별도 G3 명시 승인 후에만 설계/수행할 수 있다.
+9. ready_for_approval은 migration 승인이 아니다. G3 승인은 v3 원본 백업을 보존하는 v4 sidecar staging만 허용한다. 활성 save 교체/consumer 전환은 실세이브 수동 QA와 G4 이후 별도 단계다.
 
-Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationId, 누락/초과 배치 blocker, TypeScript/build 및 기존 회귀 검증 통과. Actual migration apply는 G3 승인 전 금지.
+Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationId, 누락/초과 배치 blocker, TypeScript/build 및 기존 회귀 검증 통과. G3 승인 후에도 원본 v3 key를 유지하는 sidecar staging만 허용하며, 활성 save 교체는 G4/수동 QA 이전 금지.
  
 ## 9. I8 — 출시 전 필수 검증
 
-현재 상태: 자동화 QA 통과. 수동 QA는 미완료이며, Combat V2는 기존 GameState v3의 live consumer로 전환되지 않았다. I8 isolated-domain QA와 실제 schema migration/production release 승인은 분리한다.
+현재 상태: 자동화 QA 통과. G3는 사용자가 승인했으며 비파괴 v4 sidecar staging 구현/검증 중이다. 실제 저장 데이터별 명시 config와 수동 QA는 미완료이며, Combat V2는 기존 GameState v3의 live consumer로 전환되지 않았다. 활성 save 전환/production release는 G4 단계로 분리한다.
 
 - Unit: Q arithmetic, formulas, validator, command semantics, state transitions.
 - Property: force conservation, resource conservation, ownership uniqueness, deterministic output, idempotency. PR #61 adds a deterministic 624-case casualty-conservation/replay-stability sweep.
@@ -137,7 +137,7 @@ Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationI
 - Performance: 최대 병력/세력/영지 수에서 resolver와 scheduler 비용 측정.
 - Manual QA (pending): 새 월드 생성, 기존 v3 save 선택/백업, read-only preview, 전투 5개 명령, 새로고침/재접속, 전투 기록 재생. G3 전에는 실제 save migration/apply를 시도하지 않는다.
 - Automated QA: PR #61 property sweep(624 cases), PR #62 1,000-stack-per-side resolver performance guard, TypeScript/build, Phase 1–15 regression and browser workflows passed.
-- Remaining I8: manual QA, broader full-world scheduler performance measurement, migration rollback rehearsal after G3-approved migration design.
+- Remaining I8: manual QA, broader full-world scheduler performance measurement. G3 승인 후 migration sidecar staging is permitted; actual active-save cutover and rollback rehearsal remain G4/manual-QA work.
 - Release gate: 자동 검증 100% 통과, 중대한 결함 0, 미해결 migration data loss 0, rollback 리허설 통과, 수동 QA 완료.
 
 ## 10. 롤백·중단 기준
@@ -167,7 +167,7 @@ Exit: fixture dry-run, 원본 hash/legacy march 보존, deterministic migrationI
 - 승인자: 프로젝트 소유자(대화상 명시 승인)
 - 승인 대상: C1 v0.4 설계 후보를 구현 기준으로 채택, I0–I8 순차 착수
 - 승인 제외: production 배포, 실제 세이브 변환/덮어쓰기, 미검증 데이터 자동 보정
-- 현재 진행: I0–I7 기반 구현 및 read-only migration preview 완료(PR #54~#57, #59~#61 병합); I8 자동화 QA/성능 검증 통과(PR #61~#62); 수동 QA는 미완료. 실제 migration apply는 G3 별도 승인, production release는 G4 별도 승인 대기
+- 현재 진행: I0–I7 기반 구현 및 read-only migration preview 완료(PR #54~#57, #59~#61 병합); I8 자동화 QA/성능 검증 통과(PR #61~#62); 수동 QA는 미완료. G3 비파괴 sidecar staging 승인 완료; 실세이브별 config/수동 QA 및 G4 활성화·production 승인 대기
 
 
 ---
@@ -254,3 +254,14 @@ G-20의 90 ram 방어군은 field support로 해석한다. C1 §4/§27.3에 따�
 - 명시 배치된 spearman/archer garrison과 local building/wall만 기존 faction pool에서 차감한다. heavy_cavalry와 siege_engine은 legacy reserve에 그대로 남기며 cavalry/ram/catapult으로 자동 변환하지 않는다.
 - 기존 march는 원본 v3 payload에 그대로 보존하고 CombatMarchOrder로 추정 변환하지 않는다.
 - PR #58은 projection만 반환한다. localStorage/export/import/기존 save를 수정하는 migration apply 함수는 없다. 실제 v3→v4 적용은 G3 별도 명시 승인 후에만 가능하다.
+
+
+## 18. G3 승인 후 비파괴 마이그레이션 staging
+
+- 2026-12-13 사용자 G3 승인 기록: v3→v4 전환을 위한 비파괴 staging 구현을 진행한다.
+- `migrationApply.ts`는 현재 활성 v3 save의 원문 hash가 preview 시점과 일치할 때만 동작한다.
+- 원본 v3 payload를 별도 backup key에 먼저 저장하고 read-after-write 검증한다. 이후 BigInt를 decimal string으로 보존한 canonical v4 projection sidecar를 저장·재검증한다.
+- active v3 key는 덮어쓰거나 삭제하지 않는다. 동일 migrationId 재실행은 idempotent이며, 충돌/원본 변경/preview blocker가 있으면 중단한다.
+- sidecar 폐기는 staged archive만 제거하며 원본 backup과 active v3 save를 유지한다.
+- 이 저장소 작업 환경에는 사용자의 실제 browser localStorage/save payload가 제공되지 않았고, v3에는 loyalty/garrison/local building 등 영지별 combat state가 없다. 따라서 실세이브 staging에는 전체 영지의 명시 initial-state config가 필요하다. 누락 상태를 임의 추정하지 않는다.
+- G4/manual QA 전에는 active save key 교체, v4 consumer 활성화, production 배포를 하지 않는다.
