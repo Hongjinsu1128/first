@@ -370,6 +370,7 @@ export function advanceCombatMarch(
   const stacks = getStacks(order.stackIds, stacksById, order.ownerFactionId, allowedStates);
   const foodRate = calculateFoodRatePerHour(stacks, manifest);
   if (order.state === "awaiting_supply" || order.state === "occupying" || order.state === "stationed") {
+    if (order.reservedFoodQ !== 0n) throw new Error("Stopped or stationed marches must not retain next-segment food reservations.");
     const charge = chargeFoodUpkeep(account, foodRate, elapsedGameSecondsQ, order.foodRemainderNumerator);
     return {
       order: { ...order, foodRemainderNumerator: charge.foodRemainderNumerator,
@@ -447,6 +448,7 @@ export function resumeCombatMarch(
 ): { order: CombatMarchOrder; account: CombatFoodAccount; resumed: boolean; requiredFoodQ: bigint } {
   assertFoodAccount(account);
   if (order.state !== "awaiting_supply") throw new Error("Only an awaiting_supply march can resume.");
+  if (order.reservedFoodQ !== 0n) throw new Error("An awaiting_supply march must release its previous segment reservation.");
   if (nextSafeStopIndex <= order.currentTileIndex || nextSafeStopIndex >= order.pathTileKeys.length) {
     throw new RangeError("Resume target must be a later tile on the locked route.");
   }
