@@ -582,3 +582,53 @@ button:disabled { filter: grayscale(.6); }
   .hud-time-controls .pause-button { min-width: 58px; }
   .hud-bottom { font-size: 8px; }
 }
+
+/* Village center: fixed production fields and town building positions */
+.village-view { display:flex; flex-direction:column; min-width:0; min-height:0; height:100%; padding:20px; overflow:auto; color:#3f3325; background:radial-gradient(ellipse at 72% 42%,#e7d9b7 0%,#d6c49d 55%,#c7b184 100%); }
+.village-view-heading { display:flex; justify-content:space-between; align-items:end; gap:12px; padding:0 4px 16px; border-bottom:1px solid #9b8257; }
+.village-view-heading h1 { margin:3px 0 0; font-family:Georgia,serif; font-size:clamp(20px,2.2vw,30px); color:#49351f; }
+.village-eyebrow,.village-town-banner span { color:#8a6940; font-size:10px; letter-spacing:.16em; font-weight:800; }
+.village-population { color:#765a38; font-size:12px; }
+.village-layout { display:grid; grid-template-columns:minmax(220px,.78fr) minmax(360px,1.6fr); gap:16px; flex:1; min-height:0; padding-top:16px; }
+.village-production,.village-town { min-width:0; border:1px solid #9d865f; border-radius:12px; background:#eadfcae8; box-shadow:0 5px 15px #50391d20; }
+.village-production { display:flex; flex-direction:column; padding:14px; }
+.village-production header h2 { margin:3px 0; color:#4e3a25; font:700 20px Georgia,serif; }
+.village-production header p { margin:0 0 12px; color:#80694a; font-size:11px; }
+.village-site-list { display:flex; flex-direction:column; gap:8px; }
+.village-site { display:flex; align-items:center; gap:9px; width:100%; padding:9px; text-align:left; color:#493923; background:#f4ead7; border:1px solid #c7b18a; border-radius:8px; }
+.village-site:hover,.village-site.is-selected { background:#fff4d9; border-color:#9c6c31; box-shadow:inset 3px 0 #a16c31; }
+.village-site-art { display:grid; place-items:center; flex:0 0 38px; height:38px; border-radius:7px; background:#dfcfad; font-size:22px; }
+.village-site-copy { display:flex; flex:1; flex-direction:column; gap:3px; min-width:0; }
+.village-site-copy strong { font-size:12px; }
+.village-site-copy small,.village-site-rate small { color:#8a7556; font-size:10px; }
+.village-site-rate { display:flex; flex-direction:column; align-items:end; white-space:nowrap; }
+.village-site-rate strong { color:#53713d; font-size:13px; font-variant-numeric:tabular-nums; }
+.village-production-total { display:flex; justify-content:space-between; gap:8px; margin-top:auto; padding:12px 2px 0; color:#775b38; font-size:11px; border-top:1px solid #c9b58e; }
+.village-production-total strong { color:#4e6d3b; font-size:14px; }
+.village-production-total small { font-size:10px; font-weight:400; }
+.village-town { display:flex; flex-direction:column; padding:12px; }
+.village-town-land { position:relative; flex:1; min-height:390px; overflow:hidden; border:1px solid #aa936a; border-radius:9px; background:radial-gradient(ellipse at center,#c3bd84 0%,#a9aa70 54%,#8e9a65 100%); }
+.village-town-land:before,.village-town-land:after { position:absolute; content:""; border:1px dashed #d9d0a0aa; border-radius:50%; pointer-events:none; }
+.village-town-land:before { inset:8% 12%; }
+.village-town-land:after { inset:20% 24%; }
+.village-town-banner { position:absolute; top:12px; left:16px; display:flex; flex-direction:column; gap:3px; z-index:1; }
+.village-town-banner strong { color:#534329; font:700 15px Georgia,serif; }
+.village-castle { position:absolute; left:50%; top:48%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; justify-content:center; width:148px; height:132px; border:2px solid #7d6543; border-radius:48% 48% 18% 18%; background:linear-gradient(145deg,#e6d7b7,#b99e72); box-shadow:0 9px 18px #46371f55,inset 0 0 0 5px #d9c69f; color:#5a4328; }
+.village-castle .castle-tower { font-size:48px; line-height:1.1; filter:drop-shadow(0 3px 2px #59472c55); }
+.village-castle .castle-flag { position:absolute; top:7px; right:19px; color:#9a4b36; font-size:20px; }
+.village-castle strong { font:700 13px Georgia,serif; }
+.village-castle small { margin-top:2px; color:#816b4b; font-size:10px; }
+.village-building { position:absolute; z-index:2; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:92px; padding:7px 9px; color:#493a27; background:#eee1c5eF; border:1px solid #a58a5e; border-radius:9px; box-shadow:0 4px 9px #45351e44; }
+.village-building:hover,.village-building.is-selected { background:#fff2d3; border-color:#8e592b; box-shadow:0 0 0 2px #b17b43,0 5px 12px #45351e55; }
+.village-building-art { font-size:25px; line-height:1.1; }
+.village-building strong { font-size:11px; }
+.village-building small { color:#866d4a; font-size:10px; }
+.village-building-barracks { left:12%; top:24%; }
+.village-building-stable { right:12%; top:24%; }
+.village-building-workshop { left:10%; bottom:16%; }
+.village-building-wall { right:10%; bottom:16%; }
+.village-building-legacy { left:50%; bottom:5%; transform:translateX(-50%); }
+.village-town-legend { display:flex; justify-content:space-between; gap:8px; padding:10px 3px 0; color:#80694a; font-size:10px; }
+.hud-building-focus { margin:10px 0 4px; padding:10px; border:1px solid #c6b18a; border-radius:7px; background:#f0e5d0; color:#62492b; font-weight:700; font-size:13px; }
+@media (max-width:1050px) { .village-layout { grid-template-columns:minmax(190px,.72fr) minmax(300px,1.3fr); gap:10px; } .village-view { padding:12px; } .village-building { min-width:78px; padding:6px; } }
+@media (max-width:760px) { .village-layout { grid-template-columns:1fr; } .village-town-land { min-height:430px; } .village-production-total { margin-top:12px; } .village-town-legend { flex-direction:column; } }
