@@ -17,7 +17,7 @@ Primary unified rules draft: [Unified Combat Rulebook Draft](UNIFIED_COMBAT_RULE
 
 The unified draft v0.3 records the user's approval of U1–U15 as the C0 baseline. It establishes one attack/defense formula based on the unit-stat table, explicit target-by-target counter weighting, a single ordered resolution pipeline, fixed command permissions, and explicit force ownership. Balance values remain versioned parameters. C0 approval is not runtime or save-migration authorization.
 
-**Current gate:** C0 is approved. A complete C1 design candidate is drafted in [COMBAT_C1_FORMULA_TEST_DRAFT.md](COMBAT_C1_FORMULA_TEST_DRAFT.md), covering formulas, Q fixed-point arithmetic, G-01–G-18, siege/loyalty/plunder/upkeep, territory initialization, march supply, concurrency, v3 migration, and the single resolver integration contract. C1 still requires independent vector verification, automated checks, and user review. Runtime implementation, GameState changes, and save migration remain unauthorized until C1 is accepted and the user separately approves implementation.
+**Current gate:** C0 is approved. A complete C1 design candidate is drafted in [COMBAT_C1_FORMULA_TEST_DRAFT.md](COMBAT_C1_FORMULA_TEST_DRAFT.md), covering formulas, Q fixed-point arithmetic, G-01–G-18, siege/loyalty/plunder/upkeep, territory initialization, march supply, concurrency, v3 migration, and the single resolver integration contract. Independent Q arithmetic verification for G-01–G-18 is recorded in C1 §26. Runtime TypeScript exact-match tests, automated checks, and user review remain pending. Runtime implementation, GameState changes, and save migration remain unauthorized until C1 is accepted and the user separately approves implementation.
 
 ## 2. World dimensions and regional concepts
 
