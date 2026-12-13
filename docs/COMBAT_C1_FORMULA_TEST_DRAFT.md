@@ -420,7 +420,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 - 합산은 정수 합산으로 한다. 공격력 항목별 계산 순서는 병종 ID 오름차순, 대상 병종 ID 오름차순으로 고정한다.
 - 정수 중간값의 오버플로를 피하기 위해 구현 언어에서는 64비트 이상 정수 또는 BigInt를 사용한다. JavaScript Number의 안전 정수 범위를 넘는 중간값은 허용하지 않는다.
 - 비율의 비교·동률 판정은 표시용 소수 문자열이 아닌 Q 정수값으로 한다. UI에 표시할 때만 소수로 변환한다.
-- 유리수 거듭제곱은 `powIntegerQ(xQ,p)`를 `result=Q`에서 시작해 p회 `mulQ(result,xQ)`를 반복해 계산한다. `powRationalQ(xQ,p,q)=floorRoot_q(powIntegerQ(xQ,p) × Q^(q-1))`이며 `floorRoot_q`는 BigInt 기반 정수 q제곱근(floor integer nth-root)이다. 지수 3/2의 경우 `ratio2=mulQ(xQ,xQ)`, `ratio3=mulQ(ratio2,xQ)`, `pow15Q=isqrt(ratio3×Q)`와 같다. p와 q는 1–8의 양의 정수다. 플랫폼별 Math.pow/Math.sqrt 결과에 의존하지 않는다.
+- 유리수 거듭제곱은 `powIntegerQ(xQ,p)`를 `result=Q`에서 시작해 p회 `mulQ(result,xQ)`를 반복해 계산한다. `powRationalQ(xQ,p,q)=floorRoot_q(powIntegerQ(xQ,p) × Q^(q-1))`이며 `floorRoot_q`는 BigInt 기반 정수 q제곱근(floor integer nth-root)이다. 지수 3/2의 경우 `ratio2=mulQ(xQ,xQ)`, `ratio3=mulQ(ratio2,xQ)`, `pow15Q=isqrt(ratio3×Q)`와 같다. p와 q는 1–8의 양의 정수이며 gcd(p,q)=1로 기약 정규화해 저장한다. 플랫폼별 Math.pow/Math.sqrt 결과에 의존하지 않는다.
 - 손실률과 피해량은 계산 단계마다 Q 단위로 내림한다. 병력/자원 최종 수량은 6장의 최대잔여법으로 정수화한다. 최소 1 손실 같은 암묵적 보정은 금지한다.
 - CombatRulesetVersion은 Q 스케일, 중간 연산 순서, `bigint-floor-nth-root-bisect-v1` 알고리즘 ID를 고정한다. 이 계산 계약을 바꾸면 CombatRulesetVersion을 올린다. BalanceParameterVersion에는 공격/방어/손실 계수와 유리수 지수 p/q 등 수치만 기록한다.
 
@@ -743,7 +743,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 
 ### 27.2 공격력 계산의 단일 반올림 경계
 
-방어 측 구성에는 지역 주둔군과 전투 잠금 시점에 포함된 야전 지원군을 모두 포함한다. 상성 대상 비율은 이 전체 방어 편성의 병종별 수량으로 산출한다.
+방어 측 구성에는 지역 주둔군과 전투 잠금 시점에 포함된 야전 지원군을 모두 포함한다. 상성 대상 비율은 이 전체 방어 편성의 병종별 수량으로 산출한다. 같은 stackId는 snapshot에 정확히 한 번만 존재해야 하며, 지역 주둔군/야전 지원군 양쪽에 중복 포함되면 입력 검증 실패다.
 
 - counterWeightQ(i) = floor(Σ_j(D_j × counterQ(i,j)) / D_total); D_total>0.
 - baseAttackQ(i) = A_i × ATKQ(i).
