@@ -105,7 +105,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     mapBackground.position.set(-projectedWidth / 2, -projectedWidth / 2);
     mapBackground.eventMode = "none";
     worldLayer.pivot.set(worldWidth / 2, worldHeight / 2);
-    cameraLayer.addChild(mapBackground);
+    cameraLayer.addChildAt(mapBackground, 0);
     worldLayer.addChild(tileLayer, terrainDetailLayer, territoryLayer, supplyLayer, routeLayer, markerLayer);
     const tileByPosition = new Map(initialState.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
     let zoom = 1;
