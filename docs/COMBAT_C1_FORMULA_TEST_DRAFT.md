@@ -100,10 +100,10 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ### 5.1 공통 승패
 
-- `AttackPower > DefensePower`: 공격 우세.
-- `AttackPower < DefensePower`: 방어 우세.
-- 두 값이 정확히 같으면 `draw`. 양측 손실 0, 공성/충성도/점령 후속 효과 0, 영지 소유권 유지.
-- 방어력이 0인 정상 무방비 대상은 동률이 아니라 공격 우세로 처리한다.
+- `AttackPowerQ > DefensePowerQ`: 공격 우세.
+- `AttackPowerQ < DefensePowerQ`: 방어 우세.
+- 두 Q 값이 정확히 같으면 `draw`. 양측 손실 0, 공성/충성도/점령 후속 효과 0, 영지 소유권 유지.
+- 방어력 Q 값이 0인 정상 무방비 대상은 동률이 아니라 공격 우세로 처리한다.
 
 ### 5.2 RAID
 
