@@ -23,7 +23,7 @@
 
 ## Current logistics rule
 - No territory supply network, supply-line connectivity checks, field-ration charges, supply stops, or unsupplied-march movement penalties.
-- Food remains an economic resource. The economy charges food upkeep for all faction troops, including troops currently marching; food shortage does not create a separate supply-route penalty.
+- Food remains an economic resource and is charged once through `tickEconomy` as unit upkeep for garrisoned and marching troops. There is no separate march food reservation or field-ration charge.
 
 ## Compatibility baseline
 - GameState schema v3.
