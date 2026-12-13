@@ -1,4 +1,4 @@
-import { RESOURCE_TYPES, type ResourceType } from "../types";
+import { RESOURCE_TYPES } from "../types";
 import { canonicalJson, sha256Hex } from "./canonical";
 import type { CombatInputSnapshot, CombatResult, UnitStack, UnitStackState } from "./types";
 import type {
