@@ -33,6 +33,8 @@ export interface CombatChronicleEvent {
   readonly rulesetVersion: CombatResult["rulesetVersion"];
   readonly balanceParameterVersion: CombatResult["balanceParameterVersion"];
   readonly worldGenerationVersion: CombatInputSnapshot["worldGenerationVersion"];
+  readonly snapshotHash: CombatResult["snapshotHash"];
+  readonly canonicalOutputHash: CombatResult["canonicalOutputHash"];
   readonly gameSecondQ: bigint;
 }
 

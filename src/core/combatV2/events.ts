@@ -23,6 +23,8 @@ export function createCombatChronicleEvent(
     rulesetVersion: result.rulesetVersion,
     balanceParameterVersion: result.balanceParameterVersion,
     worldGenerationVersion: input.worldGenerationVersion,
+    snapshotHash: result.snapshotHash,
+    canonicalOutputHash: result.canonicalOutputHash,
     gameSecondQ: input.command.arrivalGameSecondQ,
   };
 }

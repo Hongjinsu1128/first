@@ -401,6 +401,8 @@ try {
   assert.equal(consumerBundle.chronicle.eventType, "combat_resolved");
   assert.equal(consumerBundle.chronicle.battleId, consumerResult.battleId);
   assert.equal(consumerBundle.chronicle.worldGenerationVersion, "eldoria-world/1");
+  assert.equal(consumerBundle.chronicle.snapshotHash, consumerResult.snapshotHash);
+  assert.equal(consumerBundle.chronicle.canonicalOutputHash, consumerResult.canonicalOutputHash);
   assert.equal(consumerBundle.aiOutcomes.find((outcome) => outcome.factionId === "attacker").ownLosses, 2);
   assert.equal(consumerBundle.aiOutcomes.find((outcome) => outcome.factionId === "attacker").worldGenerationVersion, "eldoria-world/1");
   assert.equal(consumerBundle.aiOutcomes.find((outcome) => outcome.factionId === "attacker").opposingLosses, 1);
