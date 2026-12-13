@@ -110,7 +110,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 `attackerLossRate = clamp(raidBaseLoss / max(raidRatioFloor, PowerRatio), 0, raidLossCap)`.
 `defenderLossRate = clamp(raidBaseLoss × min(raidAdvantageCap, PowerRatio), 0, raidLossCap)`.
 
-- `PowerRatio = AttackPower / DefensePower`.
+- `PowerRatioQ = divQ(AttackPowerQ, DefensePowerQ)`.
 - 방어군이 0이면 공격자 손실 0, 방어자 손실 0, 약탈은 가능하다.
 - 공격 전투력이 0인 입력은 거부한다. 정상 입력에서 공격자가 방어 우세이면 약탈량은 0이다.
 - RAID는 성벽/건물/충성도/점령 효과가 없다. 생존 병력과 약탈품은 출발지로 귀환한다.
@@ -129,7 +129,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 ### 5.4 ASSAULT / VASSAL_STRIKE
 
 - 동률이면 `draw` 규칙을 적용한다.
-- 승리 측 손실률: `min(assaultLossCap, (loserPower / winnerPower) ^ assaultLossExponent)`.
+- 승리 측 손실률: `min(assaultLossCapQ, pow15Q(divQ(loserPowerQ, winnerPowerQ)))` for the candidate exponent 1.50.
 - 패배 측 손실률: 1.0.
 - 패배 측 전투 참가 병력은 전멸 처리한다. 승리 측은 위 비율만큼 손실한다.
 - `winnerPower=0`은 승리 분기로 진입할 수 없다. `loserPower=0`이면 승리 측 손실률 0.
@@ -139,9 +139,9 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ## 6. 정수 손실 배분
 
-전체 병력 수량 `N`, 손실률 `r`에 대해 `totalLoss = floor(N × r)`.
+전체 병력 수량 `N`, Q 손실률 `rQ`에 대해 `totalLoss = floor(N × rQ / Q)`.
 
-1. 소유자·병종별 스택의 정확 손실량 `q_k = quantity_k × r`를 구한다.
+1. 소유자·병종별 스택의 정확 손실량은 `q_k = quantity_k × rQ / Q`의 몫과 나머지로 구한다.
 2. 각 `q_k`를 floor한다.
 3. `totalLoss - Σfloor(q_k)`만큼 소수 잔여가 큰 스택부터 1씩 추가한다.
 4. 잔여 동률은 `factionId` → canonical unit ID → `sourceTerritoryId` → `commandId` → `stackId` 오름차순으로 해소한다. 모든 키는 정규 문자열 비교를 사용한다.
@@ -156,8 +156,8 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 - 공성 피해는 일반 ATK/DEF 전투력과 분리한다.
 - 명령별 `siegeEffectiveness`가 0보다 큰 경우에만 생존 공성 병기의 피해를 적용한다. SKIRMISH는 유효 교전 시 제한 공성, ASSAULT/VASSAL_STRIKE는 공격 측 승리 시 공성을 허용한다.
 - `survivingRam = attackerRamCount - allocatedAttackerLosses.ram`; `survivingCatapult = attackerCatapultCount - allocatedAttackerLosses.catapult`.
-- `wallDamage = min(currentWall, floor(survivingRam × siegeEffectiveness / (currentWall × ramWallDivisor)))` when `currentWall > 0`, otherwise 0.
-- `buildingDamage = min(selectedBuildingLevel, floor(survivingCatapult × siegeEffectiveness / (selectedBuildingLevel × catapultBuildingDivisor)))` when `selectedBuildingLevel > 0`, otherwise 0.
+- `wallDamage = min(currentWall, floor(survivingRam × siegeEffectivenessQ / (Q × currentWall × ramWallDivisor)))` when `currentWall > 0`, otherwise 0.
+- `buildingDamage = min(selectedBuildingLevel, floor(survivingCatapult × siegeEffectivenessQ / (Q × selectedBuildingLevel × catapultBuildingDivisor)))` when `selectedBuildingLevel > 0`, otherwise 0.
 - `siegeEffectiveness`: RAID 0; SKIRMISH의 유효 교전은 `skirmishCap`(no_engagement면 0); ASSAULT/VASSAL_STRIKE는 공격 측 승리 시 1, 그 외 0.
 - 공성 병기는 각자의 대상만 피해를 준다. ram은 건물, catapult는 성벽에 피해를 주지 않는다.
 - 대상이 0이면 피해 0. 음수 레벨·피해는 검증 오류다.
@@ -167,7 +167,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 - 충성도 범위는 0–100, 결과는 `clamp(currentLoyalty - loyaltyDamage, 0, 100)`.
 - RAID/SKIRMISH/REINFORCE의 충성도 피해는 0. SKIRMISH는 기본 비활성 정책을 유지한다.
-- ASSAULT/VASSAL_STRIKE에서 공격 측이 승리하고 방어 측 손실률이 1.0이면 `baseDrop = assaultLoyaltyBase + floor((1 - attackerLossRate) × assaultLoyaltySurvivorBonus)`; `loyaltyDamage = baseDrop + buildingDamage × buildingLoyaltyDamage`.
+- ASSAULT/VASSAL_STRIKE에서 공격 측이 승리하고 방어 측 손실률이 1.0이면 `baseDrop = assaultLoyaltyBase + floor((Q - attackerLossRateQ) × assaultLoyaltySurvivorBonus / Q)`; `loyaltyDamage = baseDrop + buildingDamage × buildingLoyaltyDamage`.
 - 후보 파라미터: `assaultLoyaltyBase=20`, `assaultLoyaltySurvivorBonus=15`, `buildingLoyaltyDamage=5`.
 - 충성도 결과는 `max(0, currentLoyalty - loyaltyDamage)`이며 한 전투에서 한 번만 적용한다. VASSAL_STRIKE는 충성도를 낮출 수 있지만 점령은 할 수 없다.
 
@@ -181,9 +181,9 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ## 8. 약탈 배분
 
-1. `carryCapacity = floorQ(Σ(survivingUnitCount_i × CARRY_i) × raidLootCarryMultiplier)`; Q 연산 후 최종 적재량은 정수 내림한다.
+1. `carryBaseQ = Σ(survivingUnitCount_i × CARRY_i) × Q`; `carryCapacity = floor(mulQ(carryBaseQ, raidLootCarryMultiplierQ) / Q)`로 최종 정수 내림한다.
 2. `totalLoot = min(carryCapacity, Σ lootableResource_k)`. 총 가용 자원이 0이면 `totalLoot=0`으로 종료하며 나눗셈을 하지 않는다.
-3. 각 자원의 정확 배분량은 `exactLoot_k = totalLoot × lootableResource_k / totalLootableResources`.
+3. 각 자원은 정수 분수 `numerator_k = totalLoot × lootableResource_k`, `denominator = totalLootableResources`로 몫/나머지를 계산한다. Q 부동소수점 대신 정확한 정수 나머지를 최대잔여법에 사용한다.
 4. floor 후 잔여량을 소수 잔여가 큰 자원부터 1씩 배분한다. 동률은 canonical resource ID 오름차순.
 5. 어떤 자원도 가용 보유량을 초과해 약탈할 수 없고 음수 잔액을 만들 수 없다.
 6. 공격자가 패배하거나 전투가 성립하지 않으면 약탈량 0.
@@ -396,7 +396,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 - 합산은 정수 합산으로 한다. 공격력 항목별 계산 순서는 병종 ID 오름차순, 대상 병종 ID 오름차순으로 고정한다.
 - 정수 중간값의 오버플로를 피하기 위해 구현 언어에서는 64비트 이상 정수 또는 BigInt를 사용한다. JavaScript Number의 안전 정수 범위를 넘는 중간값은 허용하지 않는다.
 - 비율의 비교·동률 판정은 표시용 소수 문자열이 아닌 Q 정수값으로 한다. UI에 표시할 때만 소수로 변환한다.
-- 거듭제곱 지수 1.5는 `ratio2=mulQ(ratio,ratio)`, `ratio3=mulQ(ratio2,ratio)`, `pow15=isqrt(ratio3×Q)`로 계산한다. 여기서 isqrt는 정수 제곱근(floor integer sqrt)이다. 플랫폼별 Math.pow/Math.sqrt 결과에 의존하지 않는다.
+- 거듭제곱 지수 1.5는 `ratio2=mulQ(ratio,ratio)`, `ratio3=mulQ(ratio2,ratio)`, `pow15Q=isqrt(ratio3×Q)`로 계산한다. 여기서 isqrt는 정수 제곱근(floor integer sqrt)이다. 플랫폼별 Math.pow/Math.sqrt 결과에 의존하지 않는다.
 - 손실률과 피해량은 계산 단계마다 Q 단위로 내림한다. 병력/자원 최종 수량은 6장의 최대잔여법으로 정수화한다. 최소 1 손실 같은 암묵적 보정은 금지한다.
 - 파라미터 버전은 Q 스케일, 연산 순서, 정수 제곱근 알고리즘 ID를 포함한다. 이 계약을 바꾸면 BalanceParameterVersion이 아니라 CombatRulesetVersion도 올린다.
 
