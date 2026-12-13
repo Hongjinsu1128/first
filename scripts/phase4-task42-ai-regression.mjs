@@ -47,6 +47,8 @@ try {
   vassalState = establishVassalage(vassalState, player.id, hostile.id);
   vassalState = {
     ...vassalState,
+    factions: vassalState.factions.map((f) => f.id === hostile.id
+      ? { ...f, buildings: { ...f.buildings, lumber_mill: 10 } } : f),
     vassalRelations: vassalState.vassalRelations.map((relation) => ({
       ...relation, nextTributeAt: 0,
     })),
