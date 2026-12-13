@@ -15,6 +15,33 @@ function BootScreen({ title, detail, action }: { title: string; detail: string; 
   );
 }
 
+function NewGameScreen({ onStart }: { onStart: () => void }) {
+  return (
+    <main className="landing-screen">
+      <div className="landing-backdrop" aria-hidden="true" />
+      <header className="landing-brand">
+        <img src="/assets/eldoria/brand-crest.svg" alt="" />
+        <span><strong>ELDORIA</strong><small>THE AGE OF KINGDOMS</small></span>
+      </header>
+      <section className="landing-copy">
+        <span className="landing-kicker">A KINGDOM STRATEGY SAGA</span>
+        <h1>제국은 무너졌다.<br /><em>왕국의 시대가 시작된다.</em></h1>
+        <p className="landing-story">고대 제국의 폐허 위에 흩어진 18개 귀족 가문의 유산.<br />황실의 비밀을 찾아 대륙을 통일하고, 당신의 왕국을 세우십시오.</p>
+        <div className="landing-actions">
+          <button type="button" className="landing-start" onClick={onStart}><span>새로운 왕국 세우기</span><strong>→</strong></button>
+          <span className="landing-note">60 × 60 대륙 · 7개 경쟁 세력 · 끝없는 패권 전쟁</span>
+        </div>
+      </section>
+      <section className="landing-pillars" aria-label="게임 주요 특징">
+        <article><span>Ⅰ</span><div><strong>왕국을 일구다</strong><small>생산지를 확장하고 수도를 성장시키세요.</small></div></article>
+        <article><span>Ⅱ</span><div><strong>대륙을 정복하다</strong><small>중립 마을과 고대 유적을 차지하세요.</small></div></article>
+        <article><span>Ⅲ</span><div><strong>왕좌를 차지하다</strong><small>가문과 봉신을 이끌어 패권을 쟁취하세요.</small></div></article>
+      </section>
+      <footer className="landing-footer"><span>ELDORIA</span><span>STRATEGY · LEGACY · CONQUEST</span><span>당신의 역사가 이곳에서 시작됩니다.</span></footer>
+    </main>
+  );
+}
+
 export function App() {
   const runtime = useRuntime();
   const state = useStoreSnapshot(runtime.state);
@@ -23,7 +50,7 @@ export function App() {
     return <BootScreen title="저장 데이터 확인 중" detail="브라우저 저장소를 확인하고 있습니다." />;
   }
   if (state.screen === "new-game") {
-    return <BootScreen title="새로운 여정" detail="저장된 게임이 없습니다. 새 게임을 시작할 수 있습니다." action={{ label: "새 게임 시작", run: runtime.startNewGame }} />;
+    return <NewGameScreen onStart={runtime.startNewGame} />;
   }
   if (state.screen === "error") {
     const detail = state.loadResult?.kind === "corrupt"
