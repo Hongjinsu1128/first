@@ -51,3 +51,7 @@
 
 ## 7. 품질 게이트
 각 Task는 별도 PR로 제출한다. TypeScript, 프로덕션 빌드, 관련 Core/AI 회귀, Runtime Browser Smoke 및 T8 Battle Arrival E2E를 실행한다. 실패 또는 미실행 검증이 있으면 병합하지 않는다. 모든 필수 검증이 통과하고 PR이 mergeable일 때 squash 병합한다.
+
+
+## Task 7.2 implementation note
+Settlement capture updates exactly the tile at the settlement coordinate. This follows the existing setting that villages/ruins change hands through capture while avoiding an unapproved radius or automatic territorial expansion. `getTileControlComponents` reports 4-direction connected components deterministically; isolated components are observable but do not receive an invented gameplay penalty. Any broader claim/expansion rule remains a separate decision.
