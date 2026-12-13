@@ -239,7 +239,7 @@
 
 - Phase 10 — 저장 파일 백업·복원: 완료
 - Phase 11 — 접근성·반응형 UX: 완료
-- Phase 12 — 전투 명령·전술 전투: 완료 (전투 명령 호환성 항목 보류) (CORE SPEC과 현행 코드 차이 우선 검토)
+- Phase 12 — 전투 명령·전술 전투: 안전 범위 완료 (다섯 명령 모드 보류)
 - Phase 13 — 외교·봉신 운영: 완료
 - Phase 14 — 전략 AI·시뮬레이션 신뢰성: 완료
 - Phase 15 — 출시 준비·최종 검증: 완료
@@ -286,3 +286,10 @@
 - 출시 검증 체크리스트: `docs/RELEASE_READINESS.md`
 - 자동화: `scripts/phase15-release-readiness.mjs` 및 Phase 15 GitHub Actions
 - 패권 승리 조건·중립/적대 상태·승리 멱등성·세이브 왕복 통합 검증
+
+
+### Phase 15 완료 기록
+- PR #50 병합, main SHA `4a7da3086fc1ec8c8d423c0bd0e8f8352469c557`.
+- 12/12 CI 통과: Phase 15 release readiness, TypeScript, production build, browser smoke, T8 battle E2E 및 기존 Phase 검증.
+- 수동 QA 및 배포는 완료로 주장하지 않으며 RELEASE_READINESS.md 체크리스트에 남아 있다.
+- Phase 10–15 완료 후 논의할 규칙/호환성 항목: `docs/POST_PHASE15_DISCUSSION.md`.
