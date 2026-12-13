@@ -32,10 +32,11 @@ try {
     mapProjection: canvas.dataset.mapProjection,
     mapAngleDegrees: Number(canvas.dataset.mapAngleDegrees),
     mapArtworkProjection: canvas.dataset.mapArtworkProjection,
+    worldTileCount: Number(canvas.dataset.worldTileCount),
   }));
   if (mapSize.width <= 0 || mapSize.height <= 0) throw new Error("World map canvas has no renderable size");
-  if (mapSize.worldWidth !== 30 || mapSize.worldHeight !== 30) {
-    throw new Error("New game world must be 30x30: " + JSON.stringify(mapSize));
+  if (mapSize.worldWidth !== 60 || mapSize.worldHeight !== 60 || mapSize.worldTileCount !== 3600) {
+    throw new Error("New game world must be 60x60 (3,600 tiles): " + JSON.stringify(mapSize));
   }
   if (mapSize.mapArtwork !== "loaded") throw new Error("Original map artwork was not loaded");
   if (mapSize.mapProjection !== "isometric" || mapSize.mapAngleDegrees !== 45) {
@@ -49,7 +50,7 @@ try {
   if (!mapBounds) throw new Error("World map canvas has no visible bounds");
   await page.mouse.click(mapBounds.x + mapBounds.width / 2, mapBounds.y + mapBounds.height / 2);
   const centerSelection = await page.locator(".hud-selection-footer").innerText();
-  if (!/좌표 15, 15/.test(centerSelection)) {
+  if (!/좌표 30, 30/.test(centerSelection)) {
     throw new Error("Isometric center-tile hit testing failed: " + centerSelection);
   }
 
@@ -143,7 +144,7 @@ try {
 
   console.log(JSON.stringify({
     result: "PASS",
-    checks: ["new game", "30x30 world dimensions", "original map artwork loaded", "45-degree isometric map projection", "isometric tile hit testing", "Pixi world map canvas", "governance HUD and promotion requirements", "world chronicle panel and filters", "1x progression", "pause", "5x speed", "20x speed", "manual save", "portable save export", "reload restore", "portable save import", "keyboard map navigation", "mobile and tablet responsive layout"],
+    checks: ["new game", "60x60 world dimensions (3,600 tiles)", "original map artwork loaded", "45-degree isometric map projection", "isometric tile hit testing", "Pixi world map canvas", "governance HUD and promotion requirements", "world chronicle panel and filters", "1x progression", "pause", "5x speed", "20x speed", "manual save", "portable save export", "reload restore", "portable save import", "keyboard map navigation", "mobile and tablet responsive layout"],
     savedGameSeconds: savedTime,
     restoredGameSeconds: restoredTime,
   }, null, 2));
