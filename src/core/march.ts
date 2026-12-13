@@ -69,14 +69,21 @@ function getTravelSpeed(units: MarchState["units"], faction: FactionGameState): 
   return slowest * relicMultiplier;
 }
 
+function travelSecondsForDistance(
+  distanceInTiles: number,
+  units: MarchState["units"],
+  faction: FactionGameState,
+): number {
+  if (distanceInTiles <= 0) return 0;
+  return distanceInTiles / getTravelSpeed(units, faction) * 3600;
+}
+
 function travelSecondsForPath(
   pathTileKeys: string[],
   units: MarchState["units"],
   faction: FactionGameState,
 ): number {
-  const distanceInTiles = Math.max(0, pathTileKeys.length - 1);
-  if (distanceInTiles === 0) return 0;
-  return distanceInTiles / getTravelSpeed(units, faction) * 3600;
+  return travelSecondsForDistance(pathTileKeys.length - 1, units, faction);
 }
 
 function cloneCargo(cargo?: Partial<ResourceAmounts>): Partial<ResourceAmounts> {
@@ -206,7 +213,11 @@ export function tickMarches(
       const returnPath = march.pathTileKeys ? [...march.pathTileKeys].reverse() : [];
       const returnTime = returnPath.length > 0
         ? travelSecondsForPath(returnPath, march.units, faction)
-        : 0;
+        // Older saves may contain active marches created before tile routes were persisted.
+        : travelSecondsForDistance(Math.hypot(
+            march.destination.x - march.origin.x,
+            march.destination.y - march.origin.y,
+          ), march.units, faction);
       // Pause at the destination for one simulation boundary so the orchestration
       // layer can resolve combat/capture before any return leg is advanced.
       nextMarches.push({
