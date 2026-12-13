@@ -1,16 +1,60 @@
-import { GameCanvas } from '../../rendering/pixi/GameCanvas';
-import { SidePanel } from './SidePanel';
-import { TopBar } from './TopBar';
+import { useState } from "react";
+import { GameCanvas } from "../../rendering/pixi/GameCanvas";
+import { SidePanel, type PanelTab } from "./SidePanel";
+import { TopBar } from "./TopBar";
 
-// 레이아웃: 상단 바 / 중앙 지도 영역(Pixi) / 우측 패널. HUD는 캔버스 위에 겹치지 않는다.
+const NAV_ITEMS: { id: PanelTab; icon: string; label: string; detail: string }[] = [
+  { id: "economy", icon: "⌂", label: "마을 관리", detail: "건설과 생산" },
+  { id: "army", icon: "⚔", label: "군사", detail: "훈련과 출정" },
+  { id: "realm", icon: "♜", label: "통치·외교", detail: "작위와 봉신" },
+  { id: "legacy", icon: "✦", label: "가문 유산", detail: "계승과 유물" },
+  { id: "chronicle", icon: "▤", label: "보고서", detail: "전투와 세계사" },
+];
+
+function RealmNavigation({ activeTab, onSelect }: { activeTab: PanelTab; onSelect: (tab: PanelTab) => void }) {
+  return (
+    <aside className="realm-navigation">
+      <div className="realm-navigation-title">왕국 메뉴</div>
+      <nav aria-label="왕국 메뉴">
+        {NAV_ITEMS.map((item) => (
+          <button key={item.id} type="button" className={activeTab === item.id ? "is-active" : ""}
+            aria-pressed={activeTab === item.id} onClick={() => onSelect(item.id)}>
+            <span className="realm-nav-icon" aria-hidden="true">{item.icon}</span>
+            <span className="realm-nav-copy"><strong>{item.label}</strong><small>{item.detail}</small></span>
+            <span className="realm-nav-arrow" aria-hidden="true">›</span>
+          </button>
+        ))}
+      </nav>
+      <div className="realm-navigation-note">
+        <span className="realm-nav-seal">E</span>
+        <strong>ELDORIA</strong>
+        <small>왕국의 시대</small>
+      </div>
+    </aside>
+  );
+}
+
 export function Hud() {
+  const [activeTab, setActiveTab] = useState<PanelTab>("economy");
   return (
     <div className="hud-root">
       <TopBar />
-      <main className="hud-map">
-        <GameCanvas />
+      <RealmNavigation activeTab={activeTab} onSelect={setActiveTab} />
+      <main className="hud-map" aria-label="엘도리아 월드맵">
+        <div className="map-frame">
+          <div className="map-frame-heading">
+            <span>WORLD ATLAS</span>
+            <strong>대륙 지도</strong>
+            <span className="map-frame-hint">타일을 선택해 영토와 행동을 확인하세요</span>
+          </div>
+          <GameCanvas />
+        </div>
       </main>
-      <SidePanel />
+      <SidePanel activeTab={activeTab} onTabChange={setActiveTab} />
+      <footer className="hud-bottom">
+        <span>ELDORIA <i>·</i> 왕국 경영 시뮬레이션</span>
+        <span>영토 확장 <i>·</i> 경제 성장 <i>·</i> 외교와 전쟁</span>
+      </footer>
     </div>
   );
 }
