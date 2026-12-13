@@ -54,6 +54,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       return;
     }
     const mapTexture = await Assets.load(initialMapUrl);
+    app.canvas.dataset.mapArtwork = "loaded";
     host.appendChild(app.canvas);
     app.canvas.tabIndex = 0;
     app.canvas.setAttribute("role", "application");
@@ -63,6 +64,8 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     const initialState = core.getSnapshot();
     const worldWidthTiles = initialState.worldWidth;
     const worldHeightTiles = initialState.worldHeight;
+    app.canvas.dataset.worldWidth = String(worldWidthTiles);
+    app.canvas.dataset.worldHeight = String(worldHeightTiles);
     const worldLayer = new Container();
     const tileLayer = new Graphics();
     const routeLayer = new Graphics();
