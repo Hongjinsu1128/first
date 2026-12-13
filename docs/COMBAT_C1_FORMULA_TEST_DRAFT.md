@@ -200,7 +200,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ## 8. 약탈 배분
 
-- 신규 저장 구조의 faction resource balance는 Q 단위 정수다. `lootableResource_k = floor(max(0, resourcesQ[k] - reservedResourcesQ[k]) / Q)`이며 대상은 faction-level wood/stone/iron/food/gold 잔액이다. 별도 예약/에스크로 필드가 존재하면 예약분을 제외하며, 현행 v3처럼 예약 필드가 없으면 예약량은 0으로 본다. 영지 귀속 자산은 faction-level RAID 약탈 대상에 자동 합산하지 않는다.
+- 신규 저장 구조의 faction resource balance는 Q 단위 정수다. ownerFactionId가 존재하면 `lootableResource_k = floor(max(0, resourcesQ[k] - reservedResourcesQ[k]) / Q)`이며 대상은 faction-level wood/stone/iron/food/gold 잔액이다. ownerFactionId가 null인 중립 영지는 lootableResource_k=0이다. 별도 예약/에스크로 필드가 존재하면 예약분을 제외하며, 현행 v3처럼 예약 필드가 없으면 예약량은 0으로 본다. 영지 귀속 자산은 faction-level RAID 약탈 대상에 자동 합산하지 않는다.
 1. `carryBaseQ = Σ(survivingUnitCount_i × CARRY_i) × Q`; `carryCapacity = floor(mulQ(carryBaseQ, raidLootCarryMultiplierQ) / Q)`로 최종 정수 내림한다.
 2. `totalLoot = min(carryCapacity, Σ lootableResource_k)`. 총 가용 자원이 0이면 `totalLoot=0`으로 종료하며 나눗셈을 하지 않는다.
 3. 각 자원은 정수 분수 `numerator_k = totalLoot × lootableResource_k`, `denominator = Σ lootableResource_k`로 몫/나머지를 계산한다. 정확한 정수 나머지를 최대잔여법에 사용한다.
