@@ -1,5 +1,6 @@
 import { RESOURCE_TYPES } from "../types";
 import { canonicalJson, sha256Hex } from "./canonical";
+import { resolveCombat } from "./resolver";
 import type { CombatInputSnapshot, CombatResult, UnitStack, UnitStackState } from "./types";
 import type {
   AppliedCombatRecord, CombatApplyOutcome, CombatChronicleEvent, CombatLockOutcome,
@@ -313,6 +314,10 @@ export function applyCombatResult(
 ): CombatApplyOutcome {
   assertRevision(state);
   validateApplyEnvelope(input, result);
+  const expectedResult = resolveCombat(input);
+  if (expectedResult.canonicalOutputHash !== result.canonicalOutputHash) {
+    throw new Error("Settlement rejected a result that does not match the canonical resolver output.");
+  }
   const existing = state.appliedBattles[result.battleId];
   if (existing) {
     if (existing.snapshotHash === result.snapshotHash
