@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useRuntime } from "./runtime/RuntimeContext";
 import { useStoreSnapshot } from "../ui/hooks/useStoreSnapshot";
 import { Hud } from "../ui/hud/Hud";
@@ -17,10 +18,10 @@ function BootScreen({ title, detail, action }: { title: string; detail: string; 
 
 function NewGameScreen({ onStart }: { onStart: () => void }) {
   return (
-    <main className="landing-screen">
+    <main className="landing-screen" style={{ "--eldoria-hero": `url("${import.meta.env.BASE_URL}assets/eldoria/hero-realm.svg")` } as CSSProperties}>
       <div className="landing-backdrop" aria-hidden="true" />
       <header className="landing-brand">
-        <img src="/assets/eldoria/brand-crest.svg" alt="" />
+        <img src={`${import.meta.env.BASE_URL}assets/eldoria/brand-crest.svg`} alt="" />
         <span><strong>ELDORIA</strong><small>THE AGE OF KINGDOMS</small></span>
       </header>
       <section className="landing-copy">\n        <h2 className="landing-accessible-heading">새로운 여정</h2>
