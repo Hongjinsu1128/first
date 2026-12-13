@@ -165,7 +165,25 @@ export function SidePanel() {
               <ul className="hud-queue">{player.relicEffects.map((effect, index) => <li key={`${effect.type}-${index}`}><strong>{effect.type}</strong><span>{effect.value}</span></li>)}</ul>}
           </section>
         )}
-        {tab === "realm" && <GovernancePanel player={player} snapshot={snapshot} selectedTerritory={selectedTerritory} runCommand={runCommand} />}
+        {tab === "realm" && (
+          <section>
+            <h3>왕 즉위</h3>
+            {player.isKing ? <p className="hud-success">왕위에 올랐습니다.</p> : coronation ? (
+              <>
+                <p className="hud-muted">CORE SPEC v1.0 기준 즉위 요건</p>
+                <ul className="hud-requirements">
+                  {Object.entries(coronation.requirements).map(([key, requirement]) => {
+                    const labels: Record<string, string> = { settlements: "거점", regionsControlled: "통제 권역", prestige: "명성", houseLegacies: "가문 유산", imperialLegacies: "황실 유산" };
+                    return <li key={key}><span>{labels[key] ?? key}</span><strong className={requirement.met ? "is-met" : ""}>{String(requirement.current)} / {String(requirement.required)}</strong></li>;
+                  })}
+                </ul>
+                <button type="button" className="hud-primary" disabled={!coronation.eligible}
+                  onClick={() => runCommand({ type: "Coronate", factionId: player.id }, "즉위 의식이 완료되었습니다.")}>즉위 의식 진행</button>
+              </>
+            ) : <p className="hud-muted">즉위 조건을 계산할 수 없습니다.</p>}
+            <GovernancePanel player={player} snapshot={snapshot} selectedTerritory={selectedTerritory} runCommand={runCommand} />
+          </section>
+        )}
         {tab === "chronicle" && (
           <section>
             <h3>전투 및 행군 기록</h3>
