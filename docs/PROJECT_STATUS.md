@@ -82,3 +82,5 @@ Read `docs/README.md` for the current document index.
 Historical phase plans, implementation notes, early proposals, and old operating documents are retained under `docs/archive/`. They are historical references, not current instructions or sources of truth.
 
 - New-game defaults are now 60×60. Existing GameState v3 saves retain their stored dimensions; starting a fresh game is required to use the expanded map. Village, ruin, faction, and combat balance counts are unchanged in this size-only expansion.
+
+- Map presentation no longer loads or displays `docs/assets/map.png`; the isometric diamond is generated entirely from the 60×60 world tiles. Terrain tile fills are opaque enough to read clearly without the artwork underneath.
