@@ -124,7 +124,9 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   await page.getByRole("heading", { name: "새로운 여정" }).waitFor();
   await page.getByRole("button", { name: "왕국 이어하기" }).click();
-  await page.locator(".hud-game-time").waitFor();
+  await page.waitForTimeout(500);
+  if (await page.locator(".hud-game-time").count() === 0) throw new Error("Continue action did not enter the HUD: " + JSON.stringify({ body: await page.locator("body").innerText(), pageErrors }));
+  await page.locator(".hud-game-time").waitFor({ state: "visible", timeout: 5000 });
   const restoredTime = await gameSeconds();
   if (restoredTime < savedTime) throw new Error("Save restore lost elapsed time: saved " + savedTime + ", restored " + restoredTime);
 
