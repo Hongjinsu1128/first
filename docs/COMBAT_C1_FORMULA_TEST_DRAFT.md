@@ -713,3 +713,93 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 - G-11~G-18은 산술 또는 결정적 정책 분기 기준을 대조했다. 이 중 동시성·원자성·상태 해시 검증은 실제 구현 테스트가 별도로 필요하다.
 - 이 검증은 C1 후보 수치의 밸런스 적절성을 승인하지 않는다. 수식의 산술 일관성만 확인한다.
 - 런타임 구현 전 G-01~G-18을 TypeScript 테스트로 옮기고, 각 결과 DTO 전체를 exact match 해야 한다.
+
+
+
+## 27. 정규 Q 계산 순서와 동률 보정
+
+이 장은 §4–§7의 개념식을 구현 시 서로 다르게 해석하지 않도록 연산 순서를 고정한다. 아래는 계산 계약이며 TypeScript 코드 구현은 별도 승인 후 수행한다.
+
+### 27.1 입력 정규화
+
+1. 모든 병력 수량·레벨은 0 이상의 정수여야 한다. 병력 수량 합계가 안전 정수 범위를 넘을 수 있는 구현은 BigInt를 사용한다.
+2. 모든 파라미터 decimal은 JSON Number의 이진 부동소수점 값이 아니라 원본 십진 문자열/정확한 유리수로 파싱한 뒤 floor(value × Q)로 Q 변환한다.
+3. Q 파라미터는 허용 범위 검사 후 canonical 정수로 고정한다. 파라미터 이름/값/범위/단위는 ParameterVersion manifest에 포함한다.
+4. 모든 ID 정렬은 UTF-8 byte 기준 ordinal 비교를 사용한다. 로케일 정렬, 대소문자 무시, UI 표시명 정렬은 금지한다.
+
+### 27.2 공격력 계산의 단일 반올림 경계
+
+방어 측 구성에는 지역 주둔군과 전투 잠금 시점에 포함된 야전 지원군을 모두 포함한다. 상성 대상 비율은 이 전체 방어 편성의 병종별 수량으로 산출한다.
+
+- counterWeightQ(i) = floor(Σ_j(D_j × counterQ(i,j)) / D_total); D_total>0.
+- baseAttackQ(i) = A_i × ATKQ(i).
+- effectiveAttackQ(i) = mulQ(mulQ(baseAttackQ(i), counterWeightQ(i)), terrainAttackModifierQ(i)).
+- AttackPowerQ = Σ_i effectiveAttackQ(i); 병종 ID 오름차순으로 계산/합산한다.
+- counterWeightQ는 병종별 대상 수량에 대해 한 번만 나눗셈한다. 개별 targetShare를 각각 내림해 합계가 Q보다 작아지는 방식은 사용하지 않는다.
+
+### 27.3 방어력 계산의 단일 반올림 경계
+
+- attackerInfantryShareQ = floor(A_infantry × Q / A_total).
+- attackerCavalryShareQ = Q - attackerInfantryShareQ. 분류가 두 그룹뿐이므로 합계는 정확히 Q다.
+- defContributionQ(j) = floor((A_infantry × DEF_INFQ(j) + A_cavalry × DEF_CAVQ(j)) / A_total).
+- 지역 주둔군/야전 지원군 각각에 count × defContributionQ를 적용해 별도 합산한다.
+- GarrisonArcherBonusQ = mulQ(localArcherCount × archerDefContributionQ, garrisonArcherDefenseQ - Q).
+- WallBonusQ = mulQ(LocalGarrisonDefenseQ, wallLevel × wallDefensePerLevelQ).
+- DefensePowerQ = mulQ(LocalGarrisonDefenseQ + FieldSupportDefenseQ + GarrisonArcherBonusQ + WallBonusQ, terrainDefenseModifierQ).
+- 성벽/궁수 보너스는 지역 주둔군 항목에만 적용한다. 야전 지원군의 수량·소유 세력·출발지와 관계없이 이 보너스는 적용하지 않는다.
+
+### 27.4 손실·공성·충성도 순서
+
+- 모든 전투력/손실률 Q 연산은 §15.1의 floor 규칙을 사용한다.
+- 손실률 Q를 확정한 다음 §6 최대잔여법으로 정수 병력 손실을 배분한다. 공성은 그 정수 손실을 뺀 생존 ram/catapult만 사용한다.
+- 공성 피해를 계산한 다음 건물 피해에 따른 충성도 보너스를 계산한다. 충성도 피해는 한 번만 적용한다.
+- 점령 적격성은 명령 유형, 결과 코드, 공격 승리, loyaltyAfter, captureProtected를 모두 확인한다. 점령 소유권 변경은 원자적 적용기에서만 수행한다.
+- 약탈은 전투 결과 및 생존 병력 수량 확정 후 수행한다. 패배/무효/무교전은 약탈 0이다.
+- FOOD는 실제 경과 게임 시간으로 계산하고 전투력/손실률 계산과 분리한다. 같은 elapsed interval에 대해 march updater와 battle applier가 중복 청구하지 않도록 시간 구간 소유자를 하나로 고정한다.
+
+### 27.5 결과 코드 매트릭스
+
+| Result code | 의미 | RAID | SKIRMISH | ASSAULT | VASSAL_STRIKE |
+|---|---|---:|---:|---:|---:|
+| attacker_win | 공격 전투력 우세 | 허용 | 허용 | 허용 | 허용 |
+| defender_win | 방어 전투력 우세 | 허용 | 허용 | 허용 | 허용 |
+| draw | 정확 동률 | 사용 안 함; 손실식 수행, loot 0 | 사용 안 함; 양측 제한 손실 | 양측 손실 0, 후속 효과 0 | 양측 손실 0, 후속 효과 0 |
+| unopposed | 방어 병력/전투력 0 | 손실 0, 약탈 가능 | no_engagement 처리 | 공격 승리, defender loss 0 | 공격 승리, defender loss 0 |
+| no_engagement | SKIRMISH 한쪽 전투력 0 | 사용 안 함 | 양측 손실·공성·충성도 0 | 사용 안 함 | 사용 안 함 |
+| rejected | 입력/명령 유효성 실패 | 명령 거부 | 명령 거부 | 명령 거부 | 명령 거부 |
+
+- REINFORCE는 전투 결과 코드가 아니라 병력 배치/지원 명령 결과(reinforce_accepted, reinforce_rejected, reinforce_expired)를 사용한다.
+- unopposed는 DefensePowerQ=0인 유효 상태다. no_engagement는 SKIRMISH에서 한쪽 전투력이 0인 특수 종료다. 둘은 같은 코드로 합치지 않는다.
+- draw는 ASSAULT/VASSAL_STRIKE에만 적용한다. G-05는 이 명령의 동률 벡터다.
+
+### 27.6 동일 시간대 지원군 도착과 전투 잠금
+
+동일 arrivalGameSecondQ에 도착한 지원군을 배열 순서에 따라 우연히 포함/제외하는 문제를 막기 위해 이벤트 단계를 고정한다.
+
+1. 게임 시간 경계에서 해당 시각까지 도착한 이동/지원 도착 이벤트를 수집한다.
+2. 지원 도착 이벤트를 arrivalGameSecondQ → territoryId → commandId 순으로 확정하고 유효 병력을 해당 영지의 field support 후보로 등록한다.
+3. 같은 시각의 적대 공격 명령은 arrivalGameSecondQ → territoryId → commandId 순으로 정렬한다.
+4. 첫 유효 공격 명령이 영지/참가군 snapshot을 잠근다. 잠금 이후 도착한 지원은 해당 전투에서 제외한다.
+5. 같은 영지의 후속 공격 명령은 앞선 전투 결과 적용 후 갱신된 상태에서 다시 검증한다.
+6. 하나의 병력 스택은 한 명령에만 예약될 수 있다. 여러 영지에 대한 동시 예약은 시간/영지/명령 정렬 결과상 최초 유효 예약만 승인한다.
+
+이 규칙으로 같은 초에 도착한 지원은 공격 snapshot 전에 반영되며, 잠금 이후 도착한 지원은 반영되지 않는다. 구현 시 지원 도착 단계와 공격 명령 잠금 단계를 하나의 명시적 scheduler phase로 분리한다.
+
+## 28. C1 문서 설계 종료 체크리스트
+
+문서 수준의 C1 후보 설계는 아래 항목을 모두 정의했다. 이는 런타임 테스트 통과나 사용자 승인을 뜻하지 않는다.
+
+- [x] Q 정밀도, 정수 연산, 제곱근/유리수 거듭제곱
+- [x] 공격/방어 계산 및 지역 주둔군/야전 지원군 보정 범위
+- [x] RAID/SKIRMISH/ASSAULT/VASSAL_STRIKE 결과·손실·동률·무방비 분기
+- [x] 정수 손실 최대잔여 배분과 다세력 소유권
+- [x] 공성 피해·대상 건물 선택·0레벨 경계
+- [x] 충성도 피해·회복·점령 조건
+- [x] 신규 월드 초기 영지 후보값 및 명시적 보호 필드
+- [x] FOOD·행군·안전 정지·보급 재개·안전 귀환
+- [x] 같은 시간대 지원 도착·전투 잠금·동일 영지 명령 순서
+- [x] 세이브 호환 후보·마이그레이션 원칙·신규 스키마 요구사항
+- [x] 단일 resolver·결과 DTO·모든 소비자 계약
+- [x] G-01–G-20 및 속성/경계 검증 정의
+
+**아직 남은 검증/승인:** G-01–G-20을 TypeScript exact-match 테스트로 옮기는 작업, 자동화된 속성/통합 테스트, 사용자 C1 승인, 별도 런타임 구현 승인. 문서 수준 설계가 닫혔더라도 이 네 항목은 완료된 것으로 표시하지 않는다.
