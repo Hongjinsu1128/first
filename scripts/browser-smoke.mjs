@@ -36,6 +36,8 @@ try {
   await page.getByRole("heading", { name: "작위 및 통치 권한" }).waitFor();
   await page.getByRole("heading", { name: "왕 즉위" }).waitFor();
   await page.getByRole("heading", { name: "대영주 승급 조건" }).waitFor();
+  await page.getByText(/수락 점수/).first().waitFor();
+  await page.getByRole("heading", { name: "영구 외교 기록" }).waitFor();
 
   await page.getByRole("button", { name: "연대기" }).click();
   await page.getByRole("heading", { name: "세계 연대기" }).waitFor();
