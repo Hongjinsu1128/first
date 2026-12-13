@@ -13,9 +13,11 @@ The target system consists of:
 
 The user further directed that foundational combat laws must be defined independently of tunable balance values, like physical laws that apply universally. The design now distinguishes invariants from versioned balance parameters.
 
-Detailed migration and integration plan: [CORE SPEC Combat Migration Design](CORE_SPEC_COMBAT_MIGRATION_DESIGN.md).
+Primary unified rules draft: [Unified Combat Rulebook Draft](UNIFIED_COMBAT_RULEBOOK_DRAFT.md). Supporting source audit and migration plan: [CORE SPEC Combat Migration Design](CORE_SPEC_COMBAT_MIGRATION_DESIGN.md).
 
-**Still unresolved before implementation:** source formula/parameter conflicts, migration of legacy `siege_engine`, defaults for territory loyalty/buildings/garrisons, mapping of eight world terrain types to four combat terrains, vassal-strike capture semantics, reinforcement lifecycle, and movement/upkeep units. These are listed as D1–D7 in the design document.
+The unified draft v0.4 records the user's approval of U1–U15 as the C0 baseline. It establishes one attack/defense formula based on the unit-stat table, explicit target-by-target counter weighting, a single ordered resolution pipeline, fixed command permissions, and explicit force ownership. Balance values remain versioned parameters. C0 approval is not runtime or save-migration authorization.
+
+**Current gate:** C0 is approved. A complete C1 design candidate is drafted in [COMBAT_C1_FORMULA_TEST_DRAFT.md](COMBAT_C1_FORMULA_TEST_DRAFT.md), covering formulas, Q fixed-point arithmetic, G-01–G-20, siege/loyalty/plunder/upkeep, territory initialization, march supply, concurrency, v3 migration, and the single resolver integration contract. Independent arithmetic verification for G-01–G-10 and G-19–G-20, plus conversion/policy/boundary review for G-11–G-18, is recorded in C1 §26. Runtime TypeScript exact-match tests, automated checks, and user review remain pending. The staged implementation/QA/migration sequence is documented in [COMBAT_IMPLEMENTATION_PLAN_DRAFT.md](COMBAT_IMPLEMENTATION_PLAN_DRAFT.md); it does not authorize implementation. Runtime implementation, GameState changes, and save migration remain unauthorized until C1 is accepted and the user separately approves implementation.
 
 ## 2. World dimensions and regional concepts
 

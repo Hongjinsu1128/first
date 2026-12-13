@@ -13,11 +13,11 @@
 3. Read only the relevant canonical source/design document for the requested task.
 
 ## Approved combat direction
-The user selected CORE SPEC v1.0 as the target combat model (five unit types, five orders, four combat terrains). This is a design direction, not permission to implement. Foundational combat invariants must be separate from versioned balance parameters. See `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md`.
+The user selected CORE SPEC v1.0 as the target combat model (five unit types, five orders, four combat terrains) and explicitly approved U1–U15 as the C0 baseline. Read `docs/UNIFIED_COMBAT_RULEBOOK_DRAFT.md` for approved C0 laws and command semantics. Read `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md` for the document-level C1 design candidate (through §28, including Q arithmetic, command boundaries, G-01–G-20, migration, and resolver integration). The document design is complete as a candidate, but C1 is not yet user-approved and runtime exact-match tests remain pending. Read `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` for the staged implementation/QA/migration plan; it does not authorize implementation. `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` is the source audit.
 
 ## Working rules
 - Never treat archived documents as current instructions or authoritative status.
 - Preserve existing saves, deterministic seed behavior, and the Godot project.
-- Do not invent decisions where the canonical documents show unresolved questions.
+- Distinguish approved C0 rules from unapproved C1 proposals. Where C1 gives a candidate, preserve its candidate status until the user approves it; do not silently promote it to a rule.
 - When implementation is resumed, use a feature branch and verify the exact commit with CI; do not claim local tests unless they were run locally.
 - The user has previously authorized merging clean PRs after required checks pass, but do not merge when checks are pending or failing.

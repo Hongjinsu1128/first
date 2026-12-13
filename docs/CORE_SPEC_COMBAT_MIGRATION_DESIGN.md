@@ -1,8 +1,8 @@
 # CORE SPEC v1.0 Combat System — Migration & Integration Design (Draft)
 
-Status: **Design draft — B direction approved. Combat foundations are defined independently from tunable balance parameters; implementation and save migration remain unapproved.**
+Status: **C0 baseline approved (U1–U15). C1 formulas/migration remain design candidates; runtime implementation and save migration are not approved.**
 
-Decision recorded: adopt the five-unit / five-command / four-combat-terrain model in `docs/eldoria_core_spec_v1.md` as the target combat ruleset. This document plans the migration from the current web Core without silently changing source values or destroying existing saves.
+Decision recorded: adopt the five-unit / five-command / four-combat-terrain model in `docs/eldoria_core_spec_v1.md` as the target combat ruleset. The approved C0 rule semantics are centralized in [`UNIFIED_COMBAT_RULEBOOK_DRAFT.md`](UNIFIED_COMBAT_RULEBOOK_DRAFT.md). C1 formula, parameter, migration, and resolver candidates are centralized in [`COMBAT_C1_FORMULA_TEST_DRAFT.md`](COMBAT_C1_FORMULA_TEST_DRAFT.md). This document is supporting evidence for source audit and migration planning; it does not override either canonical document. No source values or saves are silently changed.
 
 ## 1. Target ruleset
 
@@ -22,11 +22,11 @@ The identifiers and values above are copied from CORE SPEC v1.0. No balancing ch
 
 | Order | Intended outcome | Combat cap / siege | Post-combat behavior |
 |---|---|---|---|
-| `raid` | Hit-and-run, prioritize loot | Loss formula in source; no siege | Calculate loot from surviving carry capacity, then return |
-| `skirmish` | Limited engagement, no conquest | Stop at 40–50% cap (default 45%); partial siege | Apply loyalty reduction only under source condition; never capture |
-| `assault` | Full conquest attempt | Continue to annihilation; full siege when attacker has advantage | Apply loyalty reduction; capture when resulting loyalty <= 0 |
+| `raid` | Hit-and-run, prioritize loot | C1 command-specific loss formula; no siege | Proportional faction-resource loot by surviving carry capacity, then return |
+| `skirmish` | Limited engagement, no conquest | Both sides take bounded losses (default cap 45%); partial siege only on valid engagement | Loyalty damage 0 by default; never capture; survivors return |
+| `assault` | Full conquest attempt | Full engagement; siege only under the C1 command/result conditions | Apply loyalty reduction; capture only when attack wins, post-battle loyalty/resistance is 0, and explicit capture protection is false |
 | `reinforce` | Join friendly/subject territory defense | Not a standalone call to `resolveCombat`; aggregate eligible garrisons before battle | Food upkeep charged to dispatching faction |
-| `vassal_strike` | Overlord calls eligible vassals into a coordinated offensive | Full-engagement calculation in supplied source | Vassal dispatch/refusal from policy and discontent; capture behavior needs an explicit source-rule decision (see §8) |
+| `vassal_strike` | Overlord calls eligible vassals into a coordinated offensive | Full engagement; siege/loyalty effects follow the unified command contract | Vassal dispatch/refusal from policy and discontent; may reduce loyalty but cannot capture (C0 U6) |
 
 ### 1.3 Combat terrain
 
@@ -176,24 +176,23 @@ Migration plan:
 2. Add explicit v3→v4 migration function and report every conversion.
 3. `heavy_cavalry` → `cavalry` is a direct identifier migration, but the stat/movement change must be surfaced because it changes behavior.
 4. Do not split `siege_engine` into `ram` and `catapult` until a user-approved deterministic conversion rule is selected. Until then, preserve it in a legacy compatibility field or require a migration choice; never duplicate its quantity.
-5. Initialize missing territory loyalty/buildings/garrisons using documented defaults only after those defaults are approved.
+5. Never initialize missing territory-local loyalty/buildings/garrisons for an existing v3 save. New-world generation may use only a fully explicit, separately approved spawn table; missing entries fail generation.
 6. Preserve resources, faction identities, ownership, legacy progress, relic effects, elapsed time, chronicle, and march routes.
 7. Export a migration report and keep the original v3 file unchanged until the v4 save has passed validation.
 8. Add round-trip, rollback, deterministic migration, and corrupted-save tests.
 
-## 6. Integration sequence
+## 6. Current implementation sequence
 
-| Step | Work | Exit criteria |
-|---|---|---|
-| C0 | Freeze source contract and resolve source inconsistencies | Every table/formula has one authoritative value; open issues signed off |
-| C1 | Add canonical combat types/rules and pure unit tests | Exact formula fixtures for all orders, terrains, edge cases |
-| C2 | Add schema v4 territory/garrison/order model and v3 migration | Existing saves migrate without data loss; unresolved siege mapping blocked |
-| C3 | Add march order lifecycle and movement terrain adapter | All five orders travel, pause, return, and replay deterministically |
-| C4 | Add assault/skirmish/raid application | Loyalty, siege/building, loot, capture and Chronicle atomicity verified |
-| C5 | Add reinforcement and vassal strike | Contributor ownership, upkeep, refusal, and subject-rank constraints verified |
-| C6 | UI, AI, balance telemetry and release migration | Player can issue/read orders; AI uses only permitted orders; regression and performance pass |
+The original C0–C6 sequence below this audit has been superseded by the staged plan in `COMBAT_IMPLEMENTATION_PLAN_DRAFT.md`. Use its I0–I8 stages as the only current implementation order.
 
-No implementation should begin past C0 until the decisions in §8 are resolved.
+- I0: freeze approved C0 and obtain explicit C1/implementation approval.
+- I1–I3: types, Q arithmetic, pure resolver, exact-match golden tests.
+- I4: atomic applier, reservations, idempotency, rollback.
+- I5–I6: march/supply and player/AI/Chronicle/replay integration.
+- I7: separately approved v3 migration and schema transition.
+- I8: automated, browser, manual, performance and rollback verification.
+
+C0 approval alone is not implementation authorization. No runtime implementation, GameState schema change, or save migration may begin until C1 is accepted and implementation is separately authorized.
 
 ## 7. Required regression coverage
 
@@ -210,33 +209,21 @@ No implementation should begin past C0 until the decisions in §8 are resolved.
 - v3→v4 migration fixtures for old saves with no marches, outbound marches, returning marches, legacy units, relics, vassals, and victory state.
 - Deterministic save/load/replay at each order lifecycle boundary.
 
-## 8. Open decisions required before coding
+## 8. Historical open decisions — superseded by C0/C1
 
-### D1 — CORE SPEC internal stat inconsistency (blocking)
-The unit table and supplied `resolveCombat` function disagree on some numeric values (for example, defense columns versus hard-coded defender coefficients). This is a **parameter-source conflict**, not a conflict about foundational laws. Extract every numeric coefficient into one versioned parameter set, then resolve duplicate/conflicting values as a baseline parameter decision. Do not treat current function literals as immutable laws, and do not silently blend the table and function. Record the selected baseline as the initial balance version; later balance patches may change it without changing the invariants in §1.0.
+The questions below were blocking in the original source audit. They are no longer active as written because the user approved the C0 decisions U1–U15 and the C1 document now contains detailed candidates. The canonical source of truth is the unified rulebook plus the C1 candidate; this supporting audit must not be used to reopen already approved C0 decisions.
 
-### D2 — Legacy siege migration (blocking)
-How should one old `siege_engine` unit convert to the two new types? Options: all ram, all catapult, fixed split (requires a ratio), or preserve as a non-trainable legacy unit until retired. Recommendation: preserve as a legacy compatibility unit in migrated saves; new recruitment uses ram/catapult. This avoids inventing unit composition and avoids duplicating the old count.
+| Historical item | Current disposition | Canonical reference |
+|---|---|---|
+| D1 — DEF table vs hard-coded defense coefficients | Resolved in C0: DEF_INF/DEF_CAV table is the sole canonical defense source; old literals are excluded. | Unified Rulebook §20 U1; C1 §4, §27 |
+| D2 — legacy siege_engine conversion | Resolved in C0: preserve the original count in legacy reserve; never split automatically into ram/catapult. | Unified Rulebook §20 U10; C1 §24 |
+| D3 — territory loyalty/garrison defaults | Resolved as a policy: no invented defaults and no free legacy garrisons. New-world spawn values remain C1 candidates requiring approval. | Unified Rulebook §20 U8–U9; C1 §17 |
+| D4 — world terrain mapping | C0 requires explicit exhaustive mapping and rejects unknown IDs. Current eight-ID candidate mapping is documented; jungle/desert/volcanic semantics remain C1 candidates. | Unified Rulebook §20 U7; C1 §21 |
+| D5 — VASSAL_STRIKE capture | Resolved in C0: VASSAL_STRIKE may damage loyalty but cannot capture; only ASSAULT can capture. | Unified Rulebook §20 U6 |
+| D6 — REINFORCE lifecycle | Resolved in C0: reserve real source garrison, preserve owner, return survivors to origin; permanent stationing is a separate action. | Unified Rulebook §6.4; C1 §5.5, §19 |
+| D7 — SPD/FOOD units | Resolved in C0: SPD is tiles/game-hour and FOOD is per unit/game-hour, paid by the owning faction. Detailed time/supply behavior is a C1 candidate. | Unified Rulebook §10; C1 §18 |
 
-### D3 — Territory defaults (blocking)
-CORE SPEC provides loyalty behavior but does not define initial loyalty, building durability, or default garrison for every existing territory. These must be specified before schema v4 migration. Recommendation: define a single default loyalty value, derive wall/building levels from existing territory/building ownership only where evidence exists, and never synthesize a free garrison.
-
-### D4 — World terrain mapping (blocking)
-Approve an exhaustive mapping from eight current world terrain values to four combat terrain values. Proposed initial mapping for discussion:
-- snowfield, tundra → snow
-- highland → highland
-- forest, jungle → forest
-- coast, desert, volcanic → plains
-This is a proposal only; do not code it without approval.
-
-### D5 — Vassal strike capture semantics
-The prose says vassal strike uses full engagement, but the supplied function sets `captured` only for `assault`. Recommendation: vassal strike can defeat/disable the target and reduce loyalty but cannot directly transfer territory; the overlord must issue an assault or a separate post-war claim. Confirm.
-
-### D6 — Reinforcement garrison lifecycle
-Confirm whether reinforcement is a temporary battle-only contribution that returns home after defense, or a permanent stationing action. Recommendation: temporary battle-only contribution, with separate garrison transfer later.
-
-### D7 — Movement and food upkeep units
-CORE SPEC SPD/FOOD are not fully defined as game-time units in the current web clock. Confirm the conversion baseline (e.g. SPD in tiles/hour and FOOD as food per unit per hour) before movement/upkeep integration. Recommendation: use tiles/hour and food/hour, then calibrate only after deterministic mechanics are correct.
+Remaining gates are not unresolved source questions: C1 candidate approval, runtime exact-match/property/integration tests, migration design approval, and separate implementation authorization remain pending. No implementation is authorized by this audit.
 
 ## 9. Non-goals of this design
 
@@ -244,3 +231,58 @@ CORE SPEC SPD/FOOD are not fully defined as game-time units in the current web c
 - No combat balance tuning or reinterpretation of the source formula.
 - No implementation in this documentation-only design change.
 - No silent schema migration, unit duplication, or loss of existing save data.
+
+
+## 10. C0 source-contract audit — verified against current main
+
+Audit scope: read-only inspection of `src/core/combat.ts`, `src/core/types.ts`, `src/core/storage.ts`, `src/core/march.ts`, `src/core/worldGen.ts`, and the CORE SPEC v1.0 text. This is a documentation audit only. No runtime source, rules, balance, schema, or save data was changed.
+
+### 10.1 Current implementation facts
+
+| Area | Verified current behavior | Consequence for migration |
+|---|---|---|
+| Unit model | `UnitType` is `spearman | archer | heavy_cavalry | siege_engine`; faction-level units are stored in a global pool. | New unit IDs and local garrisons require an explicit model transition. |
+| Battle calculation | `resolveBattle` compares attack/defense points; losing side is wiped and winning side loses a power-ratio-derived share. It has no command, terrain, loyalty, building damage, or capture input/output. | It is not a partial implementation of the five CORE SPEC orders; preserve it as the legacy resolver during transition. |
+| Battle application | `applyBattleReport` deducts defender losses from the defending faction's global units and deducts loot from its global resources. | Territory-local force ownership does not exist yet. |
+| March origin | `dispatchMarch` always selects the faction's owned capital as origin. | Reinforcement from a selected friendly/subject territory requires a new origin-selection contract. |
+| March lifecycle | A march has only `outbound` / `returning`; survivors automatically return. | Reinforcement's temporary defense window and stationed/return transitions cannot be represented by the current lifecycle. |
+| Territory state | A territory stores ID, owner, coordinate, kind, and optional legacy IDs only. | Loyalty, local buildings, garrison, siege and occupation state are not currently persisted. |
+| Faction buildings | Buildings are faction-level; wall level is derived from the faction's building pool for capital/city battles. | A territory-specific wall/building model needs an explicit allocation/migration rule. |
+| Save format | GameState and save envelope are schema v3. Existing v1→v2→v3 migrations do not add combat-local state. | Keep v3 parsing intact; no implicit v4 migration/defaults. |
+| World terrain | Eight visual terrain IDs are persisted/regenerated: snowfield, tundra, coast, jungle, forest, highland, desert, volcanic. Four climate zones are a separate field. | Combat terrain needs a total, tested adapter; climate cannot substitute for terrain. |
+| Movement | Existing march speeds are centralized as 4/4/6/2 tiles per game-hour for legacy units; travel seconds are distance ÷ speed × 3600. | CORE SPEC SPD values cannot be copied into movement until their unit is explicitly confirmed. |
+| Food/upkeep | Current march/supply logic is not the CORE SPEC per-unit FOOD-per-hour model. | Do not infer the new FOOD unit from current supply penalties. |
+
+### 10.2 Verified CORE SPEC source inconsistencies
+
+The source code embedded in CORE SPEC v1.0 is the reference for the currently supplied formula, but its values do not consistently consume the adjacent unit-stat table:
+
+1. The unit table defines `DEF_INF` and `DEF_CAV`, but the resolver's defender-power formula instead hard-codes 58 (spearman), 28 (archer), 33 (cavalry), 20 (ram), and 10 (catapult). The table's defense columns are therefore not the values actually used by that function.
+2. The cavalry attack expression applies `rangedOrSiegeShare` in both the archer-counter term and the ram-counter term. This may be an accidental double-count; it must be resolved as a formula decision, not silently corrected during extraction.
+3. The archer formula applies the ram counter coefficient to the aggregate `rangedOrSiegeShare`, which includes archers and catapults as well as rams. The intended target grouping needs confirmation.
+4. The ram counter matrix declares 0.60 against every unit, but the formula only uses the spearman coefficient (with a 0.60 fallback) and does not calculate a full target-distribution-weighted ram matchup.
+5. The CORE SPEC prose says raid survivors loot and return, but the embedded `CombatOutput` and `resolveCombat` return no loot, cargo, or march transition. Those effects require a separately specified application contract.
+6. `vassal_strike` uses full-engagement losses and may reduce loyalty in the supplied function, while capture is explicitly restricted to `assault`. This is internally consistent with the function but must be stated as the canonical order rule.
+7. The supplied function has no explicit input validation contract for finite/non-negative forces, wall/building levels, loyalty bounds, or parameter ranges. Those are required resolver preconditions, not balance values.
+
+### 10.3 C0 decision ledger — approved baseline
+
+U1–U15 were explicitly approved by the user on 2026-12-13 and are recorded in `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` v0.4. This table is a compact audit index; the unified rulebook is authoritative.
+
+| ID | Approved direction | Current design follow-up |
+|---|---|---|
+| D1 | Use DEF_INF/DEF_CAV table as the only canonical defense stats; target-by-target counter weighting | C1 Q formulas and G-01–G-20 |
+| D2 | Preserve legacy `siege_engine`; never split it automatically into ram/catapult | v3→new-schema migration proposal in C1 §24 |
+| D3 | No invented loyalty/garrison defaults; new world generation must provide explicit tables | C1 §17 candidate values; require explicit generator config |
+| D4 | Exhaustive visual-terrain→combat-terrain mapping; unmapped IDs are errors | C1 §21; volcanic/jungle/desert mappings remain provisional |
+| D5 | VASSAL_STRIKE may damage loyalty but never capture; only ASSAULT can capture | C0 approved |
+| D6 | REINFORCE uses real source garrison, reserves owned forces, returns survivors to origin; permanent stationing is separate | C1 §19 and §25 integration contract |
+| D7 | SPD is tiles/game-hour; FOOD is per unit/game-hour and belongs to the owning faction | C1 §18 defines time conversion and supply contract |
+
+The approval fixes rule semantics, not all balance numbers or schema choices. C1 candidate details remain subject to user review.
+
+### 10.4 C0 completion record and implementation boundary
+
+C0 is complete: U1–U15 have explicit user approval and are reflected in the unified rulebook. C1 design is maintained in `COMBAT_C1_FORMULA_TEST_DRAFT.md`, including formula candidates, parameter bounds, deterministic rounding, golden vectors, migration requirements, and a single resolver contract.
+
+C1 is not considered approved merely because the draft is complete. Independent vector verification for G-01–G-20 is recorded in C1 §26 (G-01–G-10 and G-19–G-20 arithmetic; G-11–G-18 conversion/policy/boundary review). Runtime TypeScript exact-match tests, automated design checks, and user review remain required. Runtime implementation, GameState schema changes, and save migration remain prohibited until C1 is accepted and implementation is separately authorized.
