@@ -46,7 +46,6 @@ try {
           .replaceAll('from "./marchSupply"', 'from "./marchSupply.js"')
           .replaceAll('from "./consumers"', 'from "./consumers.js"')
           .replaceAll('from "./events"', 'from "./events.js"')
-          .replaceAll('from "./marchSupply"', 'from "./marchSupply.js"')
           .replaceAll('from "./settlementTypes"', 'from "./settlementTypes.js"')
           .replaceAll('from "./types"', 'from "./types.js"')
           .replaceAll('from "../types"', 'from "../types.js"');
