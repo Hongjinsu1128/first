@@ -1,7 +1,7 @@
 # 전투 C1 계산식·파라미터·골든 테스트 기준안 v0.4
 
-> 상태: **C1 설계 초안 / 검증 및 사용자 최종 승인 전**
-> 선행 기준: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` v0.3 — C0 승인
+> 상태: **C1 문서 설계 후보 완성본 v0.4 / 사용자 승인 및 런타임 검증 전**
+> 선행 기준: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` v0.4 — C0 승인
 > 범위: 순수 전투 계산과 결과 정산 계약을 수식·경계값·테스트 벡터로 구체화한다.
 > 금지: 이 문서는 런타임 구현, GameState 변경, 세이브 마이그레이션을 승인하지 않는다.
 
@@ -99,12 +99,16 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ## 5. 명령별 결과와 손실률
 
-### 5.1 공통 승패
+### 5.1 공통 전투력 비교와 명령별 동률
 
-- `AttackPowerQ > DefensePowerQ`: 공격 우세.
-- `AttackPowerQ < DefensePowerQ`: 방어 우세.
-- 두 Q 값이 정확히 같으면 `draw`. 양측 손실 0, 공성/충성도/점령 후속 효과 0, 영지 소유권 유지.
-- 방어력 Q 값이 0인 정상 무방비 대상은 동률이 아니라 공격 우세로 처리한다.
+- AttackPowerQ > DefensePowerQ: 공격 우세.
+- AttackPowerQ < DefensePowerQ: 방어 우세.
+- 두 Q 값이 정확히 같으면 비교 결과는 equal이다. 동률 후속 처리는 명령별 계약을 따른다.
+- ASSAULT/VASSAL_STRIKE의 equal은 draw: 양측 손실 0, 공성·충성도·점령 효과 0, 영지 소유권 유지.
+- RAID는 동률이어도 RAID 손실률 공식을 적용한다. 공격자/방어자 손실률은 각각 raidBaseLossQ이며, 공격 우세가 아니므로 약탈량은 0이다.
+- SKIRMISH는 동률이어도 양측에 skirmishCapQ / 2 손실률을 적용하고, 유효 교전으로서 부분 공성 효력을 적용한다. 충성도 피해와 점령은 없다.
+- 방어력 Q 값이 0인 정상 무방비 대상은 동률이 아니라 unopposed로 처리하며 15.2의 명령별 분기를 따른다.
+- 따라서 draw는 전투력 비교 결과가 아니라 ASSAULT/VASSAL_STRIKE의 명령 결과 코드다. RAID/SKIRMISH는 동률에서도 명령 고유의 제한 교전을 수행한다.
 
 ### 5.2 RAID
 
@@ -129,7 +133,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 
 ### 5.4 ASSAULT / VASSAL_STRIKE
 
-- 동률이면 `draw` 규칙을 적용한다.
+- 동률이면 `draw` 규칙을 적용한다. 이 동률 무손실 규칙은 RAID/SKIRMISH에는 적용하지 않는다.
 - 승리 측 손실률: `min(assaultLossCapQ, powRationalQ(divQ(loserPowerQ, winnerPowerQ), assaultExponentNumerator, assaultExponentDenominator))`; candidate p/q=3/2.
 - 패배 측 손실률: 1.0.
 - 패배 측 전투 참가 병력은 전멸 처리한다. 승리 측은 위 비율만큼 손실한다.
@@ -454,12 +458,14 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 
 아래는 규칙의 기본값이 아니라 **월드 생성 파라미터 후보**다. 실제 생성 설정은 모든 영지 유형의 loyalty, 병종별 garrison, wallLevel, local buildings, captureProtected를 명시해야 하며, 일부 유형/필드가 누락되면 월드 생성을 실패시킨다. 누락값을 0이나 임의 기본값으로 대체하지 않는다.
 
-| Territory kind | Initial loyalty candidate | Initial garrison candidate | Initial wallLevel / local buildings candidate |
-|---|---:|---|---|
-| capital | 100 | spearman 100, archer 40 | wallLevel 2; barracks 1 |
-| city | 80 | spearman 40, archer 20 | wallLevel 1; farm 1 |
-| village | 60 | none | wallLevel 0; farm 1 |
-| ruin | 0 | none | wallLevel 0; none |
+| Territory kind | Initial loyalty candidate | Initial garrison candidate | Initial wallLevel / local buildings candidate | captureProtected candidate |
+|---|---:|---|---|---|
+| capital | 100 | spearman 100, archer 40 | wallLevel 2; barracks 1 | false |
+| city | 80 | spearman 40, archer 20 | wallLevel 1; farm 1 | false |
+| village | 60 | none | wallLevel 0; farm 1 | false |
+| ruin | 0 | none | wallLevel 0; none | false |
+
+- 신규 생성 표의 captureProtected=false는 생성 시 기본 후보일 뿐 영구 불가침을 뜻하지 않는다. 정치/시나리오 규칙이 보호 상태를 부여하려면 전투 명령 입력에 captureProtected=true와 명시적 reason/source를 함께 제공해야 한다. 보호 사유 누락은 명령 거부다.
 
 - 후보 수량/레벨은 BalanceParameterVersion에 속한다. 지도 크기·영지 수·세력 수에 따라 보정하려면 별도 결정론적 생성 계수를 명시한다. wallLevel은 별도 방어 필드이며 localBuildings 목록에 중복 저장하지 않는다. 나머지 건물은 영지 귀속 자산이며 faction-level 건물 풀에서 복사하지 않는다.
 - 중립 영지의 초기 loyalty는 해당 영지의 기본 거주/저항도이지 특정 세력의 충성도가 아니다. ownerFactionId가 null인 영지도 ASSAULT의 저항도 감소/점령 조건에 사용할 수 있다. 초기 중립 village에는 주둔군을 생성하지 않는다. 향후 중립 주둔군을 추가하려면 별도 neutral owner identity와 유지비 계약을 먼저 정의한다.
