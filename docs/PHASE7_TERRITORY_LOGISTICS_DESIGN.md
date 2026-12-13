@@ -67,3 +67,7 @@ Marches now persist a deterministic 4-direction tile route and reverse it for th
 
 ## Task 7.5 implementation note
 Pixi now renders faction control as tile fills and ownership boundaries, displays each march's stored tile route and connected supply routes as separate layers, and reports the selected tile's terrain, climate and controlling faction. The browser smoke test verifies that the world map canvas mounts with a non-zero renderable size.
+
+
+## Task 7.4 completion note
+March duration now uses the number of cardinal tile edges in the deterministic route, divided by the slowest deployed unit movement speed (including existing relic march-speed effects). The outbound route is persisted and reversed for the return leg; disconnected tile graphs reject dispatch. The setting and CORE SPEC do not define movement costs for the current WorldTile terrain taxonomy, so all terrain entry costs remain equal to 1 and no terrain-specific speed bonus/penalty is invented. The pathfinder retains an explicit positive terrain-cost table for later approved balance values.
