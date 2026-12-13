@@ -10,8 +10,8 @@ export interface PixiHandle {
 const TILE_SIZE = 24;
 const STEP_X = TILE_SIZE / Math.SQRT2;
 const STEP_Y = TILE_SIZE / Math.SQRT2 * 0.58;
-const TILE_ART_WIDTH = 44;
-const TILE_ART_HEIGHT = 44;
+const TILE_ART_WIDTH = 36;
+const TILE_ART_HEIGHT = 30;
 const MIN_ZOOM = 0.12;
 const ISO_ANGLE = Math.PI / 4;
 const ISO_VERTICAL_SCALE = 0.58;
@@ -40,7 +40,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
 
   const init = app.init({
     resizeTo: host,
-    background: "#17232c",
+    background: "#53675e",
     antialias: true,
     autoDensity: true,
     resolution: window.devicePixelRatio || 1,
@@ -158,10 +158,10 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
           }
           const center = tileCenter(tile.x, tile.y);
           const sprite = new Sprite(texture);
-          sprite.anchor.set(0.5, 0.82);
+          sprite.anchor.set(0.5, 0.78);
           sprite.width = TILE_ART_WIDTH;
           sprite.height = TILE_ART_HEIGHT;
-          sprite.position.set(center.x, center.y + 12);
+          sprite.position.set(center.x, center.y + 8);
           tileLayer.addChild(sprite);
         }
         lastTerrainTiles = state.worldTiles;
