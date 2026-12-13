@@ -27,7 +27,7 @@ try {
   if (villageAssets.length < 11 || villageAssets.some((asset) => !asset.loaded)) throw new Error("Village art assets failed to load: " + JSON.stringify(villageAssets));
   await page.getByRole("region", { name: "생산지" }).waitFor();
   await page.getByRole("region", { name: "마을 건물" }).waitFor();
-  await page.getByRole("button", { name: /벌목장/ }).click();
+  await page.locator(".village-site").filter({ hasText: "벌목장" }).click();
   await page.getByRole("button", { name: "건설 대기열 추가" }).click();
   await page.getByText(/벌목장 건설 대기열에 추가했습니다/).waitFor();
   await page.getByRole("button", { name: "세계 지도" }).click();
