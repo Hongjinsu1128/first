@@ -34,7 +34,7 @@ try {
         const source = readFileSync(file, "utf8")
           .replaceAll('from "./versions"', 'from "./versions.js"')
           .replaceAll('from "./fixedPoint"', 'from "./fixedPoint.js"')
-          .replaceAll('from "./parameters"', 'from "./parameters.js');
+          .replaceAll('from "./parameters"', 'from "./parameters.js"');
         writeFileSync(file, source);
       }
     }
