@@ -57,13 +57,13 @@
 Settlement capture updates exactly the tile at the settlement coordinate. This follows the existing setting that villages/ruins change hands through capture while avoiding an unapproved radius or automatic territorial expansion. `getTileControlComponents` reports 4-direction connected components deterministically; isolated components are observable but do not receive an invented gameplay penalty. Any broader claim/expansion rule remains a separate decision.
 
 
-## Task 7.2 implementation note
-Settlement capture updates exactly the tile at the settlement coordinate. This follows the existing setting that villages/ruins change hands through capture while avoiding an unapproved radius or automatic territorial expansion. `getTileControlComponents` reports 4-direction connected components deterministically; isolated components are observable but do not receive an invented gameplay penalty. Any broader claim/expansion rule remains a separate decision.
-
-
 ## Task 7.3 implementation note
 Supply routing now traverses the full 4-direction tile graph, using only tiles owned by the faction and its direct overlord/direct vassals. Hostile and neutral tiles remain impassable; hostile/neutral destinations terminate at an adjacent friendly tile. Existing `supplyPathTerritoryIds` remains as a derived compatibility field while `supplyPathTileKeys` stores the complete route.
 
 
 ## Task 7.4 implementation note
 Marches now persist a deterministic 4-direction tile route and reverse it for the return leg. The pathfinder accepts caller-supplied positive terrain-entry costs and defaults unspecified terrain to equal cost 1. March duration intentionally remains the existing CORE SPEC distance/slowest-unit calculation; no terrain movement modifiers are activated until their values are specified in the setting or explicitly approved.
+
+
+## Task 7.5 implementation note
+Pixi now renders faction control as tile fills and ownership boundaries, displays each march's stored tile route and connected supply routes as separate layers, and reports the selected tile's terrain, climate and controlling faction. The browser smoke test verifies that the world map canvas mounts with a non-zero renderable size.
