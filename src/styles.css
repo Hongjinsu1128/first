@@ -769,3 +769,8 @@ button:disabled { filter: grayscale(.6); }
   .village-castle { width: 112px; top: 43%; }
   .village-town-banner { top: 8px; }
 }
+
+.landing-accessible-heading { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.village-site.is-developed { border-color: #91a76c; }
+.village-site.is-developed .village-site-rate strong { color: #d4e6a5; }
+.village-site.is-developed .village-site-art img { filter: drop-shadow(0 0 7px #d5b36d66); }
