@@ -437,7 +437,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 | village | 60 | spearman 10 |
 | ruin | 0 | none |
 
-- 후보 수량은 BalanceParameterVersion에 속한다. 지도 크기·영지 수·세력 수에 따라 보정하려면 별도 결정론적 생성 계수를 명시한다.
+- 후보 수량/레벨은 BalanceParameterVersion에 속한다. 지도 크기·영지 수·세력 수에 따라 보정하려면 별도 결정론적 생성 계수를 명시한다. 표의 건물은 영지 귀속 자산이며 faction-level 건물 풀에서 복사하지 않는다.
 - 중립 영지의 초기 충성도는 해당 영지의 기본 거주/저항도이지 특정 세력의 충성도가 아니다. 소유자가 없는 영지는 소유 세력에 대한 충성도 판정에 사용할 수 없다.
 - 기존 v3 세이브에는 이 표를 소급 적용하지 않는다. 기존 세이브의 영지별 충성도·주둔군은 데이터가 없으므로 미정 상태로 보존하고, 마이그레이션 승인이 별도로 필요하다.
 
@@ -471,7 +471,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 - 같은 commandId는 한 번만 결과를 확정한다. 재요청은 저장된 확정 결과를 반환하며 병력/자원/연대기 효과를 중복 적용하지 않는다.
 - 서로 다른 영지가 같은 병력 스택을 동시에 예약할 수 없다. 먼저 정렬 순서상 예약한 명령이 해당 수량을 잠그고, 후속 명령은 가용 병력이 부족하면 거부한다.
 - 결과 적용은 전투 ID 단위 원자적 트랜잭션이다. 병력, 자원, 영지 소유권, 건물/성벽, 충성도, 행군 상태, Chronicle 중 하나라도 적용 실패 시 전부 롤백한다.
-- 결정적 난수는 결과에 사용하지 않는 것이 기본이다. 향후 사용이 불가피하면 알고리즘 ID와 seed 인코딩(UTF-8 길이 접두어 포함)을 RulesetVersion에 고정하고, seed 구성은 worldSeed/gameTick/commandId/factionId/decisionKind의 정규 직렬화로 한다.
+- 전투 결과 자체에는 난수를 사용하지 않는다. 봉신 파병 참여 선택처럼 명시적으로 난수가 필요한 결정만 버전 고정 PRNG를 사용할 수 있다. 이때 알고리즘 ID와 seed 인코딩(UTF-8 길이 접두어 포함)을 RulesetVersion에 고정하고, seed 구성은 worldSeed/gameTick/orderId/vassalFactionId/decisionKind의 정규 직렬화로 한다. 같은 입력은 같은 참여 결과를 반환해야 한다.
 
 ## 21. 지형 매핑 검증 기준
 
@@ -616,7 +616,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 - loot/upkeep: resource별 정수 delta, carry capacity, FOOD delta.
 - movement: return/station/awaiting_supply transition과 origin/destination.
 - capture: captureEligible, captureApplied, captureReason.
-- audit: canonical input hash, canonical output hash, calculation trace version.
+- audit: canonical input hash, canonical output hash, calculation trace version, casualty semantics (combat loss vs explicit death event).
 
 ### 25.3 소비자 책임
 
