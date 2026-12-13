@@ -19,5 +19,5 @@ The user selected CORE SPEC v1.0 as the target combat model (five unit types, fi
 - Never treat archived documents as current instructions or authoritative status.
 - Preserve existing saves, deterministic seed behavior, and the Godot project.
 - Distinguish immutable combat laws from versioned balance parameters. C1 v0.4 is approved as the implementation baseline, but any unresolved formula/vector discrepancy must remain isolated and must not be silently reconciled.
-- When implementation is resumed, use a feature branch and verify the exact commit with CI; do not claim local tests unless they were run locally.
+- Continue implementation on feature branches and verify the exact commit with CI; do not claim local tests unless they were run locally.
 - The user has previously authorized merging clean PRs after required checks pass, but do not merge when checks are pending or failing.
