@@ -161,6 +161,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
       speed: 1,
       battleNotifications: [],
     battleHistory: [],
+    vassalEvents: [],
     });
     const result = await loadGame(adapter);
     if (result.kind === "loaded") {
@@ -174,6 +175,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
         speed: 1,
         battleNotifications: [],
     battleHistory: [],
+    vassalEvents: [],
       });
       ensureTimeLoop();
     } else if (result.kind === "not_found") {
@@ -187,6 +189,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
         speed: 1,
         battleNotifications: [],
     battleHistory: [],
+    vassalEvents: [],
       });
     } else {
       state.set({
@@ -199,6 +202,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
         speed: 1,
         battleNotifications: [],
     battleHistory: [],
+    vassalEvents: [],
       });
     }
   };
@@ -215,6 +219,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
       speed: 1,
       battleNotifications: [],
     battleHistory: [],
+    vassalEvents: [],
     });
     ensureTimeLoop();
   };
