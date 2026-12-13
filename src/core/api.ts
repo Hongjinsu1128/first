@@ -5,6 +5,7 @@
 import type { GameSpeed } from "./economy";
 import type { BuildingType, UnitType } from "./types";
 import type { GameState, VictoryState } from "./storage";
+import type { AIFactionEvent } from "./aiFactions";
 
 export type { GameState, VictoryState };
 
@@ -31,6 +32,7 @@ export interface BattleResolvedEvent {
 
 export interface CommandReport {
   readonly events: readonly BattleResolvedEvent[];
+  readonly vassalEvents?: readonly AIFactionEvent[];
 }
 
 export type CommandResult =

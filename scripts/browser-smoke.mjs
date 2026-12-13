@@ -22,6 +22,11 @@ try {
   await page.getByRole("button", { name: "새 게임 시작" }).click();
   await page.locator(".hud-game-time").waitFor();
 
+  await page.getByRole("button", { name: "통치" }).click();
+  await page.getByRole("heading", { name: "작위 및 통치 권한" }).waitFor();
+  await page.getByRole("heading", { name: "왕 즉위" }).waitFor();
+  await page.getByRole("heading", { name: "대영주 승급 조건" }).waitFor();
+
   const initial = await gameSeconds();
   await page.waitForTimeout(1500);
   const afterNormalSpeed = await gameSeconds();
@@ -63,7 +68,7 @@ try {
 
   console.log(JSON.stringify({
     result: "PASS",
-    checks: ["new game", "1x progression", "pause", "5x speed", "20x speed", "manual save", "reload restore", "default controls after reload"],
+    checks: ["new game", "governance HUD and promotion requirements", "1x progression", "pause", "5x speed", "20x speed", "manual save", "reload restore", "default controls after reload"],
     savedGameSeconds: savedTime,
     restoredGameSeconds: restoredTime,
   }, null, 2));

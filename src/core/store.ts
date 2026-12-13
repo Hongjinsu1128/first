@@ -1,5 +1,5 @@
 import type { ImperialLegacyDefinition } from "./types";
-import { establishVassalage, requestJointAttack, setVassalTributePolicy } from "./aiFactions";
+import { establishVassalage, requestJointAttack, setVassalTributePolicy, type AIFactionEvent } from "./aiFactions";
 import type { BattleResolvedEvent, Command, CommandReport, CommandResult, GameState, GameStore } from "./api";
 import { performCoronation, performGrandLordPromotion } from "./kingdom";
 import { dispatchMarch } from "./march";
@@ -38,9 +38,11 @@ function reduce(
         }
         let next = state;
         const events: BattleResolvedEvent[] = [];
+        const vassalEvents: AIFactionEvent[] = [];
         for (const stepSeconds of planSimulationSteps(gameSeconds)) {
           const tick = tickSimulation(next, { dtSeconds: stepSeconds, speed: 1, imperialLegacies });
           next = tick.state;
+          vassalEvents.push(...tick.aiEvents);
           for (const battle of tick.resolvedBattles) {
             events.push({
               type: "battle_resolved",
@@ -53,7 +55,8 @@ function reduce(
             });
           }
         }
-        return { state: next, ...(events.length > 0 ? { report: { events } } : {}) };
+        return { state: next, ...(events.length > 0 || vassalEvents.length > 0
+          ? { report: { events, ...(vassalEvents.length > 0 ? { vassalEvents } : {}) } } : {}) };
       }
       case "Coronate":
         return { state: performCoronation(state, command.factionId) };

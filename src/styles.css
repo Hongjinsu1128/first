@@ -77,3 +77,19 @@ input, select { min-width: 0; border: 1px solid #465a73; border-radius: 6px; bac
   .hud-spacer { display: none; }
   .hud-side { border-left: 0; border-top: 1px solid #3b4b61; }
 }
+
+
+/* Phase 6.5 governance and vassal management */
+.governance-panel h3 { margin-top: 18px; }
+.governance-vassal { margin: 10px 0 14px; padding: 10px; border: 1px solid #3b5069; border-radius: 8px; background: #202e40; }
+.governance-vassal-heading, .governance-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+.vassal-state { padding: 3px 7px; border-radius: 999px; background: #30445b; color: #c5d7eb; font-size: 10px; white-space: nowrap; }
+.vassal-state.is-restless { background: #5b4b2d; color: #f1d49a; }
+.vassal-state.is-disloyal { background: #68402d; color: #ffc49c; }
+.vassal-state.is-rebellion { background: #642f37; color: #ffb5bd; }
+.governance-meter { height: 7px; margin: 10px 0 6px; overflow: hidden; border-radius: 999px; background: #101a28; }
+.governance-meter span { display: block; height: 100%; border-radius: inherit; background: #b98755; transition: width .2s ease; }
+.governance-meta { color: #aebed1; }
+.governance-meta strong { color: #e5e7eb; font-variant-numeric: tabular-nums; }
+.governance-vassal .hud-field { margin-bottom: 6px; }
+.governance-events li { justify-content: flex-start; line-height: 1.45; }
