@@ -40,17 +40,8 @@ export interface MarchState {
   status: "outbound" | "returning";
   remainingSeconds: number;
   cargo?: Partial<ResourceAmounts>;
-  /** Deterministic owned-territory route used for field supply checks. */
-  /** Legacy settlement IDs retained for older HUD consumers and saves. */
-  supplyPathTerritoryIds?: string[];
-  /** Full deterministic tile route, encoded as "x,y" keys. */
-  supplyPathTileKeys?: string[];
-  /** Current leg's deterministic marching route, encoded as x,y keys. */
+  /** Current leg's deterministic movement route, encoded as "x,y" keys. */
   pathTileKeys?: string[];
-  supplyConnected?: boolean;
-  supplyPenaltyActive?: boolean;
-  /** Next game-time boundary at which disconnected field rations are charged. */
-  nextSupplyUpkeepAt?: number;
 }
 
 export interface TerritoryState {
@@ -241,15 +232,8 @@ function isMarch(value: unknown): value is MarchState {
     && isFiniteNonNegative(value.remainingSeconds)
     && (value.cargo === undefined || isRecord(value.cargo)
       && Object.values(value.cargo).every(isFiniteNonNegative))
-    && (value.supplyPathTerritoryIds === undefined || Array.isArray(value.supplyPathTerritoryIds)
-      && value.supplyPathTerritoryIds.every((id) => typeof id === "string" && id.length > 0))
-    && (value.supplyPathTileKeys === undefined || Array.isArray(value.supplyPathTileKeys)
-      && value.supplyPathTileKeys.every((key) => typeof key === "string" && /^\d+,\d+$/.test(key)))
     && (value.pathTileKeys === undefined || Array.isArray(value.pathTileKeys)
-      && value.pathTileKeys.every((key) => typeof key === "string" && key.length > 0))
-    && (value.supplyConnected === undefined || typeof value.supplyConnected === "boolean")
-    && (value.supplyPenaltyActive === undefined || typeof value.supplyPenaltyActive === "boolean")
-    && (value.nextSupplyUpkeepAt === undefined || isFiniteNonNegative(value.nextSupplyUpkeepAt));
+      && value.pathTileKeys.every((key) => typeof key === "string" && key.length > 0));
 }
 
 function isTerritory(value: unknown): value is TerritoryState {
