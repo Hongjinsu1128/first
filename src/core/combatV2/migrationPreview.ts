@@ -200,7 +200,7 @@ function validateInitialState(
     addBlocker(blockers, `Territory ${territoryId}: owner faction does not exist.`);
   }
 
-  for (const stack of initial.localGarrison) {
+  for (const stack of garrison) {
     if (!stack.stackId.trim() || stackIds.has(stack.stackId)) {
       addBlocker(blockers, `Territory ${territoryId}: garrison stack IDs must be globally unique and non-empty.`);
       continue;
@@ -225,7 +225,7 @@ function validateInitialState(
   }
 
   const levelCap = Number(COMBAT_PARAMETER_MANIFEST.values.territoryBuildingLevelCap);
-  for (const [buildingId, level] of Object.entries(initial.localBuildings)) {
+  for (const [buildingId, level] of Object.entries(localBuildings)) {
     if (!CANONICAL_BUILDINGS.has(buildingId as CanonicalBuildingId)
       || !Number.isSafeInteger(level) || (level as number) < 0 || (level as number) > levelCap) {
       addBlocker(blockers, `Territory ${territoryId}: invalid local building ${buildingId}.`);
@@ -244,10 +244,10 @@ function validateInitialState(
   if (ownerFactionId !== null) {
     const wallAvailable = legacyBuildings[ownerFactionId]?.wall ?? 0;
     const wallAllocated = allocatedWall[ownerFactionId] ?? 0;
-    if (wallAllocated + initial.wallLevel > wallAvailable) {
+    if (wallAllocated + wallLevel > wallAvailable) {
       addBlocker(blockers, `Territory ${territoryId}: local wall level exceeds the faction-level wall pool.`);
     } else {
-      allocatedWall[ownerFactionId] = wallAllocated + initial.wallLevel;
+      allocatedWall[ownerFactionId] = wallAllocated + wallLevel;
     }
   }
 
@@ -262,11 +262,11 @@ function validateInitialState(
   return {
     territoryId,
     ownerFactionId,
-    loyalty: initial.loyalty,
-    loyaltyRecoveryProgressSecondsQ: initial.loyaltyRecoveryProgressSecondsQ,
-    localGarrison: [...initial.localGarrison],
-    localBuildings: { ...initial.localBuildings },
-    wallLevel: initial.wallLevel,
+    loyalty,
+    loyaltyRecoveryProgressSecondsQ: loyaltyProgress,
+    localGarrison: [...garrison],
+    localBuildings: { ...localBuildings },
+    wallLevel,
     captureProtection: initial.captureProtection,
     occupation: initial.occupation,
     visualTerrainId: "",
@@ -359,10 +359,21 @@ export function previewV3CombatMigration(
     };
   }
 
-  const generated = generateWorld(worldSeed, {
-    width: worldWidth, height: worldHeight, villageCount: 0, ruinCount: 0, aiFactionCount: 0,
-  });
-  const generatedTiles = new Map(generated.tiles.map((tile) => [`${tile.x},${tile.y}`, tile]));
+  let generatedTiles = new Map<string, { terrain: string; climateZone: string }>();
+  if (Number.isSafeInteger(worldWidth * worldHeight) && worldWidth * worldHeight <= 100_000) {
+    try {
+      const generated = generateWorld(worldSeed, {
+        width: worldWidth, height: worldHeight, villageCount: 0, ruinCount: 0, aiFactionCount: 0,
+      });
+      generatedTiles = new Map(generated.tiles.map((tile) => [
+        `${tile.x},${tile.y}`, { terrain: tile.terrain, climateZone: tile.climateZone },
+      ]));
+    } catch {
+      addBlocker(blockers, "Deterministic world regeneration failed for the saved world seed/dimensions.");
+    }
+  } else {
+    addBlocker(blockers, "World dimensions exceed the migration preview safety limit.");
+  }
   const savedTiles = new Map<string, { terrain: string; climateZone: string }>();
   for (const [index, value] of tileValues.entries()) {
     const tile = asObject(value, `worldTiles[${index}]`);
@@ -385,6 +396,7 @@ export function previewV3CombatMigration(
     id: string; ownerFactionId: string | null; position: { x: number; y: number }; visualTerrainId: string; combatTerrainId: CombatTerrain | null;
   }> = [];
   const territoryIds = new Set<string>();
+  const territoryCoordinates = new Set<string>();
   for (const [index, value] of territoryValues.entries()) {
     const territory = asObject(value, `territories[${index}]`);
     const territoryId = asString(territory.id, `territories[${index}].id`);
@@ -394,6 +406,9 @@ export function previewV3CombatMigration(
     const y = asSafeInteger(position.y, `territory ${territoryId} y`);
     if (territoryIds.has(territoryId)) addBlocker(blockers, `Duplicate territory ID: ${territoryId}`);
     territoryIds.add(territoryId);
+    const coordinateKey = `${x},${y}`;
+    if (territoryCoordinates.has(coordinateKey)) addBlocker(blockers, `Multiple territories occupy coordinate ${coordinateKey}.`);
+    territoryCoordinates.add(coordinateKey);
     if (ownerFactionId !== null && !factionIds.has(ownerFactionId)) addBlocker(blockers, `Territory ${territoryId} references unknown owner ${ownerFactionId}.`);
     const visualTerrainId = savedTiles.get(`${x},${y}`)?.terrain ?? "";
     if (!visualTerrainId) addBlocker(blockers, `Territory ${territoryId} has no matching world tile.`);
@@ -407,7 +422,7 @@ export function previewV3CombatMigration(
     });
   }
 
-  if (!config || !config.worldGenerationVersion.trim()) {
+  if (!config || typeof config.worldGenerationVersion !== "string" || !config.worldGenerationVersion.trim()) {
     addBlocker(blockers, "An explicit WorldGenerationVersion is required; v3 saves did not persist it.");
   }
   if (!config) addBlocker(blockers, "An explicit per-territory initial-state table is required.");
@@ -426,7 +441,7 @@ export function previewV3CombatMigration(
   const combatStacks: Record<string, UnitStack> = {};
   for (const row of territoryRows) {
     const initial = initialStates[row.id];
-    if (!initial || !row.combatTerrainId) continue;
+    if (!initial || typeof initial !== "object" || !row.combatTerrainId) continue;
     const territoryState = validateInitialState(
       row.id, row.ownerFactionId, row.position, initial, factionIds,
       legacyUnits, legacyBuildings, allocatedBuildings, allocatedWall, stackIds, blockers,
