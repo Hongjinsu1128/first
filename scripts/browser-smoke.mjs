@@ -21,6 +21,9 @@ try {
   await page.getByRole("heading", { name: "새로운 여정" }).waitFor();
   await page.getByRole("button", { name: "새 게임 시작" }).click();
   await page.locator(".hud-game-time").waitFor();
+  await page.getByRole("region", { name: "생산지" }).waitFor();
+  await page.getByRole("region", { name: "마을 건물" }).waitFor();
+  await page.getByRole("button", { name: "세계 지도" }).click();
   const mapCanvas = page.locator(".map-host canvas");
   await mapCanvas.waitFor({ state: "visible", timeout: 10000 });
   const mapSize = await mapCanvas.evaluate((canvas) => ({
@@ -100,6 +103,7 @@ try {
   await page.getByRole("button", { name: "일시정지" }).click();
   await page.getByRole("button", { name: "재개" }).waitFor();
   const savedTime = await gameSeconds();
+  await page.locator(".hud-utility-menu summary").click();
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await page.getByText("저장 완료", { exact: true }).waitFor({ timeout: 5000 });
 
@@ -116,6 +120,7 @@ try {
   if (restoredTime < savedTime) throw new Error("Save restore lost elapsed time: saved " + savedTime + ", restored " + restoredTime);
 
   await page.getByRole("button", { name: "일시정지" }).click();
+  await page.locator(".hud-utility-menu summary").click();
   page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "가져오기", exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles(exportedSavePath);
@@ -124,6 +129,7 @@ try {
 
   await page.getByRole("button", { name: "재개" }).waitFor();
   await page.getByRole("button", { name: "1x" }).waitFor();
+  await page.getByRole("button", { name: "세계 지도" }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator(".map-host canvas").waitFor({ state: "visible" });
   const mobileLayout = await page.evaluate(() => ({
