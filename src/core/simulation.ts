@@ -56,6 +56,8 @@ export interface SimulationTickResult {
     defenderFactionId: string | null;
     winner: "attacker" | "defender";
     captured: boolean;
+    attackerLosses: number;
+    defenderLosses: number;
   }>;
 }
 
@@ -118,6 +120,8 @@ export function tickSimulation(
         defenderFactionId: null,
         winner: result.report.winner,
         captured: result.claim !== null,
+        attackerLosses: sumLosses(result.report.attacker.losses),
+        defenderLosses: sumLosses(result.report.defender.losses),
       });
       continue;
     }
@@ -149,6 +153,8 @@ export function tickSimulation(
         defenderFactionId: territory.ownerFactionId,
         winner: result.report.winner,
         captured,
+        attackerLosses: sumLosses(result.report.attacker.losses),
+        defenderLosses: sumLosses(result.report.defender.losses),
       });
     }
   }
