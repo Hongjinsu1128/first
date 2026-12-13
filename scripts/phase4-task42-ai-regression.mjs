@@ -9,7 +9,8 @@ try {
     await server.ssrLoadModule("/src/core/aiFactions.ts");
   const { tickSimulation } = await server.ssrLoadModule("/src/core/simulation.ts");
   const { findSupplyPath, refreshMarchSupply } = await server.ssrLoadModule("/src/core/supply.ts");
-  const { tickMarches } = await server.ssrLoadModule("/src/core/march.ts");
+  const { tickMarches, dispatchMarch } = await server.ssrLoadModule("/src/core/march.ts");
+  const { findMarchPath } = await server.ssrLoadModule("/src/core/pathfinding.ts");
   const { isGameState } = await server.ssrLoadModule("/src/core/storage.ts");
   const { checkCoronationEligibility, performCoronation, getWorldRegionId,
     checkGrandLordPromotionEligibility, performGrandLordPromotion } = await server.ssrLoadModule("/src/core/kingdom.ts");
@@ -384,6 +385,20 @@ try {
     /at most 3 direct vassals/, "grand lord must be limited to three direct vassals");
   assert.equal(isGameState(grandLordWithVassal), true,
     "grand-lord direct vassal relation must remain serializable");
+
+  // Phase 7.4: deterministic cardinal routes and caller-supplied terrain-entry costs.
+  const plainRoute = findMarchPath(initial, { x: 0, y: 0 }, { x: 2, y: 0 });
+  assert.equal(plainRoute[0], "0,0");
+  assert.equal(plainRoute.at(-1), "2,0");
+  assert.deepEqual(plainRoute, findMarchPath(initial, { x: 0, y: 0 }, { x: 2, y: 0 }), "march routes must be deterministic");
+  const weightedState = { ...initial, worldTiles: initial.worldTiles.map((tile) => tile.x === 1 && tile.y === 0 ? { ...tile, terrain: "desert" } : tile) };
+  const weightedRoute = findMarchPath(weightedState, { x: 0, y: 0 }, { x: 2, y: 0 }, { desert: 100 });
+  assert.ok(!weightedRoute.includes("1,0"), "high-cost terrain must be avoided when a cheaper route exists");
+  const pathPlayer = initial.factions.find((faction) => faction.id === "player");
+  const pathTarget = initial.territories.find((territory) => territory.kind === "village");
+  const pathState = { ...initial, factions: initial.factions.map((faction) => faction.id === pathPlayer.id ? { ...faction, units: { ...faction.units, spearman: 100 } } : faction) };
+  const pathDispatched = dispatchMarch(pathState, { id: "pathfinding-test", factionId: pathPlayer.id, destination: pathTarget.position, units: { spearman: 1 } });
+  assert.ok(pathDispatched.marches[0].pathTileKeys.length > 0, "new marches must persist their tile route");
 
   // Phase 7.2: captured settlements update exactly their tile; connectivity is deterministic.
   const neutralVillage = initial.territories.find((territory) => territory.kind === "village" && territory.ownerFactionId === null);
