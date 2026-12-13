@@ -53,10 +53,6 @@ function assertCoordinate(position: { x: number; y: number }): void {
   }
 }
 
-function distanceBetween(a: { x: number; y: number }, b: { x: number; y: number }): number {
-  return Math.hypot(b.x - a.x, b.y - a.y);
-}
-
 function getTravelSpeed(units: MarchState["units"], faction: FactionGameState): number {
   const deployed = Object.entries(units).filter(([, count]) => (count ?? 0) > 0);
   if (deployed.length === 0) throw new Error("A march must contain at least one unit.");
@@ -73,15 +69,21 @@ function getTravelSpeed(units: MarchState["units"], faction: FactionGameState): 
   return slowest * relicMultiplier;
 }
 
-function travelSeconds(
-  origin: { x: number; y: number },
-  destination: { x: number; y: number },
+function travelSecondsForDistance(
+  distanceInTiles: number,
   units: MarchState["units"],
   faction: FactionGameState,
 ): number {
-  const distance = distanceBetween(origin, destination);
-  if (distance === 0) return 0;
-  return distance / getTravelSpeed(units, faction) * 3600;
+  if (distanceInTiles <= 0) return 0;
+  return distanceInTiles / getTravelSpeed(units, faction) * 3600;
+}
+
+function travelSecondsForPath(
+  pathTileKeys: string[],
+  units: MarchState["units"],
+  faction: FactionGameState,
+): number {
+  return travelSecondsForDistance(pathTileKeys.length - 1, units, faction);
 }
 
 function cloneCargo(cargo?: Partial<ResourceAmounts>): Partial<ResourceAmounts> {
@@ -115,8 +117,9 @@ export function dispatchMarch(state: GameState, options: DispatchMarchOptions): 
   const marchUnits = units as MarchState["units"];
   const pathTileKeys = findMarchPath(state, origin, options.destination);
   if (!pathTileKeys) throw new Error("March route is outside the generated tile map.");
-  // Preserve existing distance/slowest-unit travel timing until terrain modifiers are specified.
-  const remainingSeconds = travelSeconds(origin, options.destination, marchUnits, faction);
+  // The deterministic tile route is now the distance source. Terrain-specific multipliers remain neutral (1.0)
+  // until the world-terrain mapping and balance values are explicitly specified.
+  const remainingSeconds = travelSecondsForPath(pathTileKeys, marchUnits, faction);
 
   const nextFaction: FactionGameState = {
     ...faction,
@@ -207,14 +210,21 @@ export function tickMarches(
         units: { ...march.units },
         cargo: cloneCargo(march.cargo),
       });
-      const returnTime = travelSeconds(march.destination, march.origin, march.units, faction);
+      const returnPath = march.pathTileKeys ? [...march.pathTileKeys].reverse() : [];
+      const returnTime = returnPath.length > 0
+        ? travelSecondsForPath(returnPath, march.units, faction)
+        // Older saves may contain active marches created before tile routes were persisted.
+        : travelSecondsForDistance(Math.hypot(
+            march.destination.x - march.origin.x,
+            march.destination.y - march.origin.y,
+          ), march.units, faction);
       // Pause at the destination for one simulation boundary so the orchestration
       // layer can resolve combat/capture before any return leg is advanced.
       nextMarches.push({
         ...march,
         status: "returning",
         remainingSeconds: returnTime,
-        pathTileKeys: march.pathTileKeys ? [...march.pathTileKeys].reverse() : undefined,
+        pathTileKeys: returnPath.length > 0 ? returnPath : undefined,
       });
     } else {
       recordReturn({ ...march, remainingSeconds: 0 });
