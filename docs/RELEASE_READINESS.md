@@ -21,6 +21,10 @@
 - [ ] Confirm victory eligibility, victory screen/status, Chronicle event, and portable save restoration.
 - [ ] Review all deferred ruleset and compatibility issues before public release.
 
+## Current logistics rule
+- No territory supply network, supply-line connectivity checks, field-ration charges, supply stops, or unsupplied-march movement penalties.
+- Food remains an economic resource. The economy charges food upkeep for all faction troops, including troops currently marching; food shortage does not create a separate supply-route penalty.
+
 ## Compatibility baseline
 - GameState schema v3.
 - New-world dimensions: 60×60 (3,600 tiles); four climate zones; faction count, unit roster, and legacy definitions remain as documented in PROJECT_STATUS.md. Existing saves retain their stored dimensions.
