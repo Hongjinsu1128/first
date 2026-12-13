@@ -478,3 +478,39 @@ export function sortCombatTickEvents(events: readonly CombatTickEvent[]): Combat
   const attacks = events.filter((event) => event.phase === "attack").sort(compare);
   return [...supports, ...attacks];
 }
+
+/** Furthest friendly supply tile on the locked path; current tile is the safe fallback. */
+export function findNextSafeSupplyStopIndex(
+  pathTileKeys: readonly string[],
+  currentTileIndex: number,
+  friendlySupplyTileKeys: ReadonlySet<string>,
+): number {
+  if (currentTileIndex < 0 || currentTileIndex >= pathTileKeys.length) {
+    throw new RangeError("Current path index is invalid.");
+  }
+  let safeIndex = currentTileIndex;
+  for (let index = currentTileIndex + 1; index < pathTileKeys.length; index += 1) {
+    if (friendlySupplyTileKeys.has(pathTileKeys[index])) safeIndex = index;
+  }
+  return safeIndex;
+}
+
+export interface FriendlyReturnCandidate {
+  readonly territoryId: string;
+  readonly pathIndex: number;
+}
+
+/** Closest friendly return node wins; equal distances are resolved by UTF-8 territory ID. */
+export function chooseFriendlyReturnDestination(
+  currentTileIndex: number,
+  candidates: readonly FriendlyReturnCandidate[],
+): FriendlyReturnCandidate | null {
+  if (!Number.isSafeInteger(currentTileIndex) || currentTileIndex < 0) {
+    throw new RangeError("Current tile index is invalid.");
+  }
+  const valid = candidates.filter((candidate) => candidate.territoryId.trim()
+    && Number.isSafeInteger(candidate.pathIndex) && candidate.pathIndex >= 0);
+  valid.sort((a, b) => Math.abs(a.pathIndex - currentTileIndex) - Math.abs(b.pathIndex - currentTileIndex)
+    || compareUtf8(a.territoryId, b.territoryId));
+  return valid[0] ?? null;
+}
