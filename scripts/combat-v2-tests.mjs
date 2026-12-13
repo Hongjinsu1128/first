@@ -309,6 +309,10 @@ try {
   }, marchStacks, marchAccount, neutralModifiers);
   assert.equal(fullMarch.travelTimeToSafeStopQ, 7_200n * Q);
   assert.equal(marchSupply.calculateEdgeTravelTimeQ(3n * Q), 1_200n * Q);
+  assert.equal(marchSupply.calculateEffectiveSpeedQ([
+    makeStack("slow", "attacker", "catapult", 1, "reserved"),
+    makeStack("fast", "attacker", "cavalry", 1, "reserved"),
+  ], 900_000n), 2_700_000n);
   const fullMarchAdvanced = marchSupply.advanceCombatMarch(
     fullMarch.order, marchStacks, fullMarch.account, 7_200n * Q, neutralModifiers,
   );
@@ -341,6 +345,10 @@ try {
   assert.equal(arrivedAfterResupply.account.balanceQ, 94n * Q);
 
   assert.equal(marchSupply.calculateFoodCostQ(3n, 1_800n * Q).costQ, 1_500_000n);
+  const foodTickOne = marchSupply.calculateFoodCostQ(1n, Q);
+  const foodTickTwo = marchSupply.calculateFoodCostQ(1n, Q, foodTickOne.remainderNumerator);
+  assert.equal(foodTickOne.costQ + foodTickTwo.costQ,
+    marchSupply.calculateFoodCostQ(1n, 2n * Q).costQ);
   const shortageCharge = marchSupply.chargeFoodUpkeep(
     { factionId: "attacker", balanceQ: Q, reservedQ: 0n }, 3n, 3_600n * Q,
   );
