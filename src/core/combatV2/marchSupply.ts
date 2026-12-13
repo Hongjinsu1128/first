@@ -1,7 +1,7 @@
 import type { UnitStack } from "./types";
 import { COMBAT_PARAMETER_MANIFEST } from "./parameters";
 import { decimalToQ, divQ, mulQ } from "./fixedPoint";
-import type { CombatParameterManifest, MarchLifecycleState } from "./types";
+import type { CombatParameterManifest, CombatTerrain, MarchLifecycleState } from "./types";
 
 const Q = 1_000_000n;
 const SECONDS_PER_GAME_HOUR = 3_600n;
@@ -135,6 +135,15 @@ export function calculateSlowestSpeedQ(
     slowest = slowest === null || speedQ < slowest ? speedQ : slowest;
   }
   return slowest!;
+}
+
+export function terrainMovementModifierQ(
+  terrain: CombatTerrain,
+  manifest: CombatParameterManifest = COMBAT_PARAMETER_MANIFEST,
+): bigint {
+  const modifier = decimalToQ(manifest.terrain[terrain].marchSpeed);
+  if (modifier <= 0n) throw new RangeError(`Invalid terrain movement modifier: ${terrain}`);
+  return modifier;
 }
 
 export function calculateEffectiveSpeedQ(
