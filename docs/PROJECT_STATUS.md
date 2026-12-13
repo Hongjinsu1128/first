@@ -2,7 +2,7 @@
 
 > Updated: 2026-12-13  
 > Repository: `Hongjinsu1128/first`  
-> Main baseline: `19aa0532b02622e0359e6844d5acedb8b419059d`
+> Main baseline: `0312ddcd787431cb286d74d1d915d38bfecb8f66`
 
 ## 1. Project overview
 
@@ -17,9 +17,11 @@
 - Combat runtime implementation was explicitly approved on 2026-12-13 for staged I0–I8 work.
 - Combat V2 currently exists as an isolated domain core. It is not yet wired into the live GameState or player/AI consumers.
 - Phase 12 implemented legacy battle casualty reporting. The five CORE SPEC battle orders are not yet implemented.
-- No production deployment or hands-on desktop/mobile QA is claimed.
+- Initial public GitHub Pages deployment completed successfully on 2026-12-13: https://hongjinsu1128.github.io/first/ (workflow run #49099870561). Manual desktop/mobile gameplay QA remains pending.
 
 ## 3. Current implementation baseline
+
+- Public player release is deployed from `main` via GitHub Pages; feature branches remain unpublished until merged.
 
 - World generation: 48×32; four climate zones.
 - Neutral villages: 36; ancient ruins: 8.
