@@ -452,7 +452,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 
 ### 17.2 신규 월드 초기값 후보
 
-아래는 규칙의 기본값이 아니라 **월드 생성 파라미터 후보**다. 실제 생성 설정은 모든 영지 유형의 loyalty, 병종별 garrison, wallLevel, local buildings를 명시해야 하며, 일부 유형/필드가 누락되면 월드 생성을 실패시킨다. 누락값을 0이나 임의 기본값으로 대체하지 않는다.
+아래는 규칙의 기본값이 아니라 **월드 생성 파라미터 후보**다. 실제 생성 설정은 모든 영지 유형의 loyalty, 병종별 garrison, wallLevel, local buildings, captureProtected를 명시해야 하며, 일부 유형/필드가 누락되면 월드 생성을 실패시킨다. 누락값을 0이나 임의 기본값으로 대체하지 않는다.
 
 | Territory kind | Initial loyalty candidate | Initial garrison candidate | Initial local asset candidate |
 |---|---:|---|---|
@@ -594,7 +594,7 @@ C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 
 - `heavy_cavalry → cavalry`는 1:1 수량 보존을 초기 변환 후보로 제안한다. 단, 신규 ATK/DEF/SPD/FOOD는 새 파라미터를 사용하므로 전투력/유지비가 달라질 수 있음을 변환 미리보기에서 표시한다. 사용자 승인 전 자동 변환 금지.
 - `siege_engine`은 ram/catapult로 나누지 않고 legacy reserve에 원 수량 그대로 보존한다. 신규 전투 투입 불가 상태를 명시한다.
 - 기존 faction-level buildings는 territory-local buildings로 자동 분배하지 않는다. 플레이어/게임 규칙이 정한 별도 귀속 절차 전까지 legacy faction building pool로 보존한다.
-- 기존 save에 loyalty/garrison이 없으면 임의로 채우지 않는다. 새로 생성하는 월드에만 17장의 생성 설정을 적용한다.
+- 기존 save에 loyalty/garrison/captureProtected가 없으면 임의로 채우지 않는다. 새로 생성하는 월드에만 17장의 생성 설정을 적용한다.
 - 마이그레이션은 dry-run → 결과 미리보기 → 전체 검증 → 원자적 commit 순서다. 실패하면 원본 v3를 그대로 유지한다.
 - 같은 save와 같은 migration version을 재적용해도 결과가 달라지지 않는 멱등성을 보장한다. 원본 payload hash와 migration ID를 기록한다.
 
