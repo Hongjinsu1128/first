@@ -180,3 +180,20 @@ Exit: v3 fixture 전체에서 dry-run과 rollback이 검증되고, 사용자 승
 - 전투 보고서와 Chronicle은 결과를 재계산하지 않는다.
 - production에서 legacy 전투 계산 경로가 제거되었거나 격리되어 있다.
 - 롤백과 수동 QA가 완료되고 사용자 출시 승인을 받았다.
+
+
+## 13. 구현 중 발견한 설계 불일치 기록
+
+### C1-DISCREPANCY-001 — G-01~G-04 방어력 기대값 충돌
+
+- C1 §3.1 파라미터 manifest: spearman DEF_INF=45, cavalry DEF_INF=20.
+- C1 §4/§27.3 방어력 식: 공격 편성이 전부 비기병이면 두 방어 병종 모두 DEF_INF를 사용한다.
+- G-01 입력(방어 spearman 8, cavalry 2, 공격 전원 비기병, plains, wall 0)을 위 표/식에 그대로 대입하면 DefensePower=8×45+2×20=400이 된다.
+- 그러나 G-01은 DefensePower=450, PowerRatio=1.658888을 기대한다. G-02~G-04의 손실률/결과도 이 450 기대값을 전제로 작성되어 있다.
+- 현재 구현은 명시된 표와 식을 따르며 400을 산출한다. 기대값 450에 맞추려고 능력치/공식을 임의 변경하지 않는다.
+- **보류 범위:** G-01~G-04 exact-match 승인. 관련 expected values와 파라미터 정의를 재검토하기 전까지 해당 벡터를 통과 처리하지 않는다.
+- **계속 진행:** 독립적으로 일치하는 G-05~G-20, 명령별 경계·속성 테스트 및 다른 I3 작업은 계속한다.
+
+### G-20 입력 해석
+
+G-20의 90 ram 방어군은 field support로 해석한다. C1 §4/§27.3에 따라 성벽 보너스는 local garrison에만 적용되므로, field support 90 ram은 wallLevel 5가 있어도 wall defense bonus를 받지 않는다. 공성 피해는 동일 영지 wallLevel 5를 대상으로 계산한다.
