@@ -3,6 +3,7 @@ import {
   createInitialState,
   loadGame,
   saveGame,
+  type AIFactionEvent,
   type BattleResolvedEvent,
   type GameStore,
   type LoadResult,
@@ -27,6 +28,7 @@ export interface RuntimeState {
   readonly speed: RuntimeGameSpeed;
   readonly battleNotifications: readonly BattleResolvedEvent[];
   readonly battleHistory: readonly BattleResolvedEvent[];
+  readonly vassalEvents: readonly AIFactionEvent[];
 }
 
 export interface Runtime {
@@ -59,6 +61,7 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
     speed: 1,
     battleNotifications: [],
     battleHistory: [],
+    vassalEvents: [],
   });
   const ui = createUiStore();
 
@@ -118,15 +121,16 @@ export function createRuntime(adapter: SaveAdapter = createIndexedDbSaveAdapter(
               dtSeconds,
               speed: current.speed,
             });
-            if (result.ok && result.report?.events.length) {
+            if (result.ok && (result.report?.events.length || result.report?.vassalEvents?.length)) {
               const latest = state.getSnapshot();
-              const autoPause = current.speed === 20;
+              const autoPause = current.speed === 20 && (result.report?.events.length ?? 0) > 0;
               state.set({
                 ...latest,
-                battleHistory: [...latest.battleHistory, ...result.report.events],
+                battleHistory: [...latest.battleHistory, ...(result.report?.events ?? [])],
+                vassalEvents: [...latest.vassalEvents, ...(result.report?.vassalEvents ?? [])].slice(-50),
                 ...(autoPause ? {
                   paused: true,
-                  battleNotifications: [...latest.battleNotifications, ...result.report.events],
+                  battleNotifications: [...latest.battleNotifications, ...(result.report?.events ?? [])],
                 } : {}),
               });
               if (autoPause) {
