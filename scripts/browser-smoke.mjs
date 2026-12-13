@@ -21,6 +21,10 @@ try {
   await page.getByRole("heading", { name: "새로운 여정" }).waitFor();
   await page.getByRole("button", { name: "새 게임 시작" }).click();
   await page.locator(".hud-game-time").waitFor();
+  const mapCanvas = page.locator(".map-host canvas");
+  await mapCanvas.waitFor({ state: "visible", timeout: 10000 });
+  const mapSize = await mapCanvas.evaluate((canvas) => ({ width: canvas.width, height: canvas.height }));
+  if (mapSize.width <= 0 || mapSize.height <= 0) throw new Error("World map canvas has no renderable size");
 
   await page.getByRole("button", { name: "통치" }).click();
   await page.getByRole("heading", { name: "작위 및 통치 권한" }).waitFor();
@@ -68,7 +72,7 @@ try {
 
   console.log(JSON.stringify({
     result: "PASS",
-    checks: ["new game", "governance HUD and promotion requirements", "1x progression", "pause", "5x speed", "20x speed", "manual save", "reload restore", "default controls after reload"],
+    checks: ["new game", "Pixi world map canvas", "governance HUD and promotion requirements", "1x progression", "pause", "5x speed", "20x speed", "manual save", "reload restore", "default controls after reload"],
     savedGameSeconds: savedTime,
     restoredGameSeconds: restoredTime,
   }, null, 2));
