@@ -278,28 +278,24 @@ The source code embedded in CORE SPEC v1.0 is the reference for the currently su
 6. `vassal_strike` uses full-engagement losses and may reduce loyalty in the supplied function, while capture is explicitly restricted to `assault`. This is internally consistent with the function but must be stated as the canonical order rule.
 7. The supplied function has no explicit input validation contract for finite/non-negative forces, wall/building levels, loyalty bounds, or parameter ranges. Those are required resolver preconditions, not balance values.
 
-### 10.3 C0 decision ledger
+### 10.3 C0 decision ledger — approved baseline
 
-No decision below is inferred from implementation convenience. Proposed defaults remain proposals until approved.
+U1–U15 were explicitly approved by the user on 2026-12-13 and are recorded in `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` v0.3. This table is a compact audit index; the unified rulebook is authoritative.
 
-| ID | Decision required | Evidence-based recommendation | Status |
-|---|---|---|---|
-| D1 | Initial combat parameter set and formula interpretation | Keep every literal from the supplied function in a draft v1 parameter table, flag duplicate/ambiguous expressions, and choose each conflict explicitly. Do not blend table DEF values with hard-coded resolver values. | Blocking |
-| D2 | Legacy `siege_engine` conversion | Preserve the old count as a legacy compatibility unit in migrated saves; do not split or duplicate it. | Blocking |
-| D3 | Initial territory loyalty/buildings/garrisons | Do not invent garrisons. Define loyalty and building defaults from a documented rule before migration. | Blocking |
-| D4 | Eight world terrains → four combat terrains | Use an exhaustive mapping table and reject unmapped values; current suggested mapping is not approved. | Blocking |
-| D5 | Vassal-strike capture | Full engagement and loyalty damage may occur, but only assault transfers ownership, matching the supplied function. | Needs confirmation |
-| D6 | Reinforcement lifecycle | Temporary defensive contribution that returns to its origin after the defense window; permanent stationing is a separate order/action. | Needs confirmation |
-| D7 | SPD and FOOD units | SPD is a candidate tiles/game-hour unit because that is how the current movement engine represents speed; FOOD needs a separately defined consumption period and owner attribution. | Blocking |
+| ID | Approved direction | Current design follow-up |
+|---|---|---|
+| D1 | Use DEF_INF/DEF_CAV table as the only canonical defense stats; target-by-target counter weighting | C1 Q formulas and G-01–G-18 |
+| D2 | Preserve legacy `siege_engine`; never split it automatically into ram/catapult | v3→new-schema migration proposal in C1 §24 |
+| D3 | No invented loyalty/garrison defaults; new world generation must provide explicit tables | C1 §17 candidate values; require explicit generator config |
+| D4 | Exhaustive visual-terrain→combat-terrain mapping; unmapped IDs are errors | C1 §21; volcanic/jungle/desert mappings remain provisional |
+| D5 | VASSAL_STRIKE may damage loyalty but never capture; only ASSAULT can capture | C0 approved |
+| D6 | REINFORCE uses real source garrison, reserves owned forces, returns survivors to origin; permanent stationing is separate | C1 §19 and §25 integration contract |
+| D7 | SPD is tiles/game-hour; FOOD is per unit/game-hour and belongs to the owning faction | C1 §18 defines time conversion and supply contract |
 
-### 10.4 C0 exit gate
+The approval fixes rule semantics, not all balance numbers or schema choices. C1 candidate details remain subject to user review.
 
-C0 is complete only when:
-- D1–D7 have explicit accepted decisions (or a clearly scoped deferred decision that blocks dependent work).
-- A versioned initial parameter table has one value and unit/range for every coefficient.
-- The canonical order contract states preconditions, allowed effects, forbidden effects, and lifecycle transitions for all five orders.
-- The world-terrain adapter is exhaustive.
-- The v3 compatibility policy is explicit and preserves the original save payload.
-- The resolver input/output contract and invariant test matrix are approved.
+### 10.4 C0 completion record and implementation boundary
 
-**No C1 runtime implementation, schema v4 work, or save migration starts before this gate is met.**
+C0 is complete: U1–U15 have explicit user approval and are reflected in the unified rulebook. C1 design is maintained in `COMBAT_C1_FORMULA_TEST_DRAFT.md`, including formula candidates, parameter bounds, deterministic rounding, golden vectors, migration requirements, and a single resolver contract.
+
+C1 is not considered approved merely because the draft is complete. Independent golden-vector verification, automated design checks, and user review remain required. Runtime implementation, GameState schema changes, and save migration remain prohibited until C1 is accepted and implementation is separately authorized.
