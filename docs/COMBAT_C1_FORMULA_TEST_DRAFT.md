@@ -134,7 +134,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 - 패배 측 전투 참가 병력은 전멸 처리한다. 승리 측은 위 비율만큼 손실한다.
 - `winnerPower=0`은 승리 분기로 진입할 수 없다. `loserPower=0`이면 승리 측 손실률 0.
 - VASSAL_STRIKE는 동일 손실률을 사용하지만 실제 손실 수량은 각 소유 세력별 스택으로 배분한다.
-- ASSAULT/VASSAL_STRIKE에서 공격 측이 승리한 경우 `siegeEffectiveness=1`; 공격 측이 패배하거나 draw면 0이다.
+- ASSAULT/VASSAL_STRIKE에서 공격 측이 승리한 경우 `siegeEffectivenessQ=Q`; 공격 측이 패배하거나 draw면 0이다.
 - VASSAL_STRIKE는 조건 충족 시 충성도 피해를 줄 수 있지만 점령할 수 없다. 점령은 ASSAULT에만 허용한다.
 
 ## 6. 정수 손실 배분
