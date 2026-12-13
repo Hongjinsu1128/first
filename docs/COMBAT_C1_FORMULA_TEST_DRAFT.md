@@ -216,7 +216,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | Terrain / wall | plains / 0 |
 | AttackPower | 746.5 |
 | DefensePower | 450.0 |
-| PowerRatio | 1.658888 |
+| PowerRatio | 1.658888 |\n\nQ expected: AttackPowerQ=746500000, DefensePowerQ=450000000, PowerRatioQ=1658888.
 
 계산: 창병 상성 가중치 `0.8×1.00 + 0.2×1.35 = 1.07`; 궁수 `0.8×1.30 + 0.2×1.00 = 1.24`. 방어는 공격군이 전부 비기병이므로 DEF_INF 사용.
 
@@ -230,7 +230,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | Attacker total loss | 2 |
 | Attacker losses | spearman 1, archer 1 |
 | Defender total loss | 4 |
-| Defender losses | spearman 3, cavalry 1 |
+| Defender losses | spearman 3, cavalry 1 |\n\nQ expected: attackerLossRateQ=150703, defenderLossRateQ=414722.
 
 ### Vector G-03 — SKIRMISH 상한 손실
 
@@ -242,7 +242,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | Attacker total loss | 2 |
 | Attacker losses | spearman 1, archer 1 |
 | Defender total loss | 2 |
-| Defender losses | spearman 2, cavalry 0 |
+| Defender losses | spearman 2, cavalry 0 |\n\nQ expected: attackerLossRateQ=169243, defenderLossRateQ=280756.
 
 ### Vector G-04 — ASSAULT 승리 측 손실
 
@@ -255,7 +255,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | Winner loss rate | 0.468028 |
 | Winner total loss | 7 |
 | Winner losses | spearman 5, archer 2 |
-| Loser losses | all 10 defenders |
+| Loser losses | all 10 defenders |\n\nQ expected: winnerLossRateQ=468028.
 
 ### Vector G-05 — 동률
 
@@ -326,7 +326,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 | loyaltyDamage | 32 |
 | currentLoyalty | 60 |
 | nextLoyalty | 28 |
-| captured | no |
+| captured | no |\n\nQ expected: attackerLossRateQ=468028, loyaltyDamage=32.
 
 ## 12. 필수 경계·속성 테스트
 
@@ -486,7 +486,7 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 ## 22. 확장 골든 벡터 및 불변식
 
 ### G-11 — 고정소수점 경계
-- Q=1,000,000, 1.12→1,120,000, 0.88→880,000.
+- Q=1,000,000, 1.12→1,120,000, 0.88→880,000. G-01 expected: AttackPowerQ=746500000, DefensePowerQ=450000000, PowerRatioQ=1658888.
 - 동일한 입력/파라미터 버전은 브라우저·서버·재생 환경에서 같은 Q 전투력과 결과 코드를 반환해야 한다.
 - 표시용 decimal rounding은 승패/손실/점령 판정에 영향을 주지 않는다.
 
