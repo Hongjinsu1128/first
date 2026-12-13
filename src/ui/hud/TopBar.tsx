@@ -11,7 +11,13 @@ function formatGameTime(totalSeconds: number): string {
   return `${h}시간 ${String(m).padStart(2, "0")}분 ${String(s % 60).padStart(2, "0")}초`;
 }
 
-const RESOURCE_ORDER = ["wood", "stone", "iron", "food", "gold"] as const;
+const RESOURCE_ORDER = [
+  { key: "wood", icon: "🪵", short: "목재" },
+  { key: "stone", icon: "🪨", short: "석재" },
+  { key: "iron", icon: "⛓", short: "철" },
+  { key: "food", icon: "🌾", short: "식량" },
+  { key: "gold", icon: "🪙", short: "금화" },
+] as const;
 
 export function TopBar() {
   const runtime = useRuntime();
@@ -24,60 +30,70 @@ export function TopBar() {
     : runtimeState.saveStatus === "saved" ? "저장 완료"
       : runtimeState.saveStatus === "failed" ? "저장 실패" : "";
 
+  const exportSave = () => {
+    const contents = runtime.exportSave();
+    if (!contents) { setFileStatus("내보내기 실패"); return; }
+    const blob = new Blob([contents], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "eldoria-save-" + new Date().toISOString().slice(0, 10) + ".json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setFileStatus("저장 파일을 내보냈습니다.");
+  };
+
   return (
     <header className="hud-top">
-      <div className="hud-brand"><strong>ELDORIA</strong><span>{player?.name ?? "세력 없음"}</span></div>
+      <div className="hud-brand">
+        <span className="hud-brand-crest">E</span>
+        <span className="hud-brand-copy"><strong>ELDORIA</strong><small>{player?.name ?? "세력 없음"}</small></span>
+      </div>
       <div className="hud-resource-bar" role="group" aria-label="보유 자원">
-        {RESOURCE_ORDER.map((key) => (
+        {RESOURCE_ORDER.map(({ key, icon, short }) => (
           <div className="hud-resource" key={key} title={RESOURCE_DEFINITIONS[key].description}>
-            <span>{RESOURCE_DEFINITIONS[key].name}</span>
+            <span><i aria-hidden="true">{icon}</i>{short}</span>
             <strong>{Math.floor(player?.resources[key] ?? 0).toLocaleString("ko-KR")}</strong>
           </div>
         ))}
       </div>
-      <span className="hud-spacer" />
-      <time className="hud-game-time" aria-label="게임 경과 시간">⌛ {formatGameTime(snapshot.elapsedSeconds)}</time>
-      <div className="hud-time-controls" role="group" aria-label="게임 시간 제어">
-        <button type="button" onClick={() => runtime.setPaused(!runtimeState.paused)} aria-pressed={runtimeState.paused}>
-          {runtimeState.paused ? "재개" : "일시정지"}
-        </button>
-        {[1, 5, 20].map((speed) => (
-          <button key={speed} type="button" className={runtimeState.speed === speed ? "is-selected" : undefined}
-            onClick={() => runtime.setSpeed(speed as 1 | 5 | 20)} aria-pressed={runtimeState.speed === speed}>
-            {speed}x
+      <div className="hud-top-actions">
+        <div className="hud-clock">
+          <span className="hud-clock-label">왕국 시각</span>
+          <time className="hud-game-time" aria-label="게임 경과 시간">{formatGameTime(snapshot.elapsedSeconds)}</time>
+        </div>
+        <div className="hud-time-controls" role="group" aria-label="게임 시간 제어">
+          <button type="button" className="pause-button" onClick={() => runtime.setPaused(!runtimeState.paused)} aria-pressed={runtimeState.paused}>
+            {runtimeState.paused ? "▶ 재개" : "Ⅱ 정지"}
           </button>
-        ))}
+          {[1, 5, 20].map((speed) => (
+            <button key={speed} type="button" className={runtimeState.speed === speed ? "is-selected" : undefined}
+              onClick={() => runtime.setSpeed(speed as 1 | 5 | 20)} aria-pressed={runtimeState.speed === speed}>{speed}x</button>
+          ))}
+        </div>
+        <details className="hud-utility-menu">
+          <summary aria-label="저장 및 게임 메뉴">⚙ 메뉴</summary>
+          <div className="hud-utility-popover">
+            {saveLabel && <span className="hud-save-status" role="status" aria-live="polite">{saveLabel}</span>}
+            <button type="button" onClick={() => void runtime.save()} disabled={runtimeState.saveStatus === "saving"}>게임 저장</button>
+            <button type="button" onClick={exportSave}>저장 파일 내보내기</button>
+            <button type="button" onClick={() => importInput.current?.click()} disabled={runtimeState.saveStatus === "saving"}>저장 파일 가져오기</button>
+            {fileStatus && <span className="hud-save-status" role="status" aria-live="polite">{fileStatus}</span>}
+          </div>
+        </details>
+        <input ref={importInput} type="file" accept=".json,application/json" hidden aria-label="저장 파일 선택"
+          onChange={async (event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (!file) return;
+            try {
+              const contents = await file.text();
+              if (!window.confirm("현재 게임을 선택한 저장 파일로 교체할까요?")) return;
+              const imported = await runtime.importSave(contents);
+              setFileStatus(imported ? "저장 파일을 불러왔습니다. 게임은 일시정지 상태입니다." : "파일이 손상되었거나 저장에 실패했습니다. 현재 게임은 유지됩니다.");
+            } catch { setFileStatus("파일을 읽지 못했습니다. 현재 게임은 유지됩니다."); }
+          }} />
       </div>
-      {saveLabel && <span className="hud-save-status" role="status" aria-live="polite">{saveLabel}</span>}
-      <button type="button" onClick={() => void runtime.save()} disabled={runtimeState.saveStatus === "saving"}>저장</button>
-      <button type="button" onClick={() => {
-        const contents = runtime.exportSave();
-        if (!contents) { setFileStatus("내보내기 실패"); return; }
-        const blob = new Blob([contents], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement("a");
-        anchor.href = url;
-        anchor.download = "eldoria-save-" + new Date().toISOString().slice(0, 10) + ".json";
-        anchor.click();
-        URL.revokeObjectURL(url);
-        setFileStatus("저장 파일을 내보냈습니다.");
-      }}>내보내기</button>
-      <button type="button" onClick={() => importInput.current?.click()} disabled={runtimeState.saveStatus === "saving"}>가져오기</button>
-      <input ref={importInput} type="file" accept=".json,application/json" hidden aria-label="저장 파일 선택"
-        onChange={async (event) => {
-          const file = event.currentTarget.files?.[0];
-          event.currentTarget.value = "";
-          if (!file) return;
-          try {
-            const contents = await file.text();
-            if (!window.confirm("현재 게임을 선택한 저장 파일로 교체할까요?")) return;
-            const imported = await runtime.importSave(contents);
-            setFileStatus(imported ? "저장 파일을 불러왔습니다. 게임은 일시정지 상태입니다." : "파일이 손상되었거나 저장에 실패했습니다. 현재 게임은 유지됩니다.");
-          } catch {
-            setFileStatus("파일을 읽지 못했습니다. 현재 게임은 유지됩니다.");
-          }
-        }} />
-      {fileStatus && <span className="hud-save-status" role="status" aria-live="polite">{fileStatus}</span>}
       {runtimeState.battleNotifications.length > 0 && (
         <section className="hud-battle-alert" role="alert" aria-live="assertive">
           <strong>전투 발생 — 20x 진행이 자동 일시정지되었습니다.</strong>
