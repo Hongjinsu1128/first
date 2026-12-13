@@ -19,6 +19,7 @@ try {
     "src/core/combatV2/settlementTypes.ts",
     "src/core/combatV2/settlement.ts",
     "src/core/combatV2/marchSupply.ts",
+    "src/core/combatV2/consumers.ts",
     "src/core/combatV2/marchSupply.ts",
     "src/core/types.ts",
   ];
@@ -43,6 +44,7 @@ try {
           .replaceAll('from "./canonical"', 'from "./canonical.js"')
           .replaceAll('from "./resolver"', 'from "./resolver.js"')
           .replaceAll('from "./marchSupply"', 'from "./marchSupply.js"')
+          .replaceAll('from "./consumers"', 'from "./consumers.js"')
           .replaceAll('from "./marchSupply"', 'from "./marchSupply.js"')
           .replaceAll('from "./settlementTypes"', 'from "./settlementTypes.js"')
           .replaceAll('from "./types"', 'from "./types.js"')
@@ -58,6 +60,7 @@ try {
   const canonical = await import(pathToFileURL(path.join(output, "combatV2", "canonical.js")).href);
   const settlement = await import(pathToFileURL(path.join(output, "combatV2", "settlement.js")).href);
   const marchSupply = await import(pathToFileURL(path.join(output, "combatV2", "marchSupply.js")).href);
+  const consumers = await import(pathToFileURL(path.join(output, "combatV2", "consumers.js")).href);
   const Q = 1_000_000n;
 
   assert.equal(canonical.sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
@@ -376,7 +379,34 @@ try {
     arrivalState: "occupying", gameSecondQ: 0n,
   }, marchStacks, { factionId: "attacker", balanceQ: Q, reservedQ: 0n }, neutralModifiers));
 
-  console.log("Combat V2 arithmetic, resolver, atomic settlement and march/supply tests passed.");
+
+  const consumerInput = makeInput({
+    commandType: "raid", attackerUnit: "spearman", attackerCount: 9,
+    defenderUnit: "spearman", defenderCount: 7,
+  });
+  const consumerResult = resolver.resolveCombat(consumerInput);
+  const consumerBundle = consumers.buildCombatConsumerBundle(
+    consumerInput, consumerResult, ["defender", "attacker"], "applied",
+  );
+  assert.equal(consumerBundle.report.battleId, consumerResult.battleId);
+  assert.equal(consumerBundle.report.canonicalOutputHash, consumerResult.canonicalOutputHash);
+  assert.equal(consumerBundle.report.captureApplied, false);
+  assert.equal(consumerBundle.chronicle.eventType, "combat_resolved");
+  assert.equal(consumerBundle.chronicle.battleId, consumerResult.battleId);
+  assert.equal(consumerBundle.aiOutcomes.find((outcome) => outcome.factionId === "attacker").ownLosses, 2);
+  assert.equal(consumerBundle.aiOutcomes.find((outcome) => outcome.factionId === "attacker").opposingLosses, 1);
+  assert.equal(consumerBundle.aiOutcomes.find((outcome) => outcome.factionId === "defender").ownLosses, 1);
+  assert.equal(consumerBundle.aiOutcomes.find((outcome) => outcome.factionId === "defender").opposingLosses, 2);
+  const replayJson = consumers.serializeCombatReplayRecord(consumerBundle.replay);
+  const replayRoundTrip = consumers.deserializeCombatReplayRecord(replayJson);
+  assert.equal(replayRoundTrip.result.canonicalOutputHash, consumerResult.canonicalOutputHash);
+  assert.equal(consumers.verifyCombatReplayRecord(replayRoundTrip).canonicalOutputHash, consumerResult.canonicalOutputHash);
+  assert.match(consumers.combatConsumerBundleHash(consumerBundle), /^[0-9a-f]{64}$/);
+  assert.throws(() => consumers.verifyCombatReplayRecord({
+    ...consumerBundle.replay, canonicalOutputHash: "0".repeat(64),
+  }));
+
+  console.log("Combat V2 arithmetic, settlement, march/supply and consumer replay tests passed.");
 } finally {
   rmSync(output, { recursive: true, force: true });
 }
