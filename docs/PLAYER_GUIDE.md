@@ -1,6 +1,8 @@
 # Eldoria Web — Player Guide
 
 ## Starting and controlling a game
+
+- New games use a 60×60 isometric world. Existing saves keep the dimensions with which they were created.
 1. Start a new game from the opening screen.
 2. Use the map to select a tile. Click to select, drag to move the map, and use the mouse wheel to zoom.
 3. Focus the map canvas and use the arrow keys to move the selected tile. Home selects the top-left tile; End selects the bottom-right tile.
