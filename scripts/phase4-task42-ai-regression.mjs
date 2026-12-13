@@ -223,6 +223,7 @@ try {
   const refusalSeed = Array.from({length:1000},(_,i)=>"refusal-"+i)
     .find(seed=>getVassalDecisionRoll(seed,hostile.id,0,"strike_refusal")<0.30);
   const refusalFixture = {...policyFixture,worldSeed:refusalSeed,
+    factions:policyFixture.factions.map(f=>f.id===hostile.id?{...f,aiControlled:false}:f),
     vassalRelations:policyFixture.vassalRelations.map(r=>({...r,tributePolicy:"standard",discontent:40,
       pendingAttackTargetTerritoryId:target.id,nextTributeAt:7200}))};
   const refused = tickAIFactions(refusalFixture,1);
