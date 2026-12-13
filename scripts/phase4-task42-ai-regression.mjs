@@ -205,6 +205,7 @@ try {
   const independenceSeed = Array.from({length:1000},(_,i)=>"independence-"+i)
     .find(seed=>getVassalDecisionRoll(seed,hostile.id,1,"independence")<0.15);
   const independenceFixture = {...policyFixture,worldSeed:independenceSeed,
+    factions:policyFixture.factions.map(f=>f.id===hostile.id?{...f,aiControlled:false}:f),
     vassalRelations:policyFixture.vassalRelations.map(r=>({...r,tributePolicy:"harsh",discontent:67,nextTributeAt:3600}))};
   const independent = tickAIFactions(independenceFixture,3600);
   assert.equal(independent.state.vassalRelations.length,0);
