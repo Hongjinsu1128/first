@@ -354,7 +354,7 @@ Let `A_i` be attacker count of unit `i`, `D_j` defender count of unit `j`, `A_to
 - 추가 골든 벡터 및 불변식: 22장.
 
 C1 통과 조건:
-1. 15–22장의 규칙/파라미터 후보를 사용자 승인 또는 수정한다.
+1. 15–25장의 규칙/파라미터 후보를 사용자 승인 또는 수정한다.
 2. G-01~G-18을 독립 계산기로 재현하고 Q 정수 expected 값까지 고정한다.
 3. 필수 경계·속성 테스트를 구현해 통과시킨다.
 4. RulesetVersion, BalanceParameterVersion, Save Schema Version을 분리한 마이그레이션 계획을 검증한다.
@@ -534,10 +534,97 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 
 C1 계산 설계의 수식·경계·데이터 계약은 위 기준으로 닫는 것을 제안한다. 다만 다음은 문서 작성만으로 승인된 것으로 간주하지 않는다.
 
-1. 15–22장의 Q 정밀도, 충성도 회복, 초기 loyalty/garrison 후보 수치, 공성 대상 선택, 보급/동시성 규칙에 대한 최종 사용자 승인.
+1. 15–25장의 Q 정밀도, 충성도 회복, 초기 loyalty/garrison 후보 수치, 공성 대상 선택, 보급/동시성 규칙, 마이그레이션·통합 계약에 대한 최종 사용자 승인.
 2. heavy_cavalry→cavalry 매핑과 legacy siege_engine 보존 필드의 구체적 저장 마이그레이션.
 3. 신규 territory-local building/garrison/loyalty와 awaiting_supply 상태를 담을 GameState schema 설계.
 4. 독립 계산기로 G-01~G-18을 재현하고 실제 구현 언어의 테스트 코드로 고정하는 작업.
 5. UI/AI/Chronicle/replay/save가 단일 resolver/DTO를 소비하도록 하는 런타임 통합 설계.
 
 따라서 현재 상태는 **C1 설계안 완성 후보(승인 및 구현 전)**다. C0 승인 범위는 유지되며, 이 문서 추가만으로 C1 승인이나 런타임·세이브 마이그레이션 승인이 발생하지 않는다.
+
+## 24. 기존 세이브 호환·마이그레이션 설계 후보
+
+### 24.1 버전 분리
+
+- `CombatRulesetVersion`: 전투 법칙, 명령 의미, 산식 순서, 결과 판정 의미가 바뀔 때 증가한다.
+- `BalanceParameterVersion`: 병종 능력치, 계수, 충성도 회복량, 초기 생성 수량 등 규칙 의미를 바꾸지 않는 수치 조정에 증가한다.
+- `SaveSchemaVersion`: 저장 구조/필드/직렬화 형식이 바뀔 때 증가한다.
+- `WorldGenerationVersion`: 지형 생성, 영지 생성, 초기 loyalty/garrison 표가 바뀌어 새 월드 생성 결과가 달라질 때 증가한다.
+- 세 버전은 서로 대체하지 않는다. 세이브는 자신이 생성된 네 버전을 기록해야 한다.
+
+### 24.2 v3 → 신규 스키마 전환 원칙
+
+- 원본 v3 save payload를 변경하지 않고 백업/복구 가능하게 보존한다.
+- 기존 faction-level `units`는 territory-local garrison으로 자동 분배하지 않는다. 기존 데이터에는 병력의 영지별 출발지/주둔 위치 정보가 없으므로 분배는 정보 조작이다.
+- 기존 spearman/archer 수량은 legacy reserve로 보존하고, 신규 전투에 편입하려면 플레이어가 명시적으로 영지에 배치하는 변환 단계를 거친다.
+- `heavy_cavalry → cavalry`는 1:1 수량 보존을 초기 변환 후보로 제안한다. 단, 신규 ATK/DEF/SPD/FOOD는 새 파라미터를 사용하므로 전투력/유지비가 달라질 수 있음을 변환 미리보기에서 표시한다. 사용자 승인 전 자동 변환 금지.
+- `siege_engine`은 ram/catapult로 나누지 않고 legacy reserve에 원 수량 그대로 보존한다. 신규 전투 투입 불가 상태를 명시한다.
+- 기존 faction-level buildings는 territory-local buildings로 자동 분배하지 않는다. 플레이어/게임 규칙이 정한 별도 귀속 절차 전까지 legacy faction building pool로 보존한다.
+- 기존 save에 loyalty/garrison이 없으면 임의로 채우지 않는다. 새로 생성하는 월드에만 17장의 생성 설정을 적용한다.
+- 마이그레이션은 dry-run → 결과 미리보기 → 전체 검증 → 원자적 commit 순서다. 실패하면 원본 v3를 그대로 유지한다.
+- 같은 save와 같은 migration version을 재적용해도 결과가 달라지지 않는 멱등성을 보장한다. 원본 payload hash와 migration ID를 기록한다.
+
+### 24.3 신규 스키마 필드 요구사항
+
+아래는 필드 의미의 설계 요구사항이며 실제 TypeScript 타입/스키마 구현은 별도 승인 이후다.
+
+| Domain | Required data |
+|---|---|
+| Save metadata | schemaVersion, combatRulesetVersion, balanceParameterVersion, worldGenerationVersion |
+| Territory combat | loyalty, local garrison stacks, local buildings, wall level, occupation/protection state |
+| Unit stack | ownerFactionId, unitId, quantity, currentLocation, sourceTerritoryId, state |
+| March | origin, destination, path, current tile, movement remainder, supply state, fractional FOOD remainder |
+| Command | commandId, owner, type, target, created/arrival game time, status |
+| Battle lock | battleId, territoryId, participant snapshot, locked state hash, ruleset/parameter versions |
+| Battle result | immutable input snapshot reference, result DTO, force/resource/territory deltas, applied flag |
+| Idempotency | commandId/battleId unique key and canonical result hash |
+| Chronicle | result DTO reference and immutable participant/territory names at resolution |
+
+- 수량은 음수가 될 수 없고, 한 UnitStack은 한 시점에 하나의 location/state만 가진다.
+- 같은 stack을 두 명령이 동시에 예약하지 못하도록 stack reservation ID가 필요하다.
+- 전투 보고서와 replay는 현재 세이브 상태를 다시 계산하지 않고 확정된 snapshot/result를 참조한다.
+
+## 25. 단일 전투 엔진과 시스템 통합 계약
+
+### 25.1 Pure resolver 경계
+
+정규 진입점은 개념적으로 `resolveCombat(inputSnapshot, ruleset, parameters) -> CombatResult` 하나다.
+
+- 입력은 불변 snapshot, command, participant stacks, territory state, terrain, ruleset version, balance parameter version이다.
+- resolver는 네트워크·UI·저장소·전역 시간·난수·외부 상태에 접근하지 않는다.
+- resolver는 입력을 수정하지 않고 완전한 결과 DTO만 반환한다.
+- resolver 내부에서 자원/병력/소유권을 직접 차감하지 않는다.
+- 결과 적용기는 DTO를 한 번만 받아 전체 상태 변경을 원자적으로 적용한다.
+
+### 25.2 결과 DTO 필수 필드
+
+- identity: battleId, commandId, rulesetVersion, balanceParameterVersion.
+- outcome: resultCode, winnerFactionId/null, draw/no_engagement/rejected 분기.
+- snapshot: territory snapshot, participant owners, unit stacks, terrain, applied modifiers.
+- power: attackPowerQ, defensePowerQ, powerRatioQ/null.
+- casualties: ownerFactionId/unitId별 initial/loss/survivor 정수 수량.
+- siege/loyalty: wallDamage, selectedBuildingId, buildingDamage, loyaltyBefore/loyaltyDamage/loyaltyAfter.
+- loot/upkeep: resource별 정수 delta, carry capacity, FOOD delta.
+- movement: return/station/awaiting_supply transition과 origin/destination.
+- capture: captureEligible, captureApplied, captureReason.
+- audit: canonical input hash, canonical output hash, calculation trace version.
+
+### 25.3 소비자 책임
+
+| Consumer | Contract |
+|---|---|
+| Player UI | 명령 입력/결과 표시만 수행. 전투력·손실·점령을 자체 계산하지 않음 |
+| AI | 플레이어와 같은 command validation/resolver 사용. 별도 AI 전투식 금지 |
+| Automation | 명령 예약/실행만 담당. resolver 결과를 재해석하지 않음 |
+| Battle report | CombatResult DTO의 수치를 그대로 표시 |
+| World Chronicle | 동일 DTO에서 사건을 생성. 보고서와 다른 수치 재계산 금지 |
+| Replay | snapshot + recorded versions로 같은 resolver를 실행하거나 저장된 immutable result를 재생 |
+| Save/load | 입력 snapshot/result/version/hash를 보존하고 로드 후 재검증 |
+| Balance tools | parameter set만 교체해 같은 golden vectors와 회귀 테스트를 실행 |
+
+### 25.4 규칙 변경과 과거 전투 재현
+
+- 기존 CombatRulesetVersion의 의미는 변경하지 않는다. 규칙 의미를 바꾸면 새 버전을 추가한다.
+- BalanceParameterVersion도 불변 스냅샷으로 보존한다. 기존 버전의 숫자를 덮어쓰지 않는다.
+- 과거 전투 replay는 전투 당시 두 버전을 사용한다. 최신 밸런스 파라미터로 과거 결과를 다시 계산해 기록을 덮어쓰지 않는다.
+- 결과 DTO와 snapshot hash가 불일치하면 replay를 실패 처리하고 임의 보정하지 않는다.
