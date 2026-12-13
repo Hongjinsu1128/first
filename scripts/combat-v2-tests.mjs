@@ -25,10 +25,6 @@ try {
     "src/core/combatV2/migrationPreview.ts",
     "src/core/worldGen.ts",
     "src/core/constants.ts",
-    "src/core/combatV2/losslessJson.ts",
-    "src/core/combatV2/migrationPreview.ts",
-    "src/core/worldGen.ts",
-    "src/core/constants.ts",
     "src/core/types.ts",
   ];
   const compile = spawnSync(path.join(root, "node_modules", ".bin", "tsc"), [
@@ -58,10 +54,6 @@ try {
           .replaceAll('from "./migrationPreview"', 'from "./migrationPreview.js"')
           .replaceAll('from "../worldGen"', 'from "../worldGen.js"')
           .replaceAll('from "./constants"', 'from "./constants.js"')
-          .replaceAll('from "./losslessJson"', 'from "./losslessJson.js"')
-          .replaceAll('from "./migrationPreview"', 'from "./migrationPreview.js"')
-          .replaceAll('from "../worldGen"', 'from "../worldGen.js"')
-          .replaceAll('from "./constants"', 'from "./constants.js"')
           .replaceAll('from "./settlementTypes"', 'from "./settlementTypes.js"')
           .replaceAll('from "./types"', 'from "./types.js"')
           .replaceAll('from "../types"', 'from "../types.js"');
@@ -77,9 +69,6 @@ try {
   const settlement = await import(pathToFileURL(path.join(output, "combatV2", "settlement.js")).href);
   const marchSupply = await import(pathToFileURL(path.join(output, "combatV2", "marchSupply.js")).href);
   const consumers = await import(pathToFileURL(path.join(output, "combatV2", "consumers.js")).href);
-  const losslessJson = await import(pathToFileURL(path.join(output, "combatV2", "losslessJson.js")).href);
-  const migrationPreview = await import(pathToFileURL(path.join(output, "combatV2", "migrationPreview.js")).href);
-  const worldGen = await import(pathToFileURL(path.join(output, "worldGen.js")).href);
   const losslessJson = await import(pathToFileURL(path.join(output, "combatV2", "losslessJson.js")).href);
   const migrationPreview = await import(pathToFileURL(path.join(output, "combatV2", "migrationPreview.js")).href);
   const worldGen = await import(pathToFileURL(path.join(output, "worldGen.js")).href);
