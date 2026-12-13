@@ -2,7 +2,7 @@
 
 > Updated: 2026-12-13  
 > Repository: `Hongjinsu1128/first`  
-> Main baseline: `ea3a786de86b99532c67568a05f0de09696de8fc`
+> Main baseline: `8a6315dce3d71adc090867ef69ad7ddf51b974f3`
 
 ## 1. Project overview
 
@@ -14,8 +14,8 @@
 ## 2. Development status
 
 - Phase 1–15 implementation roadmap: completed and merged.
-- Runtime/gameplay development remains paused. Do not modify runtime code, live balance values, GameState schema, or saves without separate implementation approval.
-- Current work is combat design closure and documentation only.
+- Combat runtime implementation was explicitly approved on 2026-12-13 for staged I0–I8 work.
+- Combat V2 currently exists as an isolated domain core. It is not yet wired into the live GameState or player/AI consumers.
 - Phase 12 implemented legacy battle casualty reporting. The five CORE SPEC battle orders are not yet implemented.
 - No production deployment or hands-on desktop/mobile QA is claimed.
 
@@ -39,15 +39,17 @@ The user selected **CORE SPEC v1.0 (option B)** and approved U1–U15 as the C0 
 - Target combat terrain: plains, highland, forest, snow.
 - Foundational combat laws are separated from versioned balance parameters.
 - C0 canonical decisions: `docs/UNIFIED_COMBAT_RULEBOOK_DRAFT.md`.
-- C1 formula/test, migration, and resolver integration candidate: `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md`.
+- C1 formula/test, migration, and resolver integration baseline: `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md`.
 - Source audit and implementation gap analysis: `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md`.
 
 ## 5. Design gate
 
 - C0: approved (U1–U15).
-- C1: document-level design candidate complete through §28: formulas, Q fixed-point arithmetic, command-specific tie/zero-force branches, siege/loyalty/plunder/upkeep, initial territory candidates, march supply, concurrency, v3 migration, and single resolver integration.
-- Independent arithmetic verification for G-01–G-10 and G-19–G-20, plus conversion/policy/boundary review for G-11–G-18, is recorded in C1 §26. Runtime TypeScript exact-match tests, property/integration/E2E checks, and user C1 approval remain pending.
-- No runtime implementation, GameState schema change, or save migration is authorized yet. `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` records the staged implementation and QA plan only.
+- C1 v0.4 was explicitly approved by the user on 2026-12-13 as the implementation baseline; balance values remain versioned parameters.
+- I0–I3 foundation merged in PR #54 (`8a6315d`): domain DTOs, versioned manifest, BigInt Q arithmetic, pure resolver, and initial exact tests.
+- I4 atomic settlement is under review in PR #55: canonical JSON/SHA-256, stack reservations, territory locks, copy-on-write applier, idempotency ledger, rollback, and Chronicle event.
+- C1 discrepancy C1-DISCREPANCY-001 remains open: G-01 expected defense 450 conflicts with the approved DEF_INF table/formula result 400; G-02–G-04 depend on the conflicting value. These vectors are isolated and not silently corrected.
+- Existing GameState/save schema v3, legacy combat runtime, and save payloads remain unchanged. I5–I8 integration/migration/release work remains staged. `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` records the staged implementation and QA plan only.
 
 ## 6. Canonical documents
 
@@ -59,7 +61,7 @@ Read `docs/README.md` for the current document index.
 | World setting | `docs/eldoria_setting_v04.md` |
 | Core game specification | `docs/eldoria_core_spec_v1.md` |
 | C0 combat rules baseline | `docs/UNIFIED_COMBAT_RULEBOOK_DRAFT.md` |
-| C1 formula/test/migration/integration candidate | `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md` |
+| C1 approved formula/test/migration/integration baseline | `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md` |
 | Combat implementation/QA/migration plan | `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` |
 | Combat source audit | `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` |
 | Remaining design decisions | `docs/POST_PHASE15_DISCUSSION.md` |

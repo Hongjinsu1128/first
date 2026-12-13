@@ -12,9 +12,12 @@ try {
   const sources = [
     "src/core/combatV2/versions.ts",
     "src/core/combatV2/fixedPoint.ts",
+    "src/core/combatV2/canonical.ts",
     "src/core/combatV2/types.ts",
     "src/core/combatV2/parameters.ts",
     "src/core/combatV2/resolver.ts",
+    "src/core/combatV2/settlementTypes.ts",
+    "src/core/combatV2/settlement.ts",
     "src/core/types.ts",
   ];
   const compile = spawnSync(path.join(root, "node_modules", ".bin", "tsc"), [
@@ -35,6 +38,10 @@ try {
           .replaceAll('from "./versions"', 'from "./versions.js"')
           .replaceAll('from "./fixedPoint"', 'from "./fixedPoint.js"')
           .replaceAll('from "./parameters"', 'from "./parameters.js"')
+          .replaceAll('from "./canonical"', 'from "./canonical.js"')
+          .replaceAll('from "./resolver"', 'from "./resolver.js"')
+          .replaceAll('from "./settlementTypes"', 'from "./settlementTypes.js"')
+          .replaceAll('from "./types"', 'from "./types.js"')
           .replaceAll('from "../types"', 'from "../types.js"');
         writeFileSync(file, source);
       }
@@ -44,8 +51,11 @@ try {
   const fixed = await import(pathToFileURL(path.join(output, "combatV2", "fixedPoint.js")).href);
   const parameters = await import(pathToFileURL(path.join(output, "combatV2", "parameters.js")).href);
   const resolver = await import(pathToFileURL(path.join(output, "combatV2", "resolver.js")).href);
+  const canonical = await import(pathToFileURL(path.join(output, "combatV2", "canonical.js")).href);
+  const settlement = await import(pathToFileURL(path.join(output, "combatV2", "settlement.js")).href);
   const Q = 1_000_000n;
 
+  assert.equal(canonical.sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   assert.equal(fixed.decimalToQ("1.12"), 1_120_000n);
   assert.equal(fixed.decimalToQ("0.0000009"), 0n);
   assert.throws(() => fixed.decimalToQ("1e3"), TypeError);
@@ -66,9 +76,10 @@ try {
     stackId, ownerFactionId, unitId, quantity, sourceTerritoryId: ownerFactionId + "-home",
     currentLocation: { x: 0, y: 0 }, state,
   });
+  const withSnapshotHash = (snapshot) => ({ ...snapshot, snapshotHash: canonical.hashCombatInputSnapshot(snapshot) });
   const makeInput = ({ commandType, attackerUnit, attackerCount, defenderUnit, defenderCount, wallLevel = 0,
     supportDefender = false, attackerStacks: customAttackers, localBuildings = {}, loyalty = 100,
-    lootableResourcesQ = { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n } }) => ({
+    lootableResourcesQ = { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n } }) => withSnapshotHash({
     battleId: "cmd-test", command: {
       commandId: "cmd-test", ownerFactionId: "attacker", commandType,
       targetTerritoryId: "target", originTerritoryId: "attacker-home", arrivalGameSecondQ: 0n,
@@ -85,12 +96,12 @@ try {
     fieldSupportStacks: defenderCount > 0 && supportDefender ? [makeStack("d-1", "defender", defenderUnit, defenderCount, "reserved")] : [],
     lootableResourcesQ,
     rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
-    snapshotHash: "snapshot-test",
   });
   const raid = resolver.resolveCombat(makeInput({
     commandType: "raid", attackerUnit: "spearman", attackerCount: 9,
     defenderUnit: "spearman", defenderCount: 7,
   }));
+  assert.match(raid.canonicalOutputHash, /^[0-9a-f]{64}$/);
   assert.equal(raid.attackPowerQ, 315_000_000n);
   assert.equal(raid.defensePowerQ, 315_000_000n);
   assert.equal(raid.resultCode, "equal_exchange");
@@ -168,7 +179,119 @@ try {
   assert.equal(assaultCaptureCandidate.resultCode, "attacker_win");
   assert.equal(assaultCaptureCandidate.casualties.find((item) => item.stackId === "d-1").survivors, 0);
 
-  console.log("Combat V2 arithmetic, resolver and C1 independent golden tests passed.");
+
+  const initialTerritory = {
+    territoryId: "target", ownerFactionId: "defender", loyalty: 100,
+    loyaltyRecoveryProgressSecondsQ: 0n,
+    localGarrison: [makeStack("d-1", "defender", "spearman", 7, "garrison")],
+    localBuildings: {}, wallLevel: 0,
+    captureProtection: { protected: false, reason: null, source: null },
+    occupation: null, visualTerrainId: "plain", combatTerrainId: "plains",
+  };
+  const initialAttacker = makeStack("a-1", "attacker", "spearman", 9, "garrison");
+  const zeroResources = { wood: 0n, stone: 0n, iron: 0n, food: 0n, gold: 0n };
+  const fullResources = { wood: 100n * Q, stone: 100n * Q, iron: 100n * Q, food: 100n * Q, gold: 100n * Q };
+  const factionAccount = (factionId, resourcesQ) => ({
+    factionId, resourcesQ, reservedResourcesQ: zeroResources,
+  });
+  const initialWorld = {
+    revision: 0,
+    factions: {
+      attacker: factionAccount("attacker", fullResources),
+      defender: factionAccount("defender", fullResources),
+    },
+    territories: {
+      "attacker-home": {
+        ...initialTerritory, territoryId: "attacker-home", ownerFactionId: "attacker",
+        localGarrison: [initialAttacker],
+      },
+      target: initialTerritory,
+    },
+    unitStacks: { "a-1": initialAttacker, "d-1": initialTerritory.localGarrison[0] },
+    reservations: {}, territoryLocks: {}, appliedBattles: {}, chronicle: [],
+  };
+  const reservedWorld = settlement.reserveCombatStacks(initialWorld, "settle-test", ["a-1"]);
+  assert.equal(reservedWorld.unitStacks["a-1"].state, "reserved");
+  assert.equal(reservedWorld.territories["attacker-home"].localGarrison.length, 0);
+  assert.throws(() => settlement.reserveCombatStacks(reservedWorld, "other-command", ["a-1"]));
+  const settlementInput = withSnapshotHash({
+    battleId: "settle-test",
+    command: {
+      commandId: "settle-test", ownerFactionId: "attacker", commandType: "raid",
+      targetTerritoryId: "target", originTerritoryId: "attacker-home", arrivalGameSecondQ: 0n,
+      participantCommandIds: [],
+    },
+    attackerStacks: [reservedWorld.unitStacks["a-1"]],
+    territory: reservedWorld.territories.target,
+    fieldSupportStacks: [],
+    lootableResourcesQ: fullResources,
+    rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
+  });
+  const settlementResult = resolver.resolveCombat(settlementInput);
+  const lockedWorld = settlement.lockCombatTerritory(reservedWorld, "target", "settle-test").state;
+  assert.throws(() => settlement.lockCombatTerritory(lockedWorld, "target", "other-battle"));
+  const applied = settlement.applyCombatResult(lockedWorld, settlementInput, settlementResult);
+  assert.equal(applied.idempotent, false);
+  assert.equal(applied.state.unitStacks["a-1"].quantity, 7);
+  assert.equal(applied.state.unitStacks["a-1"].state, "returning");
+  assert.equal(applied.state.unitStacks["d-1"].quantity, 6);
+  assert.equal(applied.state.territories.target.localGarrison[0].quantity, 6);
+  assert.equal(applied.state.territoryLocks.target, undefined);
+  assert.equal(Object.keys(applied.state.reservations).length, 0);
+  assert.equal(applied.state.chronicle.length, 1);
+  assert.equal(applied.state.revision, lockedWorld.revision + 1);
+  const duplicateApply = settlement.applyCombatResult(applied.state, settlementInput, settlementResult);
+  assert.equal(duplicateApply.idempotent, true);
+  assert.equal(duplicateApply.state.revision, applied.state.revision);
+
+  const releasedWorld = settlement.releaseCombatReservations(reservedWorld, "settle-test");
+  assert.equal(releasedWorld.unitStacks["a-1"].state, "garrison");
+  assert.equal(releasedWorld.territories["attacker-home"].localGarrison.length, 1);
+  const beforeFailedApply = canonical.canonicalJson(reservedWorld);
+  assert.throws(() => settlement.applyCombatResult(reservedWorld, settlementInput, settlementResult));
+  assert.equal(canonical.canonicalJson(reservedWorld), beforeFailedApply);
+
+  const captureTerritory = {
+    ...initialTerritory, loyalty: 0,
+  };
+  const captureAttacker = makeStack("capture-a", "attacker", "spearman", 20, "garrison");
+  const captureWorld = {
+    ...initialWorld,
+    factions: { ...initialWorld.factions },
+    territories: {
+      "attacker-home": {
+        ...initialWorld.territories["attacker-home"], localGarrison: [captureAttacker],
+      },
+      target: captureTerritory,
+    },
+    unitStacks: { "capture-a": captureAttacker, "d-1": captureTerritory.localGarrison[0] },
+    reservations: {}, territoryLocks: {}, appliedBattles: {}, chronicle: [],
+  };
+  const captureReserved = settlement.reserveCombatStacks(captureWorld, "capture-test", ["capture-a"]);
+  const captureInput = withSnapshotHash({
+    battleId: "capture-test",
+    command: {
+      commandId: "capture-test", ownerFactionId: "attacker", commandType: "assault",
+      targetTerritoryId: "target", originTerritoryId: "attacker-home", arrivalGameSecondQ: 12_000_000n,
+      participantCommandIds: [],
+    },
+    attackerStacks: [captureReserved.unitStacks["capture-a"]],
+    territory: captureReserved.territories.target,
+    fieldSupportStacks: [],
+    lootableResourcesQ: fullResources,
+    rulesetVersion: "eldoria-combat/1", balanceParameterVersion: "eldoria-balance/1",
+  });
+  const captureResult = resolver.resolveCombat(captureInput);
+  assert.equal(captureResult.captureEligible, true);
+  const captureLocked = settlement.lockCombatTerritory(captureReserved, "target", "capture-test").state;
+  const captureApplied = settlement.applyCombatResult(captureLocked, captureInput, captureResult);
+  assert.equal(captureApplied.state.territories.target.ownerFactionId, "attacker");
+  assert.equal(captureApplied.state.territories.target.localGarrison.length, 0);
+  assert.equal(captureApplied.state.territories.target.occupation.occupyingFactionId, "attacker");
+  assert.equal(captureApplied.state.unitStacks["capture-a"].state, "occupying");
+  assert.equal(captureApplied.state.unitStacks["d-1"].state, "disbanded");
+
+  console.log("Combat V2 arithmetic, resolver, SHA-256 and atomic settlement tests passed.");
 } finally {
   rmSync(output, { recursive: true, force: true });
 }

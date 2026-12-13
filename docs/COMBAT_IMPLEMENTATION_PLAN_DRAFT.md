@@ -1,7 +1,7 @@
 # 전투 시스템 구현 로드맵 — Combat Implementation Plan v0.1
 
-> 상태: **I0 승인 기준 동결 완료 — C1 및 런타임 구현 승인(2026-12-13)**
-> 선행 문서: \`UNIFIED_COMBAT_RULEBOOK_DRAFT.md\` (C0 승인), \`COMBAT_C1_FORMULA_TEST_DRAFT.md\` (C1 문서 설계 후보)
+> 상태: **I0–I3 구현 기반 병합 완료 / I4 원자적 정산 구현·검증 진행 중(2026-12-13)**
+> 선행 문서: `UNIFIED_COMBAT_RULEBOOK_DRAFT.md` (C0 승인), `COMBAT_C1_FORMULA_TEST_DRAFT.md` (C1 v0.4 사용자 승인 완료; G-01~G-04 불일치 기록)
 > 목적: C1 승인 이후 실제 웹 런타임에 통합할 때 작업 순서·의존성·검증·롤백 기준을 고정한다.
 > 범위: 본 계획에 따른 단계별 런타임 구현은 사용자 승인되었다. GameState/세이브 스키마 전환은 I7 및 G3 검증 이후, 실제 세이브 마이그레이션은 dry-run·미리보기·별도 승인 이후에만 허용한다. Production 배포는 G4 별도 승인 전까지 금지한다.
 
@@ -163,7 +163,7 @@ Exit: v3 fixture 전체에서 dry-run과 rollback이 검증되고, 사용자 승
 - 승인자: 프로젝트 소유자(대화상 명시 승인)
 - 승인 대상: C1 v0.4 설계 후보를 구현 기준으로 채택, I0–I8 순차 착수
 - 승인 제외: production 배포, 실제 세이브 변환/덮어쓰기, 미검증 데이터 자동 보정
-- 현재 진행: I0 동결 및 I1 도메인 계약/I2 고정소수점 코어 구현
+- 현재 진행: I0–I3 기반 구현 완료(PR #54 병합); I4 원자적 정산·예약·잠금·멱등성 구현(PR #55 검증 중); I5 이동·보급·주둔 통합 대기
 
 
 ---
@@ -197,3 +197,20 @@ Exit: v3 fixture 전체에서 dry-run과 rollback이 검증되고, 사용자 승
 ### G-20 입력 해석
 
 G-20의 90 ram 방어군은 field support로 해석한다. C1 §4/§27.3에 따라 성벽 보너스는 local garrison에만 적용되므로, field support 90 ram은 wallLevel 5가 있어도 wall defense bonus를 받지 않는다. 공성 피해는 동일 영지 wallLevel 5를 대상으로 계산한다.
+
+
+## 14. 2026-12-13 구현 진행 기록
+
+- I0: 사용자 C1 v0.4 및 I0–I8 구현 승인 기록 완료.
+- I1: canonical domain DTO, UnitStack/TerritoryCombatState, RulesetVersion/BalanceParameterVersion 분리 완료.
+- I2: BigInt Q=1,000,000 arithmetic, decimal string parser, rational exponent, parameter manifest/validator 구현. 런타임 exact tests는 build에 연결됨.
+- I3: 순수 resolver 구현. RAID/SKIRMISH/ASSAULT/VASSAL_STRIKE, 무방비/동률, 최대잔여 손실 배분, 공성·충성도·약탈, SHA-256 output hash 구현. G-05~G-20 중 독립적으로 정합한 일부 벡터와 경계 테스트가 우선 추가됨. G-01~G-04는 C1-DISCREPANCY-001로 보류.
+- I4: canonical JSON/SHA-256, stack reservation, territory lock, copy-on-write atomic applier, idempotency ledger, rollback and Chronicle event 구현. PR #55에서 CI 검증 중.
+- I5 이후: 이동·보급·주둔 상태기계 및 현행 GameState adapter 통합. 아직 현행 런타임 소비자 전환/세이브 스키마 변경은 수행하지 않음.
+
+검증 경계:
+- PR #54 병합 커밋: `8a6315dce3d71adc090867ef69ad7ddf51b974f3`.
+- PR #55: `https://github.com/Hongjinsu1128/first/pull/55`.
+- G-01~G-04는 표/식과 expected values 불일치가 해결되기 전까지 통과 처리하지 않는다.
+- I4는 신규 격리 도메인 state에서만 동작한다. GameState v3, legacy combat, existing save payloads는 변경하지 않았다.
+- 실제 v3 migration은 I7/G3 승인 전 수행하지 않는다. Production release는 G4 승인 전 수행하지 않는다.
