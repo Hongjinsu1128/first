@@ -60,8 +60,8 @@ export interface CombatInputSnapshot {
   readonly battleId: string;
   readonly command: CombatCommand;
   readonly attackerStacks: readonly UnitStack[];
-  readonly defenderStacks: readonly UnitStack[];
   readonly territory: TerritoryCombatState;
+  /** Field support is separate from the territory's local garrison to prevent wall bonus duplication. */
   readonly fieldSupportStacks: readonly UnitStack[];
   readonly lootableResourcesQ: Readonly<Record<ResourceType, bigint>>;
   readonly rulesetVersion: typeof COMBAT_RULESET_VERSION;

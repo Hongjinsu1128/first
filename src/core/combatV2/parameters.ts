@@ -1,4 +1,5 @@
 import type { CombatParameterManifest, CombatUnitId, CombatTerrain } from "./types";
+import { decimalToQ } from "./fixedPoint";
 import { BALANCE_PARAMETER_VERSION } from "./versions";
 
 export const COMBAT_PARAMETER_MANIFEST: CombatParameterManifest = {
@@ -47,6 +48,9 @@ export function validateCombatParameterManifest(manifest: CombatParameterManifes
   for (const unit of COMBAT_UNIT_IDS) {
     const stats = manifest.units[unit];
     if (!stats) { errors.push(`Missing unit parameters: ${unit}`); continue; }
+    for (const key of ["atk", "defInf", "defCav", "spd", "carry", "food"]) {
+      if (!(key in stats)) errors.push(`Missing unit parameter: ${unit}.${key}`);
+    }
     for (const [key, raw] of Object.entries(stats)) {
       try {
         const q = decimalToQ(raw);
@@ -63,6 +67,9 @@ export function validateCombatParameterManifest(manifest: CombatParameterManifes
   for (const terrain of COMBAT_TERRAIN_IDS) {
     const row = manifest.terrain[terrain];
     if (!row) { errors.push(`Missing terrain row: ${terrain}`); continue; }
+    for (const key of ["cavalryAttack", "defense", "archerAttack", "siegeSpeed", "marchSpeed"]) {
+      if (!(key in row)) errors.push(`Missing terrain parameter: ${terrain}.${key}`);
+    }
     for (const [key, raw] of Object.entries(row)) {
       try { if (decimalToQ(raw) <= 0n) errors.push(`Invalid terrain ${terrain}.${key}`); }
       catch { errors.push(`Invalid terrain decimal ${terrain}.${key}`); }
@@ -77,14 +84,29 @@ export function validateCombatParameterManifest(manifest: CombatParameterManifes
     "garrisonArcherDefense", "assaultLoyaltyBase", "assaultLoyaltySurvivorBonus",
     "buildingLoyaltyDamage", "loyaltyRecoveryAmount", "loyaltyRecoveryIntervalHours",
     "territoryBuildingLevelCap", "reinforceHoldHours", "ramWallDivisor",
-    "catapultBuildingDivisor", "raidLootCarryMultiplier",
+    "catapultBuildingDivisor", "raidLootCarryMultiplier", "plainsCavalryAttack",
+    "highlandCavalryAttack", "highlandDefense", "forestArcherAttack",
+    "forestSiegeSpeed", "snowDefense", "snowMovement",
   ];
   for (const key of required) if (!(key in values)) errors.push(`Missing parameter: ${key}`);
+  for (const key of required) {
+    if (values[key] < 0n) errors.push(`${key} must be non-negative.`);
+  }
+  if (values.raidBaseLoss <= 0n || values.raidBaseLoss > 1_000_000n) errors.push("raidBaseLoss must be in (0, 1].");
+  if (values.raidLossCap <= 0n || values.raidLossCap > 1_000_000n) errors.push("raidLossCap must be in (0, 1].");
   if (values.raidBaseLoss > values.raidLossCap) errors.push("raidBaseLoss must not exceed raidLossCap.");
   if (values.raidRatioFloor <= 0n || values.raidAdvantageCap < 1_000_000n) errors.push("Invalid RAID ratio bounds.");
   if (values.skirmishCap < 400_000n || values.skirmishCap > 500_000n) errors.push("skirmishCap must be in [0.40, 0.50].");
   if (values.assaultLossCap <= 0n || values.assaultLossCap >= 1_000_000n) errors.push("assaultLossCap must be in (0, 1).");
   if (values.garrisonArcherDefense < 1_000_000n) errors.push("garrisonArcherDefense must be >= 1.");
+  if (values.wallDefensePerLevel < 0n || values.raidLootCarryMultiplier < 0n) errors.push("Defense/loot multipliers must be non-negative.");
+  for (const key of ["assaultLoyaltyBase", "assaultLoyaltySurvivorBonus", "buildingLoyaltyDamage",
+    "loyaltyRecoveryAmount", "loyaltyRecoveryIntervalHours"]) {
+    if (values[key] % 1_000_000n !== 0n) errors.push(`${key} must be an integer.`);
+  }
+  if (values.assaultLoyaltyBase > 100_000_000n) errors.push("assaultLoyaltyBase must not exceed 100.");
+  if (values.loyaltyRecoveryAmount > 100_000_000n) errors.push("loyaltyRecoveryAmount must not exceed 100.");
+  if (values.loyaltyRecoveryIntervalHours <= 0n) errors.push("loyaltyRecoveryIntervalHours must be positive.");
   for (const key of ["territoryBuildingLevelCap", "reinforceHoldHours", "ramWallDivisor", "catapultBuildingDivisor"]) {
     if (values[key] <= 0n || values[key] % 1_000_000n !== 0n) errors.push(`${key} must be a positive integer.`);
   }
@@ -97,5 +119,3 @@ export function validateCombatParameterManifest(manifest: CombatParameterManifes
   return errors;
 }
 
-// Imported late in declaration order to keep the manifest data above readable.
-import { decimalToQ } from "./fixedPoint";
