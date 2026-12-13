@@ -428,14 +428,14 @@ C1 구현 기준은 IEEE-754 부동소수점 비교가 아니라 **고정소수�
 
 ### 17.2 신규 월드 초기값 후보
 
-아래는 규칙의 기본값이 아니라 **월드 생성 파라미터 후보**다. 실제 생성 설정은 모든 영지 유형의 loyalty와 병종별 garrison을 명시해야 하며, 일부 유형/필드가 누락되면 월드 생성을 실패시킨다. 누락값을 0이나 임의 기본값으로 대체하지 않는다.
+아래는 규칙의 기본값이 아니라 **월드 생성 파라미터 후보**다. 실제 생성 설정은 모든 영지 유형의 loyalty, 병종별 garrison, wallLevel, local buildings를 명시해야 하며, 일부 유형/필드가 누락되면 월드 생성을 실패시킨다. 누락값을 0이나 임의 기본값으로 대체하지 않는다.
 
-| Territory kind | Initial loyalty candidate | Initial garrison candidate |
-|---|---:|---|
-| capital | 100 | spearman 100, archer 40 |
-| city | 80 | spearman 40, archer 20 |
-| village | 60 | spearman 10 |
-| ruin | 0 | none |
+| Territory kind | Initial loyalty candidate | Initial garrison candidate | Initial local asset candidate |
+|---|---:|---|---|
+| capital | 100 | spearman 100, archer 40 | wall 2, barracks 1 |
+| city | 80 | spearman 40, archer 20 | wall 1, farm 1 |
+| village | 60 | spearman 10 | farm 1 |
+| ruin | 0 | none | none |
 
 - 후보 수량/레벨은 BalanceParameterVersion에 속한다. 지도 크기·영지 수·세력 수에 따라 보정하려면 별도 결정론적 생성 계수를 명시한다. 표의 건물은 영지 귀속 자산이며 faction-level 건물 풀에서 복사하지 않는다.
 - 중립 영지의 초기 충성도는 해당 영지의 기본 거주/저항도이지 특정 세력의 충성도가 아니다. 소유자가 없는 영지는 소유 세력에 대한 충성도 판정에 사용할 수 없다.
