@@ -89,16 +89,23 @@ try {
   const supplyFixture = {
     ...vassalState,
     territories: supplyTerritories,
+    worldTiles: initial.worldTiles.map((tile) => {
+      const index = supplyPositions.findIndex((position) => position.x === tile.x && position.y === tile.y);
+      const owners = [player.id, player.id, hostile.id, target.ownerFactionId];
+      return index >= 0 ? { ...tile, ownerFactionId: owners[index] } : tile;
+    }),
     vassalRelations: vassalState.vassalRelations,
   };
   const supplyPath = findSupplyPath(supplyFixture, player.id, supplyPositions[0], supplyPositions[3]);
-  assert.deepEqual(supplyPath, [playerCapital.id, "supply_player_tile", "supply_vassal_tile"],
+  assert.deepEqual(supplyPath, supplyPositions.slice(0, 3).map((position) => `${position.x},${position.y}`),
     "BFS must traverse own and direct-vassal territories and stop beside a hostile destination");
   const blockedSupply = {
     ...supplyFixture,
     territories: supplyTerritories.map((territory) => territory.id === "supply_player_tile"
       ? { ...territory, ownerFactionId: target.ownerFactionId }
       : territory),
+    worldTiles: supplyFixture.worldTiles.map((tile) => tile.x === supplyPositions[1].x && tile.y === supplyPositions[1].y
+      ? { ...tile, ownerFactionId: target.ownerFactionId } : tile),
   };
   assert.equal(findSupplyPath(blockedSupply, player.id, supplyPositions[0], supplyPositions[3]), null,
     "hostile territory must break the supply route");
@@ -120,6 +127,8 @@ try {
       ? { ...f, resources: { ...f.resources, food: 0 } }
       : f),
     territories: [playerCapital],
+    worldTiles: initial.worldTiles.map((tile) => tile.x === playerCapital.position.x && tile.y === playerCapital.position.y
+      ? { ...tile, ownerFactionId: player.id } : { ...tile, ownerFactionId: null }),
     marches: [unsuppliedMarch],
   };
   const supplyCharged = refreshMarchSupply(noFoodState, 3600);
