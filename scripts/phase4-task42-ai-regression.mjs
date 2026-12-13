@@ -115,7 +115,7 @@ try {
     id: "supply-attrition-test",
     factionId: player.id,
     origin: supplyPositions[0],
-    destination: { x: supplyPositions[0].x, y: supplyPositions[0].y + 8 },
+    destination: { x: supplyPositions[0].x, y: Math.min(initial.worldHeight - 1, supplyPositions[0].y + 8) },
     units: { spearman: 10 },
     status: "outbound",
     remainingSeconds: 10000,
