@@ -8,7 +8,6 @@ try {
     calculateVassalAcceptanceScore, getVassalState, setVassalTributePolicy, getVassalDecisionRoll } =
     await server.ssrLoadModule("/src/core/aiFactions.ts");
   const { tickSimulation } = await server.ssrLoadModule("/src/core/simulation.ts");
-  const { findSupplyPath, refreshMarchSupply } = await server.ssrLoadModule("/src/core/supply.ts");
   const { tickMarches, dispatchMarch } = await server.ssrLoadModule("/src/core/march.ts");
   const { findMarchPath } = await server.ssrLoadModule("/src/core/pathfinding.ts");
   const { isGameState } = await server.ssrLoadModule("/src/core/storage.ts");
@@ -73,88 +72,6 @@ try {
     && march.destination.x === target.position.x && march.destination.y === target.position.y),
     "joint-attack march must target the requested territory");
 
-
-  // Supply BFS: the king's route may cross its own and direct-vassal territory,
-  // but a hostile gap disconnects it. Coordinates are kept inside the generated map.
-  const direction = playerCapital.position.x <= 44 ? 1 : -1;
-  const supplyPositions = [0, 1, 2, 3].map((step) => ({
-    x: playerCapital.position.x + direction * step,
-    y: playerCapital.position.y,
-  }));
-  const supplyTerritories = [
-    { ...playerCapital },
-    { id: "supply_player_tile", ownerFactionId: player.id, position: supplyPositions[1], kind: "city" },
-    { id: "supply_vassal_tile", ownerFactionId: hostile.id, position: supplyPositions[2], kind: "city" },
-    { id: "supply_hostile_target", ownerFactionId: target.ownerFactionId, position: supplyPositions[3], kind: "city" },
-  ];
-  const supplyFixture = {
-    ...vassalState,
-    territories: supplyTerritories,
-    worldTiles: initial.worldTiles.map((tile) => {
-      const index = supplyPositions.findIndex((position) => position.x === tile.x && position.y === tile.y);
-      const owners = [player.id, player.id, hostile.id, target.ownerFactionId];
-      return index >= 0 ? { ...tile, ownerFactionId: owners[index] } : tile;
-    }),
-    vassalRelations: vassalState.vassalRelations,
-  };
-  const supplyPath = findSupplyPath(supplyFixture, player.id, supplyPositions[0], supplyPositions[3]);
-  assert.deepEqual(supplyPath, supplyPositions.slice(0, 3).map((position) => `${position.x},${position.y}`),
-    "BFS must traverse own and direct-vassal territories and stop beside a hostile destination");
-  const blockedSupply = {
-    ...supplyFixture,
-    territories: supplyTerritories.map((territory) => territory.id === "supply_player_tile"
-      ? { ...territory, ownerFactionId: target.ownerFactionId }
-      : territory),
-    worldTiles: supplyFixture.worldTiles.map((tile) => tile.x === supplyPositions[1].x && tile.y === supplyPositions[1].y
-      ? { ...tile, ownerFactionId: target.ownerFactionId } : tile),
-  };
-  assert.equal(findSupplyPath(blockedSupply, player.id, supplyPositions[0], supplyPositions[3]), null,
-    "hostile territory must break the supply route");
-
-  const unsuppliedMarch = {
-    id: "supply-attrition-test",
-    factionId: player.id,
-    origin: supplyPositions[0],
-    destination: { x: supplyPositions[0].x, y: Math.min(initial.worldHeight - 1, supplyPositions[0].y + 8) },
-    units: { spearman: 10 },
-    status: "outbound",
-    remainingSeconds: 10000,
-    cargo: {},
-    nextSupplyUpkeepAt: 3600,
-  };
-  const noFoodState = {
-    ...initial,
-    factions: initial.factions.map((f) => f.id === player.id
-      ? { ...f, resources: { ...f.resources, food: 0 } }
-      : f),
-    territories: [playerCapital],
-    worldTiles: initial.worldTiles.map((tile) => tile.x === playerCapital.position.x && tile.y === playerCapital.position.y
-      ? { ...tile, ownerFactionId: player.id } : { ...tile, ownerFactionId: null }),
-    marches: [unsuppliedMarch],
-  };
-  const supplyCharged = refreshMarchSupply(noFoodState, 3600);
-  assert.equal(supplyCharged.marches[0].supplyConnected, false,
-    "a march without a friendly route must be marked unsupplied");
-  assert.equal(supplyCharged.marches[0].supplyPenaltyActive, true,
-    "an unpaid hourly field ration must activate the movement penalty");
-  const slowedMarch = tickMarches(supplyCharged, 3600, 1);
-  assert.equal(slowedMarch.state.marches[0].remainingSeconds, 8200,
-    "an unsupplied march without enough food must move at half speed");
-
-  const fundedState = {
-    ...noFoodState,
-    factions: noFoodState.factions.map((f) => f.id === player.id
-      ? { ...f, resources: { ...f.resources, food: 10 } }
-      : f),
-  };
-  const fundedSupply = refreshMarchSupply(fundedState, 3600);
-  assert.equal(fundedSupply.marches[0].supplyPenaltyActive, false,
-    "a disconnected march with sufficient food must retain normal speed");
-  assert.equal(fundedSupply.factions.find((f) => f.id === player.id).resources.food, 6,
-    "hourly field ration must use the existing per-unit food upkeep rate");
-  assert.equal(tickMarches(fundedSupply, 3600, 1).state.marches[0].remainingSeconds, 6400,
-    "a funded disconnected march must move at normal speed");
-  assert.ok(isGameState(supplyCharged), "supply route and attrition state must remain serializable");
 
   assert.ok(isGameState(joint.state), "AI/vassal state must remain serializable and valid");
 

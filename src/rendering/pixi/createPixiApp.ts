@@ -75,7 +75,6 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     const worldLayer = new Container();
     const tileLayer = new Graphics();
     const routeLayer = new Graphics();
-    const supplyLayer = new Graphics();
     const territoryLayer = new Graphics();
     const terrainDetailLayer = new Graphics();
     const markerLayer = new Container();
@@ -83,7 +82,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     const heading = new Text({ text: "ELDORIA · 대륙 지도", style: { fill: "#f2e8cf", fontSize: 18, fontWeight: "bold" } });
     const details = new Text({ text: "", style: { fill: "#f2e8cf", fontSize: 13, stroke: { color: "#17232c", width: 3 } } });
     const legend = new Text({
-      text: "색상: 타일 통제 세력 · 청록선: 보급 경로 · 선: 행군 경로 · 수도/마을/유적 · 휠: 확대/축소 · 드래그: 이동",
+      text: "색상: 타일 통제 세력 · 선: 행군 경로 · 수도/마을/유적 · 휠: 확대/축소 · 드래그: 이동",
       style: { fill: "#e5dcc7", fontSize: 12, stroke: { color: "#17232c", width: 3 } },
     });
     interfaceLayer.addChild(heading, details, legend);
@@ -94,7 +93,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     const worldWidth = worldWidthTiles * TILE_SIZE;
     const worldHeight = worldHeightTiles * TILE_SIZE;
     worldLayer.pivot.set(worldWidth / 2, worldHeight / 2);
-    worldLayer.addChild(tileLayer, terrainDetailLayer, territoryLayer, supplyLayer, routeLayer, markerLayer);
+    worldLayer.addChild(tileLayer, terrainDetailLayer, territoryLayer, routeLayer, markerLayer);
     const tileByPosition = new Map(initialState.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
     let lastTerrainTiles: typeof initialState.worldTiles | null = null;
     let zoom = 1;
@@ -150,7 +149,6 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       const state = core.getSnapshot();
       const selection = ui.getSnapshot().selectedId;
       routeLayer.clear();
-      supplyLayer.clear();
       territoryLayer.clear();
       markerLayer.removeChildren().forEach((child) => child.destroy());
 
@@ -245,13 +243,6 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
 
       for (const march of state.marches) {
         const color = factionColor(march.factionId);
-        const supplyKeys = march.supplyConnected ? march.supplyPathTileKeys ?? [] : [];
-        if (supplyKeys.length > 1) {
-          const points = supplyKeys.map((key) => key.split(",").map(Number));
-          supplyLayer.moveTo((points[0][0] + 0.5) * TILE_SIZE, (points[0][1] + 0.5) * TILE_SIZE);
-          for (const point of points.slice(1)) supplyLayer.lineTo((point[0] + 0.5) * TILE_SIZE, (point[1] + 0.5) * TILE_SIZE);
-          supplyLayer.stroke({ color: 0x54d6c2, width: 5, alpha: 0.45 });
-        }
         const pathKeys = march.pathTileKeys ?? [];
         if (pathKeys.length > 1) {
           const points = pathKeys.map((key) => key.split(",").map(Number));

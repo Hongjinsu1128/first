@@ -26,7 +26,7 @@
 - Factions: one player plus seven AI factions.
 - House legacy definitions: 18.
 - GameState/save schema: v3.
-- Deterministic tile march and supply routes; persistent World Chronicle.
+- Deterministic tile-based marching; no territory supply network or supply-line penalty. Food remains an economic resource and is charged as army upkeep for garrisoned and marching units.
 - Existing saves and the legacy Godot project must be preserved.
 - Current runtime combat is not the unified CORE SPEC combat system.
 
@@ -48,11 +48,11 @@ The user selected **CORE SPEC v1.0 (option B)** and approved U1–U15 as the C0 
 - C1 v0.4 was explicitly approved by the user on 2026-12-13 as the implementation baseline; balance values remain versioned parameters.
 - I0–I3 foundation merged in PR #54 (`8a6315d`): domain DTOs, versioned manifest, BigInt Q arithmetic, pure resolver, and initial exact tests.
 - I4 atomic settlement merged in PR #55 (`e097419`): canonical JSON/SHA-256, stack reservations, territory locks, copy-on-write applier, idempotency ledger, rollback, and Chronicle event.
-- I5 march/supply core merged in PR #56 (`5f11be1`): slowest-unit speed, per-edge terrain modifiers, next-safe-stop food reservation, awaiting_supply/resume, FOOD remainder, owner-paid upkeep, return-node tie-break, and support-arrival-first tick order.
+- I5 march/supply prototype merged in PR #56 (`5f11be1`) is being retired as part of the user-directed removal of all supply-line and field-ration mechanics. Legacy live marching remains deterministic; food upkeep is handled only by the economy system.
 - I6 consumer adapters merged in PR #57 (`bb15d22`): common CombatResult projections for player report, faction-side AI outcomes, Chronicle events, replay serialization/deserialization, and deterministic replay verification. They are not yet connected to live GameState v3 consumers.
 - I7 lossless v3 migration preview merged in PR #60. It is read-only, preserves the raw payload, requires explicit territory state, and contains no migration write path. G3 approved non-destructive sidecar staging; active-save cutover remains gated by G4/manual QA.
 - G-01–G-04 golden baselines were recalculated from the approved defense-composition rule and corrected in PR #59; no combat formula, rule, unit statistic, or balance manifest value changed.
-- Existing GameState/save schema v3, legacy combat runtime, and save payloads remain unchanged. I5–I7 are merged; I7 preview merged in PR #60; I8 automated property/performance QA passed in PR #61–#62; manual QA remains pending; G3 non-destructive sidecar staging approved; actual save-specific config/manual QA and G4 active cutover/production approval remain pending. `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` records the staged implementation and QA plan only.
+- Existing GameState/save schema v3 and save payloads remain compatible. Supply-line fields are ignored as legacy unknown properties; marching no longer reads or writes them. I5–I7 are merged; I7 preview merged in PR #60; I8 automated property/performance QA passed in PR #61–#62; manual QA remains pending; G3 non-destructive sidecar staging approved; actual save-specific config/manual QA and G4 active cutover/production approval remain pending. `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` records the staged implementation and QA plan only.
 
 ## 6. Web map presentation and deployment (2026-12-13)
 
