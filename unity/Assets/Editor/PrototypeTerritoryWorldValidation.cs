@@ -16,7 +16,11 @@ namespace Eldoria.Editor
             var land = new bool[width * height];
             var terrain = new int[land.Length];
             for (int z = 1; z < height - 1; z++)
-            for (int x = 1; x < width - 1; x++) land[z * width + x] = true;
+            for (int x = 1; x < width - 1; x++)
+            {
+                land[z * width + x] = true;
+                terrain[z * width + x] = (x + z) % 4;
+            }
             land[0] = true; // Detached one-cell island must not become campaign territory.
 
             var world = new PrototypeTerritoryWorld();
