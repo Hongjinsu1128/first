@@ -21,6 +21,7 @@ namespace Eldoria
         public int imperialHeirlooms;
         public int settlementProjects;
         public int turnsOperated;
+        public int nextExpansionTurn = 1;
         public PrototypeAiStrategicGoal currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
         public string lastDecision = "Founding administration";
         public int foodShortageHours;
@@ -176,7 +177,8 @@ namespace Eldoria
                 string decision;
                 bool territoryClaimed = false;
                 int claimedX = -1, claimedZ = -1;
-                if (territoryWorld != null && n.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings)
+                if (territoryWorld != null && n.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings &&
+                    currentTurn >= n.nextExpansionTurn)
                 {
                     PrototypeTerritoryTile tile;
                     if (territoryWorld.TryClaimAdjacent(n.factionId, currentTurn, out tile))
@@ -194,6 +196,7 @@ namespace Eldoria
                             : "Captured a neutral village and secured its holdings.";
                     }
                     else decision = "No reachable unclaimed frontier; consolidating holdings.";
+                    n.nextExpansionTurn = currentTurn + GetExpansionInterval(n.factionId);
                 }
                 else decision = MakeDecision(n, territoryWorld, currentTurn);
                 if (!string.IsNullOrEmpty(vassalDecision)) decision = vassalDecision + " " + decision;
@@ -209,6 +212,17 @@ namespace Eldoria
                 });
             }
             return results;
+        }
+
+        private static int GetExpansionInterval(string factionId)
+        {
+            unchecked
+            {
+                int hash = 23;
+                if (factionId != null)
+                    for (int i = 0; i < factionId.Length; i++) hash = hash * 31 + factionId[i];
+                return 4 + ((hash & 0x7fffffff) % 4);
+            }
         }
 
         private static float DeterministicRoll(string factionId, int turn, int seed, int salt)
