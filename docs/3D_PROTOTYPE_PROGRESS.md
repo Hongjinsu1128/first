@@ -9,7 +9,7 @@ Tracking PR: #88 (draft)
 - Unity 6000.6.12f1 editor target (the user's active editor version) and URP 17.0.3 package manifest.
 - One-click editor command: **ELDORIA → Setup World Prototype Scene**.
 - Editor setup creates/assigns a URP asset, generates a scene, and adds it to build scenes.
-- Runtime-generated 30×30 visual fixture:
+- Runtime-generated configurable large-continent visual fixture (current default 60×60):
   - height-varied continuous mesh with a stylized vertex-color lighting shader;
   - irregular coastal falloff and surrounding sea;
   - winding river overlay;
@@ -20,13 +20,13 @@ Tracking PR: #88 (draft)
 - Visual iteration 2: 3× terrain mesh subdivision per fixture cell; stronger procedural ridge/mountain variation; larger sea framing; varied multi-layer forest canopies; fortified keep silhouette.
 - Visual iteration 3 (source committed, Unity validation pending): 5× terrain subdivision; stronger broad landform and ridge relief; elevation/slope-aware vertex palette; corrected stylized diffuse lighting; deterministic grove-based forest placement.
 - Visual iteration 4 (source committed, Unity validation pending): replaced square-edge coast falloff with an irregular elliptical island mask; added sandy shoreline vertex-color transition; strengthened warped ridge formation; replaced the flat LineRenderer river with a terrain-conforming ribbon mesh.
-- Visual iteration 5 (source committed, Unity validation pending): shifted the fixture toward a single continental landmass composition; introduced a long diagonal continental mountain spine with parallel foothill ridges; broadened low-frequency landforms and added moisture-driven grassland color variation. The fixture remains 30×30 for visual testing; canonical CORE SPEC dimensions/regions are unchanged.
+- Visual iteration 5 (source committed, Unity validation pending): shifted the fixture toward a single continental landmass composition; introduced a long diagonal continental mountain spine with parallel foothill ridges; broadened low-frequency landforms and added moisture-driven grassland color variation. The early visual fixture was subsequently expanded; the world dimensions remain configurable.
 - Visual iteration 6 (source committed, Unity validation pending): added smoothly blended cosmetic palette variation across the canonical 3×3 region layout; added high-altitude snow caps and three low-cost forest silhouettes (broadleaf, conifer, rounded canopy). These are presentation-only and do not modify the CORE SPEC combat terrain enum or simulation rules.
 - Visual iteration 7 (source committed, Unity validation pending): added two irregular, terrain-conforming lake surfaces as supplementary inland water landmarks. They are visual fixtures only; hydrology simulation, navigability, and gameplay effects are not implied.
 - Visual iteration 8 (source committed, Unity validation pending): added three curved, terrain-following dirt roads linking the hilltop keep with three hamlet landmarks, plus small clusters of timber-and-thatch cottages. These roads and settlements are decorative map readability elements; they do not alter movement, ownership, economy, or campaign simulation.
 - Visual iteration 9 (source committed, Unity validation pending): added two curved tributaries connecting the inland lake landmarks toward the main river, creating a more coherent visible watershed. Water remains a visual fixture; no hydrology, navigation, or gameplay rules are introduced.
 - Visual iteration 10 (source committed, Unity validation pending): added a stone-and-timber bridge across the main river, with parapets, posts, and piers. It is a visual crossing landmark only; no pathfinding, movement cost, or ownership logic is connected.
-- Visual iteration 11 (source committed, Unity validation pending): expanded the presentation fixture from 30×30 to 60×60 without changing canonical campaign dimensions; increased woodland density and corrected grove distribution; added a more irregular continental coastline, climate-driven southeast dryland tint, two regional borough landmarks, a southern market settlement, and additional trade roads. Strategy camera now supports a much wider far-zoom range. This is still a single visual fixture, not a claim that campaign world generation is complete.
+- Visual iteration 11 (source committed, Unity validation pending): expanded the early presentation fixture to the current 60×60 default; increased woodland density and corrected grove distribution; added a more irregular continental coastline, climate-driven southeast dryland tint, two regional borough landmarks, a southern market settlement, and additional trade roads. Strategy camera now supports a much wider far-zoom range. This is still a single visual fixture, not a claim that campaign world generation is complete.
 - Visual iteration 12 (source committed, Unity validation pending): added nine jagged rock summits with selective snow crowns along the continental mountain spine, highland boulder fields, region-biased forest silhouettes (northern conifers and southeast drought-tolerant crowns), two terrain-conforming cultivated field plots, crop furrows, and a southern windmill landmark; corrected mountain mesh face winding; and quantized forest canopy colors to improve shared-material reuse and GPU-instancing opportunities. These are visual-only props and do not alter terrain simulation, economy, ownership, or movement.
 - Visual iteration 13 (source committed, Unity validation pending): added a western coastal harbor district with quay, three timber piers, mooring posts, storehouse, beacon tower, and a merchant cog; connected the port visually to the western borough. Added a stone curtain wall and gatehouse to the western borough and a distinct timber palisade to the northern borough. These are visual-only landmarks, not navigable ports, trade simulation, siege rules, or ownership boundaries.
 - Terrain generation foundation 14 (source committed, Unity validation pending): replaced angular coastline scalloping with low-frequency domain-warped continental shelf geometry; replaced the previous loosely layered height noise with a broad continental uplift, coherent orogenic mountain belt, foothill decay, rolling plateau relief, and gradual coastal plain; added a prevailing-wind orographic moisture approximation with windward rainfall and leeward rain shadow; terrain biome color now samples this moisture field. Disabled standalone mountain-peak and boulder overlays so mountain forms must emerge from the terrain heightfield itself. This is a deterministic stylized geomorphology approximation, not a plate-tectonics or erosion simulation. Rivers, lakes, roads, settlements, and harbor coordinates are still partly hand-authored and are explicitly the next systems to make terrain-dependent.
@@ -132,20 +132,20 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added Editor checks for malformed hierarchy saves and player identity validation.
 - The political summary is observational only. It does not imply the 3×3 prototype region ownership has been mapped to the 45–54 campaign factions.
 
-## Foundation 46 — withdrawn fixed-grid experiment
+## Foundation 46 — withdrawn duplicate campaign-grid experiment
 
-- The temporary fixed 30×30 / 900-tile campaign-grid experiment has been withdrawn at the user's direction.
+- The temporary fixed-size / 900-tile campaign-grid experiment has been withdrawn at the user's direction.
 - Its data class, validation menu, save integration, HUD summary, and duplicate bootstrap path have been removed.
-- No 30×30 campaign map, fixed nine-region division, or duplicate map layer remains in the active Unity implementation.
+- No separate campaign grid, fixed nine-region division, or duplicate map layer remains in the active Unity implementation.
 - The configurable 60×60 visual world fixture remains the current shared world foundation; it is not a final map-size lock.
 
-## Foundation 47 — retire fixed 30x30 campaign grid
+## Foundation 47 — retire duplicate campaign grid
 
-- The fixed 30x30 / 900-tile campaign data layer has been retired by design decision.
-- Removed the duplicate campaign grid, its 30x30 validation menu, bootstrap generation/save/restore integration, and its HUD summary.
+- The fixed-size / 900-tile campaign data layer has been retired by design decision.
+- Removed the duplicate campaign grid, its validation menu, bootstrap generation/save/restore integration, and its HUD summary.
 - The Unity world fixture remains 60x60 by default and is the single world presentation foundation; dimensions remain configurable rather than a new permanent hard limit.
 - The 45–54 faction roster and political hierarchy are retained. This change does not yet implement faction territory simulation; that work proceeds in the campaign systems sequence.
-- CORE SPEC dimension wording is superseded: no fixed 30x30 map or nine fixed 10x10 regions.
+- CORE SPEC dimension wording is superseded: map size and regional partitioning remain configurable.
 
 
 ## Foundation 48 — autonomous AI nation administration
