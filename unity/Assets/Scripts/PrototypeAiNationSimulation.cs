@@ -17,6 +17,7 @@ namespace Eldoria
         public int farms, lumberyards, quarries, mines, markets;
         public int spearmen = 8, archers = 4, cavalry;
         public int prestige;
+        public int familyHeirlooms;
         public int settlementProjects;
         public int turnsOperated;
         public PrototypeAiStrategicGoal currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
@@ -101,13 +102,14 @@ namespace Eldoria
                     {
                         territoryClaimed = true;
                         claimedX = tile.x; claimedZ = tile.z;
-                        n.ownedTiles++;
-                        if (n.ownedTiles >= n.settlements * 5)
-                        {
-                            n.settlements++;
-                            n.prestige += 12;
-                        }
-                        decision = "Claimed adjacent land and extended the frontier.";
+                        n.ownedTiles = territoryWorld.CountOwnedTiles(n.factionId);
+                        n.settlements = Mathf.Max(1, territoryWorld.CountOwnedSettlements(n.factionId));
+                        n.regions = Mathf.Max(1, territoryWorld.CountOwnedRegions(n.factionId));
+                        n.familyHeirlooms = territoryWorld.CountOwnedFamilyHeirlooms(n.factionId);
+                        if (!string.IsNullOrEmpty(tile.settlementId)) n.prestige += 12;
+                        decision = string.IsNullOrEmpty(tile.settlementId)
+                            ? "Claimed adjacent land and extended the frontier."
+                            : "Captured a neutral village and secured its holdings.";
                     }
                     else decision = "No reachable unclaimed frontier; consolidating holdings.";
                 }
@@ -214,7 +216,8 @@ namespace Eldoria
                 copy.Add(new PrototypeAiNationState {
                     factionId=n.factionId, wood=n.wood, stone=n.stone, iron=n.iron, food=n.food, gold=n.gold,
                     farms=n.farms, lumberyards=n.lumberyards, quarries=n.quarries, mines=n.mines, markets=n.markets,
-                    settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry, prestige=n.prestige,
+                    settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry,
+                    prestige=n.prestige, familyHeirlooms=n.familyHeirlooms,
                     turnsOperated=n.turnsOperated, currentGoal=n.currentGoal, lastDecision=n.lastDecision,
                     foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions, ownedTiles=n.ownedTiles, ownedTiles=n.ownedTiles
                 });
@@ -235,7 +238,7 @@ namespace Eldoria
                     n.wood < 0 || n.stone < 0 || n.iron < 0 || n.food < 0 || n.gold < 0 ||
                     n.spearmen < 0 || n.archers < 0 || n.cavalry < 0 ||
                     n.farms < 0 || n.lumberyards < 0 || n.quarries < 0 || n.mines < 0 || n.markets < 0 ||
-                    n.prestige < 0 || n.settlementProjects < 0 || n.turnsOperated < 0 ||
+                    n.prestige < 0 || n.familyHeirlooms < 0 || n.settlementProjects < 0 || n.turnsOperated < 0 ||
                     n.foodShortageHours < 0 || n.settlements < 1 || n.regions < 1 ||
                     n.ownedTiles < n.settlements ||
                     !Enum.IsDefined(typeof(PrototypeAiStrategicGoal), n.currentGoal))
@@ -243,7 +246,8 @@ namespace Eldoria
                 restored.Add(new PrototypeAiNationState {
                     factionId=n.factionId, wood=n.wood, stone=n.stone, iron=n.iron, food=n.food, gold=n.gold,
                     farms=n.farms, lumberyards=n.lumberyards, quarries=n.quarries, mines=n.mines, markets=n.markets,
-                    settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry, prestige=n.prestige,
+                    settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry,
+                    prestige=n.prestige, familyHeirlooms=n.familyHeirlooms,
                     turnsOperated=n.turnsOperated, currentGoal=n.currentGoal, lastDecision=n.lastDecision,
                     foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions
                 });
