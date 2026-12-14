@@ -1350,7 +1350,7 @@ namespace Eldoria.WorldPrototype
             for (int x = 0; x < territoryWorld.width; x++)
             {
                 PrototypeTerritoryTile tile = territoryWorld.GetTile(x, z);
-                if (tile == null || !tile.isLand || string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                if (tile == null || !tile.isLand) continue;
                 PrototypeTerritoryTile east = territoryWorld.GetTile(x + 1, z);
                 if (east != null && east.isLand && east.ownerFactionId != tile.ownerFactionId)
                 {
