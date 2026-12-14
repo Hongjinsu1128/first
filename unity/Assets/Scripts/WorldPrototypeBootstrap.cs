@@ -160,6 +160,7 @@ namespace Eldoria.WorldPrototype
                 return;
             }
             SyncAiFactionProgress();
+            SyncPlayerFactionProgress();
         }
 
         private void SyncAiFactionProgress()
@@ -184,6 +185,19 @@ namespace Eldoria.WorldPrototype
             }
         }
 
+        private void SyncPlayerFactionProgress()
+        {
+            if (factionHierarchy == null || territoryWorld == null) return;
+            PrototypeFaction player = factionHierarchy.Find("PLAYER");
+            if (player == null) return;
+            PrototypeRulerProfile profile = player.profile ?? new PrototypeRulerProfile();
+            factionHierarchy.SetFactionProgress("PLAYER",
+                Mathf.Max(1, territoryWorld.CountOwnedSettlements("PLAYER")),
+                Mathf.Max(1, territoryWorld.CountOwnedRegions("PLAYER")),
+                player.prestige, territoryWorld.CountOwnedFamilyHeirlooms("PLAYER"),
+                profile.imperialHeirlooms);
+        }
+
         public bool TryPlayerClaimAdjacent()
         {
             if (territoryWorld == null) return false;
@@ -191,15 +205,8 @@ namespace Eldoria.WorldPrototype
             PrototypeTerritoryTile tile;
             if (!territoryWorld.TryClaimAdjacent("PLAYER", territoryWorld.turn, out tile)) return false;
             PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
-            if (player != null)
-            {
-                PrototypeRulerProfile profile = player.profile ?? new PrototypeRulerProfile();
-                int settlements = Mathf.Max(1, territoryWorld.CountOwnedSettlements("PLAYER"));
-                int regions = Mathf.Max(1, territoryWorld.CountOwnedRegions("PLAYER"));
-                int heirlooms = territoryWorld.CountOwnedFamilyHeirlooms("PLAYER");
-                factionHierarchy.SetFactionProgress("PLAYER", settlements, regions,
-                    player.prestige, heirlooms, profile.imperialHeirlooms);
-            }
+            if (player != null && !string.IsNullOrEmpty(tile.settlementId)) player.prestige += 12;
+            SyncPlayerFactionProgress();
             BuildTerritoryBorders();
             return true;
         }
@@ -227,15 +234,9 @@ namespace Eldoria.WorldPrototype
             if (!territoryWorld.TryTransferNearestBorderTile(enemyFactionId, "PLAYER", x, z, out transferred))
                 return false;
             PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
-            if (player != null)
-            {
-                PrototypeRulerProfile profile = player.profile ?? new PrototypeRulerProfile();
-                int settlements = Mathf.Max(1, territoryWorld.CountOwnedSettlements("PLAYER"));
-                int regions = Mathf.Max(1, territoryWorld.CountOwnedRegions("PLAYER"));
-                int heirlooms = territoryWorld.CountOwnedFamilyHeirlooms("PLAYER");
-                factionHierarchy.SetFactionProgress("PLAYER", settlements, regions,
-                    player.prestige, heirlooms, profile.imperialHeirlooms);
-            }
+            if (player != null && !string.IsNullOrEmpty(transferred.settlementId)) player.prestige += 12;
+            SyncPlayerFactionProgress();
+            SyncAiFactionProgress();
             BuildTerritoryBorders();
             return true;
         }
@@ -285,9 +286,18 @@ namespace Eldoria.WorldPrototype
                 reason = "War system is unavailable.";
                 return false;
             }
+            int settlementsBefore = territoryWorld.CountOwnedSettlements("PLAYER");
             bool concluded = warSystem.TryConcludePeaceWithBorderTransfer("PLAYER", targetFactionId,
                 territoryWorld, territoryWorld.turn, out reason);
-            if (concluded) BuildTerritoryBorders();
+            if (concluded)
+            {
+                PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
+                if (player != null && territoryWorld.CountOwnedSettlements("PLAYER") > settlementsBefore)
+                    player.prestige += 12;
+                SyncPlayerFactionProgress();
+                SyncAiFactionProgress();
+                BuildTerritoryBorders();
+            }
             return concluded;
         }
 
@@ -472,6 +482,7 @@ namespace Eldoria.WorldPrototype
             else if (!aiNationSimulation.Restore(save.aiNations, factionHierarchy))
                 return false;
             SyncAiFactionProgress();
+            SyncPlayerFactionProgress();
 
             if (warSystem == null) warSystem = new PrototypeWarSystem();
             if (save.wars == null) warSystem = new PrototypeWarSystem();
