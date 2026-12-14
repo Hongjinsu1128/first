@@ -98,6 +98,44 @@ namespace Eldoria.Editor
                 supportSimulation.Nations[2].rams < 30 &&
                 supportSimulation.Nations[2].catapults < 20,
                 "Dispatched infantry and siege troops take proportional battle casualties");
+
+            var playerHierarchy = new PrototypeFactionHierarchy();
+            playerHierarchy.CreateStartingFactions(45);
+            playerHierarchy.SetFactionProgress("PLAYER", 3, 1, 300, 2, 0);
+            var playerTerms = new PrototypeVassalRecord {
+                vassalId="AI_001", policy=PrototypeTributePolicy.Standard, discontent=0,
+                powerRatio=10f, isAdjacent=true, overlordPrestigeHigher=true
+            };
+            int playerAcceptance;
+            Check(playerHierarchy.TryAcceptVassal("PLAYER", "AI_001", playerTerms,
+                out playerAcceptance, out reason), "Player Grand Lord can bind an AI sovereign as vassal");
+            var playerAi = new PrototypeAiNationSimulation();
+            playerAi.Initialize(playerHierarchy);
+            playerAi.Nations[0].spearmen = 100;
+            playerAi.Nations[0].archers = 20;
+            playerAi.Nations[0].cavalry = 10;
+            playerAi.Nations[0].rams = 20;
+            playerAi.Nations[0].catapults = 10;
+            var playerArmySystem = new PrototypeCampaignArmySystem();
+            playerArmySystem.Initialize(playerHierarchy, supportTerritory);
+            var playerWars = new PrototypeWarSystem();
+            List<PrototypeVassalDispatchRecord> playerDispatches;
+            PrototypeForce playerSupport = playerArmySystem.PrepareVassalStrike(
+                playerHierarchy, playerAi.Nations, playerWars, "PLAYER", "AI_002",
+                1, supportTerritory.seed, out playerDispatches);
+            Check(playerDispatches.Count == 1 && playerSupport.spearman == 25 &&
+                playerSupport.ram == 5 && playerSupport.catapult == 2,
+                "Player vassal strike assembles policy-scaled infantry and siege support");
+            playerArmySystem.ApplyVassalStrikeLosses(playerDispatches, playerAi.Nations, 0.5f);
+            Check(playerAi.Nations[0].spearmen == 88 && playerAi.Nations[0].rams == 18 &&
+                playerAi.Nations[0].catapults == 9,
+                "Player vassal strike casualties return to the vassal's own army");
+            playerHierarchy.Find("AI_001").vassalTerms.discontent = 75;
+            PrototypeForce disloyalSupport = playerArmySystem.PrepareVassalStrike(
+                playerHierarchy, playerAi.Nations, playerWars, "PLAYER", "AI_002",
+                2, supportTerritory.seed, out playerDispatches);
+            Check(playerDispatches.Count == 0 && disloyalSupport.Total == 0,
+                "Disloyal vassals refuse a player joint-strike order");
         }
 
         private static bool PrepareBorder(PrototypeTerritoryWorld world, string attacker, string defender)
