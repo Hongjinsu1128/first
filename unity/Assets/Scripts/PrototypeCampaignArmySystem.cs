@@ -83,6 +83,15 @@ namespace Eldoria
             return true;
         }
 
+        public void RetreatArmyFromCapturedTile(PrototypeTerritoryWorld territory,
+            string factionId, int capturedX, int capturedZ)
+        {
+            PrototypeCampaignArmyState army = FindArmy(factionId);
+            if (army == null || territory == null) return;
+            MoveArmyToNearestOwnedTile(territory, army, factionId, capturedX, capturedZ);
+            army.order = PrototypeCampaignArmyOrder.Regroup;
+        }
+
         public PrototypeCampaignArmyState FindArmy(string factionId)
         {
             for (int i = 0; i < armies.Count; i++)
