@@ -4,6 +4,8 @@ import { useRuntime } from "../../app/runtime/RuntimeContext";
 import { useStoreSnapshot } from "../hooks/useStoreSnapshot";
 import { useGameSnapshot } from "../hooks/useGame";
 
+const ASSET_ATLAS = `${import.meta.env.BASE_URL}assets/eldoria/building-resource-atlas.webp`;
+
 function formatGameTime(totalSeconds: number): string {
   const s = Math.floor(totalSeconds);
   const h = Math.floor(s / 3600);
@@ -52,7 +54,7 @@ export function TopBar() {
       <div className="hud-resource-bar" role="group" aria-label="보유 자원">
         {RESOURCE_ORDER.map(({ key, asset, short }) => (
           <div className="hud-resource" key={key} title={RESOURCE_DEFINITIONS[key].description}>
-            <span><i className={`hud-resource-icon village-asset-sprite asset-${asset}`} style={{ backgroundImage: `url(${`${import.meta.env.BASE_URL}assets/eldoria/building-resource-atlas.webp`})` }} aria-hidden="true" />{short}</span>
+            <span><i className={`hud-resource-icon village-asset-sprite asset-${asset}`} style={{ backgroundImage: `url(${ASSET_ATLAS})` }} aria-hidden="true" />{short}</span>
             <strong>{Math.floor(player?.resources[key] ?? 0).toLocaleString("ko-KR")}</strong>
           </div>
         ))}
