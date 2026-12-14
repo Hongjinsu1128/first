@@ -383,7 +383,7 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 560, 590), "ELDORIA — FIELD COMMAND");
+            GUI.Box(new Rect(12, 12, 560, 630), "ELDORIA — FIELD COMMAND");
             GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 440, 20), "Choose an order, then select an enemy garrison.");
             if (GUI.Button(new Rect(24, 80, 105, 24), selectedCommand == "raid" ? "Raid  ✓" : "1  Raid"))
@@ -423,19 +423,26 @@ namespace Eldoria.WorldPrototype
                         ? "Saved world loaded."
                         : "No valid saved world found.";
                 }
+                if (GUI.Button(new Rect(344, 438, 170, 30), "Claim Frontier"))
+                {
+                    status = worldBootstrap.TryPlayerClaimAdjacent()
+                        ? "Adjacent frontier claimed."
+                        : "No reachable unclaimed land.";
+                }
             }
             if (worldBootstrap != null)
-                GUI.Label(new Rect(24, 452, 560, 62), worldBootstrap.GetFactionHierarchySummary() + "\n" + worldBootstrap.GetAiNationSummary());
-            GUI.Label(new Rect(24, 502, 300, 18), "WORLD TIME  " +
+                GUI.Label(new Rect(24, 472, 545, 68), worldBootstrap.GetFactionHierarchySummary() + "\n" +
+                    worldBootstrap.GetAiNationSummary() + "\n" + worldBootstrap.GetTerritoryWorldSummary());
+            GUI.Label(new Rect(24, 548, 400, 18), "WORLD TIME  " +
                 (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
                 "   |   Space: pause / resume");
-            if (GUI.Button(new Rect(24, 524, 105, 30), "Pause"))
+            if (GUI.Button(new Rect(24, 572, 105, 30), "Pause"))
                 SetSimulationSpeed(0f);
-            if (GUI.Button(new Rect(135, 524, 105, 30), "1x"))
+            if (GUI.Button(new Rect(135, 572, 105, 30), "1x"))
                 SetSimulationSpeed(1f);
-            if (GUI.Button(new Rect(246, 524, 105, 30), "2x"))
+            if (GUI.Button(new Rect(246, 572, 105, 30), "2x"))
                 SetSimulationSpeed(2f);
-            if (GUI.Button(new Rect(357, 524, 105, 30), "3x"))
+            if (GUI.Button(new Rect(357, 572, 105, 30), "3x"))
                 SetSimulationSpeed(3f);
         }
 
