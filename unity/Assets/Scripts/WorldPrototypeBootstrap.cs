@@ -11,12 +11,12 @@ namespace Eldoria.WorldPrototype
     public sealed class WorldPrototypeBootstrap : MonoBehaviour
     {
         [Header("Prototype fixture only")]
-        [Min(8)] public int mapSize = 30;
+        [Min(8)] public int mapSize = 60; // Visual fixture scale only; campaign dimensions remain CORE SPEC-owned.
         [Min(0.2f)] public float cellSize = 2f;
         [Min(0f)] public float heightScale = 5.5f;
         [Min(0.001f)] public float noiseScale = 0.075f;
         [Range(0, 99999)] public int seed = 271828;
-        [Min(0)] public int treeCount = 190;
+        [Min(0)] public int treeCount = 720;
 
         [Header("Visual palette")]
         public Color lowland = new Color(0.28f, 0.43f, 0.27f);
@@ -55,6 +55,7 @@ namespace Eldoria.WorldPrototype
             BuildTributaries();
             BuildRoadNetwork();
             BuildRiverCrossing();
+            BuildRegionalCities();
             BuildForests();
             BuildSettlement();
             BuildArmy();
@@ -420,12 +421,17 @@ namespace Eldoria.WorldPrototype
             Vector2 westHamlet = new Vector2(size * 0.43f, size * 0.42f);
             Vector2 northHamlet = new Vector2(size * 0.61f, size * 0.23f);
             Vector2 eastHamlet = new Vector2(size * 0.86f, size * 0.73f);
+            Vector2 westernCity = new Vector2(size * 0.22f, size * 0.55f);
+            Vector2 southernMarket = new Vector2(size * 0.55f, size * 0.86f);
             CreateRoad("West Trade Road", westHamlet, keep, cellSize * 0.34f);
             CreateRoad("North Ridge Road", northHamlet, keep, cellSize * 0.30f);
             CreateRoad("East Village Road", keep, eastHamlet, cellSize * 0.32f);
-            CreateHamlet("West Hamlet", westHamlet, 4);
-            CreateHamlet("North Hamlet", northHamlet, 3);
-            CreateHamlet("East Hamlet", eastHamlet, 5);
+            CreateRoad("Western King's Road", westernCity, westHamlet, cellSize * 0.40f);
+            CreateRoad("Southern Market Road", keep, southernMarket, cellSize * 0.38f);
+            CreateHamlet("West Hamlet", westHamlet, 7);
+            CreateHamlet("North Hamlet", northHamlet, 6);
+            CreateHamlet("East Hamlet", eastHamlet, 8);
+            CreateHamlet("Southern Market", southernMarket, 11);
         }
 
         private void CreateRoad(string roadName, Vector2 start, Vector2 end, float halfWidth)
@@ -502,6 +508,42 @@ namespace Eldoria.WorldPrototype
                 CreateCone(house.transform, "Thatched Roof", new Vector3(0, 1.18f, 0),
                     new Vector3(1.35f, 0.95f, 1.25f) * scale, thatch);
             }
+        }
+
+        private void BuildRegionalCities()
+        {
+            // Two larger regional settlements make the world read as a lived-in realm.
+            float size = mapSize * cellSize;
+            Vector2 westernCity = new Vector2(size * 0.22f, size * 0.55f);
+            Vector2 northernTown = new Vector2(size * 0.49f, size * 0.16f);
+            CreateHamlet("Western Walled Borough", westernCity, 14);
+            CreateHamlet("Northern Highland Borough", northernTown, 10);
+            CreateTownLandmark("Western Guildhall", westernCity, new Color(0.55f, 0.48f, 0.34f));
+            CreateTownLandmark("Northern Watch Keep", northernTown, new Color(0.48f, 0.50f, 0.48f));
+        }
+
+        private void CreateTownLandmark(string landmarkName, Vector2 center, Color stone)
+        {
+            var landmark = new GameObject(landmarkName);
+            landmark.transform.SetParent(generatedRoot, false);
+            landmark.transform.position = new Vector3(center.x, HeightAt(center.x, center.y), center.y);
+            Color roof = new Color(0.25f, 0.17f, 0.15f);
+            CreatePrimitive(landmark.transform, PrimitiveType.Cube, "Great Hall", new Vector3(0f, 1.25f, 0f),
+                new Vector3(3.8f, 2.5f, 3.4f), stone);
+            CreatePrimitive(landmark.transform, PrimitiveType.Cube, "Hall Roof", new Vector3(0f, 2.65f, 0f),
+                new Vector3(4.2f, 0.38f, 3.8f), roof);
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = i * Mathf.PI * 0.5f;
+                Vector3 p = new Vector3(Mathf.Cos(angle) * 2.8f, 1.2f, Mathf.Sin(angle) * 2.8f);
+                CreatePrimitive(landmark.transform, PrimitiveType.Cylinder, "Gate Tower", p,
+                    new Vector3(0.48f, 1.2f, 0.48f), stone);
+                CreateCone(landmark.transform, "Tower Cap", p + Vector3.up * 1.45f,
+                    new Vector3(0.78f, 0.85f, 0.78f), roof);
+            }
+            CreatePrimitive(landmark.transform, PrimitiveType.Cube, "Guild Banner",
+                new Vector3(0f, 3.5f, -1.25f), new Vector3(0.08f, 0.8f, 0.52f),
+                new Color(0.60f, 0.18f, 0.12f));
         }
 
         private void BuildRiverCrossing()
