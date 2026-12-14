@@ -184,8 +184,10 @@ namespace Eldoria
                     currentTurn >= n.nextExpansionTurn)
                 {
                     PrototypeTerritoryTile tile;
-                    if (territoryWorld.TryClaimAdjacent(n.factionId, currentTurn, out tile))
+                    if (n.wood >= 10 && n.food >= 5 && n.gold >= 5 &&
+                        territoryWorld.TryClaimAdjacent(n.factionId, currentTurn, out tile))
                     {
+                        n.wood -= 10; n.food -= 5; n.gold -= 5;
                         territoryClaimed = true;
                         claimedX = tile.x; claimedZ = tile.z;
                         n.ownedTiles = territoryWorld.CountOwnedTiles(n.factionId);
@@ -198,6 +200,8 @@ namespace Eldoria
                             ? "Claimed adjacent land and extended the frontier."
                             : "Captured a neutral village and secured its holdings.";
                     }
+                    else if (n.wood < 10 || n.food < 5 || n.gold < 5)
+                        decision = "Insufficient frontier funds; consolidating holdings.";
                     else decision = "No reachable unclaimed frontier; consolidating holdings.";
                     n.nextExpansionTurn = currentTurn + GetExpansionInterval(n.factionId);
                 }
