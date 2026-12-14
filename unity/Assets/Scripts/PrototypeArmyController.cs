@@ -126,6 +126,21 @@ namespace Eldoria.WorldPrototype
             if (battleLog.Count > 5) battleLog.RemoveAt(battleLog.Count - 1);
         }
 
+        public void ResolveEnemyContact(PrototypeEnemyGarrison enemy)
+        {
+            if (enemy == null || enemy.captured || enemy.force.Total <= 0) return;
+            PrototypeCombatResult result = PrototypeCombatRules.Resolve(
+                "assault", enemy.force, playerForce, 0, 0, 100, "plains");
+            enemy.force.ApplyLoss(result.attackerLoss);
+            playerForce.ApplyLoss(result.defenderLoss);
+            enemy.defeated = enemy.force.Total <= 0;
+            status = "ENEMY ATTACK: " + result.winner + " | Our losses " +
+                result.defenderLoss.ToString("P0") + " | Enemy losses " + result.attackerLoss.ToString("P0");
+            lastBattleSummary = status + " | Friendly survivors " + playerForce.Total;
+            battleLog.Insert(0, lastBattleSummary);
+            if (battleLog.Count > 5) battleLog.RemoveAt(battleLog.Count - 1);
+        }
+
         private bool BuildRoute(Vector3 destination)
         {
             if (terrainCollider == null) return false;
@@ -332,6 +347,49 @@ namespace Eldoria.WorldPrototype
         [Range(0, 100)] public int loyalty = 55;
         public bool defeated;
         public bool captured;
+        [Min(0.5f)] public float advanceSpeed = 3.2f;
+        [Min(4f)] public float detectionRange = 46f;
+        [Min(2f)] public float attackRange = 6f;
+        [Min(1f)] public float attackCooldown = 5f;
+        private PrototypeArmyController targetArmy;
+        private WorldPrototypeBootstrap world;
+        private float nextAttackTime;
+        private float initialY;
+
+        private void Start()
+        {
+            initialY = transform.position.y;
+            targetArmy = FindObjectOfType<PrototypeArmyController>();
+            world = FindObjectOfType<WorldPrototypeBootstrap>();
+        }
+
+        private void Update()
+        {
+            if (captured || defeated || force.Total <= 0) return;
+            if (targetArmy == null) targetArmy = FindObjectOfType<PrototypeArmyController>();
+            if (world == null) world = FindObjectOfType<WorldPrototypeBootstrap>();
+            if (targetArmy == null) return;
+
+            Vector3 delta = targetArmy.transform.position - transform.position;
+            delta.y = 0f;
+            float distance = delta.magnitude;
+            if (distance > detectionRange) return;
+            if (distance > attackRange)
+            {
+                Vector3 direction = delta.normalized;
+                Vector3 next = transform.position + direction * advanceSpeed * Time.deltaTime;
+                if (world != null) next.y = world.GetSurfaceHeightAt(next.x, next.z);
+                else next.y = initialY;
+                transform.position = next;
+                if (direction.sqrMagnitude > 0.01f)
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 3f);
+            }
+            else if (Time.time >= nextAttackTime)
+            {
+                nextAttackTime = Time.time + attackCooldown;
+                targetArmy.ResolveEnemyContact(this);
+            }
+        }
 
         public void SetCapturedAppearance()
         {
