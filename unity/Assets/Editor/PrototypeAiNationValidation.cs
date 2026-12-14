@@ -35,6 +35,8 @@ namespace Eldoria.Editor
             ai.Nations[0].spearmen = 30;
             ai.Nations[0].archers = 0;
             int startingFood = ai.Nations[0].food;
+            int startingWood = ai.Nations[0].wood;
+            int startingGold = ai.Nations[0].gold;
             var territory = new PrototypeTerritoryWorld();
             var factionIds = new List<string>();
             for (int i = 0; i < hierarchy.Factions.Count; i++) factionIds.Add(hierarchy.Factions[i].factionId);
@@ -50,6 +52,9 @@ namespace Eldoria.Editor
             Check(first.Count == 49, "Every AI nation advances once per campaign hour");
             Check(claimed == 49 && territory.CountOwnedTiles("AI_001") == 5,
                 "AI expansion claims one adjacent tile for each eligible sovereign's developed starting core");
+            Check(ai.Nations[0].wood == startingWood + first[0].hourlyProduction.wood - 10 &&
+                ai.Nations[0].gold == startingGold + first[0].hourlyProduction.gold - 5,
+                "Autonomous frontier expansion deducts its wood and gold cost after production");
             Check(ai.Nations[0].nextExpansionTurn >= 5,
                 "Autonomous expansion receives a deterministic multi-hour cooldown instead of claiming every hour");
             Check(ai.Nations[0].turnsOperated == 1 && ai.Nations[0].food < startingFood,
