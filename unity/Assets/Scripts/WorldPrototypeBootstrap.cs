@@ -1414,7 +1414,48 @@ namespace Eldoria.WorldPrototype
             }
             if (reverse.Count < 2 || cursor != startCell) return;
             reverse.Reverse();
-            DrawTerrainRoad(roadName, reverse, halfWidth);
+            List<Vector2> simplified = SimplifyRoadPath(reverse, step);
+            DrawTerrainRoad(roadName, simplified, halfWidth);
+        }
+
+        private List<Vector2> SimplifyRoadPath(List<Vector2> path, float gridStep)
+        {
+            if (path == null || path.Count < 3) return path;
+            var result = new List<Vector2> { path[0] };
+            int anchor = 0;
+            while (anchor < path.Count - 1)
+            {
+                int farthest = anchor + 1;
+                for (int candidate = path.Count - 1; candidate > anchor + 1; candidate--)
+                {
+                    if (!CanRoadSegment(path[anchor], path[candidate], gridStep)) continue;
+                    farthest = candidate;
+                    break;
+                }
+                result.Add(path[farthest]);
+                anchor = farthest;
+            }
+            return result;
+        }
+
+        private bool CanRoadSegment(Vector2 start, Vector2 end, float gridStep)
+        {
+            float distance = Vector2.Distance(start, end);
+            int samples = Mathf.Max(2, Mathf.CeilToInt(distance / Mathf.Max(0.25f, gridStep * 0.4f)));
+            float previousHeight = HeightAt(start.x, start.y);
+            Vector2 previous = start;
+            for (int i = 1; i <= samples; i++)
+            {
+                Vector2 point = Vector2.Lerp(start, end, (float)i / samples);
+                if (!IsLandAt(point.x, point.y)) return false;
+                float height = HeightAt(point.x, point.y);
+                float segmentLength = Vector2.Distance(previous, point);
+                if (Mathf.Abs(height - previousHeight) / Mathf.Max(0.01f, segmentLength) > 0.95f)
+                    return false;
+                previous = point;
+                previousHeight = height;
+            }
+            return true;
         }
 
         private static float RoadHeuristic(int a, int b, int resolution)
