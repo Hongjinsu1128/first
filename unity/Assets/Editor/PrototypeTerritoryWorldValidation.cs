@@ -49,9 +49,12 @@ namespace Eldoria.Editor
                 PrototypeTerritoryTile capitalTile = FindCapital(world, ids[i]);
                 PrototypeTerritoryTile townTile = FindSettlement(world, "TOWN_" + ids[i]);
                 Check(capitalTile != null && capitalTile.garrisonSpearmen == 12 &&
-                    capitalTile.garrisonArchers == 6 && townTile != null &&
-                    townTile.garrisonSpearmen == 6 && townTile.garrisonArchers == 3,
-                    "Starting capitals and towns receive persistent local garrisons");
+                    capitalTile.garrisonArchers == 6 && capitalTile.wallLevel == 2 &&
+                    capitalTile.buildingLevel == 2 && capitalTile.loyalty == 100 &&
+                    townTile != null && townTile.garrisonSpearmen == 6 &&
+                    townTile.garrisonArchers == 3 && townTile.wallLevel == 1 &&
+                    townTile.buildingLevel == 1 && townTile.loyalty == 100,
+                    "Starting capitals and towns receive garrisons, fortifications, and full loyalty");
                 int provinceTileTotal = 0;
                 for (int province = 0; province < 9; province++)
                     provinceTileTotal += world.CountOwnedTilesInRegion(ids[i], province);
@@ -110,8 +113,9 @@ namespace Eldoria.Editor
                 "Restored ownership counts match the source world");
             PrototypeTerritoryTile restoredCapital = FindCapital(restored, "AI_001");
             Check(restoredCapital != null && restoredCapital.garrisonSpearmen == 12 &&
-                restoredCapital.garrisonArchers == 6,
-                "Local garrison strengths survive territory save and restore");
+                restoredCapital.garrisonArchers == 6 && restoredCapital.wallLevel == 2 &&
+                restoredCapital.buildingLevel == 2 && restoredCapital.loyalty == 100,
+                "Garrisons, walls, buildings, and loyalty survive territory save and restore");
             Check(restored.CountFamilyHeirloomSites() == 20 && restored.CountImperialHeirloomSites() == 6,
                 "Family villages and imperial ruins survive save and restore");
 
