@@ -1286,17 +1286,25 @@ namespace Eldoria.WorldPrototype
                 for (int i = 0; i < territoryWorld.tiles.Count; i++)
                 {
                     PrototypeTerritoryTile tile = territoryWorld.tiles[i];
-                    if (tile == null || tile.ownerFactionId != factionId ||
-                        tile.garrisonSpearmen > 0 || tile.garrisonArchers > 0) continue;
-                    tile.garrisonSpearmen = tile.isCapital ? 12 :
-                        string.IsNullOrEmpty(tile.settlementId) ? 2 : 6;
-                    tile.garrisonArchers = tile.isCapital ? 6 :
-                        string.IsNullOrEmpty(tile.settlementId) ? 1 : 3;
-                    tile.wallLevel = tile.isCapital ? 2 :
-                        string.IsNullOrEmpty(tile.settlementId) ? 0 : 1;
-                    tile.buildingLevel = tile.isCapital ? 2 :
-                        string.IsNullOrEmpty(tile.settlementId) ? 0 : 1;
-                    tile.loyalty = 100;
+                    if (tile == null || tile.ownerFactionId != factionId) continue;
+                    if (tile.garrisonSpearmen <= 0 && tile.garrisonArchers <= 0)
+                    {
+                        tile.garrisonSpearmen = tile.isCapital ? 12 :
+                            string.IsNullOrEmpty(tile.settlementId) ? 2 : 6;
+                        tile.garrisonArchers = tile.isCapital ? 6 :
+                            string.IsNullOrEmpty(tile.settlementId) ? 1 : 3;
+                    }
+                    if (tile.isCapital)
+                    {
+                        tile.wallLevel = Mathf.Max(tile.wallLevel, 2);
+                        tile.buildingLevel = Mathf.Max(tile.buildingLevel, 2);
+                    }
+                    else if (!string.IsNullOrEmpty(tile.settlementId))
+                    {
+                        tile.wallLevel = Mathf.Max(tile.wallLevel, 1);
+                        tile.buildingLevel = Mathf.Max(tile.buildingLevel, 1);
+                    }
+                    if (tile.loyalty <= 0) tile.loyalty = 100;
                 }
 
                 if (territoryWorld.CountOwnedSettlements(factionId) < 2)
