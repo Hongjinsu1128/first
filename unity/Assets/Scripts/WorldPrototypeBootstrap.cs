@@ -822,6 +822,7 @@ namespace Eldoria.WorldPrototype
                 territorySeed = territoryWorld == null ? seed : territoryWorld.seed,
                 territoryTurn = territoryWorld == null ? 0 : territoryWorld.turn,
                 territoryFactionIds = territoryWorld == null ? null : new List<string>(territoryWorld.factionIds),
+                territoryEliminatedFactionIds = territoryWorld == null ? null : territoryWorld.CreateEliminatedFactionSaveCopy(),
                 territoryTiles = territoryWorld == null ? null : territoryWorld.CreateSaveCopy(),
                 wars = warSystem == null ? null : warSystem.CreateSaveCopy(),
                 diplomacy = diplomacySystem == null ? null : diplomacySystem.CreateSaveCopy(),
@@ -892,7 +893,8 @@ namespace Eldoria.WorldPrototype
             if (save.territoryTiles == null)
                 InitializeTerritoryWorld();
             else if (!territoryWorld.Restore(save.territoryWidth, save.territoryHeight,
-                save.territorySeed, save.territoryTurn, save.territoryFactionIds, save.territoryTiles))
+                save.territorySeed, save.territoryTurn, save.territoryFactionIds, save.territoryTiles,
+                save.territoryEliminatedFactionIds))
                 return false;
             if (territoryWorld == null || territoryWorld.width != mapSize || territoryWorld.height != mapSize ||
                 !TerritoryRosterMatchesHierarchy()) return false;
@@ -975,7 +977,8 @@ namespace Eldoria.WorldPrototype
             for (int i = 0; i < factionHierarchy.Factions.Count; i++)
             {
                 PrototypeFaction faction = factionHierarchy.Factions[i];
-                if (faction == null || !territoryWorld.factionIds.Contains(faction.factionId)) return false;
+                if (faction == null || !territoryWorld.factionIds.Contains(faction.factionId) ||
+                    faction.isEliminated != territoryWorld.IsFactionEliminated(faction.factionId)) return false;
             }
             return true;
         }
@@ -985,7 +988,10 @@ namespace Eldoria.WorldPrototype
             if (factionHierarchy == null) return "FACTIONS: unavailable";
             factionHierarchy.RefreshAllRanks();
             int independent = factionHierarchy.CountIndependentFactions();
-            int vassals = factionHierarchy.Factions.Count - independent;
+            int activeFactions = 0;
+            for (int i = 0; i < factionHierarchy.Factions.Count; i++)
+                if (factionHierarchy.Factions[i] != null && !factionHierarchy.Factions[i].isEliminated) activeFactions++;
+            int vassals = activeFactions - independent;
             int grandLords = factionHierarchy.CountFactionsAtRank(PrototypeRulerRank.GrandLord);
             int kings = factionHierarchy.CountFactionsAtRank(PrototypeRulerRank.King);
             PrototypeFaction player = factionHierarchy.Find("PLAYER");
@@ -2990,6 +2996,7 @@ namespace Eldoria.WorldPrototype
         public List<PrototypeWarRecord> wars;
         public List<PrototypeDiplomacyRelation> diplomacy;
         public List<PrototypeCampaignArmyState> campaignArmies;
+        public List<string> territoryEliminatedFactionIds;
     }
 
 }
