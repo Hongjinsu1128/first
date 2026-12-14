@@ -272,6 +272,9 @@ namespace Eldoria.WorldPrototype
                 marketLevels = new int[9],
                 factions = factionHierarchy == null ? null : factionHierarchy.CreateSaveCopy(),
                 aiNations = aiNationSimulation == null ? null : aiNationSimulation.CreateSaveCopy(),
+                worldMapSize = mapSize, worldCellSize = cellSize, worldHeightScale = heightScale,
+                worldNoiseScale = noiseScale, worldSeed = seed, worldTreeCount = treeCount,
+                startingFactionCount = startingFactionCount,
                 territoryWidth = territoryWorld == null ? 0 : territoryWorld.width,
                 territoryHeight = territoryWorld == null ? 0 : territoryWorld.height,
                 territorySeed = territoryWorld == null ? seed : territoryWorld.seed,
@@ -316,6 +319,23 @@ namespace Eldoria.WorldPrototype
                 save.quarryLevels == null || save.quarryLevels.Length != 9 ||
                 save.mineLevels == null || save.mineLevels.Length != 9 ||
                 save.marketLevels == null || save.marketLevels.Length != 9) return false;
+
+            if (save.worldMapSize >= 8)
+            {
+                bool regenerate = mapSize != save.worldMapSize ||
+                    !Mathf.Approximately(cellSize, save.worldCellSize) ||
+                    !Mathf.Approximately(heightScale, save.worldHeightScale) ||
+                    !Mathf.Approximately(noiseScale, save.worldNoiseScale) ||
+                    seed != save.worldSeed || treeCount != save.worldTreeCount;
+                mapSize = Mathf.Max(8, save.worldMapSize);
+                cellSize = Mathf.Max(0.2f, save.worldCellSize);
+                heightScale = Mathf.Max(0f, save.worldHeightScale);
+                noiseScale = Mathf.Max(0.001f, save.worldNoiseScale);
+                seed = Mathf.Clamp(save.worldSeed, 0, 99999);
+                treeCount = Mathf.Max(0, save.worldTreeCount);
+                startingFactionCount = Mathf.Clamp(save.startingFactionCount, 45, 54);
+                if (regenerate) Generate();
+            }
 
             if (save.factions != null)
             {
@@ -2395,6 +2415,8 @@ namespace Eldoria.WorldPrototype
         public string[] battleLog;
         public List<PrototypeFaction> factions;
         public List<PrototypeAiNationState> aiNations;
+        public int worldMapSize, worldSeed, worldTreeCount, startingFactionCount;
+        public float worldCellSize, worldHeightScale, worldNoiseScale;
         public int territoryWidth, territoryHeight, territorySeed, territoryTurn;
         public List<string> territoryFactionIds;
         public List<PrototypeTerritoryTile> territoryTiles;
