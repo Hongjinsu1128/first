@@ -24,6 +24,8 @@ namespace Eldoria.WorldPrototype
         private readonly List<Vector3> route = new List<Vector3>();
         private int routeIndex;
         private Collider terrainCollider;
+        private string selectedCommand = "assault";
+        private PrototypeForce playerForce = new PrototypeForce { spearman = 80, archer = 35, cavalry = 12, ram = 4, catapult = 2 };
 
         private void Start()
         {
@@ -41,10 +43,20 @@ namespace Eldoria.WorldPrototype
         {
             if (worldCamera == null) worldCamera = Camera.main;
             if (terrainCollider == null) FindTerrain();
+            if (Input.GetKeyDown(KeyCode.Alpha1)) { selectedCommand = "raid"; status = "Command: Raid"; }
+            if (Input.GetKeyDown(KeyCode.Alpha2)) { selectedCommand = "skirmish"; status = "Command: Skirmish"; }
+            if (Input.GetKeyDown(KeyCode.Alpha3)) { selectedCommand = "assault"; status = "Command: Full assault"; }
             if (worldCamera == null || !Input.GetMouseButtonDown(0)) return;
 
             Ray ray = worldCamera.ScreenPointToRay(Input.mousePosition);
             if (!Physics.Raycast(ray, out RaycastHit hit, 1000f)) return;
+
+            PrototypeEnemyGarrison enemy = hit.collider.GetComponentInParent<PrototypeEnemyGarrison>();
+            if (enemy != null && selected)
+            {
+                ResolveEncounter(enemy);
+                return;
+            }
 
             if (hit.collider == terrainCollider)
             {
@@ -68,6 +80,24 @@ namespace Eldoria.WorldPrototype
             }
 
             if (selected) status = "Orders must target visible land terrain.";
+        }
+
+        private void ResolveEncounter(PrototypeEnemyGarrison enemy)
+        {
+            if (enemy == null || enemy.defeated) return;
+            PrototypeCombatResult result = PrototypeCombatRules.Resolve(
+                selectedCommand, playerForce, enemy.force, enemy.wallLevel, enemy.buildingLevel, enemy.loyalty);
+            playerForce.ApplyLoss(result.attackerLoss);
+            enemy.force.ApplyLoss(result.defenderLoss);
+            enemy.wallLevel = Mathf.Max(0, enemy.wallLevel - result.wallReduction);
+            enemy.buildingLevel = Mathf.Max(0, enemy.buildingLevel - result.buildingDamage);
+            enemy.loyalty = Mathf.Clamp(enemy.loyalty + result.loyaltyDelta, 0, 100);
+            enemy.defeated = enemy.force.Total <= 0;
+            status = selectedCommand.ToUpperInvariant() + ": " + result.winner +
+                     " | Our losses " + result.attackerLoss.ToString("P0") +
+                     " | Enemy losses " + result.defenderLoss.ToString("P0") +
+                     (result.captured ? " | OUTPOST CAPTURED" : "");
+            if (enemy.defeated) status += " | Garrison defeated";
         }
 
         private bool BuildRoute(Vector3 destination)
@@ -237,10 +267,11 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 340, 102), "ELDORIA — FIELD COMMAND");
-            GUI.Label(new Rect(24, 38, 315, 22), "Left-click army: select");
-            GUI.Label(new Rect(24, 58, 315, 22), "Left-click land: A* move order");
-            GUI.Label(new Rect(24, 80, 315, 22), status);
+            GUI.Box(new Rect(12, 12, 390, 142), "ELDORIA — FIELD COMMAND");
+            GUI.Label(new Rect(24, 38, 365, 20), "Left-click army: select | Left-click land: move");
+            GUI.Label(new Rect(24, 58, 365, 20), "1 Raid   2 Skirmish   3 Full assault");
+            GUI.Label(new Rect(24, 78, 365, 20), "Select a red enemy garrison to engage");
+            GUI.Label(new Rect(24, 104, 365, 38), status);
         }
     }
 }
