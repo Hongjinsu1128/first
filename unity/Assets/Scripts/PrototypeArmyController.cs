@@ -416,7 +416,7 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 870, 870), "ELDORIA — FIELD COMMAND");
+            GUI.Box(new Rect(12, 12, 560, 870), "ELDORIA — FIELD COMMAND");
             GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 440, 20), "Choose an order, then select an enemy garrison.");
             if (GUI.Button(new Rect(24, 80, 105, 24), selectedCommand == "raid" ? "Raid  ✓" : "1  Raid"))
