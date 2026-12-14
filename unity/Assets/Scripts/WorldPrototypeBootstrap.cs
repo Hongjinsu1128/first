@@ -27,6 +27,14 @@ namespace Eldoria.WorldPrototype
 
         private Transform generatedRoot;
         private static readonly Dictionary<Color32, Material> MaterialCache = new Dictionary<Color32, Material>();
+        // Cosmetic palette variation for the canonical 3x3 region layout.
+        // These colors never feed simulation or combat terrain calculations.
+        private static readonly Color[] RegionPalette =
+        {
+            new Color(0.31f, 0.43f, 0.34f), new Color(0.37f, 0.44f, 0.31f), new Color(0.46f, 0.48f, 0.43f),
+            new Color(0.27f, 0.40f, 0.29f), new Color(0.43f, 0.51f, 0.32f), new Color(0.31f, 0.43f, 0.31f),
+            new Color(0.51f, 0.46f, 0.29f), new Color(0.47f, 0.51f, 0.31f), new Color(0.32f, 0.44f, 0.34f)
+        };
 
         private void Start()
         {
@@ -117,6 +125,22 @@ namespace Eldoria.WorldPrototype
                 new Color(0.16f, 0.34f, 0.43f));
         }
 
+        private Color GetRegionPaletteTint(float x, float z)
+        {
+            float worldSize = mapSize * cellSize;
+            float gx = Mathf.Clamp(x / worldSize * 3f - 0.5f, 0f, 2f);
+            float gz = Mathf.Clamp(z / worldSize * 3f - 0.5f, 0f, 2f);
+            int x0 = Mathf.FloorToInt(gx);
+            int z0 = Mathf.FloorToInt(gz);
+            int x1 = Mathf.Min(2, x0 + 1);
+            int z1 = Mathf.Min(2, z0 + 1);
+            float tx = Mathf.SmoothStep(0f, 1f, gx - x0);
+            float tz = Mathf.SmoothStep(0f, 1f, gz - z0);
+            Color north = Color.Lerp(RegionPalette[z0 * 3 + x0], RegionPalette[z0 * 3 + x1], tx);
+            Color south = Color.Lerp(RegionPalette[z1 * 3 + x0], RegionPalette[z1 * 3 + x1], tx);
+            return Color.Lerp(north, south, tz);
+        }
+
         private void BuildTerrain()
         {
             const int subdivisionsPerCell = 5;
@@ -155,9 +179,19 @@ namespace Eldoria.WorldPrototype
                 float coastBlend = Mathf.SmoothStep(0.015f, 0.105f, CoastDistance(worldX, worldZ));
                 Color beach = new Color(0.66f, 0.58f, 0.39f);
                 baseColor = Color.Lerp(beach, baseColor, coastBlend);
+
+                // Softly blend neighboring region palettes; no hard painted borders.
+                Color regionTint = GetRegionPaletteTint(worldX, worldZ);
+                baseColor = Color.Lerp(baseColor, regionTint, 0.22f);
+
                 float cliffBlend = Mathf.SmoothStep(0.42f, 0.95f, slope);
                 Color slopeTint = Color.Lerp(highland, rock, cliffBlend);
-                colors[i] = Color.Lerp(baseColor, slopeTint, Mathf.Clamp01(slope * 0.68f));
+                baseColor = Color.Lerp(baseColor, slopeTint, Mathf.Clamp01(slope * 0.68f));
+
+                // Snow is a visual high-altitude cap, not a new simulation rule.
+                Color alpineSnow = new Color(0.78f, 0.82f, 0.84f);
+                float snowBlend = Mathf.SmoothStep(2.05f, 2.55f, elevation);
+                colors[i] = Color.Lerp(baseColor, alpineSnow, snowBlend);
             }
 
             int t = 0;
@@ -284,9 +318,24 @@ namespace Eldoria.WorldPrototype
                 tree.transform.position = new Vector3(x, y, z);
                 tree.transform.rotation = Quaternion.Euler(0, (float)random.NextDouble() * 360f, 0);
                 CreatePrimitive(tree.transform, PrimitiveType.Cylinder, "Trunk", new Vector3(0, 0.72f, 0), new Vector3(0.18f, 0.72f, 0.18f), new Color(0.28f, 0.19f, 0.13f));
-                CreatePrimitive(tree.transform, PrimitiveType.Sphere, "Canopy Lower", new Vector3(0, 1.75f, 0), new Vector3(1.05f, 1.25f, 0.95f) * scale, canopyDark);
-                CreatePrimitive(tree.transform, PrimitiveType.Sphere, "Canopy Upper", new Vector3(0.08f, 2.35f, 0.02f), new Vector3(0.78f, 1.05f, 0.75f) * scale, canopyLight);
-                CreatePrimitive(tree.transform, PrimitiveType.Sphere, "Canopy Crown", new Vector3(-0.16f, 2.65f, 0.06f), new Vector3(0.48f, 0.72f, 0.48f) * scale, canopyDark);
+
+                // Three low-cost silhouettes break up repeated spherical canopies.
+                int species = random.Next(3);
+                if (species == 0)
+                {
+                    CreatePrimitive(tree.transform, PrimitiveType.Sphere, "Broadleaf Lower", new Vector3(0, 1.75f, 0), new Vector3(1.05f, 1.25f, 0.95f) * scale, canopyDark);
+                    CreatePrimitive(tree.transform, PrimitiveType.Sphere, "Broadleaf Upper", new Vector3(0.08f, 2.35f, 0.02f), new Vector3(0.78f, 1.05f, 0.75f) * scale, canopyLight);
+                    CreatePrimitive(tree.transform, PrimitiveType.Sphere, "Broadleaf Crown", new Vector3(-0.16f, 2.65f, 0.06f), new Vector3(0.48f, 0.72f, 0.48f) * scale, canopyDark);
+                }
+                else if (species == 1)
+                {
+                    CreateCone(tree.transform, "Conifer Lower", new Vector3(0, 1.65f, 0), new Vector3(1.35f, 2.15f, 1.35f) * scale, canopyDark);
+                    CreateCone(tree.transform, "Conifer Upper", new Vector3(0, 2.55f, 0), new Vector3(0.92f, 1.65f, 0.92f) * scale, canopyLight);
+                }
+                else
+                {
+                    CreatePrimitive(tree.transform, PrimitiveType.Sphere, "Rounded Canopy", new Vector3(0, 2.05f, 0), new Vector3(1.35f, 1.55f, 1.25f) * scale, canopyLight);
+                }
             }
         }
 
