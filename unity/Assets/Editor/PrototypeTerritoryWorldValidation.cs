@@ -15,7 +15,9 @@ namespace Eldoria.Editor
             for (int i = 1; i < 50; i++) ids.Add("AI_" + i.ToString("D3"));
             var land = new bool[width * height];
             var terrain = new int[land.Length];
-            for (int i = 0; i < land.Length; i++) land[i] = true;
+            for (int z = 1; z < height - 1; z++)
+            for (int x = 1; x < width - 1; x++) land[z * width + x] = true;
+            land[0] = true; // Detached one-cell island must not become campaign territory.
 
             var world = new PrototypeTerritoryWorld();
             var duplicate = new PrototypeTerritoryWorld();
@@ -23,8 +25,8 @@ namespace Eldoria.Editor
                 "Territory world generates at configurable dimensions");
             Check(duplicate.Generate(width, height, seed, ids, land, terrain),
                 "Same seed produces a second valid world");
-            Check(world.tiles.Count == width * height && world.CountLandTiles() == land.Length,
-                "Every map cell has one terrain and ownership record");
+            Check(world.tiles.Count == width * height && world.CountLandTiles() == (width - 2) * (height - 2),
+                "Only the largest connected continent is retained in the territory layer");
 
             bool sameCapitals = true;
             for (int i = 0; i < ids.Count; i++)
