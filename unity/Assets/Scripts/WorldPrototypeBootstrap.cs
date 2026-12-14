@@ -161,6 +161,13 @@ namespace Eldoria.WorldPrototype
                 food += regionEconomies[i].foodPerHour;
                 gold += regionEconomies[i].goldPerHour;
             }
+            if (territoryWorld != null)
+            {
+                PrototypeResourceBundle territoryProduction = territoryWorld.GetHourlyProduction("PLAYER");
+                wood += territoryProduction.wood; stone += territoryProduction.stone;
+                iron += territoryProduction.iron; food += territoryProduction.food;
+                gold += territoryProduction.gold;
+            }
             return PrototypeResourceBundle.FromFloats(wood, stone, iron, food, gold);
         }
 
@@ -571,6 +578,13 @@ namespace Eldoria.WorldPrototype
                 iron += regionEconomies[i].ironPerHour;
                 food += regionEconomies[i].foodPerHour;
                 gold += regionEconomies[i].goldPerHour;
+            }
+            if (territoryWorld != null)
+            {
+                PrototypeResourceBundle territoryProduction = territoryWorld.GetHourlyProduction("PLAYER");
+                wood += territoryProduction.wood; stone += territoryProduction.stone;
+                iron += territoryProduction.iron; food += territoryProduction.food;
+                gold += territoryProduction.gold;
             }
             fractionalProduction[0] += wood;
             fractionalProduction[1] += stone;
