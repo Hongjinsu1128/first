@@ -54,6 +54,7 @@ namespace Eldoria.WorldPrototype
             BuildLakes();
             BuildTributaries();
             BuildRoadNetwork();
+            BuildRiverCrossing();
             BuildForests();
             BuildSettlement();
             BuildArmy();
@@ -500,6 +501,61 @@ namespace Eldoria.WorldPrototype
                     new Vector3(0.95f, 0.95f, 0.9f) * scale, plaster);
                 CreateCone(house.transform, "Thatched Roof", new Vector3(0, 1.18f, 0),
                     new Vector3(1.35f, 0.95f, 1.25f) * scale, thatch);
+            }
+        }
+
+        private void BuildRiverCrossing()
+        {
+            // A decorative stone-and-timber bridge makes the main river legible at strategy zoom.
+            // Its placement is tied to the same deterministic river curve, not campaign movement.
+            float size = mapSize * cellSize;
+            float crossingZ = size * 0.43f;
+            float centerX = MainRiverXAt(crossingZ);
+            float tangentStep = cellSize * 0.12f;
+            Vector2 riverTangent = new Vector2(
+                MainRiverXAt(crossingZ + tangentStep) - MainRiverXAt(crossingZ - tangentStep),
+                tangentStep * 2f).normalized;
+            Vector2 acrossRiver = new Vector2(-riverTangent.y, riverTangent.x);
+            float riverHalfSpan = cellSize * 0.64f;
+            float deckLength = riverHalfSpan * 2f + cellSize * 0.9f;
+            float deckWidth = cellSize * 1.25f;
+            float deckY = HeightAt(centerX, crossingZ) + 0.30f;
+
+            var bridge = new GameObject("Stone River Bridge");
+            bridge.transform.SetParent(generatedRoot, false);
+            bridge.transform.position = new Vector3(centerX, deckY, crossingZ);
+            bridge.transform.rotation = Quaternion.LookRotation(
+                new Vector3(acrossRiver.x, 0f, acrossRiver.y), Vector3.up);
+
+            Color stone = new Color(0.48f, 0.45f, 0.39f);
+            Color timber = new Color(0.30f, 0.22f, 0.15f);
+            Color deck = new Color(0.49f, 0.39f, 0.27f);
+            CreatePrimitive(bridge.transform, PrimitiveType.Cube, "Stone Bridge Deck",
+                Vector3.zero, new Vector3(deckWidth, 0.28f, deckLength), stone);
+            CreatePrimitive(bridge.transform, PrimitiveType.Cube, "Timber Road Surface",
+                new Vector3(0f, 0.17f, 0f), new Vector3(deckWidth * 0.82f, 0.08f, deckLength * 0.94f), deck);
+
+            // Low parapets and evenly spaced timber posts create a readable bridge silhouette.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CreatePrimitive(bridge.transform, PrimitiveType.Cube, "Stone Parapet",
+                    new Vector3(side * deckWidth * 0.46f, 0.34f, 0f),
+                    new Vector3(0.16f, 0.42f, deckLength * 0.92f), stone);
+                for (int plank = 0; plank < 5; plank++)
+                {
+                    float z = Mathf.Lerp(-deckLength * 0.42f, deckLength * 0.42f, plank / 4f);
+                    CreatePrimitive(bridge.transform, PrimitiveType.Cube, "Bridge Parapet Post",
+                        new Vector3(side * deckWidth * 0.46f, 0.63f, z),
+                        new Vector3(0.20f, 0.56f, 0.20f), timber);
+                }
+            }
+
+            // Two stone piers descend toward the water without touching the river ribbon.
+            for (int pier = -1; pier <= 1; pier += 2)
+            {
+                CreatePrimitive(bridge.transform, PrimitiveType.Cube, "Stone Pier",
+                    new Vector3(0f, -0.30f, pier * deckLength * 0.27f),
+                    new Vector3(deckWidth * 0.70f, 0.75f, 0.62f), stone);
             }
         }
 
