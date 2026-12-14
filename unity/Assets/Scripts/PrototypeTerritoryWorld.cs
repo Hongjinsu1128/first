@@ -1,0 +1,234 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Eldoria
+{
+    [Serializable]
+    public sealed class PrototypeTerritoryTile
+    {
+        public int x, z;
+        public bool isLand;
+        public int terrainClass;
+        public string ownerFactionId;
+        public bool isCapital;
+        public int claimedTurn;
+    }
+
+    /// <summary>
+    /// Configurable-resolution ownership grid sampled from the actual Unity continent.
+    /// It is the authoritative territory layer; visual meshes remain projections.
+    /// </summary>
+    [Serializable]
+    public sealed class PrototypeTerritoryWorld
+    {
+        public int width, height, seed, turn;
+        public List<string> factionIds = new List<string>();
+        public List<PrototypeTerritoryTile> tiles = new List<PrototypeTerritoryTile>();
+
+        public PrototypeTerritoryTile GetTile(int x, int z)
+        {
+            if (x < 0 || z < 0 || x >= width || z >= height || tiles == null) return null;
+            int index = z * width + x;
+            return index >= 0 && index < tiles.Count ? tiles[index] : null;
+        }
+
+        public bool Generate(int mapWidth, int mapHeight, int worldSeed, IList<string> ids,
+            bool[] landMask, int[] terrainClasses)
+        {
+            if (mapWidth < 8 || mapHeight < 8 || ids == null || ids.Count < 45 || ids.Count > 54 ||
+                landMask == null || terrainClasses == null ||
+                landMask.Length != mapWidth * mapHeight || terrainClasses.Length != landMask.Length)
+                return false;
+
+            int landCount = 0;
+            for (int i = 0; i < landMask.Length; i++) if (landMask[i]) landCount++;
+            if (landCount < ids.Count) return false;
+
+            width = mapWidth; height = mapHeight; seed = worldSeed; turn = 0;
+            factionIds = new List<string>(ids);
+            tiles = new List<PrototypeTerritoryTile>(landMask.Length);
+            for (int z = 0; z < height; z++)
+            for (int x = 0; x < width; x++)
+            {
+                int index = z * width + x;
+                tiles.Add(new PrototypeTerritoryTile {
+                    x=x, z=z, isLand=landMask[index], terrainClass=terrainClasses[index],
+                    ownerFactionId=string.Empty, isCapital=false, claimedTurn=0
+                });
+            }
+
+            var capitals = new List<int>();
+            var random = new System.Random(worldSeed ^ 0x51ED270B);
+            for (int factionIndex = 0; factionIndex < factionIds.Count; factionIndex++)
+            {
+                int best = -1;
+                double bestScore = double.NegativeInfinity;
+                for (int index = 0; index < tiles.Count; index++)
+                {
+                    PrototypeTerritoryTile candidate = tiles[index];
+                    if (!candidate.isLand || !string.IsNullOrEmpty(candidate.ownerFactionId)) continue;
+                    double nearest = double.PositiveInfinity;
+                    for (int c = 0; c < capitals.Count; c++)
+                    {
+                        PrototypeTerritoryTile placed = tiles[capitals[c]];
+                        double dx = candidate.x - placed.x, dz = candidate.z - placed.z;
+                        nearest = Math.Min(nearest, dx * dx + dz * dz);
+                    }
+                    if (capitals.Count == 0)
+                    {
+                        double centerX = (width - 1) * 0.5, centerZ = (height - 1) * 0.5;
+                        nearest = -((candidate.x - centerX) * (candidate.x - centerX) +
+                                    (candidate.z - centerZ) * (candidate.z - centerZ));
+                    }
+                    double terrainBias = candidate.terrainClass == 0 ? 0.35 : 0.0;
+                    double tie = random.NextDouble() * 0.001;
+                    double score = nearest + terrainBias + tie;
+                    if (score > bestScore) { bestScore = score; best = index; }
+                }
+                if (best < 0) return false;
+                PrototypeTerritoryTile capital = tiles[best];
+                capital.ownerFactionId = factionIds[factionIndex];
+                capital.isCapital = true;
+                capital.claimedTurn = 0;
+                capitals.Add(best);
+            }
+            return true;
+        }
+
+        public bool TryClaimAdjacent(string factionId, int claimTurn, out PrototypeTerritoryTile claimed)
+        {
+            claimed = null;
+            if (string.IsNullOrEmpty(factionId) || factionIds == null || !factionIds.Contains(factionId) ||
+                tiles == null || tiles.Count != width * height) return false;
+
+            int bestIndex = -1, bestScore = int.MinValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (!tile.isLand || !string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                int neighbors = CountOwnedCardinalNeighbors(tile.x, tile.z, factionId);
+                if (neighbors == 0) continue;
+                int terrainScore = tile.terrainClass == 0 ? 4 :
+                    tile.terrainClass == 1 ? 2 : tile.terrainClass == 2 ? 0 : -3;
+                int tie = StableTieBreak(tile.x, tile.z, factionId, claimTurn);
+                int score = neighbors * 100 + terrainScore * 10 + tie;
+                if (score > bestScore) { bestScore = score; bestIndex = i; }
+            }
+            if (bestIndex < 0) return false;
+            claimed = tiles[bestIndex];
+            claimed.ownerFactionId = factionId;
+            claimed.claimedTurn = Mathf.Max(0, claimTurn);
+            return true;
+        }
+
+        public bool TryClaimTile(string factionId, int x, int z, int claimTurn)
+        {
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (tile == null || !tile.isLand || !string.IsNullOrEmpty(tile.ownerFactionId) ||
+                factionIds == null || !factionIds.Contains(factionId) ||
+                CountOwnedCardinalNeighbors(x, z, factionId) == 0) return false;
+            tile.ownerFactionId = factionId;
+            tile.claimedTurn = Mathf.Max(0, claimTurn);
+            return true;
+        }
+
+        private int CountOwnedCardinalNeighbors(int x, int z, string factionId)
+        {
+            int count = 0;
+            PrototypeTerritoryTile t;
+            t = GetTile(x - 1, z); if (t != null && t.ownerFactionId == factionId) count++;
+            t = GetTile(x + 1, z); if (t != null && t.ownerFactionId == factionId) count++;
+            t = GetTile(x, z - 1); if (t != null && t.ownerFactionId == factionId) count++;
+            t = GetTile(x, z + 1); if (t != null && t.ownerFactionId == factionId) count++;
+            return count;
+        }
+
+        private static int StableTieBreak(int x, int z, string factionId, int turnIndex)
+        {
+            unchecked
+            {
+                int hash = 17;
+                hash = hash * 31 + x;
+                hash = hash * 31 + z;
+                hash = hash * 31 + turnIndex;
+                hash = hash * 31 + (factionId == null ? 0 : factionId.GetHashCode());
+                return (hash & 0x7fffffff) % 10;
+            }
+        }
+
+        public int CountOwnedTiles(string factionId)
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && tiles[i].ownerFactionId == factionId) count++;
+            return count;
+        }
+
+        public int CountLandTiles()
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++) if (tiles[i] != null && tiles[i].isLand) count++;
+            return count;
+        }
+
+        public int CountUnclaimedLand()
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && tiles[i].isLand && string.IsNullOrEmpty(tiles[i].ownerFactionId)) count++;
+            return count;
+        }
+
+        public List<PrototypeTerritoryTile> CreateSaveCopy()
+        {
+            var copy = new List<PrototypeTerritoryTile>(tiles.Count);
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile t = tiles[i];
+                copy.Add(t == null ? null : new PrototypeTerritoryTile {
+                    x=t.x, z=t.z, isLand=t.isLand, terrainClass=t.terrainClass,
+                    ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn
+                });
+            }
+            return copy;
+        }
+
+        public bool Restore(int savedWidth, int savedHeight, int savedSeed, int savedTurn,
+            List<string> savedFactionIds, List<PrototypeTerritoryTile> savedTiles)
+        {
+            if (savedWidth < 8 || savedHeight < 8 || savedFactionIds == null ||
+                savedFactionIds.Count < 45 || savedFactionIds.Count > 54 ||
+                savedTiles == null || savedTiles.Count != savedWidth * savedHeight) return false;
+            var ids = new HashSet<string>();
+            for (int i = 0; i < savedFactionIds.Count; i++)
+                if (string.IsNullOrEmpty(savedFactionIds[i]) || !ids.Add(savedFactionIds[i])) return false;
+            var capitals = new HashSet<string>();
+            var copy = new List<PrototypeTerritoryTile>(savedTiles.Count);
+            for (int i = 0; i < savedTiles.Count; i++)
+            {
+                PrototypeTerritoryTile t = savedTiles[i];
+                int x = i % savedWidth, z = i / savedWidth;
+                if (t == null || t.x != x || t.z != z || t.terrainClass < 0 ||
+                    (!string.IsNullOrEmpty(t.ownerFactionId) && !ids.Contains(t.ownerFactionId)) ||
+                    (t.isCapital && (!t.isLand || string.IsNullOrEmpty(t.ownerFactionId) ||
+                     !capitals.Add(t.ownerFactionId))) || (!t.isLand && !string.IsNullOrEmpty(t.ownerFactionId)))
+                    return false;
+                copy.Add(new PrototypeTerritoryTile {
+                    x=t.x, z=t.z, isLand=t.isLand, terrainClass=t.terrainClass,
+                    ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn
+                });
+            }
+            if (capitals.Count != ids.Count) return false;
+            width=savedWidth; height=savedHeight; seed=savedSeed; turn=Mathf.Max(0, savedTurn);
+            factionIds=new List<string>(savedFactionIds); tiles=copy;
+            return true;
+        }
+
+        public string GetSummary()
+        {
+            return width + "x" + height + " TERRITORY  |  LAND " + CountLandTiles() +
+                "  |  UNCLAIMED " + CountUnclaimedLand() + "  |  FACTIONS " + factionIds.Count;
+        }
+    }
+}
