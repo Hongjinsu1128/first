@@ -425,17 +425,17 @@ namespace Eldoria.WorldPrototype
                 }
             }
             if (worldBootstrap != null)
-                GUI.Label(new Rect(24, 456, 535, 18), worldBootstrap.GetFactionHierarchySummary());
-            GUI.Label(new Rect(24, 480, 300, 18), "WORLD TIME  " +
+                GUI.Label(new Rect(24, 452, 535, 34), worldBootstrap.GetFactionHierarchySummary());
+            GUI.Label(new Rect(24, 488, 300, 18), "WORLD TIME  " +
                 (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
                 "   |   Space: pause / resume");
-            if (GUI.Button(new Rect(24, 502, 105, 30), "Pause"))
+            if (GUI.Button(new Rect(24, 510, 105, 30), "Pause"))
                 SetSimulationSpeed(0f);
-            if (GUI.Button(new Rect(135, 502, 105, 30), "1x"))
+            if (GUI.Button(new Rect(135, 510, 105, 30), "1x"))
                 SetSimulationSpeed(1f);
-            if (GUI.Button(new Rect(246, 502, 105, 30), "2x"))
+            if (GUI.Button(new Rect(246, 510, 105, 30), "2x"))
                 SetSimulationSpeed(2f);
-            if (GUI.Button(new Rect(357, 502, 105, 30), "3x"))
+            if (GUI.Button(new Rect(357, 510, 105, 30), "3x"))
                 SetSimulationSpeed(3f);
         }
 
