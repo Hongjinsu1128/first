@@ -177,8 +177,15 @@ namespace Eldoria.WorldPrototype
                 {
                     PrototypeCampaignBattleResult battle = playerBattles[i];
                     if (playerArmy != null)
-                        playerArmy.ApplyCampaignBattleLoss(battle.defenderLoss,
-                            "BORDER DEFENSE vs " + battle.attackerId + " — " + battle.winner.ToUpperInvariant());
+                    {
+                        string summary = "BORDER DEFENSE vs " + battle.attackerId + " — " +
+                            battle.winner.ToUpperInvariant() +
+                            (battle.playerArmyEngaged ? " / FIELD ARMY" : " / LOCAL GARRISON") +
+                            (battle.territoryCaptured ? " / TILE LOST" : string.Empty);
+                        if (battle.playerArmyEngaged)
+                            playerArmy.ApplyCampaignBattleLoss(battle.defenderLoss, summary);
+                        else playerArmy.RecordCampaignDefenseResult(summary);
+                    }
                     if (battle.territoryCaptured) territoryChanged = true;
                 }
                 List<string> aiPeace = warSystem.EvaluateAiPeace(factionHierarchy, territoryWorld, territoryWorld.turn);
