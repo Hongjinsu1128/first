@@ -30,6 +30,8 @@ namespace Eldoria.WorldPrototype
         private readonly PrototypeRegionEconomy[] regionEconomies = new PrototypeRegionEconomy[9];
         private readonly float[] fractionalProduction = new float[5];
         private float economyHourTimer;
+        private float fractionalFoodUpkeep;
+        private int playerFoodUpkeepPerHour;
         [Min(5f)] public float prototypeHourSeconds = 60f;
         public int woodStock = 100;
         public int stoneStock = 80;
@@ -62,6 +64,8 @@ namespace Eldoria.WorldPrototype
             prototypeRegionOwners[5] = "Hostile";
             economyHourTimer = 0f;
             for (int i = 0; i < fractionalProduction.Length; i++) fractionalProduction[i] = 0f;
+            fractionalFoodUpkeep = 0f;
+            playerFoodUpkeepPerHour = 0;
             generatedRoot = new GameObject("Generated World").transform;
             generatedRoot.SetParent(transform, false);
 
@@ -146,7 +150,16 @@ namespace Eldoria.WorldPrototype
             stoneStock += Mathf.FloorToInt(fractionalProduction[1]); fractionalProduction[1] %= 1f;
             ironStock += Mathf.FloorToInt(fractionalProduction[2]); fractionalProduction[2] %= 1f;
             foodStock += Mathf.FloorToInt(fractionalProduction[3]); fractionalProduction[3] %= 1f;
+            fractionalFoodUpkeep += playerFoodUpkeepPerHour;
+            int foodConsumed = Mathf.FloorToInt(fractionalFoodUpkeep);
+            fractionalFoodUpkeep %= 1f;
+            foodStock = Mathf.Max(0, foodStock - foodConsumed);
             goldStock += Mathf.FloorToInt(fractionalProduction[4]); fractionalProduction[4] %= 1f;
+        }
+
+        public void SetPlayerFoodUpkeep(int foodPerHour)
+        {
+            playerFoodUpkeepPerHour = Mathf.Max(0, foodPerHour);
         }
 
         public string GetPrototypeEconomySummary()
@@ -164,7 +177,7 @@ namespace Eldoria.WorldPrototype
             return "STOCK W " + woodStock + " S " + stoneStock + " I " + ironStock +
                    " F " + foodStock + " G " + goldStock +
                    "  |  /H +" + wood.ToString("0.0") + " +" + stone.ToString("0.0") +
-                   " +" + iron.ToString("0.0") + " +" + food.ToString("0.0") + " +" + gold.ToString("0.0");
+                   " +" + iron.ToString("0.0") + " +" + food.ToString("0.0") + " -" + playerFoodUpkeepPerHour + " +" + gold.ToString("0.0");
         }
 
         public string GetRegionOwnerAt(Vector3 worldPosition)
