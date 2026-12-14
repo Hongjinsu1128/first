@@ -631,6 +631,14 @@ namespace Eldoria
             capital.garrisonSpearmen = 0;
             capital.garrisonArchers = 0;
             capital.loyalty = 100;
+            if (replacement != null)
+            {
+                replacement.garrisonSpearmen = Mathf.Max(replacement.garrisonSpearmen, 12);
+                replacement.garrisonArchers = Mathf.Max(replacement.garrisonArchers, 6);
+                replacement.wallLevel = Mathf.Max(replacement.wallLevel, 2);
+                replacement.buildingLevel = Mathf.Max(replacement.buildingLevel, 2);
+                replacement.loyalty = 100;
+            }
             if (replacement == null)
             {
                 if (eliminatedFactionIds == null) eliminatedFactionIds = new List<string>();
