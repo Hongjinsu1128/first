@@ -161,13 +161,33 @@ namespace Eldoria.WorldPrototype
                     factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem, territoryWorld.turn);
                 for (int i = 0; i < campaignBattles.Count; i++)
                     if (campaignBattles[i].territoryCaptured) territoryChanged = true;
+                int playerTileX = playerArmy == null ? 0 :
+                    Mathf.Clamp(Mathf.FloorToInt(playerArmy.transform.position.x / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.width - 1);
+                int playerTileZ = playerArmy == null ? 0 :
+                    Mathf.Clamp(Mathf.FloorToInt(playerArmy.transform.position.z / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.height - 1);
+                List<PrototypeCampaignBattleResult> playerBattles = campaignArmySystem.AdvancePlayerDefenseHour(
+                    factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem,
+                    territoryWorld.turn, playerArmy == null ? null : playerArmy.GetForceSnapshot(),
+                    playerTileX, playerTileZ);
+                for (int i = 0; i < playerBattles.Count; i++)
+                {
+                    PrototypeCampaignBattleResult battle = playerBattles[i];
+                    if (playerArmy != null)
+                        playerArmy.ApplyCampaignBattleLoss(battle.defenderLoss,
+                            "BORDER DEFENSE vs " + battle.attackerId + " — " + battle.winner.ToUpperInvariant());
+                    if (battle.territoryCaptured) territoryChanged = true;
+                }
                 List<string> aiPeace = warSystem.EvaluateAiPeace(factionHierarchy, territoryWorld, territoryWorld.turn);
                 if (aiPeace.Count > 0)
                 {
                     territoryChanged = true;
                     campaignArmySystem.ReconcilePositions(territoryWorld);
                 }
-                if (campaignBattles.Count > 0 || aiPeace.Count > 0) SyncAiFactionProgress();
+                if (campaignBattles.Count > 0 || playerBattles.Count > 0 || aiPeace.Count > 0)
+                {
+                    SyncAiFactionProgress();
+                    SyncPlayerFactionProgress();
+                }
                 if (territoryChanged) BuildTerritoryBorders();
                 UpdateCampaignArmyMarkers();
             }
