@@ -300,9 +300,10 @@ namespace Eldoria.WorldPrototype
                     state.settlements = Mathf.Max(1, territoryWorld.CountOwnedSettlements(state.factionId));
                     state.regions = Mathf.Max(1, territoryWorld.CountOwnedRegions(state.factionId));
                     state.familyHeirlooms = territoryWorld.CountOwnedFamilyHeirlooms(state.factionId);
+                    state.imperialHeirlooms = territoryWorld.CountOwnedImperialHeirlooms(state.factionId);
                 }
                 factionHierarchy.SetFactionProgress(state.factionId, state.settlements, state.regions,
-                    state.prestige, state.familyHeirlooms, profile.imperialHeirlooms);
+                    state.prestige, state.familyHeirlooms, state.imperialHeirlooms);
             }
         }
 
@@ -316,7 +317,7 @@ namespace Eldoria.WorldPrototype
                 Mathf.Max(1, territoryWorld.CountOwnedSettlements("PLAYER")),
                 Mathf.Max(1, territoryWorld.CountOwnedRegions("PLAYER")),
                 player.prestige, territoryWorld.CountOwnedFamilyHeirlooms("PLAYER"),
-                profile.imperialHeirlooms);
+                territoryWorld.CountOwnedImperialHeirlooms("PLAYER"));
         }
 
         public bool TryPlayerClaimAdjacent()
