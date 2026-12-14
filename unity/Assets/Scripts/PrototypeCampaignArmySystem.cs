@@ -306,6 +306,19 @@ namespace Eldoria
             }
         }
 
+        public void ReconcilePositions(PrototypeTerritoryWorld territory)
+        {
+            if (territory == null) return;
+            for (int i = 0; i < armies.Count; i++)
+            {
+                PrototypeCampaignArmyState army = armies[i];
+                if (army == null) continue;
+                PrototypeTerritoryTile tile = territory.GetTile(army.tileX, army.tileZ);
+                if (tile == null || tile.ownerFactionId != army.factionId)
+                    MoveArmyToNearestOwnedTile(territory, army, army.factionId, army.tileX, army.tileZ);
+            }
+        }
+
         public List<PrototypeCampaignArmyState> CreateSaveCopy()
         {
             var copy = new List<PrototypeCampaignArmyState>(armies.Count);
