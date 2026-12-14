@@ -82,7 +82,8 @@ namespace Eldoria.WorldPrototype
             };
             transform.position = save.armyPosition;
             selectedCommand = save.selectedCommand == "raid" || save.selectedCommand == "skirmish" ||
-                save.selectedCommand == "assault" ? save.selectedCommand : "assault";
+                save.selectedCommand == "assault" || save.selectedCommand == "vassal_strike"
+                ? save.selectedCommand : "assault";
             lastBattleSummary = string.IsNullOrEmpty(save.lastBattleSummary) ? "No battles yet." : save.lastBattleSummary;
             battleLog.Clear();
             if (save.battleLog != null)
@@ -122,6 +123,7 @@ namespace Eldoria.WorldPrototype
             if (Input.GetKeyDown(KeyCode.Alpha1)) { selectedCommand = "raid"; status = "Command: Raid"; }
             if (Input.GetKeyDown(KeyCode.Alpha2)) { selectedCommand = "skirmish"; status = "Command: Skirmish"; }
             if (Input.GetKeyDown(KeyCode.Alpha3)) { selectedCommand = "assault"; status = "Command: Full assault"; }
+            if (Input.GetKeyDown(KeyCode.Alpha4)) { selectedCommand = "vassal_strike"; status = "Command: Vassal strike"; }
             if (worldCamera == null || !Input.GetMouseButtonDown(0)) return;
             Vector2 guiMouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
             if (new Rect(12, 12, 560, 550).Contains(guiMouse)) return;
@@ -173,10 +175,32 @@ namespace Eldoria.WorldPrototype
             string combatTerrain = worldBootstrap != null
                 ? worldBootstrap.GetCombatTerrainAt(enemy.transform.position)
                 : "plains";
+            PrototypeForce attackingForce = CopyForce(playerForce);
+            List<PrototypeVassalDispatchRecord> vassalDispatches = null;
+            int supportingVassals = 0;
+            if (selectedCommand == "vassal_strike")
+            {
+                if (worldBootstrap == null || !worldBootstrap.CanPlayerCallVassalStrike())
+                {
+                    status = "A Grand Lord or King with direct vassals is required for a vassal strike.";
+                    return;
+                }
+                PrototypeForce support = worldBootstrap.PreparePlayerVassalStrike(enemy.factionId, out vassalDispatches);
+                if (vassalDispatches == null || vassalDispatches.Count == 0)
+                {
+                    status = "No loyal vassals answered the strike request.";
+                    return;
+                }
+                AddForce(attackingForce, support);
+                supportingVassals = vassalDispatches.Count;
+            }
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
-                selectedCommand, playerForce, enemy.force, enemy.wallLevel, enemy.buildingLevel,
+                selectedCommand == "vassal_strike" ? "assault" : selectedCommand,
+                attackingForce, enemy.force, enemy.wallLevel, enemy.buildingLevel,
                 enemy.loyalty, combatTerrain, true);
             playerForce.ApplyLoss(result.attackerLoss);
+            if (supportingVassals > 0)
+                worldBootstrap.ApplyPlayerVassalStrikeLosses(vassalDispatches, result.attackerLoss);
             enemy.force.ApplyLoss(result.defenderLoss);
             if (worldBootstrap != null && !string.IsNullOrEmpty(enemy.factionId))
             {
@@ -207,6 +231,7 @@ namespace Eldoria.WorldPrototype
 
             lastBattleSummary = (result.captured ? "OUTPOST CAPTURED" : "Encounter resolved") +
                 " — " + selectedCommand.ToUpperInvariant() + " / " + result.winner +
+                (supportingVassals > 0 ? " | VASSALS " + supportingVassals : "") +
                 " | Losses " + result.attackerLoss.ToString("P0") + " : " + result.defenderLoss.ToString("P0") +
                 " | Loyalty " + enemy.loyalty + " | Wall " + enemy.wallLevel + " | Building " + enemy.buildingLevel;
             battleLog.Insert(0, lastBattleSummary);
@@ -407,6 +432,24 @@ namespace Eldoria.WorldPrototype
             status = "Command selected: " + command.ToUpperInvariant() + ". Select an enemy garrison.";
         }
 
+        private static PrototypeForce CopyForce(PrototypeForce source)
+        {
+            return new PrototypeForce {
+                spearman=source.spearman, archer=source.archer, cavalry=source.cavalry,
+                ram=source.ram, catapult=source.catapult
+            };
+        }
+
+        private static void AddForce(PrototypeForce target, PrototypeForce addition)
+        {
+            if (target == null || addition == null) return;
+            target.spearman += addition.spearman;
+            target.archer += addition.archer;
+            target.cavalry += addition.cavalry;
+            target.ram += addition.ram;
+            target.catapult += addition.catapult;
+        }
+
         private void BuildIndustry(string industry)
         {
             if (worldBootstrap == null) return;
@@ -425,6 +468,10 @@ namespace Eldoria.WorldPrototype
                 SetCommand("skirmish");
             if (GUI.Button(new Rect(266, 80, 145, 24), selectedCommand == "assault" ? "Assault  ✓" : "3  Assault"))
                 SetCommand("assault");
+            GUI.enabled = worldBootstrap != null && worldBootstrap.CanPlayerCallVassalStrike();
+            if (GUI.Button(new Rect(416, 80, 128, 24), selectedCommand == "vassal_strike" ? "Vassals  ✓" : "4  Vassal Strike"))
+                SetCommand("vassal_strike");
+            GUI.enabled = true;
             GUI.Label(new Rect(24, 109, 440, 34), status);
             GUI.Label(new Rect(24, 137, 440, 20), "YOUR FORCE  S:" + playerForce.spearman +
                 " A:" + playerForce.archer + " C:" + playerForce.cavalry +
