@@ -166,6 +166,10 @@ namespace Eldoria.Editor
                 adjacentLand.isCapital = true;
                 adjacentLand.settlementId = "CAPITAL_AI_002";
             }
+            var collapseWar = new PrototypeWarSystem();
+            string collapseWarReason;
+            bool collapseWarDeclared = setup && collapseWar.DeclareWar(
+                collapseHierarchy, collapseTerritory, "AI_002", "AI_001", 5, out collapseWarReason);
             bool eliminatedByCapture = false;
             bool capitalCaptured = false;
             if (setup)
@@ -178,6 +182,10 @@ namespace Eldoria.Editor
             Check(collapseHierarchy.MarkEliminated("AI_001") &&
                 collapseHierarchy.Find("AI_001").isEliminated,
                 "Political roster records the defeated faction");
+            collapseWar.ConcludeWarsForEliminatedFaction("AI_001", 6);
+            Check(collapseWarDeclared && collapseWar.GetActiveWar("AI_002", "AI_001") == null &&
+                collapseWar.Wars[0].outcome == PrototypeWarOutcome.AttackerVictory,
+                "Faction collapse automatically ends its active wars");
             var collapseRestore = new PrototypeTerritoryWorld();
             Check(collapseRestore.Restore(collapseTerritory.width, collapseTerritory.height,
                 collapseTerritory.seed, collapseTerritory.turn, collapseTerritory.factionIds,
