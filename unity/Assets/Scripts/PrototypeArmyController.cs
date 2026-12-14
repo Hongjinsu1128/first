@@ -453,7 +453,11 @@ namespace Eldoria.WorldPrototype
             if (worldBootstrap != null)
             {
                 List<string> adjacent = worldBootstrap.GetPlayerAdjacentFactionIds();
-                GUI.Label(new Rect(24, 472, 530, 18), "BORDER DIPLOMACY");
+                List<string> vassals = worldBootstrap.GetPlayerVassalIds();
+                for (int v = 0; v < vassals.Count; v++)
+                    if (!adjacent.Contains(vassals[v])) adjacent.Add(vassals[v]);
+                adjacent.Sort(System.StringComparer.Ordinal);
+                GUI.Label(new Rect(24, 472, 530, 18), "BORDER DIPLOMACY / VASSAL MANAGEMENT");
                 if (adjacent.Count > 0)
                 {
                     if (!adjacent.Contains(selectedDiplomacyTarget)) selectedDiplomacyTarget = adjacent[0];
@@ -476,6 +480,13 @@ namespace Eldoria.WorldPrototype
                         worldBootstrap.TryPlayerOfferVassalage(selectedDiplomacyTarget, out reason);
                         status = reason;
                     }
+                    if (vassals.Contains(selectedDiplomacyTarget) &&
+                        GUI.Button(new Rect(384, 522, 170, 28), "Cycle Tribute Policy"))
+                    {
+                        string reason;
+                        worldBootstrap.CyclePlayerVassalPolicy(selectedDiplomacyTarget, out reason);
+                        status = reason;
+                    }
                 }
                 else GUI.Label(new Rect(24, 490, 530, 28), "No adjacent sovereign faction.");
                 List<string> activeWars = worldBootstrap.GetPlayerActiveWarTargets();
@@ -496,7 +507,8 @@ namespace Eldoria.WorldPrototype
                 }
                 GUI.Label(new Rect(24, 588, 545, 76), worldBootstrap.GetFactionHierarchySummary() + "\n" +
                     worldBootstrap.GetAiNationSummary() + "\n" + worldBootstrap.GetWarSystemSummary() + "  |  " +
-                    worldBootstrap.GetPlayerWarSummary() + "\n" + worldBootstrap.GetTerritoryWorldSummary());
+                    worldBootstrap.GetPlayerWarSummary() + "\n" + worldBootstrap.GetTerritoryWorldSummary() +
+                    "\n" + worldBootstrap.GetPlayerVassalSummary());
             }
             GUI.Label(new Rect(24, 668, 400, 18), "WORLD TIME  " +
                 (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
