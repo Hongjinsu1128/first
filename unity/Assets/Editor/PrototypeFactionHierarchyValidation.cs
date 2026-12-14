@@ -45,6 +45,15 @@ namespace Eldoria.Editor
                 restored.Find("AI_001").vassalTerms != null &&
                 restored.Find("AI_001").vassalTerms.discontent == relation.discontent,
                 "Vassal terms survive hierarchy save/load copy");
+            hierarchy.Find("AI_001").vassalTerms.policy = PrototypeTributePolicy.Generous;
+            hierarchy.Find("AI_001").vassalTerms.discontent = 50;
+            PrototypeVassalTickResult hourlyTick;
+            bool ticked = hierarchy.TickVassalHour("AI_001",
+                new PrototypeResourceBundle { wood = 100, stone = 50, iron = 20, food = 200, gold = 40 },
+                out hourlyTick);
+            Check(ticked && hourlyTick.nextDiscontent == 48 && hourlyTick.tribute.wood == 10 &&
+                hierarchy.Find("AI_001").vassalTerms.discontent == 48,
+                "Hourly governance applies canonical tribute and persists discontent");
             Check(hierarchy.Factions.Count == 50, "Vassalage does not create or delete factions");
             Check(!hierarchy.TryAcceptVassal("PLAYER", "AI_001", relation, out score, out reason),
                 "Already-subordinate faction cannot be accepted twice");
