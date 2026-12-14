@@ -184,6 +184,10 @@ namespace Eldoria.WorldPrototype
                 save.mineLevels[i] = economy.mineLevel;
                 save.marketLevels[i] = economy.marketLevel;
             }
+            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+            if (army != null) army.WriteSaveData(save);
+            PrototypeEnemyGarrison garrison = FindObjectOfType<PrototypeEnemyGarrison>();
+            if (garrison != null) garrison.WriteSaveData(save);
             PlayerPrefs.SetString(PrototypeSaveKey, JsonUtility.ToJson(save));
             PlayerPrefs.Save();
         }
@@ -220,6 +224,10 @@ namespace Eldoria.WorldPrototype
             ironStock = Mathf.Max(0, save.iron);
             foodStock = Mathf.Max(0, save.food);
             goldStock = Mathf.Max(0, save.gold);
+            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+            if (army != null) army.ReadSaveData(save);
+            PrototypeEnemyGarrison garrison = FindObjectOfType<PrototypeEnemyGarrison>();
+            if (garrison != null) garrison.ReadSaveData(save);
             return true;
         }
 
@@ -1563,6 +1571,12 @@ namespace Eldoria.WorldPrototype
         public string[] owners;
         public int wood, stone, iron, food, gold;
         public int[] farmLevels, lumberLevels, quarryLevels, mineLevels, marketLevels;
+        public bool hasArmyState, hasGarrisonState;
+        public Vector3 armyPosition, garrisonPosition, retreatDestination;
+        public int playerSpearman, playerArcher, playerCavalry, playerRam, playerCatapult;
+        public int enemySpearman, enemyArcher, enemyCavalry, enemyRam, enemyCatapult;
+        public int enemyWallLevel, enemyBuildingLevel, enemyLoyalty, enemyInitialForceTotal;
+        public bool enemyDefeated, enemyCaptured, enemyRetreating, enemyHasRetreatDestination;
     }
 
 }
