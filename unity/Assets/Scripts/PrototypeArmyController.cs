@@ -46,6 +46,9 @@ namespace Eldoria.WorldPrototype
 
         private void Update()
         {
+            if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
+            if (worldBootstrap != null && playerForce != null)
+                worldBootstrap.SetPlayerFoodUpkeep(playerForce.spearman + playerForce.archer + playerForce.cavalry * 2 + playerForce.ram * 2 + playerForce.catapult * 3);
             if (IsDefeated)
             {
                 hasDestination = false;
@@ -318,7 +321,7 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 470, 325), "ELDORIA — FIELD COMMAND");
+            GUI.Box(new Rect(12, 12, 560, 365), "ELDORIA — FIELD COMMAND");
             GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 440, 20), "1 Raid   2 Skirmish   3 Full assault");
             GUI.Label(new Rect(24, 78, 440, 20), "Select a red enemy garrison to engage");
@@ -331,7 +334,9 @@ namespace Eldoria.WorldPrototype
             for (int i = 0; i < battleLog.Count; i++)
                 GUI.Label(new Rect(24, 200 + i * 18, 440, 18), (i + 1) + ". " + battleLog[i]);
             if (worldBootstrap != null)
-                GUI.Label(new Rect(24, 295, 440, 18), "CONTROLLED REGIONS: " + worldBootstrap.GetPlayerControlledRegionCount() + " / 9");
+                GUI.Label(new Rect(24, 295, 520, 18), "CONTROLLED REGIONS: " + worldBootstrap.GetPlayerControlledRegionCount() + " / 9");
+            if (worldBootstrap != null)
+                GUI.Label(new Rect(24, 318, 530, 36), worldBootstrap.GetPrototypeEconomySummary());
         }
     }
 
