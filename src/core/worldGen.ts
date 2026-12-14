@@ -425,6 +425,34 @@ function continentalTerrain(
   return "grassland";
 }
 
+function largestConnectedLand(landPositions: readonly WorldCoordinate[], width: number, height: number): WorldCoordinate[] {
+  const land = new Set(landPositions.map((position) => String(position.x) + "," + String(position.y)));
+  const visited = new Set<string>();
+  let largest: WorldCoordinate[] = [];
+  const offsets = [{ x: 0, y: -1 }, { x: -1, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }];
+  for (const position of landPositions) {
+    const startKey = String(position.x) + "," + String(position.y);
+    if (visited.has(startKey)) continue;
+    const queue = [position];
+    const component: WorldCoordinate[] = [];
+    visited.add(startKey);
+    for (let cursor = 0; cursor < queue.length; cursor += 1) {
+      const current = queue[cursor];
+      component.push(current);
+      for (const offset of offsets) {
+        const x = current.x + offset.x;
+        const y = current.y + offset.y;
+        const key = String(x) + "," + String(y);
+        if (x < 0 || y < 0 || x >= width || y >= height || !land.has(key) || visited.has(key)) continue;
+        visited.add(key);
+        queue.push({ x, y });
+      }
+    }
+    if (component.length > largest.length) largest = component;
+  }
+  return largest;
+}
+
 function randomFreeLandPosition(
   landPositions: readonly WorldCoordinate[],
   random: () => number,
@@ -466,11 +494,14 @@ export function generateContinentalWorld(seed: string, options: WorldGenOptions 
       }
     }
   }
+  // Keep all playable locations on the largest landmass until sea travel exists.
+  let playableLandPositions = largestConnectedLand(landPositions, width, height);
   // Very small custom test maps remain playable even when the coast mask cannot fit all starts.
-  if (landPositions.length < totalLocations + 4) {
+  if (playableLandPositions.length < totalLocations + 4) {
     landPositions = Array.from({ length: width * height }, (_, index) => ({ x: index % width, y: Math.floor(index / width) }));
     landMask.clear();
-    landPositions.forEach((position) => landMask.add(`${position.x},${position.y}`));
+    landPositions.forEach((position) => landMask.add(String(position.x) + "," + String(position.y)));
+    playableLandPositions = landPositions;
   }
 
   const terrainByPosition = new Map<string, TerrainType>();
@@ -526,7 +557,7 @@ export function generateContinentalWorld(seed: string, options: WorldGenOptions 
   const occupied = new Set<string>();
   const villages: NeutralVillage[] = [];
   for (let index = 0; index < villageCount; index += 1) {
-    const position = randomFreeLandPosition(landPositions, random, occupied);
+    const position = randomFreeLandPosition(playableLandPositions, random, occupied);
     const zone = climateByPosition.get(`${position.x},${position.y}`)!;
     const house = pick(regionalHousePools.get(zone) ?? houseLegacies, random);
     villages.push({ id: `village_${String(index + 1).padStart(3, "0")}`, position, houseLegacyId: house.id });
@@ -535,7 +566,7 @@ export function generateContinentalWorld(seed: string, options: WorldGenOptions 
   const ruins: AncientRuin[] = [];
   for (let index = 0; index < ruinCount; index += 1) {
     const zone = CLIMATE_ZONES[index % CLIMATE_ZONES.length];
-    const candidates = landPositions.filter((position) =>
+    const candidates = playableLandPositions.filter((position) =>
       !occupied.has(`${position.x},${position.y}`) && climateByPosition.get(`${position.x},${position.y}`) === zone,
     );
     const position = candidates.length > 0
