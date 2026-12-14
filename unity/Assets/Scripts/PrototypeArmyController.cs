@@ -30,6 +30,11 @@ namespace Eldoria.WorldPrototype
 
             Ray ray = worldCamera.ScreenPointToRay(Input.mousePosition);
             if (!Physics.Raycast(ray, out RaycastHit hit, 1000f)) return;
+            if (hit.collider.gameObject.name != "Continuous Terrain")
+            {
+                status = "Orders can only target visible land terrain.";
+                return;
+            }
 
             Vector3 groundPoint = hit.point;
             groundPoint.y = transform.position.y;
