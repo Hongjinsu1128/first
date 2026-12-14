@@ -32,6 +32,15 @@ namespace Eldoria.WorldPrototype
         private string lastBattleSummary = "No battles yet.";
         public bool IsDefeated => playerForce == null || playerForce.Total <= 0;
 
+        public void AddPlayerUnits(int spearmen, int archers, int cavalry, int rams, int catapults)
+        {
+            playerForce.spearman += Mathf.Max(0, spearmen);
+            playerForce.archer += Mathf.Max(0, archers);
+            playerForce.cavalry += Mathf.Max(0, cavalry);
+            playerForce.ram += Mathf.Max(0, rams);
+            playerForce.catapult += Mathf.Max(0, catapults);
+        }
+
         public int GetStrategicMilitaryStrength()
         {
             return playerForce == null ? 0 :
