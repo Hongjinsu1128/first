@@ -200,6 +200,35 @@ namespace Eldoria.WorldPrototype
             return territoryWorld == null ? "TERRITORY: unavailable" : territoryWorld.GetSummary();
         }
 
+        public string GetNearestEnemyFactionId(Vector3 worldPosition)
+        {
+            if (territoryWorld == null) return string.Empty;
+            int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.width - 1);
+            int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.height - 1);
+            return territoryWorld.GetNearestOwnedFactionId(x, z, "PLAYER");
+        }
+
+        public bool TryCaptureEnemyTerritory(string enemyFactionId, Vector3 worldPosition)
+        {
+            if (territoryWorld == null || warSystem == null ||
+                warSystem.GetActiveWar("PLAYER", enemyFactionId) == null) return false;
+            int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.width - 1);
+            int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.height - 1);
+            PrototypeTerritoryTile transferred;
+            if (!territoryWorld.TryTransferNearestBorderTile(enemyFactionId, "PLAYER", x, z, out transferred))
+                return false;
+            PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
+            if (player != null)
+            {
+                PrototypeRulerProfile profile = player.profile ?? new PrototypeRulerProfile();
+                int owned = territoryWorld.CountOwnedTiles("PLAYER");
+                factionHierarchy.SetFactionProgress("PLAYER", Mathf.Max(1, 1 + (owned - 1) / 5),
+                    1, player.prestige, profile.familyHeirlooms, profile.imperialHeirlooms);
+            }
+            BuildTerritoryBorders();
+            return true;
+        }
+
         public List<string> GetPlayerAdjacentFactionIds()
         {
             return territoryWorld == null ? new List<string>() : territoryWorld.GetAdjacentFactionIds("PLAYER");
@@ -2349,7 +2378,8 @@ namespace Eldoria.WorldPrototype
             var camp = new GameObject("Enemy Border Garrison");
             camp.transform.SetParent(generatedRoot, false);
             camp.transform.position = new Vector3(x, HeightAt(x, z), z);
-            camp.AddComponent<PrototypeEnemyGarrison>();
+            PrototypeEnemyGarrison enemyGarrison = camp.AddComponent<PrototypeEnemyGarrison>();
+            enemyGarrison.factionId = GetNearestEnemyFactionId(camp.transform.position);
             var hitArea = camp.AddComponent<SphereCollider>();
             hitArea.radius = 4.2f;
             hitArea.center = new Vector3(0f, 1.2f, 0f);
@@ -2488,6 +2518,7 @@ namespace Eldoria.WorldPrototype
         public int playerSpearman, playerArcher, playerCavalry, playerRam, playerCatapult;
         public int enemySpearman, enemyArcher, enemyCavalry, enemyRam, enemyCatapult;
         public int enemyWallLevel, enemyBuildingLevel, enemyLoyalty, enemyInitialForceTotal;
+        public string enemyFactionId;
         public bool enemyDefeated, enemyCaptured, enemyRetreating, enemyHasRetreatDestination;
         public string selectedCommand, lastBattleSummary;
         public string[] battleLog;
