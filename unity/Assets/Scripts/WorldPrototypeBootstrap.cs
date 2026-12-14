@@ -349,9 +349,11 @@ namespace Eldoria.WorldPrototype
             // This is map presentation only; it does not simulate water flow or navigation.
             float size = mapSize * cellSize;
             Vector2 westLakeOutlet = new Vector2(size * 0.29f + cellSize * 1.25f, size * 0.33f);
-            Vector2 westRiverJoin = new Vector2(MainRiverXAt(westLakeOutlet.y), westLakeOutlet.y + cellSize * 1.4f);
+            float westJoinZ = westLakeOutlet.y + cellSize * 1.4f;
+            Vector2 westRiverJoin = new Vector2(MainRiverXAt(westJoinZ), westJoinZ);
             Vector2 eastLakeOutlet = new Vector2(size * 0.76f - cellSize * 1.55f, size * 0.78f);
-            Vector2 eastRiverJoin = new Vector2(MainRiverXAt(eastLakeOutlet.y), eastLakeOutlet.y - cellSize * 1.2f);
+            float eastJoinZ = eastLakeOutlet.y - cellSize * 1.2f;
+            Vector2 eastRiverJoin = new Vector2(MainRiverXAt(eastJoinZ), eastJoinZ);
             CreateTributary("Western Lake Tributary", westLakeOutlet, westRiverJoin, cellSize * 0.25f);
             CreateTributary("Eastern Lake Tributary", eastLakeOutlet, eastRiverJoin, cellSize * 0.28f);
         }
