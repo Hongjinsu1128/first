@@ -126,6 +126,8 @@ namespace Eldoria.WorldPrototype
                 if (warSystem != null)
                     warSystem.EvaluateAiBorderWars(factionHierarchy, territoryWorld,
                         aiNationSimulation.Nations, playerStrength, territoryWorld.turn);
+                PrototypeFactionDiplomacy.EvaluateAutonomousVassalOffers(
+                    factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem);
                 if (territoryChanged) BuildTerritoryBorders();
             }
         }
@@ -617,6 +619,15 @@ namespace Eldoria.WorldPrototype
                 case "quarry": economy.stonePerHour += 8f; economy.quarryLevel++; break;
                 case "mine": economy.ironPerHour += 5f; economy.mineLevel++; break;
                 case "market": economy.goldPerHour += 4f; economy.marketLevel++; break;
+            }
+            if (industry == "market")
+            {
+                PrototypeFaction playerFaction = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
+                if (playerFaction != null)
+                {
+                    playerFaction.prestige += 20;
+                    SyncPlayerFactionProgress();
+                }
             }
             message = industry.ToUpperInvariant() + " upgraded to level " + economy.GetLevel(industry) + ".";
             return true;
