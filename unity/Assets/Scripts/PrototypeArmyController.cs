@@ -589,6 +589,11 @@ namespace Eldoria.WorldPrototype
             if (assault || selectedCommand == "skirmish")
                 tile.loyalty = Mathf.Clamp(tile.loyalty + result.loyaltyDelta, 0, 100);
 
+            int campaignWarScore = result.winner == "attacker" ? 10 :
+                result.winner == "defender" ? -10 : 0;
+            if (campaignWarScore != 0)
+                worldBootstrap.AddFactionWarScore("PLAYER", targetFaction, campaignWarScore);
+
             string lootText = string.Empty;
             if (selectedCommand == "raid" && result.winner == "attacker")
             {
