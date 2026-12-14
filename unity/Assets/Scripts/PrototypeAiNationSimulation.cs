@@ -278,6 +278,26 @@ namespace Eldoria
             return FindAiStrength(nations, factionId);
         }
 
+        public bool TryLootResources(string factionId, float share, out PrototypeResourceBundle loot)
+        {
+            loot = new PrototypeResourceBundle();
+            if (string.IsNullOrEmpty(factionId)) return false;
+            for (int i = 0; i < nations.Count; i++)
+            {
+                PrototypeAiNationState n = nations[i];
+                if (n == null || n.factionId != factionId) continue;
+                float rate = Mathf.Clamp(share, 0f, 0.25f);
+                var requested = new PrototypeResourceBundle {
+                    wood=Mathf.FloorToInt(n.wood * rate), stone=Mathf.FloorToInt(n.stone * rate),
+                    iron=Mathf.FloorToInt(n.iron * rate), food=Mathf.FloorToInt(n.food * rate),
+                    gold=Mathf.FloorToInt(n.gold * rate)
+                };
+                loot = RemoveResources(n, requested);
+                return true;
+            }
+            return false;
+        }
+
         public bool AddResources(string factionId, PrototypeResourceBundle bundle)
         {
             if (bundle == null) return false;
