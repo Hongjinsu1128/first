@@ -58,6 +58,7 @@ namespace Eldoria.WorldPrototype
             BuildRoadNetwork();
             BuildRiverCrossing();
             BuildRegionalCities();
+            BuildFarmlands();
             BuildForests();
             BuildSettlement();
             BuildArmy();
@@ -754,6 +755,110 @@ namespace Eldoria.WorldPrototype
             }
         }
 
+        private void BuildFarmlands()
+        {
+            float size = mapSize * cellSize;
+            CreateFarmPlot("Southern Wheat Fields", size * 0.45f, size * 0.78f, cellSize * 2.0f, cellSize * 1.45f);
+            CreateFarmPlot("Eastern Barley Fields", size * 0.66f, size * 0.83f, cellSize * 1.8f, cellSize * 1.25f);
+            CreateWindmill("Southern Windmill", size * 0.40f, size * 0.80f);
+        }
+
+        private void CreateFarmPlot(string plotName, float centerX, float centerZ, float halfWidth, float halfDepth)
+        {
+            const int divisions = 8;
+            var vertices = new Vector3[(divisions + 1) * (divisions + 1)];
+            var triangles = new int[divisions * divisions * 6];
+            int v = 0;
+            for (int z = 0; z <= divisions; z++)
+            for (int x = 0; x <= divisions; x++)
+            {
+                float px = centerX + Mathf.Lerp(-halfWidth, halfWidth, (float)x / divisions);
+                float pz = centerZ + Mathf.Lerp(-halfDepth, halfDepth, (float)z / divisions);
+                vertices[v++] = new Vector3(px, HeightAt(px, pz) + 0.055f, pz);
+            }
+            int t = 0;
+            int row = divisions + 1;
+            for (int z = 0; z < divisions; z++)
+            for (int x = 0; x < divisions; x++)
+            {
+                int a = z * row + x;
+                int b = a + 1;
+                int d = a + row;
+                int e = d + 1;
+                triangles[t++] = a; triangles[t++] = d; triangles[t++] = b;
+                triangles[t++] = b; triangles[t++] = d; triangles[t++] = e;
+            }
+            var mesh = new Mesh { name = plotName + " Ground Mesh" };
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var plot = new GameObject(plotName);
+            plot.transform.SetParent(generatedRoot, false);
+            plot.AddComponent<MeshFilter>().sharedMesh = mesh;
+            plot.AddComponent<MeshRenderer>().sharedMaterial = CreateSimpleMaterial(new Color(0.43f, 0.34f, 0.19f));
+
+            // Parallel crop strips follow the terrain profile and read as cultivated rows at middle zoom.
+            for (int i = 0; i < 7; i++)
+            {
+                float x = centerX + Mathf.Lerp(-halfWidth * 0.82f, halfWidth * 0.82f, i / 6f);
+                CreateFarmFurrow(plot.transform, x, centerZ, halfDepth * 0.88f);
+            }
+        }
+
+        private void CreateFarmFurrow(Transform parent, float x, float centerZ, float halfDepth)
+        {
+            const int segments = 12;
+            var vertices = new Vector3[(segments + 1) * 2];
+            var triangles = new int[segments * 6];
+            float halfWidth = 0.055f;
+            for (int i = 0; i <= segments; i++)
+            {
+                float z = centerZ - halfDepth + 2f * halfDepth * i / segments;
+                float y = HeightAt(x, z) + 0.095f;
+                int k = i * 2;
+                vertices[k] = new Vector3(x - halfWidth, y, z);
+                vertices[k + 1] = new Vector3(x + halfWidth, y, z);
+                if (i < segments)
+                {
+                    int q = i * 6;
+                    triangles[q] = k; triangles[q + 1] = k + 2; triangles[q + 2] = k + 1;
+                    triangles[q + 3] = k + 1; triangles[q + 4] = k + 2; triangles[q + 5] = k + 3;
+                }
+            }
+            var mesh = new Mesh { name = "Cultivated Furrow Mesh" };
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var row = new GameObject("Crop Furrow");
+            row.transform.SetParent(parent, false);
+            row.AddComponent<MeshFilter>().sharedMesh = mesh;
+            row.AddComponent<MeshRenderer>().sharedMaterial = CreateSimpleMaterial(new Color(0.69f, 0.55f, 0.27f));
+        }
+
+        private void CreateWindmill(string millName, float x, float z)
+        {
+            var mill = new GameObject(millName);
+            mill.transform.SetParent(generatedRoot, false);
+            mill.transform.position = new Vector3(x, HeightAt(x, z), z);
+            Color plaster = new Color(0.66f, 0.60f, 0.45f);
+            Color wood = new Color(0.29f, 0.20f, 0.14f);
+            CreatePrimitive(mill.transform, PrimitiveType.Cylinder, "Windmill Tower",
+                new Vector3(0f, 1.45f, 0f), new Vector3(0.72f, 1.45f, 0.72f), plaster);
+            CreateCone(mill.transform, "Windmill Roof", new Vector3(0f, 3.05f, 0f),
+                new Vector3(1.0f, 1.0f, 1.0f), new Color(0.31f, 0.22f, 0.17f));
+            CreatePrimitive(mill.transform, PrimitiveType.Cube, "Windmill Axle",
+                new Vector3(0f, 2.55f, -0.62f), new Vector3(0.22f, 0.22f, 0.22f), wood);
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = i * 90f;
+                var sail = CreatePrimitiveAndReturn(mill.transform, PrimitiveType.Cube, "Windmill Sail",
+                    new Vector3(0f, 2.55f, -0.82f), new Vector3(0.16f, 1.35f, 0.10f), wood);
+                sail.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+            }
+        }
+
         private void BuildForests()
         {
             var random = new System.Random(seed);
@@ -901,6 +1006,20 @@ namespace Eldoria.WorldPrototype
             go.transform.localScale = localScale;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = CreateSimpleMaterial(color);
+        }
+
+        private static GameObject CreatePrimitiveAndReturn(Transform parent, PrimitiveType type, string objectName, Vector3 localPosition, Vector3 localScale, Color color)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = objectName;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPosition;
+            go.transform.localScale = localScale;
+            var renderer = go.GetComponent<Renderer>();
+            renderer.sharedMaterial = CreateSimpleMaterial(color);
+            var collider = go.GetComponent<Collider>();
+            if (collider != null) Destroy(collider);
+            return go;
         }
 
         private static void CreatePrimitive(Transform parent, PrimitiveType type, string objectName, Vector3 localPosition, Vector3 localScale, Color color)
