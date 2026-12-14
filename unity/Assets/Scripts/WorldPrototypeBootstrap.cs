@@ -192,7 +192,9 @@ namespace Eldoria.WorldPrototype
             PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
             if (player == null || string.IsNullOrEmpty(player.overlordId)) return;
             string overlordId = player.overlordId;
-            PrototypeVassalTickResult tick = factionHierarchy.TickVassalHour("PLAYER", hourlyProduction, out _);
+            PrototypeVassalTickResult tick;
+            if (!factionHierarchy.TickVassalHour("PLAYER", hourlyProduction, out tick))
+                return;
             if (tick.rebelsNow || (tick.state == PrototypeVassalState.Disloyal &&
                 DeterministicVassalRoll("PLAYER", territoryWorld == null ? 0 : territoryWorld.turn, 0x19) <
                 tick.independenceCheckChance))
