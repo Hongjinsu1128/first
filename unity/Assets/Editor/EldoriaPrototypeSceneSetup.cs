@@ -22,12 +22,23 @@ namespace Eldoria.Editor
                 AssetDatabase.CreateFolder("Assets", "Settings");
 
             const string pipelinePath = "Assets/Settings/Eldoria_URP.asset";
-            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pipelinePath);
-            if (pipeline == null)
-            {
-                pipeline = UniversalRenderPipelineAsset.Create();
-                AssetDatabase.CreateAsset(pipeline, pipelinePath);
-            }
+            const string rendererPath = "Assets/Settings/Eldoria_ForwardRenderer.asset";
+
+            // Rebuild both assets together. Creating a URP asset without renderer data
+            // leaves the pipeline with no default renderer in some Unity 6 versions.
+            GraphicsSettings.defaultRenderPipeline = null;
+            QualitySettings.renderPipeline = null;
+            AssetDatabase.DeleteAsset(pipelinePath);
+            AssetDatabase.DeleteAsset(rendererPath);
+
+            var rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
+            rendererData.name = "Eldoria Forward Renderer";
+            AssetDatabase.CreateAsset(rendererData, rendererPath);
+
+            var pipeline = UniversalRenderPipelineAsset.Create(rendererData);
+            pipeline.name = "Eldoria URP";
+            AssetDatabase.CreateAsset(pipeline, pipelinePath);
+
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
 
