@@ -25,6 +25,7 @@ namespace Eldoria.WorldPrototype
         private PrototypeTerritoryWorld territoryWorld = new PrototypeTerritoryWorld();
         private PrototypeWarSystem warSystem = new PrototypeWarSystem();
         private PrototypeDiplomacySystem diplomacySystem = new PrototypeDiplomacySystem();
+        private PrototypeCampaignArmySystem campaignArmySystem = new PrototypeCampaignArmySystem();
 
         [Header("Visual palette")]
         public Color lowland = new Color(0.28f, 0.43f, 0.27f);
@@ -79,6 +80,7 @@ namespace Eldoria.WorldPrototype
             aiNationSimulation.Initialize(factionHierarchy);
             warSystem = new PrototypeWarSystem();
             diplomacySystem = new PrototypeDiplomacySystem();
+            campaignArmySystem = new PrototypeCampaignArmySystem();
             mainRiverPath.Clear();
             for (int i = 0; i < prototypeRegionOwners.Length; i++) prototypeRegionOwners[i] = "Unclaimed";
             prototypeRegionOwners[4] = "Player";
@@ -150,6 +152,11 @@ namespace Eldoria.WorldPrototype
                         aiNationSimulation.Nations, playerStrength, territoryWorld.turn, diplomacySystem);
                 PrototypeFactionDiplomacy.EvaluateAutonomousVassalOffers(
                     factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem);
+                List<PrototypeCampaignBattleResult> campaignBattles = campaignArmySystem.AdvanceHour(
+                    factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem, territoryWorld.turn);
+                for (int i = 0; i < campaignBattles.Count; i++)
+                    if (campaignBattles[i].territoryCaptured) territoryChanged = true;
+                if (campaignBattles.Count > 0) SyncAiFactionProgress();
                 if (territoryChanged) BuildTerritoryBorders();
             }
         }
@@ -289,6 +296,7 @@ namespace Eldoria.WorldPrototype
             }
             SyncAiFactionProgress();
             SyncPlayerFactionProgress();
+            if (campaignArmySystem != null) campaignArmySystem.Initialize(factionHierarchy, territoryWorld);
         }
 
         private void SyncAiFactionProgress()
@@ -579,6 +587,11 @@ namespace Eldoria.WorldPrototype
             return warSystem != null && warSystem.AddWarScore(sideId, opponentId, scoreDelta);
         }
 
+        public string GetCampaignArmySummary()
+        {
+            return campaignArmySystem == null ? "CAMPAIGN ARMIES: unavailable" : campaignArmySystem.GetSummary();
+        }
+
         public string GetWarSystemSummary()
         {
             return warSystem == null ? "WAR SYSTEM: unavailable" : warSystem.GetSummary();
@@ -682,7 +695,8 @@ namespace Eldoria.WorldPrototype
                 territoryFactionIds = territoryWorld == null ? null : new List<string>(territoryWorld.factionIds),
                 territoryTiles = territoryWorld == null ? null : territoryWorld.CreateSaveCopy(),
                 wars = warSystem == null ? null : warSystem.CreateSaveCopy(),
-                diplomacy = diplomacySystem == null ? null : diplomacySystem.CreateSaveCopy()
+                diplomacy = diplomacySystem == null ? null : diplomacySystem.CreateSaveCopy(),
+                campaignArmies = campaignArmySystem == null ? null : campaignArmySystem.CreateSaveCopy()
             };
             for (int i = 0; i < regionEconomies.Length; i++)
             {
@@ -768,6 +782,9 @@ namespace Eldoria.WorldPrototype
             if (diplomacySystem == null) diplomacySystem = new PrototypeDiplomacySystem();
             if (save.diplomacy == null) diplomacySystem = new PrototypeDiplomacySystem();
             else if (!diplomacySystem.Restore(save.diplomacy, factionHierarchy)) return false;
+            if (campaignArmySystem == null) campaignArmySystem = new PrototypeCampaignArmySystem();
+            if (save.campaignArmies == null) campaignArmySystem.Initialize(factionHierarchy, territoryWorld);
+            else if (!campaignArmySystem.Restore(save.campaignArmies, factionHierarchy, territoryWorld)) return false;
 
             // Rebuild terrain-derived base yields before applying saved upgrades.
             // This makes repeated Load operations idempotent instead of stacking bonuses.
@@ -2840,6 +2857,7 @@ namespace Eldoria.WorldPrototype
         public List<PrototypeTerritoryTile> territoryTiles;
         public List<PrototypeWarRecord> wars;
         public List<PrototypeDiplomacyRelation> diplomacy;
+        public List<PrototypeCampaignArmyState> campaignArmies;
     }
 
 }
