@@ -251,11 +251,25 @@ namespace Eldoria.WorldPrototype
             if (enemy == null || enemy.captured || enemy.force.Total <= 0 || IsDefeated) return;
             if (worldBootstrap != null)
                 enemy.factionId = worldBootstrap.ResolveGarrisonFactionId(enemy.factionId);
+            PrototypeForce defendingForce = CopyForce(playerForce);
+            List<PrototypeVassalDispatchRecord> defensiveVassals = null;
+            int supportingVassals = 0;
+            if (worldBootstrap != null && worldBootstrap.CanPlayerCallVassalStrike())
+            {
+                PrototypeForce support = worldBootstrap.PreparePlayerVassalStrike(enemy.factionId, out defensiveVassals);
+                if (defensiveVassals != null && defensiveVassals.Count > 0)
+                {
+                    AddForce(defendingForce, support);
+                    supportingVassals = defensiveVassals.Count;
+                }
+            }
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
-                "assault", enemy.force, playerForce, 0, 0, 100,
-                worldBootstrap != null ? worldBootstrap.GetCombatTerrainAt(transform.position) : "plains");
+                "assault", enemy.force, defendingForce, 0, 0, 100,
+                worldBootstrap != null ? worldBootstrap.GetCombatTerrainAt(transform.position) : "plains", true);
             enemy.force.ApplyLoss(result.attackerLoss);
             playerForce.ApplyLoss(result.defenderLoss);
+            if (supportingVassals > 0)
+                worldBootstrap.ApplyPlayerVassalStrikeLosses(defensiveVassals, result.defenderLoss);
             if (worldBootstrap != null && !string.IsNullOrEmpty(enemy.factionId))
             {
                 int warScore = result.winner == "attacker" ? 10 : result.winner == "defender" ? -10 : 0;
@@ -263,7 +277,8 @@ namespace Eldoria.WorldPrototype
             }
             enemy.defeated = enemy.force.Total <= 0;
             status = "ENEMY ATTACK: " + result.winner + " | Our losses " +
-                result.defenderLoss.ToString("P0") + " | Enemy losses " + result.attackerLoss.ToString("P0");
+                result.defenderLoss.ToString("P0") + " | Enemy losses " + result.attackerLoss.ToString("P0") +
+                (supportingVassals > 0 ? " | VASSAL DEFENSE " + supportingVassals : "");
             lastBattleSummary = status + " | Friendly survivors " + playerForce.Total;
             battleLog.Insert(0, lastBattleSummary);
             if (battleLog.Count > 5) battleLog.RemoveAt(battleLog.Count - 1);
