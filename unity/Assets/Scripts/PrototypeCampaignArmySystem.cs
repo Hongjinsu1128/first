@@ -277,22 +277,52 @@ namespace Eldoria
 
                 PrototypeForce defenderForce = fieldArmyEngaged
                     ? new PrototypeForce {
-                        spearman=playerForce.spearman, archer=playerForce.archer,
-                        cavalry=playerForce.cavalry, ram=playerForce.ram,
-                        catapult=playerForce.catapult
+                        spearman=playerForce.spearman + playerBorder.garrisonSpearmen,
+                        archer=playerForce.archer + playerBorder.garrisonArchers,
+                        cavalry=playerForce.cavalry, ram=playerForce.ram, catapult=playerForce.catapult
                     }
                     : new PrototypeForce {
                         spearman=playerBorder.garrisonSpearmen,
                         archer=playerBorder.garrisonArchers
                     };
 
-                if (defenderForce.Total <= 0)
+                string terrain = TerrainName(playerBorder.terrainClass);
+                PrototypeForce attackerForce = ToForce(attacker);
+                PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
+                    attackerForce, defenderForce, playerBorder.wallLevel,
+                    playerBorder.buildingLevel, playerBorder.loyalty, terrain, true);
+                ApplyLoss(attacker, combat.attackerLoss);
+                defenderForce.ApplyLoss(combat.defenderLoss);
+                result.winner = combat.winner;
+                result.attackerLoss = combat.attackerLoss;
+                result.defenderLoss = combat.defenderLoss;
+
+                if (fieldArmyEngaged)
+                {
+                    playerBorder.garrisonSpearmen = Mathf.RoundToInt(
+                        playerBorder.garrisonSpearmen * (1f - combat.defenderLoss));
+                    playerBorder.garrisonArchers = Mathf.RoundToInt(
+                        playerBorder.garrisonArchers * (1f - combat.defenderLoss));
+                }
+                else
+                {
+                    playerBorder.garrisonSpearmen = defenderForce.spearman;
+                    playerBorder.garrisonArchers = defenderForce.archer;
+                }
+                playerBorder.wallLevel = Mathf.Max(0, playerBorder.wallLevel - combat.wallReduction);
+                playerBorder.buildingLevel = Mathf.Max(0, playerBorder.buildingLevel - combat.buildingDamage);
+                playerBorder.loyalty = Mathf.Clamp(playerBorder.loyalty + combat.loyaltyDelta, 0, 100);
+
+                if (combat.winner == "attacker")
+                    wars.AddWarScore(war.attackerId, "PLAYER", 10);
+                else if (combat.winner == "defender")
+                    wars.AddWarScore("PLAYER", war.attackerId, 10);
+
+                if (combat.captured && attacker.MilitaryStrength > 0)
                 {
                     bool playerEliminated;
                     if (TryCaptureTile(territory, "PLAYER", war.attackerId, px, pz, out playerEliminated))
                     {
-                        result.winner = "attacker";
-                        result.defenderLoss = 1f;
                         result.territoryCaptured = true;
                         result.capturedX = px; result.capturedZ = pz;
                         attackerArmy.tileX = px; attackerArmy.tileZ = pz;
@@ -303,81 +333,34 @@ namespace Eldoria
                             wars.ConcludeWarsForEliminatedFaction("PLAYER", currentTurn);
                         }
                         UpdateTerritoryProgress(attacker, territory);
-                        wars.AddWarScore(war.attackerId, "PLAYER", 10);
                     }
-                    else continue;
                 }
-                else
+                else if (defenderForce.Total > 0 && attacker.MilitaryStrength <= 0)
                 {
-                    string terrain = TerrainName(playerBorder.terrainClass);
-                    PrototypeForce attackerForce = ToForce(attacker);
-                    int wallLevel = playerBorder.isCapital ? 2 :
-                        string.IsNullOrEmpty(playerBorder.settlementId) ? 0 : 1;
-                    int buildingLevel = string.IsNullOrEmpty(playerBorder.settlementId) ? 0 : 1;
-                    PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
-                        attackerForce, defenderForce, wallLevel, buildingLevel, 100,
-                        terrain, !fieldArmyEngaged);
-                    ApplyLoss(attacker, combat.attackerLoss);
-                    defenderForce.ApplyLoss(combat.defenderLoss);
-                    result.winner = combat.winner;
-                    result.attackerLoss = combat.attackerLoss;
-                    result.defenderLoss = combat.defenderLoss;
-
-                    if (!fieldArmyEngaged)
+                    if (fieldArmyEngaged)
                     {
-                        playerBorder.garrisonSpearmen = defenderForce.spearman;
-                        playerBorder.garrisonArchers = defenderForce.archer;
-                    }
-
-                    if (combat.winner == "attacker")
-                        wars.AddWarScore(war.attackerId, "PLAYER", 10);
-                    else if (combat.winner == "defender")
-                        wars.AddWarScore("PLAYER", war.attackerId, 10);
-
-                    if (attacker.MilitaryStrength > 0 && defenderForce.Total <= 0)
-                    {
-                        bool playerEliminated;
-                        if (TryCaptureTile(territory, "PLAYER", war.attackerId, px, pz, out playerEliminated))
+                        bool attackerEliminated;
+                        if (TryCaptureTile(territory, war.attackerId, "PLAYER", ax, az, out attackerEliminated))
                         {
                             result.territoryCaptured = true;
-                            result.capturedX = px; result.capturedZ = pz;
-                            attackerArmy.tileX = px; attackerArmy.tileZ = pz;
-                            attackerArmy.order = PrototypeCampaignArmyOrder.Occupy;
-                            if (playerEliminated)
+                            result.capturedX = ax; result.capturedZ = az;
+                            if (attackerEliminated)
                             {
-                                hierarchy.MarkEliminated("PLAYER");
-                                wars.ConcludeWarsForEliminatedFaction("PLAYER", currentTurn);
+                                hierarchy.MarkEliminated(war.attackerId);
+                                wars.ConcludeWarsForEliminatedFaction(war.attackerId, currentTurn);
+                                RemoveArmy(war.attackerId);
                             }
+                            else MoveArmyToNearestOwnedTile(territory, attackerArmy, war.attackerId, ax, az);
                             UpdateTerritoryProgress(attacker, territory);
                         }
                     }
-                    else if (defenderForce.Total > 0 && attacker.MilitaryStrength <= 0)
+                    else
                     {
-                        if (fieldArmyEngaged)
-                        {
-                            bool attackerEliminated;
-                            if (TryCaptureTile(territory, war.attackerId, "PLAYER", ax, az, out attackerEliminated))
-                            {
-                                result.territoryCaptured = true;
-                                result.capturedX = ax; result.capturedZ = az;
-                                if (attackerEliminated)
-                                {
-                                    hierarchy.MarkEliminated(war.attackerId);
-                                    wars.ConcludeWarsForEliminatedFaction(war.attackerId, currentTurn);
-                                    RemoveArmy(war.attackerId);
-                                }
-                                else MoveArmyToNearestOwnedTile(territory, attackerArmy, war.attackerId, ax, az);
-                                UpdateTerritoryProgress(attacker, territory);
-                            }
-                        }
-                        else
-                        {
-                            attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
-                            MoveArmyToNearestOwnedTile(territory, attackerArmy, war.attackerId, ax, az);
-                        }
+                        attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
+                        MoveArmyToNearestOwnedTile(territory, attackerArmy, war.attackerId, ax, az);
                     }
-                    else attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
                 }
+                else attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
 
                 attackerArmy.lastBattleTurn = currentTurn;
                 attackerArmy.cooldownUntilTurn = currentTurn + 2;
