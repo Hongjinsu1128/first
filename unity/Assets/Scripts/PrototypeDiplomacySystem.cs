@@ -125,7 +125,8 @@ namespace Eldoria
             relation.endTurn = relation.startTurn + (treaty == PrototypeTreatyType.Alliance ? 36 : 24);
             relation.lastInteractionTurn = relation.startTurn;
             relation.relationScore = Mathf.Clamp(relation.relationScore + 10, -100, 100);
-            reason = treaty + " formed until campaign turn " + relation.endTurn + ".";
+            reason = treaty + " formed until campaign turn " + relation.endTurn +
+                " (acceptance score " + acceptanceScore + ").";
             return true;
         }
 
