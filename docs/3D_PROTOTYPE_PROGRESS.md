@@ -123,3 +123,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added Unity Editor checks for qualifying/rejected proposals, player isolation, faction identity/count preservation, stable tie ordering, and persistence/release of vassal terms.
 - Added a per-vassal hourly governance call that applies the canonical policy/discontent/tribute calculation and stores the next discontent value. It returns tribute and rebellion/refusal check data to the caller; resource transfer and random state transitions remain caller-owned.
 - This is a deterministic AI diplomacy engine interface, not yet an autonomous campaign loop: the current 60×60 Unity art fixture still lacks 45–54 faction territory ownership, war/adjacency data, and an AI campaign scheduler. No claim of live autonomous diplomacy until those systems are connected.
+
+## Foundation 45 — political UI and save integrity
+
+- The field-command panel now displays total factions, independent factions, vassals, the player's rank/direct-vassal count, and AI grand-lord/king counts.
+- Faction hierarchy restore now requires exactly one canonical `PLAYER` faction, valid parent links, acyclic ancestry, matching vassal relationship records, and parent-rank vassal capacity.
+- Invalid saves with missing vassal terms or malformed player identity are rejected instead of silently restoring a broken political tree.
+- Added Editor checks for malformed hierarchy saves and player identity validation.
+- The political summary is observational only. It does not imply the 3×3 prototype region ownership has been mapped to the 45–54 campaign factions.
