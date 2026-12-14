@@ -973,7 +973,8 @@ namespace Eldoria.WorldPrototype
 
         public string GetAiNationSummary()
         {
-            return aiNationSimulation == null ? "AI NATIONS: unavailable" : aiNationSimulation.GetSummary();
+            return aiNationSimulation == null ? "AI NATIONS: unavailable" :
+                aiNationSimulation.GetSummary(factionHierarchy);
         }
 
         private bool TerritoryRosterMatchesHierarchy()
