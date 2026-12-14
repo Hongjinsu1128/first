@@ -20,7 +20,6 @@ namespace Eldoria.Editor
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = new GameObject("ELDORIA — World Prototype");
             var world = root.AddComponent<WorldPrototypeBootstrap>();
-            world.Generate();
 
             var target = new GameObject("Camera Target");
             target.transform.position = new Vector3(world.mapSize * world.cellSize * 0.5f, 0, world.mapSize * world.cellSize * 0.5f);
