@@ -372,7 +372,8 @@ namespace Eldoria
         private static PrototypeForce ToForce(PrototypeAiNationState state)
         {
             return new PrototypeForce {
-                spearman=state.spearmen, archer=state.archers, cavalry=state.cavalry
+                spearman=state.spearmen, archer=state.archers, cavalry=state.cavalry,
+                ram=state.rams, catapult=state.catapults
             };
         }
 
