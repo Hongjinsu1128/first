@@ -52,6 +52,7 @@ namespace Eldoria.WorldPrototype
             BuildTerrain();
             BuildRiver();
             BuildLakes();
+            BuildRoadNetwork();
             BuildForests();
             BuildSettlement();
             BuildArmy();
@@ -328,6 +329,100 @@ namespace Eldoria.WorldPrototype
             renderer.sharedMaterial = CreateSimpleMaterial(new Color(0.16f, 0.39f, 0.49f));
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+        }
+
+
+        private void BuildRoadNetwork()
+        {
+            // Presentation-only dirt roads connect the keep to three small settlements.
+            // Paths follow sampled terrain height; they do not define campaign movement costs.
+            float size = mapSize * cellSize;
+            Vector2 keep = new Vector2(size * 0.70f, size * 0.58f);
+            Vector2 westHamlet = new Vector2(size * 0.43f, size * 0.42f);
+            Vector2 northHamlet = new Vector2(size * 0.61f, size * 0.23f);
+            Vector2 eastHamlet = new Vector2(size * 0.86f, size * 0.73f);
+            CreateRoad("West Trade Road", westHamlet, keep, cellSize * 0.34f);
+            CreateRoad("North Ridge Road", northHamlet, keep, cellSize * 0.30f);
+            CreateRoad("East Village Road", keep, eastHamlet, cellSize * 0.32f);
+            CreateHamlet("West Hamlet", westHamlet, 4);
+            CreateHamlet("North Hamlet", northHamlet, 3);
+            CreateHamlet("East Hamlet", eastHamlet, 5);
+        }
+
+        private void CreateRoad(string roadName, Vector2 start, Vector2 end, float halfWidth)
+        {
+            const int segments = 64;
+            var vertices = new Vector3[(segments + 1) * 2];
+            var triangles = new int[segments * 6];
+            var uv = new Vector2[vertices.Length];
+            Vector2 delta = end - start;
+            Vector2 controlA = start + new Vector2(delta.x * 0.34f, delta.y * 0.10f);
+            Vector2 controlB = start + new Vector2(delta.x * 0.68f, delta.y * 0.90f);
+
+            for (int i = 0; i <= segments; i++)
+            {
+                float t = (float)i / segments;
+                float u = 1f - t;
+                Vector2 p = u * u * u * start + 3f * u * u * t * controlA +
+                            3f * u * t * t * controlB + t * t * t * end;
+                float nextT = Mathf.Min(1f, t + 1f / segments);
+                float nu = 1f - nextT;
+                Vector2 next = nu * nu * nu * start + 3f * nu * nu * nextT * controlA +
+                               3f * nu * nextT * nextT * controlB + nextT * nextT * nextT * end;
+                Vector2 tangent = (next - p).normalized;
+                Vector2 side = new Vector2(-tangent.y, tangent.x);
+                float width = halfWidth * (0.88f + 0.12f * Mathf.Sin(t * Mathf.PI));
+                float y = HeightAt(p.x, p.y) + 0.075f;
+                int v = i * 2;
+                vertices[v] = new Vector3(p.x + side.x * width, y, p.y + side.y * width);
+                vertices[v + 1] = new Vector3(p.x - side.x * width, y, p.y - side.y * width);
+                uv[v] = new Vector2(0f, t * 12f);
+                uv[v + 1] = new Vector2(1f, t * 12f);
+                if (i < segments)
+                {
+                    int k = i * 6;
+                    triangles[k] = v; triangles[k + 1] = v + 2; triangles[k + 2] = v + 1;
+                    triangles[k + 3] = v + 1; triangles[k + 4] = v + 2; triangles[k + 5] = v + 3;
+                }
+            }
+
+            var mesh = new Mesh { name = roadName + " Mesh" };
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.uv = uv;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var road = new GameObject(roadName);
+            road.transform.SetParent(generatedRoot, false);
+            road.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = road.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = CreateSimpleMaterial(new Color(0.34f, 0.27f, 0.18f));
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
+
+        private void CreateHamlet(string hamletName, Vector2 center, int houseCount)
+        {
+            var village = new GameObject(hamletName);
+            village.transform.SetParent(generatedRoot, false);
+            village.transform.position = new Vector3(center.x, HeightAt(center.x, center.y), center.y);
+            Color plaster = new Color(0.62f, 0.54f, 0.40f);
+            Color thatch = new Color(0.30f, 0.22f, 0.16f);
+            for (int i = 0; i < houseCount; i++)
+            {
+                float angle = i * 2.39996f;
+                float radius = cellSize * (0.65f + (i % 2) * 0.38f);
+                Vector3 offset = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+                var house = new GameObject("Cottage " + (i + 1));
+                house.transform.SetParent(village.transform, false);
+                house.transform.localPosition = offset;
+                house.transform.localRotation = Quaternion.Euler(0f, angle * Mathf.Rad2Deg, 0f);
+                float scale = 0.78f + (i % 3) * 0.12f;
+                CreatePrimitive(house.transform, PrimitiveType.Cube, "Timber Cottage", new Vector3(0, 0.48f, 0),
+                    new Vector3(0.95f, 0.95f, 0.9f) * scale, plaster);
+                CreateCone(house.transform, "Thatched Roof", new Vector3(0, 1.18f, 0),
+                    new Vector3(1.35f, 0.95f, 1.25f) * scale, thatch);
+            }
         }
 
         private void BuildForests()
