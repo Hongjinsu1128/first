@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Eldoria
+{
+    public enum PrototypeWarOutcome { Ongoing, AttackerVictory, DefenderVictory, WhitePeace }
+
+    [Serializable]
+    public sealed class PrototypeWarRecord
+    {
+        public string attackerId;
+        public string defenderId;
+        public int declaredTurn;
+        public int endedTurn = -1;
+        public int warScore;
+        public int battleCount;
+        public bool isActive = true;
+        public PrototypeWarOutcome outcome = PrototypeWarOutcome.Ongoing;
+    }
+
+    /// <summary>
+    /// Campaign war state and negotiated border settlement.
+    /// Battle resolution remains owned by the combat layer and feeds AddWarScore.
+    /// </summary>
+    [Serializable]
+    public sealed class PrototypeWarSystem
+    {
+        [SerializeField] private List<PrototypeWarRecord> wars = new List<PrototypeWarRecord>();
+        public IReadOnlyList<PrototypeWarRecord> Wars => wars;
+
+        public PrototypeWarRecord GetActiveWar(string factionA, string factionB)
+        {
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord w = wars[i];
+                if (w == null || !w.isActive) continue;
+                if ((w.attackerId == factionA && w.defenderId == factionB) ||
+                    (w.attackerId == factionB && w.defenderId == factionA)) return w;
+            }
+            return null;
+        }
+
+        public bool DeclareWar(PrototypeFactionHierarchy hierarchy, PrototypeTerritoryWorld territory,
+            string attackerId, string defenderId, int turn, out string reason)
+        {
+            PrototypeFaction attacker = hierarchy == null ? null : hierarchy.Find(attackerId);
+            PrototypeFaction defender = hierarchy == null ? null : hierarchy.Find(defenderId);
+            if (attacker == null || defender == null || attacker == defender)
+            {
+                reason = "Unknown faction or invalid target.";
+                return false;
+            }
+            if (hierorySameRoot(hierarchy, attackerId, defenderId))
+            {
+                reason = "Factions under the same political root cannot declare war on each other.";
+                return false;
+            }
+            if (GetActiveWar(attackerId, defenderId) != null)
+            {
+                reason = "These factions are already at war.";
+                return false;
+            }
+            if (territory == null || !territory.AreFactionsAdjacent(attackerId, defenderId))
+            {
+                reason = "A declared border conflict requires adjacent territory.";
+                return false;
+            }
+            wars.Add(new PrototypeWarRecord {
+                attackerId=attackerId, defenderId=defenderId, declaredTurn=Mathf.Max(0, turn),
+                warScore=0, battleCount=0, isActive=true, outcome=PrototypeWarOutcome.Ongoing
+            });
+            reason = "War declared along the shared frontier.";
+            return true;
+        }
+
+        private static bool hierorySameRoot(PrototypeFactionHierarchy hierarchy, string a, string b)
+        {
+            string rootA = hierarchy.GetPoliticalRoot(a);
+            string rootB = hierarchy.GetPoliticalRoot(b);
+            return string.IsNullOrEmpty(rootA) || string.IsNullOrEmpty(rootB) || rootA == rootB;
+        }
+
+        public bool AddWarScore(string sideId, string opponentId, int scoreDelta)
+        {
+            PrototypeWarRecord war = GetActiveWar(sideId, opponentId);
+            if (war == null) return false;
+            if (sideId == war.attackerId) war.warScore = Mathf.Clamp(war.warScore + scoreDelta, -100, 100);
+            else war.warScore = Mathf.Clamp(war.warScore - scoreDelta, -100, 100);
+            war.battleCount++;
+            return true;
+        }
+
+        public bool TryConcludePeace(string proposerId, string opponentId, PrototypeTerritoryWorld territory,
+            int transferX, int transferZ, int currentTurn, out string reason)
+        {
+            PrototypeWarRecord war = GetActiveWar(proposerId, opponentId);
+            if (war == null)
+            {
+                reason = "No active war exists between these factions.";
+                return false;
+            }
+
+            bool requestsTransfer = transferX >= 0 || transferZ >= 0;
+            if (requestsTransfer)
+            {
+                if (transferX < 0 || transferZ < 0 || Mathf.Abs(war.warScore) < 10)
+                {
+                    reason = "A territorial settlement requires a valid tile and a decisive war score.";
+                    return false;
+                }
+                string winner = war.warScore > 0 ? war.attackerId : war.defenderId;
+                string loser = war.warScore > 0 ? war.defenderId : war.attackerId;
+                if (!territory.TryTransferBorderTile(loser, winner, transferX, transferZ))
+                {
+                    reason = "The proposed tile is not a transferable connected border holding.";
+                    return false;
+                }
+                war.outcome = war.warScore > 0
+                    ? PrototypeWarOutcome.AttackerVictory : PrototypeWarOutcome.DefenderVictory;
+            }
+            else
+            {
+                war.outcome = war.warScore > 0 ? PrototypeWarOutcome.AttackerVictory :
+                    war.warScore < 0 ? PrototypeWarOutcome.DefenderVictory : PrototypeWarOutcome.WhitePeace;
+            }
+
+            war.isActive = false;
+            war.endedTurn = Mathf.Max(0, currentTurn);
+            reason = requestsTransfer ? "Peace accepted; border territory transferred." : "Peace accepted; hostilities ended.";
+            return true;
+        }
+
+        public List<PrototypeWarRecord> CreateSaveCopy()
+        {
+            var copy = new List<PrototypeWarRecord>(wars.Count);
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord w = wars[i];
+                copy.Add(w == null ? null : new PrototypeWarRecord {
+                    attackerId=w.attackerId, defenderId=w.defenderId, declaredTurn=w.declaredTurn,
+                    endedTurn=w.endedTurn, warScore=w.warScore, battleCount=w.battleCount,
+                    isActive=w.isActive, outcome=w.outcome
+                });
+            }
+            return copy;
+        }
+
+        public bool Restore(List<PrototypeWarRecord> saved, PrototypeFactionHierarchy hierarchy)
+        {
+            if (saved == null || hierarchy == null) return false;
+            var pairs = new HashSet<string>();
+            var copy = new List<PrototypeWarRecord>(saved.Count);
+            for (int i = 0; i < saved.Count; i++)
+            {
+                PrototypeWarRecord w = saved[i];
+                if (w == null || string.IsNullOrEmpty(w.attackerId) || string.IsNullOrEmpty(w.defenderId) ||
+                    w.attackerId == w.defenderId || hierarchy.Find(w.attackerId) == null ||
+                    hierarchy.Find(w.defenderId) == null || w.declaredTurn < 0 || w.battleCount < 0 ||
+                    w.warScore < -100 || w.warScore > 100 ||
+                    !Enum.IsDefined(typeof(PrototypeWarOutcome), w.outcome)) return false;
+                string key = string.CompareOrdinal(w.attackerId, w.defenderId) < 0
+                    ? w.attackerId + "|" + w.defenderId : w.defenderId + "|" + w.attackerId;
+                if (w.isActive && !pairs.Add(key)) return false;
+                if (w.isActive && w.outcome != PrototypeWarOutcome.Ongoing) return false;
+                if (!w.isActive && w.endedTurn < w.declaredTurn) return false;
+                copy.Add(new PrototypeWarRecord {
+                    attackerId=w.attackerId, defenderId=w.defenderId, declaredTurn=w.declaredTurn,
+                    endedTurn=w.endedTurn, warScore=w.warScore, battleCount=w.battleCount,
+                    isActive=w.isActive, outcome=w.outcome
+                });
+            }
+            wars = copy;
+            return true;
+        }
+
+        public int CountActiveWars()
+        {
+            int count = 0;
+            for (int i = 0; i < wars.Count; i++) if (wars[i] != null && wars[i].isActive) count++;
+            return count;
+        }
+
+        public string GetSummary()
+        {
+            return "ACTIVE WARS " + CountActiveWars() + "  |  HISTORICAL WARS " + wars.Count;
+        }
+    }
+}
