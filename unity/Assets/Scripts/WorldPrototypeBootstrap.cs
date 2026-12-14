@@ -423,49 +423,90 @@ namespace Eldoria.WorldPrototype
 
         private void BuildRiver()
         {
-            const int segments = 120;
-            var vertices = new Vector3[(segments + 1) * 2];
-            var uvs = new Vector2[vertices.Length];
-            var triangles = new int[segments * 6];
+            // Trace a drainage path from the highest inland source to the coast using an 8-neighbour
+            // steepest-descent search. The river follows the terrain instead of a hand-authored curve.
             float worldSize = mapSize * cellSize;
-
-            for (int i = 0; i <= segments; i++)
+            const int grid = 72;
+            float step = worldSize / (grid - 1);
+            int sourceX = grid / 2, sourceZ = grid / 2;
+            float highest = float.MinValue;
+            for (int z = 5; z < grid - 5; z++)
+            for (int x = 5; x < grid - 5; x++)
             {
-                float t = (float)i / segments;
-                float z = Mathf.Lerp(cellSize * 1.4f, worldSize - cellSize * 1.4f, t);
-                float wave = Mathf.Sin(t * Mathf.PI * 2.1f) * cellSize * 2.5f +
-                             Mathf.Sin(t * Mathf.PI * 5.3f + 0.7f) * cellSize * 0.85f;
-                float x = worldSize * 0.49f + wave;
-                float nextT = Mathf.Min(1f, t + 0.005f);
-                float nextX = worldSize * 0.49f +
-                              Mathf.Sin(nextT * Mathf.PI * 2.1f) * cellSize * 2.5f +
-                              Mathf.Sin(nextT * Mathf.PI * 5.3f + 0.7f) * cellSize * 0.85f;
-                float nextZ = Mathf.Lerp(cellSize * 1.4f, worldSize - cellSize * 1.4f, nextT);
-                Vector2 tangent = new Vector2(nextX - x, nextZ - z).normalized;
-                Vector2 side = new Vector2(-tangent.y, tangent.x);
-                float width = cellSize * (0.48f + Mathf.Sin(t * Mathf.PI) * 0.16f);
-                float y = HeightAt(x, z) + 0.10f;
-                int left = i * 2;
-                vertices[left] = new Vector3(x + side.x * width, y, z + side.y * width);
-                vertices[left + 1] = new Vector3(x - side.x * width, y, z - side.y * width);
-                uvs[left] = new Vector2(0f, t * 8f);
-                uvs[left + 1] = new Vector2(1f, t * 8f);
-                if (i < segments)
-                {
-                    int tri = i * 6;
-                    triangles[tri] = left; triangles[tri + 1] = left + 2; triangles[tri + 2] = left + 1;
-                    triangles[tri + 3] = left + 1; triangles[tri + 4] = left + 2; triangles[tri + 5] = left + 3;
-                }
+                float px = x * step, pz = z * step;
+                if (CoastDistance(px, pz) < 0.16f) continue;
+                float h = HeightAt(px, pz);
+                if (h > highest) { highest = h; sourceX = x; sourceZ = z; }
             }
 
-            var mesh = new Mesh { name = "Eldoria River Surface" };
-            mesh.vertices = vertices;
-            mesh.triangles = triangles;
-            mesh.uv = uvs;
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
+            var path = new List<Vector2>();
+            var visited = new HashSet<int>();
+            int cx = sourceX, cz = sourceZ;
+            int[,] dirs = { { -1,-1 }, { 0,-1 }, { 1,-1 }, { -1,0 }, { 1,0 }, { -1,1 }, { 0,1 }, { 1,1 } };
+            for (int n = 0; n < grid * grid && cx > 1 && cz > 1 && cx < grid - 2 && cz < grid - 2; n++)
+            {
+                int key = cz * grid + cx;
+                if (!visited.Add(key)) break;
+                float px = cx * step, pz = cz * step;
+                path.Add(new Vector2(px, pz));
+                if (CoastDistance(px, pz) <= 0.015f) break;
 
-            var river = new GameObject("River Water Surface");
+                int bestX = cx, bestZ = cz;
+                float bestHeight = HeightAt(px, pz);
+                for (int d = 0; d < 8; d++)
+                {
+                    int nx = cx + dirs[d, 0], nz = cz + dirs[d, 1];
+                    float nh = HeightAt(nx * step, nz * step);
+                    if (nh < bestHeight - 0.001f) { bestHeight = nh; bestX = nx; bestZ = nz; }
+                }
+                if (bestX == cx && bestZ == cz)
+                {
+                    // Escape shallow local pits by selecting the lowest unvisited neighbour;
+                    // this is a deterministic priority-flood approximation, not a water simulation.
+                    float lowest = float.MaxValue;
+                    for (int d = 0; d < 8; d++)
+                    {
+                        int nx = cx + dirs[d, 0], nz = cz + dirs[d, 1];
+                        if (visited.Contains(nz * grid + nx)) continue;
+                        float nh = HeightAt(nx * step, nz * step);
+                        if (nh < lowest) { lowest = nh; bestX = nx; bestZ = nz; }
+                    }
+                }
+                cx = bestX; cz = bestZ;
+            }
+            if (path.Count >= 3) CreateRiverRibbon("Terrain-following Main River", path, cellSize * 0.42f);
+        }
+
+        private void CreateRiverRibbon(string riverName, List<Vector2> path, float halfWidth)
+        {
+            var vertices = new Vector3[path.Count * 2];
+            var uv = new Vector2[vertices.Length];
+            var triangles = new int[(path.Count - 1) * 6];
+            float total = 0f;
+            for (int i = 1; i < path.Count; i++) total += Vector2.Distance(path[i - 1], path[i]);
+            float travelled = 0f;
+            for (int i = 0; i < path.Count; i++)
+            {
+                Vector2 tangent = (path[Mathf.Min(i + 1, path.Count - 1)] - path[Mathf.Max(i - 1, 0)]).normalized;
+                Vector2 side = new Vector2(-tangent.y, tangent.x);
+                if (i > 0) travelled += Vector2.Distance(path[i - 1], path[i]);
+                float width = halfWidth * Mathf.Lerp(0.68f, 1.0f, Mathf.Clamp01((float)i / (path.Count - 1)));
+                float y = HeightAt(path[i].x, path[i].y) + 0.12f;
+                vertices[i * 2] = new Vector3(path[i].x + side.x * width, y, path[i].y + side.y * width);
+                vertices[i * 2 + 1] = new Vector3(path[i].x - side.x * width, y, path[i].y - side.y * width);
+                uv[i * 2] = new Vector2(0f, total > 0f ? travelled / total * 8f : 0f);
+                uv[i * 2 + 1] = new Vector2(1f, uv[i * 2].y);
+                if (i < path.Count - 1)
+                {
+                    int t = i * 6, v = i * 2;
+                    triangles[t] = v; triangles[t + 1] = v + 2; triangles[t + 2] = v + 1;
+                    triangles[t + 3] = v + 1; triangles[t + 4] = v + 2; triangles[t + 5] = v + 3;
+                }
+            }
+            var mesh = new Mesh { name = riverName + " Mesh" };
+            mesh.vertices = vertices; mesh.triangles = triangles; mesh.uv = uv;
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            var river = new GameObject(riverName);
             river.transform.SetParent(generatedRoot, false);
             river.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = river.AddComponent<MeshRenderer>();
@@ -476,9 +517,7 @@ namespace Eldoria.WorldPrototype
 
         private void BuildLakes()
         {
-            // Decorative highland lakes sit in shallow basins and conform to sampled terrain.
-            CreateLake("Western Highland Tarn", mapSize * cellSize * 0.29f, mapSize * cellSize * 0.33f, cellSize * 1.45f, cellSize * 1.05f);
-            CreateLake("Eastern Forest Lake", mapSize * cellSize * 0.76f, mapSize * cellSize * 0.78f, cellSize * 1.8f, cellSize * 1.25f);
+            // Fixed-coordinate decorative lakes are disabled until basin detection is terrain-derived.
         }
 
         private void CreateLake(string lakeName, float centerX, float centerZ, float radiusX, float radiusZ)
@@ -528,17 +567,8 @@ namespace Eldoria.WorldPrototype
 
         private void BuildTributaries()
         {
-            // Decorative tributaries visually connect the inland lakes to the main river.
-            // This is map presentation only; it does not simulate water flow or navigation.
-            float size = mapSize * cellSize;
-            Vector2 westLakeOutlet = new Vector2(size * 0.29f + cellSize * 1.25f, size * 0.33f);
-            float westJoinZ = westLakeOutlet.y + cellSize * 1.4f;
-            Vector2 westRiverJoin = new Vector2(MainRiverXAt(westJoinZ), westJoinZ);
-            Vector2 eastLakeOutlet = new Vector2(size * 0.76f - cellSize * 1.55f, size * 0.78f);
-            float eastJoinZ = eastLakeOutlet.y - cellSize * 1.2f;
-            Vector2 eastRiverJoin = new Vector2(MainRiverXAt(eastJoinZ), eastJoinZ);
-            CreateTributary("Western Lake Tributary", westLakeOutlet, westRiverJoin, cellSize * 0.25f);
-            CreateTributary("Eastern Lake Tributary", eastLakeOutlet, eastRiverJoin, cellSize * 0.28f);
+            // Tributaries will be generated from the same drainage accumulation field as the main river.
+            // Do not draw independent Bézier streams that ignore local elevation.
         }
 
         private void CreateTributary(string waterName, Vector2 start, Vector2 end, float halfWidth)
