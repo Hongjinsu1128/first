@@ -15,8 +15,9 @@ namespace Eldoria
         public string factionId;
         public int wood = 80, stone = 60, iron = 35, food = 180, gold = 90;
         public int farms, lumberyards, quarries, mines, markets;
-        public int spearmen = 24, archers = 8, cavalry;
+        public int spearmen = 8, archers = 4, cavalry;
         public int prestige;
+        public int settlementProjects;
         public int turnsOperated;
         public PrototypeAiStrategicGoal currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
         public string lastDecision = "Founding administration";
@@ -104,7 +105,7 @@ namespace Eldoria
         {
             if (n.food < 90 || n.foodShortageHours > 0)
                 n.currentGoal = PrototypeAiStrategicGoal.SecureFood;
-            else if (n.settlements < 3)
+            else if (n.settlementProjects < 2)
                 n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
             else if (n.prestige < 300)
                 n.currentGoal = PrototypeAiStrategicGoal.BuildPrestige;
@@ -119,17 +120,17 @@ namespace Eldoria
             switch (n.currentGoal)
             {
                 case PrototypeAiStrategicGoal.SecureFood:
-                    if (n.wood >= 35 && n.gold >= 20)
+                    if (n.wood >= 20 && n.gold >= 15)
                     {
-                        n.wood -= 35; n.gold -= 20; n.farms++;
+                        n.wood -= 20; n.gold -= 15; n.farms++;
                         return "Built a farm to stabilize food supply.";
                     }
                     return "Reserved resources and reduced military expansion to protect food.";
                 case PrototypeAiStrategicGoal.ExpandHoldings:
-                    if (n.wood >= 45 && n.stone >= 25 && n.gold >= 30)
+                    if (n.wood >= 30 && n.stone >= 15 && n.gold >= 20)
                     {
-                        n.wood -= 45; n.stone -= 25; n.gold -= 30;
-                        n.prestige += 12;
+                        n.wood -= 30; n.stone -= 15; n.gold -= 20;
+                        n.settlementProjects++; n.prestige += 12;
                         return "Prepared a frontier settlement project.";
                     }
                     return "Accumulating resources for territorial expansion.";
@@ -173,7 +174,7 @@ namespace Eldoria
                 copy.Add(new PrototypeAiNationState {
                     factionId=n.factionId, wood=n.wood, stone=n.stone, iron=n.iron, food=n.food, gold=n.gold,
                     farms=n.farms, lumberyards=n.lumberyards, quarries=n.quarries, mines=n.mines, markets=n.markets,
-                    spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry, prestige=n.prestige,
+                    settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry, prestige=n.prestige,
                     turnsOperated=n.turnsOperated, currentGoal=n.currentGoal, lastDecision=n.lastDecision,
                     foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions
                 });
@@ -197,7 +198,7 @@ namespace Eldoria
                 restored.Add(new PrototypeAiNationState {
                     factionId=n.factionId, wood=n.wood, stone=n.stone, iron=n.iron, food=n.food, gold=n.gold,
                     farms=n.farms, lumberyards=n.lumberyards, quarries=n.quarries, mines=n.mines, markets=n.markets,
-                    spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry, prestige=n.prestige,
+                    settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry, prestige=n.prestige,
                     turnsOperated=n.turnsOperated, currentGoal=n.currentGoal, lastDecision=n.lastDecision,
                     foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions
                 });
