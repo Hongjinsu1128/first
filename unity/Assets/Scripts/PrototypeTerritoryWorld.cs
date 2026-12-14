@@ -50,7 +50,7 @@ namespace Eldoria
             KeepLargestLandComponent(mapWidth, mapHeight, connectedLand);
             int landCount = 0;
             for (int i = 0; i < connectedLand.Length; i++) if (connectedLand[i]) landCount++;
-            if (landCount < ids.Count) return false;
+            if (landCount < ids.Count + 26) return false;
             var uniqueIds = new HashSet<string>();
             for (int i = 0; i < ids.Count; i++)
                 if (string.IsNullOrEmpty(ids[i]) || !uniqueIds.Add(ids[i])) return false;
