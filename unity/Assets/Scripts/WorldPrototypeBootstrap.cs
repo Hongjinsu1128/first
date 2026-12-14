@@ -512,6 +512,11 @@ namespace Eldoria.WorldPrototype
                 diplomacySystem.GetTreaty("PLAYER", targetFactionId, territoryWorld == null ? 0 : territoryWorld.turn);
         }
 
+        public int GetPlayerRelationScore(string targetFactionId)
+        {
+            return diplomacySystem == null ? 0 : diplomacySystem.GetRelationScore("PLAYER", targetFactionId);
+        }
+
         public string GetPlayerDiplomacySummary()
         {
             return diplomacySystem == null ? "TREATIES: unavailable" :
