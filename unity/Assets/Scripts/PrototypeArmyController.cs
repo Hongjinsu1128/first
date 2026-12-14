@@ -274,4 +274,96 @@ namespace Eldoria.WorldPrototype
             GUI.Label(new Rect(24, 104, 365, 38), status);
         }
     }
+
+    [System.Serializable]
+    public sealed class PrototypeForce
+    {
+        public int spearman, archer, cavalry, ram, catapult;
+        public int Total => spearman + archer + cavalry + ram + catapult;
+        public void ApplyLoss(float ratio)
+        {
+            ratio = Mathf.Clamp01(ratio);
+            spearman = Mathf.Max(0, Mathf.RoundToInt(spearman * (1f - ratio)));
+            archer = Mathf.Max(0, Mathf.RoundToInt(archer * (1f - ratio)));
+            cavalry = Mathf.Max(0, Mathf.RoundToInt(cavalry * (1f - ratio)));
+            ram = Mathf.Max(0, Mathf.RoundToInt(ram * (1f - ratio)));
+            catapult = Mathf.Max(0, Mathf.RoundToInt(catapult * (1f - ratio)));
+        }
+    }
+
+    public sealed class PrototypeEnemyGarrison : MonoBehaviour
+    {
+        public PrototypeForce force = new PrototypeForce { spearman = 45, archer = 20, cavalry = 8, ram = 1, catapult = 0 };
+        public int wallLevel = 2;
+        public int buildingLevel = 2;
+        [Range(0, 100)] public int loyalty = 55;
+        public bool defeated;
+    }
+
+    public struct PrototypeCombatResult
+    {
+        public string winner;
+        public float attackerLoss, defenderLoss;
+        public int wallReduction, buildingDamage, loyaltyDelta;
+        public bool captured;
+    }
+
+    /// <summary>Prototype C# port of CORE SPEC v1.0 combat ratios; balance values remain spec-owned.</summary>
+    public static class PrototypeCombatRules
+    {
+        public static PrototypeCombatResult Resolve(string command, PrototypeForce atk, PrototypeForce def,
+            int wallLevel, int buildingLevel, int loyalty)
+        {
+            float total = Mathf.Max(1, def.Total);
+            float cavShare = def.cavalry / total;
+            float infShare = def.spearman / total;
+            float otherShare = Mathf.Max(0f, 1f - cavShare - infShare);
+            float atkPower =
+                atk.spearman * 35f * (cavShare * 1.35f + (1f - cavShare)) +
+                atk.archer * 60f * (infShare * 1.30f + otherShare * 1.25f + cavShare) +
+                atk.cavalry * 95f * ((otherShare * 1.35f) + (otherShare * 1.50f) + cavShare + infShare) +
+                atk.ram * 30f * 0.60f +
+                atk.catapult * 55f * (infShare * 1.20f + (1f - infShare));
+            float defPower = (def.spearman * 58f + def.archer * 28f * 1.15f +
+                def.cavalry * 33f + def.ram * 20f + def.catapult * 10f) *
+                (1f + Mathf.Max(0, wallLevel) * 0.04f);
+            float ratio = atkPower / Mathf.Max(1f, defPower);
+            float atkLoss = 0f, defLoss = 0f, siege = 0f;
+            if (command == "raid")
+            {
+                atkLoss = Mathf.Min(0.65f, 0.25f / Mathf.Max(0.4f, ratio));
+                defLoss = Mathf.Min(0.65f, 0.25f * Mathf.Min(2.2f, ratio));
+            }
+            else if (command == "skirmish")
+            {
+                const float cap = 0.45f;
+                if (ratio >= 1f) { defLoss = cap; atkLoss = cap / Mathf.Min(2.5f, ratio); }
+                else { atkLoss = cap; defLoss = cap * Mathf.Max(0.4f, ratio); }
+                siege = cap;
+            }
+            else
+            {
+                if (ratio >= 1f) { defLoss = 1f; atkLoss = Mathf.Min(0.95f, 0.45f / Mathf.Sqrt(ratio)); siege = 1f; }
+                else { atkLoss = 1f; defLoss = Mathf.Min(0.95f, 0.45f * Mathf.Sqrt(ratio)); }
+            }
+            int wallDamage = wallLevel > 0 && siege > 0f ? Mathf.FloorToInt(atk.ram * siege / (wallLevel * 4f)) : 0;
+            int survivors = Mathf.FloorToInt(atk.catapult * (1f - atkLoss));
+            int buildingDamage = buildingLevel > 0 && siege > 0f
+                ? Mathf.FloorToInt(survivors * siege / (buildingLevel * 5f)) : 0;
+            int loyaltyDelta = 0;
+            if (command == "skirmish" && defLoss > atkLoss)
+                loyaltyDelta = -Mathf.Max(3, Mathf.FloorToInt(10f * siege + buildingDamage * 4f));
+            else if ((command == "assault" || command == "vassal_strike") && defLoss >= 1f)
+                loyaltyDelta = -(20 + Mathf.FloorToInt((1f - atkLoss) * 15f) + buildingDamage * 5);
+            int nextLoyalty = loyalty + loyaltyDelta;
+            return new PrototypeCombatResult
+            {
+                winner = defLoss > atkLoss ? "attacker" : atkLoss > defLoss ? "defender" : "draw",
+                attackerLoss = atkLoss, defenderLoss = defLoss, wallReduction = wallDamage,
+                buildingDamage = buildingDamage, loyaltyDelta = loyaltyDelta,
+                captured = command == "assault" && nextLoyalty <= 0
+            };
+        }
+    }
+
 }
