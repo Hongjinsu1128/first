@@ -264,6 +264,41 @@ namespace Eldoria
             queue.Enqueue(index);
         }
 
+        public bool AreFactionsAdjacent(string factionA, string factionB)
+        {
+            if (string.IsNullOrEmpty(factionA) || string.IsNullOrEmpty(factionB) || factionA == factionB)
+                return false;
+            for (int z = 0; z < height; z++)
+            for (int x = 0; x < width; x++)
+            {
+                PrototypeTerritoryTile tile = GetTile(x, z);
+                if (tile == null || tile.ownerFactionId != factionA) continue;
+                PrototypeTerritoryTile neighbor;
+                neighbor = GetTile(x - 1, z); if (neighbor != null && neighbor.ownerFactionId == factionB) return true;
+                neighbor = GetTile(x + 1, z); if (neighbor != null && neighbor.ownerFactionId == factionB) return true;
+                neighbor = GetTile(x, z - 1); if (neighbor != null && neighbor.ownerFactionId == factionB) return true;
+                neighbor = GetTile(x, z + 1); if (neighbor != null && neighbor.ownerFactionId == factionB) return true;
+            }
+            return false;
+        }
+
+        public bool TryTransferBorderTile(string fromFactionId, string toFactionId, int x, int z)
+        {
+            if (string.IsNullOrEmpty(fromFactionId) || string.IsNullOrEmpty(toFactionId) ||
+                fromFactionId == toFactionId || factionIds == null ||
+                !factionIds.Contains(fromFactionId) || !factionIds.Contains(toFactionId)) return false;
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (tile == null || !tile.isLand || tile.isCapital || tile.ownerFactionId != fromFactionId)
+                return false;
+            if (CountOwnedTiles(fromFactionId) <= 1 || CountOwnedTiles(toFactionId) < 1 ||
+                CountOwnedCardinalNeighbors(x, z, toFactionId) == 0) return false;
+
+            tile.ownerFactionId = toFactionId;
+            if (HasConnectedOwnership(fromFactionId) && HasConnectedOwnership(toFactionId)) return true;
+            tile.ownerFactionId = fromFactionId;
+            return false;
+        }
+
         public int CountOwnedTiles(string factionId)
         {
             int count = 0;
