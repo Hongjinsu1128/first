@@ -480,6 +480,38 @@ namespace Eldoria
             return count;
         }
 
+        public bool TryEstablishSettlement(string factionId, int buildTurn, out PrototypeTerritoryTile established)
+        {
+            established = null;
+            if (string.IsNullOrEmpty(factionId) || factionIds == null || !factionIds.Contains(factionId) ||
+                tiles == null || tiles.Count != width * height) return false;
+
+            int bestIndex = -1;
+            int bestScore = int.MinValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || !tile.isLand || tile.ownerFactionId != factionId ||
+                    tile.isCapital || !string.IsNullOrEmpty(tile.settlementId)) continue;
+                int neighbors = CountOwnedCardinalNeighbors(tile.x, tile.z, factionId);
+                int terrainScore = tile.terrainClass == 0 ? 4 :
+                    tile.terrainClass == 1 ? 3 : tile.terrainClass == 2 ? 1 : -2;
+                int score = neighbors * 100 + terrainScore * 10 +
+                    StableTieBreak(tile.x, tile.z, factionId, buildTurn);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestIndex = i;
+                }
+            }
+            if (bestIndex < 0) return false;
+            established = tiles[bestIndex];
+            established.settlementId = "SETTLEMENT_" + factionId + "_" +
+                established.x + "_" + established.z;
+            established.claimedTurn = Mathf.Max(0, buildTurn);
+            return true;
+        }
+
         public PrototypeResourceBundle GetHourlyProduction(string factionId)
         {
             var production = new PrototypeResourceBundle();
