@@ -13,38 +13,41 @@ namespace Eldoria.Editor
             hierarchy.CreateStartingFactions(45);
             var ids = new List<string>();
             for (int i = 0; i < hierarchy.Factions.Count; i++) ids.Add(hierarchy.Factions[i].factionId);
-            const int width = 8, height = 8;
+            const int width = 64, height = 64;
             var land = new bool[width * height];
             var terrain = new int[land.Length];
             for (int i = 0; i < land.Length; i++) land[i] = true;
             var territory = new PrototypeTerritoryWorld();
             Check(territory.Generate(width, height, 7123, ids, land, terrain),
                 "War test world generates with sovereign capitals");
-
-            string attacker = null, defender = null;
-            for (int i = 0; i < ids.Count && attacker == null; i++)
-            for (int j = i + 1; j < ids.Count && attacker == null; j++)
-                if (territory.AreFactionsAdjacent(ids[i], ids[j]))
-                { attacker = ids[i]; defender = ids[j]; }
-            Check(!string.IsNullOrEmpty(attacker), "Shared frontier identifies a valid war target");
-            if (string.IsNullOrEmpty(attacker)) return;
+            if (!PrepareTransferFront(territory, "PLAYER", "AI_001"))
+            {
+                Check(false, "A legal connected border-transfer test front can be prepared");
+                return;
+            }
+            Check(territory.AreFactionsAdjacent("PLAYER", "AI_001"),
+                "Shared frontier identifies a valid war target");
 
             var wars = new PrototypeWarSystem();
             string reason;
-            Check(wars.DeclareWar(hierarchy, territory, attacker, defender, 1, out reason),
+            Check(wars.DeclareWar(hierarchy, territory, "PLAYER", "AI_001", 1, out reason),
                 "Adjacent sovereigns can declare war");
-            Check(!wars.DeclareWar(hierarchy, territory, attacker, defender, 1, out reason),
+            Check(!wars.DeclareWar(hierarchy, territory, "PLAYER", "AI_001", 1, out reason),
                 "Duplicate active war declaration is rejected");
-            Check(wars.AddWarScore(attacker, defender, 25),
+            Check(wars.AddWarScore("PLAYER", "AI_001", 25),
                 "Combat results can update attacker war score");
-            PrototypeWarRecord active = wars.GetActiveWar(attacker, defender);
+            PrototypeWarRecord active = wars.GetActiveWar("PLAYER", "AI_001");
             Check(active != null && active.warScore == 25 && active.battleCount == 1,
                 "War score and battle count are retained");
 
-            Check(wars.TryConcludePeace(attacker, defender, territory, -1, -1, 4, out reason),
-                "A war can conclude through a negotiated peace");
-            Check(wars.GetActiveWar(attacker, defender) == null && wars.CountActiveWars() == 0,
+            int defenderTilesBefore = territory.CountOwnedTiles("AI_001");
+            Check(wars.TryConcludePeaceWithBorderTransfer("PLAYER", "AI_001", territory, 4, out reason),
+                "A decisive war can conclude through a territorial peace treaty");
+            Check(wars.GetActiveWar("PLAYER", "AI_001") == null && wars.CountActiveWars() == 0,
                 "Peace closes the active war without deleting its history");
+            Check(territory.CountOwnedTiles("AI_001") == defenderTilesBefore - 1 &&
+                territory.CountOwnedTiles("PLAYER") > 1,
+                "Territorial peace transfers one connected non-capital border tile");
 
             var saved = wars.CreateSaveCopy();
             var restored = new PrototypeWarSystem();
@@ -53,6 +56,42 @@ namespace Eldoria.Editor
             saved[0].attackerId = "UNKNOWN_FACTION";
             Check(!new PrototypeWarSystem().Restore(saved, hierarchy),
                 "Restore rejects unknown war participants");
+        }
+
+        private static bool PrepareTransferFront(PrototypeTerritoryWorld world, string attacker, string defender)
+        {
+            int ax = -1, az = -1;
+            for (int z = 1; z < world.height - 2 && ax < 0; z++)
+            for (int x = 1; x < world.width - 3 && ax < 0; x++)
+            {
+                PrototypeTerritoryTile anchor = world.GetTile(x, z);
+                if (anchor == null || !anchor.isCapital || anchor.ownerFactionId != attacker) continue;
+                bool clear = true;
+                for (int dz = 0; dz <= 1; dz++)
+                for (int dx = 0; dx <= 2; dx++)
+                {
+                    PrototypeTerritoryTile t = world.GetTile(x + dx, z + dz);
+                    if (t == null || !t.isLand ||
+                        (t.isCapital && t.ownerFactionId != attacker)) clear = false;
+                }
+                if (clear) { ax = x; az = z; }
+            }
+            if (ax < 0) return false;
+
+            for (int i = 0; i < world.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile t = world.tiles[i];
+                if (t.ownerFactionId == defender && t.isCapital)
+                { t.ownerFactionId = string.Empty; t.isCapital = false; break; }
+            }
+            PrototypeTerritoryTile newDefenderCapital = world.GetTile(ax + 1, az);
+            newDefenderCapital.ownerFactionId = defender;
+            newDefenderCapital.isCapital = true;
+            if (!world.TryClaimTile(attacker, ax, az + 1, 0) ||
+                !world.TryClaimTile(attacker, ax + 1, az + 1, 0) ||
+                !world.TryClaimTile(attacker, ax + 2, az + 1, 0) ||
+                !world.TryClaimTile(defender, ax + 2, az, 0)) return false;
+            return true;
         }
 
         private static void Check(bool condition, string label)
