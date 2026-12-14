@@ -490,12 +490,18 @@ export function generateContinentalWorld(seed: string, options: WorldGenOptions 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const key = `${x},${y}`;
+      const isLand = landMask.has(key);
+      const touchesLand = offsets.some((offset) => landMask.has(`${x + offset.x},${y + offset.y}`));
+      const touchesWater = offsets.some((offset) => {
+        const nx = x + offset.x;
+        const ny = y + offset.y;
+        return nx < 0 || ny < 0 || nx >= width || ny >= height || !landMask.has(`${nx},${ny}`);
+      });
       const terrain = terrainByPosition.get(key)!;
-      const touchesOcean = offsets.some((offset) => terrainByPosition.get(`${x + offset.x},${y + offset.y}`) === "ocean");
-      if (terrain === "ocean" && touchesOcean === false) continue;
-      if (terrain === "ocean" && offsets.some((offset) => landMask.has(`${x + offset.x},${y + offset.y}`))) {
+      if (!isLand && touchesLand) {
         terrainByPosition.set(key, "shallow_water");
-      } else if (terrain !== "ocean" && terrain !== "mountain" && terrain !== "snow_mountain" && terrain !== "desert_mountain" && touchesOcean) {
+      } else if (isLand && touchesWater
+        && terrain !== "mountain" && terrain !== "snow_mountain" && terrain !== "desert_mountain") {
         terrainByPosition.set(key, "coast");
       }
     }
