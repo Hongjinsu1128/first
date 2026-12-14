@@ -369,10 +369,17 @@ namespace Eldoria.WorldPrototype
         private Vector3 lastPursuitTarget;
         private const int PursuitGrid = 48;
         private const float PursuitMaxSlope = 0.95f;
+        [Range(0.1f, 0.8f)] public float retreatForceThreshold = 0.35f;
+        [Min(8f)] public float retreatDistance = 28f;
+        private int initialForceTotal;
+        private bool retreating;
+        private bool hasRetreatDestination;
+        private Vector3 retreatDestination;
 
         private void Start()
         {
             initialY = transform.position.y;
+            initialForceTotal = force != null ? force.Total : 0;
             targetArmy = FindObjectOfType<PrototypeArmyController>();
             world = FindObjectOfType<WorldPrototypeBootstrap>();
         }
@@ -387,6 +394,31 @@ namespace Eldoria.WorldPrototype
             Vector3 delta = targetArmy.transform.position - transform.position;
             delta.y = 0f;
             float distance = delta.magnitude;
+            if (!retreating && initialForceTotal > 0 && force.Total <= Mathf.CeilToInt(initialForceTotal * retreatForceThreshold))
+            {
+                retreating = true;
+                hasRetreatDestination = FindRetreatDestination(targetArmy.transform.position, out retreatDestination);
+                pursuitRoute.Clear();
+                pursuitRouteIndex = 0;
+                nextRepathTime = 0f;
+            }
+            if (retreating)
+            {
+                if (!hasRetreatDestination) return;
+                if (Vector2.Distance(new Vector2(transform.position.x, transform.position.z), new Vector2(retreatDestination.x, retreatDestination.z)) <= 2.5f)
+                {
+                    pursuitRoute.Clear();
+                    pursuitRouteIndex = 0;
+                    return;
+                }
+                if (Time.time >= nextRepathTime || pursuitRouteIndex >= pursuitRoute.Count)
+                {
+                    nextRepathTime = Time.time + 3f;
+                    BuildPursuitRoute(retreatDestination);
+                }
+                FollowPursuitWaypoint();
+                return;
+            }
             if (distance > detectionRange) return;
             if (distance > attackRange)
             {
@@ -399,25 +431,59 @@ namespace Eldoria.WorldPrototype
                     BuildPursuitRoute(targetArmy.transform.position);
                 }
 
-                if (pursuitRouteIndex < pursuitRoute.Count)
-                {
-                    Vector3 waypoint = pursuitRoute[pursuitRouteIndex];
-                    Vector3 next = Vector3.MoveTowards(transform.position, waypoint, advanceSpeed * Time.deltaTime);
-                    next.y = world.GetSurfaceHeightAt(next.x, next.z);
-                    transform.position = next;
-                    Vector3 facing = waypoint - transform.position;
-                    facing.y = 0f;
-                    if (facing.sqrMagnitude > 0.01f)
-                        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(facing), Time.deltaTime * 3f);
-                    if (Vector2.Distance(new Vector2(next.x, next.z), new Vector2(waypoint.x, waypoint.z)) < 0.65f)
-                        pursuitRouteIndex++;
-                }
+                FollowPursuitWaypoint();
             }
-            else if (Time.time >= nextAttackTime)
+            else if (!retreating && Time.time >= nextAttackTime)
             {
                 nextAttackTime = Time.time + attackCooldown;
                 targetArmy.ResolveEnemyContact(this);
             }
+        }
+
+        private void FollowPursuitWaypoint()
+        {
+            if (world == null || pursuitRouteIndex >= pursuitRoute.Count) return;
+            Vector3 waypoint = pursuitRoute[pursuitRouteIndex];
+            Vector3 next = Vector3.MoveTowards(transform.position, waypoint, advanceSpeed * Time.deltaTime);
+            next.y = world.GetSurfaceHeightAt(next.x, next.z);
+            transform.position = next;
+            Vector3 facing = waypoint - transform.position;
+            facing.y = 0f;
+            if (facing.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(facing), Time.deltaTime * 3f);
+            if (Vector2.Distance(new Vector2(next.x, next.z), new Vector2(waypoint.x, waypoint.z)) < 0.65f)
+                pursuitRouteIndex++;
+        }
+
+        private bool FindRetreatDestination(Vector3 threat, out Vector3 destination)
+        {
+            destination = transform.position;
+            if (world == null) return false;
+            Vector3 away = transform.position - threat;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.01f) away = -transform.forward;
+            away.Normalize();
+            float size = world.mapSize * world.cellSize;
+            float bestScore = float.NegativeInfinity;
+            bool found = false;
+            for (int ring = 1; ring <= 5; ring++)
+            {
+                float distance = retreatDistance * ring / 5f;
+                for (int angle = -4; angle <= 4; angle++)
+                {
+                    Vector3 candidate = transform.position + Quaternion.Euler(0f, angle * 15f, 0f) * away * distance;
+                    candidate.x = Mathf.Clamp(candidate.x, 1f, size - 1f);
+                    candidate.z = Mathf.Clamp(candidate.z, 1f, size - 1f);
+                    if (!world.IsLandAt(candidate.x, candidate.z)) continue;
+                    float score = Vector3.Distance(candidate, threat) - Mathf.Abs(distance - retreatDistance) * 0.25f;
+                    if (score <= bestScore) continue;
+                    bestScore = score;
+                    candidate.y = world.GetSurfaceHeightAt(candidate.x, candidate.z);
+                    destination = candidate;
+                    found = true;
+                }
+            }
+            return found;
         }
 
         private void BuildPursuitRoute(Vector3 target)
