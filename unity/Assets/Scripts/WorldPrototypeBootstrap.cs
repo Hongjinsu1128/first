@@ -112,14 +112,31 @@ namespace Eldoria.WorldPrototype
             economyHourTimer += Time.deltaTime;
             if (economyHourTimer < prototypeHourSeconds) return;
             economyHourTimer -= prototypeHourSeconds;
+            PrototypeResourceBundle playerProduction = GetPlayerHourlyProduction();
             TickPrototypeEconomy();
             if (territoryWorld != null) territoryWorld.turn++;
+            ProcessPlayerVassalHour(playerProduction);
             if (aiNationSimulation != null && territoryWorld != null)
             {
-                List<PrototypeAiTurnResult> results = aiNationSimulation.AdvanceHour(territoryWorld);
+                List<PrototypeAiTurnResult> results = aiNationSimulation.AdvanceHour(
+                    territoryWorld, factionHierarchy, territoryWorld.turn, seed);
                 bool territoryChanged = false;
                 for (int i = 0; i < results.Count; i++)
-                    if (results[i].territoryClaimed) territoryChanged = true;
+                {
+                    PrototypeAiTurnResult result = results[i];
+                    if (result.territoryClaimed) territoryChanged = true;
+                    if (result.tributePaid && result.tribute != null)
+                    {
+                        if (result.overlordId == "PLAYER") AddPlayerResources(result.tribute);
+                        else aiNationSimulation.AddResources(result.overlordId, result.tribute);
+                    }
+                    if (result.rebelled && warSystem != null)
+                    {
+                        string ignored;
+                        warSystem.DeclareWar(factionHierarchy, territoryWorld, result.factionId,
+                            result.overlordId, territoryWorld.turn, out ignored);
+                    }
+                }
                 SyncAiFactionProgress();
                 PrototypeArmyController playerArmy = FindObjectOfType<PrototypeArmyController>();
                 int playerStrength = playerArmy == null ? 1 : playerArmy.GetStrategicMilitaryStrength();
@@ -129,6 +146,83 @@ namespace Eldoria.WorldPrototype
                 PrototypeFactionDiplomacy.EvaluateAutonomousVassalOffers(
                     factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem);
                 if (territoryChanged) BuildTerritoryBorders();
+            }
+        }
+
+        private PrototypeResourceBundle GetPlayerHourlyProduction()
+        {
+            float wood = 0f, stone = 0f, iron = 0f, food = 0f, gold = 0f;
+            for (int i = 0; i < regionEconomies.Length; i++)
+            {
+                if (prototypeRegionOwners[i] != "Player" || regionEconomies[i] == null) continue;
+                wood += regionEconomies[i].woodPerHour;
+                stone += regionEconomies[i].stonePerHour;
+                iron += regionEconomies[i].ironPerHour;
+                food += regionEconomies[i].foodPerHour;
+                gold += regionEconomies[i].goldPerHour;
+            }
+            return PrototypeResourceBundle.FromFloats(wood, stone, iron, food, gold);
+        }
+
+        private PrototypeResourceBundle RemovePlayerResources(PrototypeResourceBundle requested)
+        {
+            if (requested == null) return new PrototypeResourceBundle();
+            var removed = new PrototypeResourceBundle {
+                wood = Mathf.Min(Mathf.FloorToInt(woodStock), requested.wood),
+                stone = Mathf.Min(Mathf.FloorToInt(stoneStock), requested.stone),
+                iron = Mathf.Min(Mathf.FloorToInt(ironStock), requested.iron),
+                food = Mathf.Min(Mathf.FloorToInt(foodStock), requested.food),
+                gold = Mathf.Min(Mathf.FloorToInt(goldStock), requested.gold)
+            };
+            woodStock -= removed.wood; stoneStock -= removed.stone; ironStock -= removed.iron;
+            foodStock -= removed.food; goldStock -= removed.gold;
+            return removed;
+        }
+
+        private void AddPlayerResources(PrototypeResourceBundle bundle)
+        {
+            if (bundle == null) return;
+            woodStock += Mathf.Max(0, bundle.wood); stoneStock += Mathf.Max(0, bundle.stone);
+            ironStock += Mathf.Max(0, bundle.iron); foodStock += Mathf.Max(0, bundle.food);
+            goldStock += Mathf.Max(0, bundle.gold);
+        }
+
+        private void ProcessPlayerVassalHour(PrototypeResourceBundle hourlyProduction)
+        {
+            PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
+            if (player == null || string.IsNullOrEmpty(player.overlordId)) return;
+            string overlordId = player.overlordId;
+            PrototypeVassalTickResult tick = factionHierarchy.TickVassalHour("PLAYER", hourlyProduction, out _);
+            if (tick.rebelsNow || (tick.state == PrototypeVassalState.Disloyal &&
+                DeterministicVassalRoll("PLAYER", territoryWorld == null ? 0 : territoryWorld.turn, 0x19) <
+                tick.independenceCheckChance))
+            {
+                factionHierarchy.ReleaseVassal("PLAYER");
+                if (warSystem != null && territoryWorld != null)
+                {
+                    string ignored;
+                    warSystem.DeclareWar(factionHierarchy, territoryWorld, "PLAYER", overlordId,
+                        territoryWorld.turn, out ignored);
+                }
+                return;
+            }
+            if (tick.state == PrototypeVassalState.Restless &&
+                DeterministicVassalRoll("PLAYER", territoryWorld == null ? 0 : territoryWorld.turn, 0x2B) <
+                tick.strikeRefusalChance) return;
+            PrototypeResourceBundle paid = RemovePlayerResources(tick.tribute);
+            if (aiNationSimulation != null) aiNationSimulation.AddResources(overlordId, paid);
+        }
+
+        private float DeterministicVassalRoll(string factionId, int turn, int salt)
+        {
+            unchecked
+            {
+                uint hash = (uint)seed;
+                hash = hash * 16777619u ^ (uint)turn;
+                hash = hash * 16777619u ^ (uint)salt;
+                if (factionId != null)
+                    for (int i = 0; i < factionId.Length; i++) hash = hash * 16777619u ^ factionId[i];
+                return (hash & 0x00FFFFFFu) / 16777216f;
             }
         }
 
