@@ -148,7 +148,9 @@ namespace Eldoria.Editor
             if (targetCapital != null)
             {
                 adjacentLand = collapseTerritory.GetTile(targetCapital.x - 1, targetCapital.z);
-                if (adjacentLand == null || !adjacentLand.isLand || !string.IsNullOrEmpty(adjacentLand.ownerFactionId))
+                if (adjacentLand == null || !adjacentLand.isLand || !string.IsNullOrEmpty(adjacentLand.ownerFactionId) ||
+                    !string.IsNullOrEmpty(adjacentLand.familyHeirloomId) ||
+                    !string.IsNullOrEmpty(adjacentLand.imperialHeirloomId))
                     adjacentLand = collapseTerritory.GetTile(targetCapital.x + 1, targetCapital.z);
                 if (adjacentLand == null || !adjacentLand.isLand || !string.IsNullOrEmpty(adjacentLand.ownerFactionId))
                     adjacentLand = collapseTerritory.GetTile(targetCapital.x, targetCapital.z - 1);
@@ -242,7 +244,9 @@ namespace Eldoria.Editor
             PrototypeTerritoryTile adjacent = null;
             for (int i = 0; i < candidates.Length; i++)
                 if (candidates[i] != null && candidates[i].isLand &&
-                    string.IsNullOrEmpty(candidates[i].ownerFactionId))
+                    string.IsNullOrEmpty(candidates[i].ownerFactionId) &&
+                    string.IsNullOrEmpty(candidates[i].familyHeirloomId) &&
+                    string.IsNullOrEmpty(candidates[i].imperialHeirloomId))
                 { adjacent = candidates[i]; break; }
             if (adjacent == null) return false;
             attackerCapital.ownerFactionId = string.Empty;
