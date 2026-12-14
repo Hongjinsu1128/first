@@ -280,6 +280,11 @@ namespace Eldoria
                 n.currentGoal = PrototypeAiStrategicGoal.BuildPrestige;
             else if (n.MilitaryStrength < 90)
                 n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
+            else if (n.settlements < 8 || n.regions < 2 ||
+                n.familyHeirlooms < 5 || n.imperialHeirlooms < 2)
+                n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
+            else if (n.prestige < 1200)
+                n.currentGoal = PrototypeAiStrategicGoal.BuildPrestige;
             else
                 n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
         }
@@ -304,7 +309,10 @@ namespace Eldoria
                     }
                     return "Accumulating resources for territorial expansion.";
                 case PrototypeAiStrategicGoal.BuildPrestige:
-                    if (n.wood >= 25 && n.stone >= 25 && n.gold >= 35)
+                    bool pursuingKing = n.settlements >= 8 && n.regions >= 2 &&
+                        n.familyHeirlooms >= 5 && n.imperialHeirlooms >= 2;
+                    int prestigeTarget = pursuingKing ? 1200 : 300;
+                    if (n.prestige < prestigeTarget && n.wood >= 25 && n.stone >= 25 && n.gold >= 35)
                     {
                         n.wood -= 25; n.stone -= 25; n.gold -= 35;
                         n.markets++; n.prestige += 20;
