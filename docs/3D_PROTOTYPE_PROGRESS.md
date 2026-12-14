@@ -332,3 +332,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The Chronicle tab now shows a rolling 24-event campaign history alongside current faction hierarchy, territory, AI nation, war, army, and recent player battle summaries.
 - Events record AI settlement founding and expansion, vassal tribute and rebellion, autonomous vassal acceptance, war declarations, battles, peace, player settlement founding, frontier claims, diplomacy, raids, industry upgrades, and conquests.
 - The event list is included in versioned campaign saves and restored with the campaign, so the world history remains visible after closing and reopening the prototype.
+
+
+## Foundation 67 — economy-funded expansion
+
+- Both player and AI frontier claims now consume the same prototype cost: 10 wood, 5 food, and 5 gold per adjacent tile.
+- Player claims no longer advance the campaign turn merely by clicking the expansion control; campaign time remains governed by the hourly simulation.
+- Expansion costs are deducted only after a connected unclaimed tile is successfully secured. AI nations postpone expansion when their treasury cannot cover the cost.
+- The campaign UI displays the frontier claim cost and reports insufficient resources separately from the need for a reachable unclaimed tile.
