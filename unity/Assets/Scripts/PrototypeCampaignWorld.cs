@@ -207,6 +207,23 @@ namespace Eldoria
             return count;
         }
 
+        public int CountOwnedRegions(string factionId)
+        {
+            var regions = new HashSet<int>();
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i].ownerFactionId == factionId) regions.Add(tiles[i].regionIndex);
+            return regions.Count;
+        }
+
+        public int CountOwnedSettlements(string factionId)
+        {
+            var settlements = new HashSet<string>();
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i].ownerFactionId == factionId && !string.IsNullOrEmpty(tiles[i].settlementId))
+                    settlements.Add(tiles[i].settlementId);
+            return settlements.Count;
+        }
+
         public string GetSummary()
         {
             int capitals = 0;
