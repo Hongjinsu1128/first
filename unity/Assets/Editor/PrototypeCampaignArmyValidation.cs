@@ -186,6 +186,35 @@ namespace Eldoria.Editor
             Check(collapseWarDeclared && collapseWar.GetActiveWar("AI_002", "AI_001") == null &&
                 collapseWar.Wars[0].outcome == PrototypeWarOutcome.AttackerVictory,
                 "Faction collapse automatically ends its active wars");
+
+            var siegeHierarchy = new PrototypeFactionHierarchy();
+            siegeHierarchy.CreateStartingFactions(45);
+            var siegeTerritory = new PrototypeTerritoryWorld();
+            Check(siegeTerritory.Generate(width, height, 99174, ids, land, terrain) &&
+                PrepareCapitalFrontier(siegeTerritory, "AI_001", "AI_002"),
+                "Capital siege frontier is prepared with adjacent sovereign capitals");
+            var siegeSimulation = new PrototypeAiNationSimulation();
+            siegeSimulation.Initialize(siegeHierarchy);
+            for (int i = 0; i < siegeSimulation.Nations.Count; i++)
+            {
+                siegeSimulation.Nations[i].spearmen =
+                    siegeSimulation.Nations[i].factionId == "AI_001" ? 200 : 1;
+                siegeSimulation.Nations[i].archers = 0;
+                siegeSimulation.Nations[i].cavalry = 0;
+            }
+            var siegeWars = new PrototypeWarSystem();
+            Check(siegeWars.DeclareWar(siegeHierarchy, siegeTerritory,
+                "AI_001", "AI_002", 0, out reason), "AI can declare a capital-frontier war");
+            var siegeArmies = new PrototypeCampaignArmySystem();
+            siegeArmies.Initialize(siegeHierarchy, siegeTerritory);
+            var siegeBattles = siegeArmies.AdvanceHour(
+                siegeHierarchy, siegeTerritory, siegeSimulation.Nations, siegeWars, 1);
+            Check(siegeBattles.Count == 1 && siegeBattles[0].territoryCaptured &&
+                siegeTerritory.IsFactionEliminated("AI_002") &&
+                siegeHierarchy.Find("AI_002").isEliminated &&
+                siegeArmies.FindArmy("AI_002") == null &&
+                siegeWars.GetActiveWar("AI_001", "AI_002") == null,
+                "A victorious campaign army captures the last capital and removes the defeated realm");
             var collapseRestore = new PrototypeTerritoryWorld();
             Check(collapseRestore.Restore(collapseTerritory.width, collapseTerritory.height,
                 collapseTerritory.seed, collapseTerritory.turn, collapseTerritory.factionIds,
@@ -196,6 +225,33 @@ namespace Eldoria.Editor
             Check(hierarchyRestore.Restore(collapseHierarchy.CreateSaveCopy()) &&
                 hierarchyRestore.Find("AI_001").isEliminated,
                 "Elimination state survives political save and restore");
+        }
+
+        private static bool PrepareCapitalFrontier(PrototypeTerritoryWorld world,
+            string attacker, string defender)
+        {
+            PrototypeTerritoryTile defenderCapital = FindCapital(world, defender);
+            PrototypeTerritoryTile attackerCapital = FindCapital(world, attacker);
+            if (defenderCapital == null || attackerCapital == null) return false;
+            PrototypeTerritoryTile[] candidates = {
+                world.GetTile(defenderCapital.x - 1, defenderCapital.z),
+                world.GetTile(defenderCapital.x + 1, defenderCapital.z),
+                world.GetTile(defenderCapital.x, defenderCapital.z - 1),
+                world.GetTile(defenderCapital.x, defenderCapital.z + 1)
+            };
+            PrototypeTerritoryTile adjacent = null;
+            for (int i = 0; i < candidates.Length; i++)
+                if (candidates[i] != null && candidates[i].isLand &&
+                    string.IsNullOrEmpty(candidates[i].ownerFactionId))
+                { adjacent = candidates[i]; break; }
+            if (adjacent == null) return false;
+            attackerCapital.ownerFactionId = string.Empty;
+            attackerCapital.isCapital = false;
+            attackerCapital.settlementId = string.Empty;
+            adjacent.ownerFactionId = attacker;
+            adjacent.isCapital = true;
+            adjacent.settlementId = "CAPITAL_" + attacker;
+            return true;
         }
 
         private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
