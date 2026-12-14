@@ -1,0 +1,48 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace Eldoria.Editor
+{
+    public static class PrototypeFactionHierarchyValidation
+    {
+        [MenuItem("Eldoria/Validation/Run Starting Faction and Vassal Checks")]
+        public static void Run()
+        {
+            var hierarchy = new PrototypeFactionHierarchy();
+            hierarchy.CreateStartingFactions(20);
+            Check(hierarchy.Factions.Count == 20, "Configurable starting faction count");
+            Check(hierarchy.Factions[0].isPlayer && hierarchy.Factions[0].IsIndependent, "Player starts independent");
+            Check(hierarchy.Factions[1].IsIndependent && hierarchy.Factions[19].IsIndependent, "AI factions start independent");
+            Check(hierarchy.CountVassals("PLAYER") == 0, "No preassigned vassals");
+
+            PrototypeFaction player = hierarchy.Find("PLAYER");
+            player.controlledSettlements = 3;
+            player.prestige = 300;
+            player.profile.familyHeirlooms = 2;
+            hierarchy.RefreshRank("PLAYER");
+            Check(player.rank == PrototypeRulerRank.GrandLord, "Promotion follows canonical thresholds");
+
+            var relation = new PrototypeVassalRecord
+            {
+                powerRatio = 2f, warPressure = 5f, isAdjacent = true, sharesEnemy = true
+            };
+            int score;
+            string reason;
+            bool accepted = hierarchy.TryAcceptVassal("PLAYER", "AI_001", relation, out score, out reason);
+            Check(accepted && score >= 100, "Existing AI faction becomes vassal without deletion");
+            Check(hierarchy.Find("AI_001").overlordId == "PLAYER", "Political parent link assigned");
+            Check(hierarchy.Factions.Count == 20, "Vassalage does not create or delete factions");
+            Check(!hierarchy.TryAcceptVassal("PLAYER", "AI_001", relation, out score, out reason),
+                "Already-subordinate faction cannot be accepted twice");
+            Check(hierarchy.ReleaseVassal("PLAYER", "AI_001") && hierarchy.Find("AI_001").IsIndependent,
+                "Released faction returns to independence");
+            Debug.Log("ELDORIA faction hierarchy checks completed.");
+        }
+
+        private static void Check(bool condition, string label)
+        {
+            if (!condition) Debug.LogError("ELDORIA FACTION CHECK FAILED: " + label);
+            else Debug.Log("ELDORIA FACTION CHECK PASSED: " + label);
+        }
+    }
+}
