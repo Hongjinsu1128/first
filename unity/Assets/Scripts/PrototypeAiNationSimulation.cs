@@ -113,7 +113,9 @@ namespace Eldoria
                 if (faction != null && !string.IsNullOrEmpty(faction.overlordId))
                 {
                     overlordId = faction.overlordId;
-                    PrototypeVassalTickResult tick = hierarchy.TickVassalHour(n.factionId, production, out _);
+                    PrototypeVassalTickResult tick;
+                    if (!hierarchy.TickVassalHour(n.factionId, production, out tick))
+                        tick = default(PrototypeVassalTickResult);
                     discontent = tick.nextDiscontent;
                     if (tick.rebelsNow || (tick.state == PrototypeVassalState.Disloyal &&
                         DeterministicRoll(n.factionId, currentTurn, worldSeed, 0x19) < tick.independenceCheckChance))
