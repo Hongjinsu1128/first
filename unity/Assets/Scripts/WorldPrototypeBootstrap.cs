@@ -11,7 +11,7 @@ namespace Eldoria.WorldPrototype
     public sealed class WorldPrototypeBootstrap : MonoBehaviour
     {
         [Header("Prototype fixture only")]
-        [Min(16)] public int mapSize = 60; // Configurable contiguous campaign continent and visual fixture.
+        [Min(45)] public int mapSize = 60; // Configurable contiguous campaign continent and visual fixture.
         [Min(0.2f)] public float cellSize = 2f;
         [Min(0f)] public float heightScale = 5.5f;
         [Min(0.001f)] public float noiseScale = 0.075f;
@@ -80,7 +80,7 @@ namespace Eldoria.WorldPrototype
         [ContextMenu("Generate Prototype World")]
         public void Generate()
         {
-            mapSize = Mathf.Max(16, mapSize);
+            mapSize = Mathf.Max(45, mapSize);
             ClearGenerated();
             if (factionHierarchy == null) factionHierarchy = new PrototypeFactionHierarchy();
             factionHierarchy.CreateStartingFactions(startingFactionCount);
