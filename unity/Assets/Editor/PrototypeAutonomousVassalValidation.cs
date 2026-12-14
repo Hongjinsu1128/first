@@ -27,10 +27,10 @@ namespace Eldoria.Editor
             simulation.Initialize(hierarchy);
             for (int i = 0; i < simulation.Nations.Count; i++)
             {
-                if (simulation.Nations[i].factionId == "AI_001")
-                { simulation.Nations[i].spearmen = 100; simulation.Nations[i].archers = 0; }
+                simulation.Nations[i].spearmen = 100;
+                simulation.Nations[i].archers = 0;
                 if (simulation.Nations[i].factionId == "AI_002")
-                { simulation.Nations[i].spearmen = 10; simulation.Nations[i].archers = 0; }
+                    simulation.Nations[i].spearmen = 10;
             }
             hierarchy.SetFactionProgress("AI_001", 3, 1, 300, 2, 0);
             int factionCount = hierarchy.Factions.Count;
