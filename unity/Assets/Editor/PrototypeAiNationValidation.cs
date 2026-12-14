@@ -17,6 +17,8 @@ namespace Eldoria.Editor
             Check(hierarchy.Find("PLAYER") != null && hierarchy.Find("PLAYER").isPlayer,
                 "Player is excluded from autonomous AI decisions");
 
+            ai.Nations[0].spearmen = 30;
+            ai.Nations[0].archers = 0;
             int startingFood = ai.Nations[0].food;
             var territory = new PrototypeTerritoryWorld();
             var factionIds = new List<string>();
