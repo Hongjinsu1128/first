@@ -56,6 +56,26 @@ namespace Eldoria.Editor
             saved[0].attackerId = "UNKNOWN_FACTION";
             Check(!new PrototypeWarSystem().Restore(saved, hierarchy),
                 "Restore rejects unknown war participants");
+
+            var aiTerritory = new PrototypeTerritoryWorld();
+            Check(aiTerritory.Generate(width, height, 99117, ids, land, terrain),
+                "AI war test world generates deterministically");
+            Check(PrepareTransferFront(aiTerritory, "AI_001", "AI_002"),
+                "AI sovereigns can establish a shared border");
+            var aiSimulation = new PrototypeAiNationSimulation();
+            aiSimulation.Initialize(hierarchy);
+            for (int i = 0; i < aiSimulation.Nations.Count; i++)
+            {
+                if (aiSimulation.Nations[i].factionId == "AI_001")
+                { aiSimulation.Nations[i].spearmen = 100; aiSimulation.Nations[i].archers = 0; }
+                if (aiSimulation.Nations[i].factionId == "AI_002")
+                { aiSimulation.Nations[i].spearmen = 10; aiSimulation.Nations[i].archers = 0; }
+            }
+            var aiWars = new PrototypeWarSystem();
+            var aiDecisions = aiWars.EvaluateAiBorderWars(hierarchy, aiTerritory,
+                aiSimulation.Nations, 100, 6);
+            Check(aiWars.GetActiveWar("AI_001", "AI_002") != null,
+                "AI autonomously declares war when a strong border advantage exists");
         }
 
         private static bool PrepareTransferFront(PrototypeTerritoryWorld world, string attacker, string defender)
