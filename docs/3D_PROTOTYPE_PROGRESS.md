@@ -30,7 +30,7 @@ Tracking PR: #88 (draft)
 
 ## Latest iteration — awaiting Unity confirmation
 
-Iteration 11 requires regeneration through Play mode (the bootstrap rebuilds its Generated World on Start). Start at far zoom to inspect the expanded coast-bounded landmass, then middle zoom to inspect regional boroughs, trade roads, woodland density, and the dry southeast. Check the bridge and water joins. This remains a procedural blockout: no authored rock/grass texture maps, erosion simulation, or full campaign continent generator have been added.
+Iteration 11 requires rerunning **ELDORIA → Setup World Prototype Scene** once to replace any previously serialized 30×30 fixture settings, then pressing Play. Start at far zoom to inspect the expanded coast-bounded landmass, then middle zoom to inspect regional boroughs, trade roads, woodland density, and the dry southeast. Check the bridge and water joins. This remains a procedural blockout: no authored rock/grass texture maps, erosion simulation, or full campaign continent generator have been added.
 
 The terrain/prop changes above are source-committed but have not yet been re-imported and rendered in the user's Unity 6000.6.12f1 editor. Iteration 5 should be checked for one connected coast-bounded landmass and a readable mountain chain at far zoom. Iteration 6 should be checked for subtle region-to-region palette differences, snow on the highest peaks only, and visibly varied forest silhouettes. Iteration 7 should be checked for the two inland lake surfaces sitting cleanly on the terrain without z-fighting or floating. Iteration 8 should be checked for road continuity, terrain conformity, and cottage visibility. Iteration 9 should be checked for clean tributary joins and water-surface visibility. Iteration 10 should be checked for bridge alignment, river clearance, and visible parapets. Iteration 11 should be checked for far-zoom framing, acceptable frame time with 720 trees, settlement separation, and legible biome transitions. Confirm C# compilation, regenerate the scene if needed, then inspect far/middle/close zoom. The extra terrain vertices and additional forest meshes may affect performance; measure before increasing density.
 
@@ -46,7 +46,7 @@ The repository connector can commit source files but does not run the Unity Edit
 
 1. Open `unity/` with Unity 6000.0.38f1.
 2. Wait for URP 17.0.3 package resolution and check Console for compile/package errors.
-3. Run **ELDORIA → Setup World Prototype Scene**.
+3. Run **ELDORIA → Setup World Prototype Scene** (recreates the scene; unsaved scene edits will be lost).
 4. Press Play and inspect coastline, terrain shading, forest placement, keep, army, and camera controls.
 5. Record screenshots at far, middle, and close zoom.
 6. Profile frame time and memory; adjust tree density/instancing/LOD before expanding the fixture.
