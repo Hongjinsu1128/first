@@ -51,6 +51,7 @@ namespace Eldoria.WorldPrototype
             BuildOcean();
             BuildTerrain();
             BuildRiver();
+            BuildLakes();
             BuildForests();
             BuildSettlement();
             BuildArmy();
@@ -284,6 +285,47 @@ namespace Eldoria.WorldPrototype
             river.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = river.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = CreateSimpleMaterial(riverColor);
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
+
+        private void BuildLakes()
+        {
+            // Decorative highland lakes sit in shallow basins and conform to sampled terrain.
+            CreateLake("Western Highland Tarn", mapSize * cellSize * 0.29f, mapSize * cellSize * 0.33f, cellSize * 1.45f, cellSize * 1.05f);
+            CreateLake("Eastern Forest Lake", mapSize * cellSize * 0.76f, mapSize * cellSize * 0.78f, cellSize * 1.8f, cellSize * 1.25f);
+        }
+
+        private void CreateLake(string lakeName, float centerX, float centerZ, float radiusX, float radiusZ)
+        {
+            const int segments = 48;
+            var vertices = new Vector3[segments + 1];
+            var triangles = new int[segments * 3];
+            vertices[0] = new Vector3(centerX, HeightAt(centerX, centerZ) + 0.12f, centerZ);
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = i * Mathf.PI * 2f / segments;
+                float wobble = 1f + 0.08f * Mathf.Sin(angle * 3f + seed * 0.01f) + 0.04f * Mathf.Sin(angle * 7f);
+                float x = centerX + Mathf.Cos(angle) * radiusX * wobble;
+                float z = centerZ + Mathf.Sin(angle) * radiusZ * wobble;
+                vertices[i + 1] = new Vector3(x, HeightAt(x, z) + 0.13f, z);
+                int next = (i + 1) % segments + 1;
+                int t = i * 3;
+                triangles[t] = 0;
+                triangles[t + 1] = i + 1;
+                triangles[t + 2] = next;
+            }
+
+            var mesh = new Mesh { name = lakeName + " Surface" };
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var lake = new GameObject(lakeName);
+            lake.transform.SetParent(generatedRoot, false);
+            lake.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = lake.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = CreateSimpleMaterial(new Color(0.16f, 0.39f, 0.49f));
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
         }
