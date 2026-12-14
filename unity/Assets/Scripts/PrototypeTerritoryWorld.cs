@@ -13,6 +13,7 @@ namespace Eldoria
         public string ownerFactionId;
         public bool isCapital;
         public int claimedTurn;
+        public int garrisonSpearmen, garrisonArchers;
         public string settlementId;
         public string familyHeirloomId;
         public string heirloomOwnerFactionId;
@@ -109,6 +110,8 @@ namespace Eldoria
                 capital.ownerFactionId = factionIds[factionIndex];
                 capital.isCapital = true;
                 capital.claimedTurn = 0;
+                capital.garrisonSpearmen = 12;
+                capital.garrisonArchers = 6;
                 capital.settlementId = "CAPITAL_" + factionIds[factionIndex];
                 capitals.Add(best);
             }
@@ -161,6 +164,13 @@ namespace Eldoria
 
                 PrototypeTerritoryTile town = holdings[1];
                 town.settlementId = "TOWN_" + factionId;
+                town.garrisonSpearmen = 6;
+                town.garrisonArchers = 3;
+                for (int h = 2; h < holdings.Count; h++)
+                {
+                    holdings[h].garrisonSpearmen = 2;
+                    holdings[h].garrisonArchers = 1;
+                }
             }
             return true;
         }
@@ -351,6 +361,8 @@ namespace Eldoria
             claimed = tiles[bestIndex];
             claimed.ownerFactionId = factionId;
             claimed.claimedTurn = Mathf.Max(0, claimTurn);
+            claimed.garrisonSpearmen = 1;
+            claimed.garrisonArchers = 0;
             if (!string.IsNullOrEmpty(claimed.familyHeirloomId)) claimed.heirloomOwnerFactionId = factionId;
             if (!string.IsNullOrEmpty(claimed.imperialHeirloomId)) claimed.imperialHeirloomOwnerFactionId = factionId;
             return true;
@@ -364,6 +376,8 @@ namespace Eldoria
                 CountOwnedCardinalNeighbors(x, z, factionId) == 0) return false;
             tile.ownerFactionId = factionId;
             tile.claimedTurn = Mathf.Max(0, claimTurn);
+            tile.garrisonSpearmen = 1;
+            tile.garrisonArchers = 0;
             if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = factionId;
             if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = factionId;
             return true;
@@ -525,7 +539,12 @@ namespace Eldoria
             tile.ownerFactionId = toFactionId;
             if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = toFactionId;
             if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = toFactionId;
-            if (HasConnectedOwnership(fromFactionId) && HasConnectedOwnership(toFactionId)) return true;
+            if (HasConnectedOwnership(fromFactionId) && HasConnectedOwnership(toFactionId))
+            {
+                tile.garrisonSpearmen = 0;
+                tile.garrisonArchers = 0;
+                return true;
+            }
             tile.ownerFactionId = fromFactionId;
             if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = fromFactionId;
             if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = fromFactionId;
@@ -601,6 +620,8 @@ namespace Eldoria
             }
 
             capital.claimedTurn = Mathf.Max(0, turn);
+            capital.garrisonSpearmen = 0;
+            capital.garrisonArchers = 0;
             if (replacement == null)
             {
                 if (eliminatedFactionIds == null) eliminatedFactionIds = new List<string>();
@@ -648,6 +669,8 @@ namespace Eldoria
             established.settlementId = "SETTLEMENT_" + factionId + "_" +
                 established.x + "_" + established.z;
             established.claimedTurn = Mathf.Max(0, buildTurn);
+            established.garrisonSpearmen = Mathf.Max(established.garrisonSpearmen, 6);
+            established.garrisonArchers = Mathf.Max(established.garrisonArchers, 3);
             return true;
         }
 
@@ -811,6 +834,7 @@ namespace Eldoria
                 copy.Add(t == null ? null : new PrototypeTerritoryTile {
                     x=t.x, z=t.z, isLand=t.isLand, terrainClass=t.terrainClass,
                     ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn,
+                    garrisonSpearmen=t.garrisonSpearmen, garrisonArchers=t.garrisonArchers,
                     settlementId=t.settlementId, familyHeirloomId=t.familyHeirloomId,
                     heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
@@ -857,6 +881,7 @@ namespace Eldoria
                 PrototypeTerritoryTile t = savedTiles[i];
                 int x = i % savedWidth, z = i / savedWidth;
                 if (t == null || t.x != x || t.z != z || t.terrainClass < 0 || t.terrainClass > 3 || t.claimedTurn < 0 ||
+                    t.garrisonSpearmen < 0 || t.garrisonArchers < 0 ||
                     (!string.IsNullOrEmpty(t.ownerFactionId) && !ids.Contains(t.ownerFactionId)) ||
                     (t.isCapital && (!t.isLand || string.IsNullOrEmpty(t.ownerFactionId) ||
                      !capitals.Add(t.ownerFactionId))) || (!t.isLand && !string.IsNullOrEmpty(t.ownerFactionId)) ||
@@ -871,6 +896,7 @@ namespace Eldoria
                 copy.Add(new PrototypeTerritoryTile {
                     x=t.x, z=t.z, isLand=t.isLand, terrainClass=t.terrainClass,
                     ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn,
+                    garrisonSpearmen=t.garrisonSpearmen, garrisonArchers=t.garrisonArchers,
                     settlementId=t.settlementId, familyHeirloomId=t.familyHeirloomId,
                     heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
