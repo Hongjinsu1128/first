@@ -68,7 +68,7 @@ namespace Eldoria.Editor
             var economyNation = economyAi.Nations[0];
             economyNation.settlements = 8; economyNation.regions = 2; economyNation.prestige = 1200;
             economyNation.familyHeirlooms = 5; economyNation.imperialHeirlooms = 2;
-            economyNation.spearmen = 100; economyNation.archers = 100; economyNation.cavalry = 100;
+            economyNation.spearmen = 90; economyNation.archers = 0; economyNation.cavalry = 0;
             economyNation.food = 500; economyNation.wood = 200; economyNation.stone = 0;
             economyNation.iron = 100; economyNation.gold = 500;
             economyAi.AdvanceHour();
@@ -81,6 +81,8 @@ namespace Eldoria.Editor
             recruitAi.Initialize(hierarchy);
             var recruitNation = recruitAi.Nations[0];
             recruitNation.spearmen = 30; recruitNation.archers = 0;
+            recruitNation.settlements = 3; recruitNation.prestige = 300;
+            recruitNation.familyHeirlooms = 2;
             recruitNation.food = 500; recruitNation.iron = 100; recruitNation.gold = 500;
             recruitAi.AdvanceHour();
             Check(recruitNation.archers >= 6,
