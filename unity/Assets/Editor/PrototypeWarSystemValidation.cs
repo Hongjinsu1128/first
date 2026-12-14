@@ -72,7 +72,7 @@ namespace Eldoria.Editor
                 {
                     PrototypeTerritoryTile t = world.GetTile(x + dx, z + dz);
                     if (t == null || !t.isLand ||
-                        (t.isCapital && t.ownerFactionId != attacker)) clear = false;
+                        (!string.IsNullOrEmpty(t.ownerFactionId) && t.ownerFactionId != attacker)) clear = false;
                 }
                 if (clear) { ax = x; az = z; }
             }
