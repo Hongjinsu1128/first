@@ -898,7 +898,95 @@ namespace Eldoria.WorldPrototype
 
         private void BuildLakes()
         {
-            // Fixed-coordinate decorative lakes are disabled until basin detection is terrain-derived.
+            if (drainageHeight == null || filledHeight == null) return;
+            int count = drainageHeight.Length;
+            var visited = new bool[count];
+            var component = new List<int>();
+            int created = 0;
+            for (int seedCell = 0; seedCell < count && created < 3; seedCell++)
+            {
+                if (visited[seedCell] || !drainageLand[seedCell] ||
+                    filledHeight[seedCell] - drainageHeight[seedCell] < 0.30f) continue;
+                component.Clear();
+                var queue = new Queue<int>();
+                queue.Enqueue(seedCell);
+                visited[seedCell] = true;
+                while (queue.Count > 0)
+                {
+                    int current = queue.Dequeue();
+                    component.Add(current);
+                    int x = current % DrainageGrid, z = current / DrainageGrid;
+                    for (int d = 0; d < 8; d++)
+                    {
+                        int nx = x + DrainageDirections[d, 0];
+                        int nz = z + DrainageDirections[d, 1];
+                        if (nx < 0 || nz < 0 || nx >= DrainageGrid || nz >= DrainageGrid) continue;
+                        int next = nz * DrainageGrid + nx;
+                        if (visited[next] || !drainageLand[next] ||
+                            filledHeight[next] - drainageHeight[next] < 0.30f) continue;
+                        visited[next] = true;
+                        queue.Enqueue(next);
+                    }
+                }
+                if (component.Count < 5 || component.Count > 180) continue;
+                var spillHeights = new List<float>(component.Count);
+                for (int i = 0; i < component.Count; i++) spillHeights.Add(filledHeight[component[i]]);
+                spillHeights.Sort();
+                float waterLevel = spillHeights[spillHeights.Count / 2];
+                var lakeCells = new HashSet<int>();
+                for (int i = 0; i < component.Count; i++)
+                {
+                    int cell = component[i];
+                    if (drainageHeight[cell] < waterLevel - 0.12f) lakeCells.Add(cell);
+                }
+                if (lakeCells.Count < 5) continue;
+                CreateBasinLake("Natural Basin Lake " + (created + 1), lakeCells, waterLevel);
+                created++;
+            }
+        }
+
+        private void CreateBasinLake(string lakeName, HashSet<int> waterCells, float waterLevel)
+        {
+            int side = DrainageGrid + 1;
+            var vertices = new Vector3[side * side];
+            var uv = new Vector2[vertices.Length];
+            for (int z = 0; z < side; z++)
+            for (int x = 0; x < side; x++)
+            {
+                int i = z * side + x;
+                float px = x * drainageStep;
+                float pz = z * drainageStep;
+                // Shared, low-amplitude edge warping softens the otherwise square raster shoreline.
+                float warp = drainageStep * 0.10f;
+                px += (Mathf.PerlinNoise(x * 0.31f + seed * 0.001f, z * 0.27f) - 0.5f) * warp;
+                pz += (Mathf.PerlinNoise(x * 0.27f, z * 0.31f + seed * 0.001f) - 0.5f) * warp;
+                vertices[i] = new Vector3(px, waterLevel + 0.035f, pz);
+                uv[i] = new Vector2(px / Mathf.Max(1f, cellSize * 2f), pz / Mathf.Max(1f, cellSize * 2f));
+            }
+            var triangles = new List<int>(waterCells.Count * 6);
+            foreach (int cell in waterCells)
+            {
+                int x = cell % DrainageGrid, z = cell / DrainageGrid;
+                int a = z * side + x;
+                int b = a + 1;
+                int d = a + side;
+                int e = d + 1;
+                triangles.Add(a); triangles.Add(d); triangles.Add(b);
+                triangles.Add(b); triangles.Add(d); triangles.Add(e);
+            }
+            var mesh = new Mesh { name = lakeName + " Surface" };
+            mesh.vertices = vertices;
+            mesh.uv = uv;
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var lake = new GameObject(lakeName);
+            lake.transform.SetParent(generatedRoot, false);
+            lake.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = lake.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = CreateSimpleMaterial(new Color(0.13f, 0.35f, 0.45f));
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
 
         private void CreateLake(string lakeName, float centerX, float centerZ, float radiusX, float radiusZ)
