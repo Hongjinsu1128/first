@@ -888,7 +888,7 @@ namespace Eldoria.WorldPrototype
                 GUILayout.Label(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Claim Frontier  /  W10 F5 G5", campaignButtonStyle))
-                    status = worldBootstrap.TryPlayerClaimAdjacent() ? "Adjacent frontier claimed." : "No reachable unclaimed land.";
+                    status = worldBootstrap.TryPlayerClaimAdjacent() ? "Adjacent frontier claimed." : "Need W10 F5 G5 and a reachable unclaimed tile.";
                 if (GUILayout.Button("Save", campaignButtonStyle))
                 {
                     worldBootstrap.SavePrototypeWorld();
