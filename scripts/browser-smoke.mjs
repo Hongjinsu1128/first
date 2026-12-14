@@ -19,8 +19,9 @@ async function gameSeconds() {
 try {
   await page.goto("http://127.0.0.1:4173", { waitUntil: "networkidle" });
   await page.getByRole("heading", { name: "새로운 여정" }).waitFor();
-  const landingArt = await page.locator(".landing-backdrop").evaluate((element) => getComputedStyle(element).backgroundImage);
-  if (!landingArt.includes("hero-realm.svg")) throw new Error("Cinematic landing artwork is missing");
+  if (await page.locator(".landing-backdrop").count() !== 0) throw new Error("Legacy geometric landing backdrop must be removed");
+  const landingBackground = await page.locator(".landing-screen").evaluate((element) => getComputedStyle(element).backgroundImage);
+  if (landingBackground.includes("hero-realm.svg")) throw new Error("Legacy landing illustration is still referenced");
   await page.getByRole("button", { name: "새 게임 시작" }).click();
   await page.locator(".hud-game-time").waitFor();
   const villageAssets = await page.locator(".village-view .village-asset-sprite").evaluateAll((sprites) => sprites.map((sprite) => ({
@@ -36,6 +37,10 @@ try {
   if (!atlasResponse.ok()) throw new Error("Village sprite atlas failed to load: HTTP " + atlasResponse.status());
   await page.getByRole("region", { name: "생산지" }).waitFor();
   await page.getByRole("region", { name: "마을 건물" }).waitFor();
+  const villageBackground = await page.locator(".village-town-land").evaluate((element) => getComputedStyle(element).backgroundImage);
+  if (villageBackground.includes("village-district.svg") || villageBackground.includes("url(")) {
+    throw new Error("Legacy geometric village backdrop must be removed: " + villageBackground);
+  }
   await page.locator(".village-site").filter({ hasText: "벌목장" }).click();
   await page.getByRole("button", { name: "건설 대기열 추가" }).click();
   await page.getByText(/벌목장 건설 대기열에 추가했습니다/).waitFor();
