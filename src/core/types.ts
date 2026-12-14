@@ -95,7 +95,7 @@ export interface WorldTileState {
   x: number;
   y: number;
   climateZone: ClimateZone;
-  terrain: "snowfield" | "tundra" | "coast" | "jungle" | "forest" | "highland" | "desert" | "volcanic";
+  terrain: "snowfield" | "tundra" | "coast" | "jungle" | "forest" | "highland" | "desert" | "volcanic" | "grassland" | "mountain" | "snow_mountain" | "desert_mountain";
   /** null means no faction currently controls this tile. */
   ownerFactionId: string | null;
 }

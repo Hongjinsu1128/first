@@ -1,5 +1,3 @@
-import type { CSSProperties } from "react";
-
 const ASSET_ATLAS = `${import.meta.env.BASE_URL}assets/eldoria/building-resource-atlas.webp`;
 import { BUILDING_DEFINITIONS, RESOURCE_DEFINITIONS, type BuildingType } from "../../core";
 import { calculateEconomyRates, RESOURCE_PRODUCTION_PER_LEVEL } from "../../core";
@@ -90,8 +88,7 @@ export function VillageView({ selectedBuilding, onSelectBuilding }: {
         </section>
 
         <section className="village-town" aria-label="마을 건물">
-          <div className="village-town-land" style={{ "--village-art": `url("${import.meta.env.BASE_URL}assets/eldoria/village-district.svg")` } as CSSProperties}>
-            <div className="village-town-atmosphere" />
+          <div className="village-town-land">
             <div className="village-town-banner"><span>THE CAPITAL · EST. YEAR 01</span><strong>수도 중심 구역</strong><small>당신의 깃발이 처음 세워진 곳</small></div>
             <div className="village-castle" aria-label="수도 성채">
               <span className="village-castle-art village-asset-sprite asset-castle" style={{ backgroundImage: `url(${ASSET_ATLAS})` }} aria-hidden="true" />

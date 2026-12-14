@@ -19,8 +19,9 @@ async function gameSeconds() {
 try {
   await page.goto("http://127.0.0.1:4173", { waitUntil: "networkidle" });
   await page.getByRole("heading", { name: "새로운 여정" }).waitFor();
-  const landingArt = await page.locator(".landing-backdrop").evaluate((element) => getComputedStyle(element).backgroundImage);
-  if (!landingArt.includes("hero-realm.svg")) throw new Error("Cinematic landing artwork is missing");
+  if (await page.locator(".landing-backdrop").count() !== 0) throw new Error("Legacy geometric landing backdrop must be removed");
+  const landingBackground = await page.locator(".landing-screen").evaluate((element) => getComputedStyle(element).backgroundImage);
+  if (landingBackground.includes("hero-realm.svg")) throw new Error("Legacy landing illustration is still referenced");
   await page.getByRole("button", { name: "새 게임 시작" }).click();
   await page.locator(".hud-game-time").waitFor();
   const villageAssets = await page.locator(".village-view .village-asset-sprite").evaluateAll((sprites) => sprites.map((sprite) => ({
@@ -36,13 +37,17 @@ try {
   if (!atlasResponse.ok()) throw new Error("Village sprite atlas failed to load: HTTP " + atlasResponse.status());
   await page.getByRole("region", { name: "생산지" }).waitFor();
   await page.getByRole("region", { name: "마을 건물" }).waitFor();
+  const villageBackground = await page.locator(".village-town-land").evaluate((element) => getComputedStyle(element).backgroundImage);
+  if (villageBackground.includes("village-district.svg") || villageBackground.includes("url(")) {
+    throw new Error("Legacy geometric village backdrop must be removed: " + villageBackground);
+  }
   await page.locator(".village-site").filter({ hasText: "벌목장" }).click();
   await page.getByRole("button", { name: "건설 대기열 추가" }).click();
   await page.getByText(/벌목장 건설 대기열에 추가했습니다/).waitFor();
   await page.getByRole("button", { name: "세계 지도" }).click();
   const mapCanvas = page.locator(".map-host canvas");
   await mapCanvas.waitFor({ state: "visible", timeout: 10000 });
-  await page.waitForFunction(() => document.querySelector(".map-host canvas")?.dataset.mapArtwork === "illustrated-atlas", null, { timeout: 10000 }).catch(async () => { throw new Error("Terrain atlas did not finish loading: " + JSON.stringify({ artwork: await mapCanvas.getAttribute("data-map-artwork"), pageErrors })); });
+  await page.waitForFunction(() => document.querySelector(".map-host canvas")?.dataset.mapArtwork === "climate-terrain-paint", null, { timeout: 10000 }).catch(async () => { throw new Error("Climate terrain renderer did not initialize: " + JSON.stringify({ artwork: await mapCanvas.getAttribute("data-map-artwork"), pageErrors })); });
   const mapSize = await mapCanvas.evaluate((canvas) => ({
     width: canvas.width,
     height: canvas.height,
@@ -55,16 +60,16 @@ try {
     worldTileCount: Number(canvas.dataset.worldTileCount),
   }));
   if (mapSize.width <= 0 || mapSize.height <= 0) throw new Error("World map canvas has no renderable size");
-  if (mapSize.mapArtwork !== "illustrated-atlas") throw new Error("Illustrated terrain atlas was not loaded");
+  if (mapSize.mapArtwork !== "climate-terrain-paint") throw new Error("Climate terrain tiles were not initialized");
   if (mapSize.worldWidth !== 60 || mapSize.worldHeight !== 60 || mapSize.worldTileCount !== 3600) {
     throw new Error("New game world must be 60x60 (3,600 tiles): " + JSON.stringify(mapSize));
   }
-  if (mapSize.mapArtwork !== "illustrated-atlas") throw new Error("Illustrated terrain atlas must be used for map tiles");
+  if (mapSize.mapArtwork !== "climate-terrain-paint") throw new Error("Climate-aware terrain renderer must be used for map tiles");
   if (mapSize.mapProjection !== "isometric" || mapSize.mapAngleDegrees !== 45) {
     throw new Error("World map must use the 45-degree isometric camera: " + JSON.stringify(mapSize));
   }
-  if (mapSize.mapArtworkProjection !== "illustrated-diamond-atlas") {
-    throw new Error("The diamond map must use the illustrated terrain atlas: " + JSON.stringify(mapSize));
+  if (mapSize.mapArtworkProjection !== "climate-tile-painter") {
+    throw new Error("The isometric map must use the climate tile painter: " + JSON.stringify(mapSize));
   }
 
   const mapBounds = await mapCanvas.boundingBox();

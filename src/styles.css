@@ -858,3 +858,15 @@ button:disabled { filter: grayscale(.6); }
   .hud-resource-icon { width: 20px; height: 20px; flex-basis: 20px; }
   .village-castle-art { width: 132px; height: 112px; }
 }
+
+
+/* Visual cleanup: remove the old geometric SVG backdrops and calm the world map. */
+.landing-screen { background: linear-gradient(145deg, #243729 0%, #17251d 52%, #101a17 100%); }
+.landing-backdrop { display: none !important; }
+.village-town-land {
+  background: linear-gradient(180deg, #344b36 0%, #3c573c 48%, #293d2d 100%) !important;
+  box-shadow: inset 0 0 32px #14231888;
+}
+.village-town-land::before { background: linear-gradient(180deg, #18271a18, #10180e20 60%, #10180e55); }
+.village-town-atmosphere { display: none; }
+.map-host, .map-host canvas { background: #26382f; }

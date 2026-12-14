@@ -15,7 +15,11 @@ export type TerrainType =
   | "forest"
   | "highland"
   | "desert"
-  | "volcanic";
+  | "volcanic"
+  | "grassland"
+  | "mountain"
+  | "snow_mountain"
+  | "desert_mountain";
 
 export interface WorldCoordinate {
   x: number;
@@ -73,10 +77,10 @@ const DEFAULT_OPTIONS = {
 } as const;
 
 const ZONE_TERRAINS: Record<ClimateZone, readonly TerrainType[]> = {
-  north: ["snowfield", "tundra"],
-  south: ["coast", "jungle"],
-  west: ["forest", "highland"],
-  east: ["desert", "volcanic"],
+  north: ["snowfield", "tundra", "snow_mountain"],
+  south: ["coast", "jungle", "grassland"],
+  west: ["grassland", "forest", "highland", "mountain"],
+  east: ["desert", "volcanic", "desert_mountain"],
 };
 
 const IMPERIAL_LEGACY_NAMES = [
@@ -118,6 +122,20 @@ function climateAt(x: number, y: number, width: number, height: number): Climate
 
 function pick<T>(items: readonly T[], random: () => number): T {
   return items[Math.floor(random() * items.length)];
+}
+
+function terrainNoise(seed: string, x: number, y: number, scale: number): number {
+  const gridX = x / scale;
+  const gridY = y / scale;
+  const x0 = Math.floor(gridX);
+  const y0 = Math.floor(gridY);
+  const tx = gridX - x0;
+  const ty = gridY - y0;
+  const smooth = (value: number) => value * value * (3 - 2 * value);
+  const sample = (gx: number, gy: number) => createRandom(`${seed}:terrain-noise:${gx},${gy}`)();
+  const top = sample(x0, y0) * (1 - smooth(tx)) + sample(x0 + 1, y0) * smooth(tx);
+  const bottom = sample(x0, y0 + 1) * (1 - smooth(tx)) + sample(x0 + 1, y0 + 1) * smooth(tx);
+  return top * (1 - smooth(ty)) + bottom * smooth(ty);
 }
 
 function createImperialLegacy(index: number, regionIndex: number): ImperialLegacyDefinition {
@@ -241,12 +259,12 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Gene
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const climateZone = climateAt(x, y, width, height);
-      tiles.push({
-        x,
-        y,
-        climateZone,
-        terrain: pick(ZONE_TERRAINS[climateZone], random),
-      });
+      const terrainTypes = ZONE_TERRAINS[climateZone];
+      const broad = terrainNoise(seed, x, y, 9);
+      const detail = terrainNoise(`${seed}:detail`, x, y, 3.5);
+      const terrainSample = broad * 0.78 + detail * 0.22;
+      const terrain = terrainTypes[Math.min(terrainTypes.length - 1, Math.floor(terrainSample * terrainTypes.length))];
+      tiles.push({ x, y, climateZone, terrain });
     }
   }
 
