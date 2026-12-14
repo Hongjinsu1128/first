@@ -761,6 +761,14 @@ namespace Eldoria
                 "  E:" + (east ? "✓" : "—");
         }
 
+        public bool IsTileBorderingFaction(string ownerFactionId, string adjacentFactionId, int x, int z)
+        {
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            return tile != null && tile.isLand && tile.ownerFactionId == ownerFactionId &&
+                !string.IsNullOrEmpty(adjacentFactionId) &&
+                CountOwnedCardinalNeighbors(x, z, adjacentFactionId) > 0;
+        }
+
         public int CountOwnedTilesInRegion(string factionId, int regionIndex)
         {
             if (string.IsNullOrEmpty(factionId) || regionIndex < 0 || regionIndex >= 9) return 0;
