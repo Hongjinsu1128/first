@@ -648,6 +648,14 @@ namespace Eldoria.WorldPrototype
             GUILayout.Label(worldBootstrap.GetPrototypeEconomySummary(), campaignBodyStyle);
             GUILayout.Label("CURRENT REGION", campaignSectionStyle);
             GUILayout.Label(worldBootstrap.GetRegionalIndustrySummaryAt(transform.position), campaignBodyStyle);
+            GUILayout.Label("SETTLEMENT WORKS", campaignSectionStyle);
+            GUILayout.Label("Found a permanent settlement on an unbuilt tile in your connected realm. Cost: W60 / S30 / G40.", campaignMutedStyle);
+            if (GUILayout.Button("Found Settlement", campaignButtonStyle))
+            {
+                string reason;
+                bool founded = worldBootstrap.TryEstablishPlayerSettlement(out reason);
+                status = reason;
+            }
             GUILayout.Label("DEVELOPMENT", campaignSectionStyle);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Farm", campaignButtonStyle)) BuildIndustry("farm");
