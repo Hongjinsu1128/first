@@ -57,6 +57,7 @@ namespace Eldoria.WorldPrototype
         public int ironStock = 50;
         public int foodStock = 1000;
         public int goldStock = 100;
+        private readonly List<string> campaignChronicle = new List<string>();
         private readonly List<Vector2> mainRiverPath = new List<Vector2>();
         private readonly List<MeshRenderer> regionBorderRenderers = new List<MeshRenderer>();
         private readonly List<int> regionBorderOwnerA = new List<int>();
@@ -119,6 +120,9 @@ namespace Eldoria.WorldPrototype
             InitializePrototypeEconomy();
             BuildTerritoryBorders();
             BuildCampaignArmyMarkers();
+            campaignChronicle.Clear();
+            RecordCampaignEvent("A new campaign begins with " + factionHierarchy.Factions.Count +
+                " independent sovereign realms.");
         }
 
         private void Update()
@@ -141,10 +145,18 @@ namespace Eldoria.WorldPrototype
                 {
                     PrototypeAiTurnResult result = results[i];
                     if (result.territoryClaimed || result.settlementFounded) territoryChanged = true;
+                    if (result.territoryClaimed)
+                        RecordCampaignEvent(result.factionId + " claimed frontier tile " +
+                            (result.claimedX + 1) + "," + (result.claimedZ + 1) + ".");
+                    if (result.settlementFounded)
+                        RecordCampaignEvent(result.factionId + " founded a new settlement.");
+                    if (result.rebelled)
+                        RecordCampaignEvent(result.factionId + " rebelled against " + result.overlordId + ".");
                     if (result.tributePaid && result.tribute != null)
                     {
                         if (result.overlordId == "PLAYER") AddPlayerResources(result.tribute);
                         else aiNationSimulation.AddResources(result.overlordId, result.tribute);
+                        RecordCampaignEvent(result.factionId + " paid tribute to " + result.overlordId + ".");
                     }
                     if (result.rebelled && warSystem != null)
                     {
@@ -157,14 +169,33 @@ namespace Eldoria.WorldPrototype
                 if (diplomacySystem != null)
                     diplomacySystem.AdvanceHour(territoryWorld.turn, territoryWorld, warSystem, factionHierarchy);
                 if (warSystem != null)
-                    warSystem.EvaluateAiBorderWars(factionHierarchy, territoryWorld,
-                        aiNationSimulation.Nations, playerStrength, territoryWorld.turn, diplomacySystem);
-                PrototypeFactionDiplomacy.EvaluateAutonomousVassalOffers(
-                    factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem);
+                {
+                    List<PrototypeAiWarDecision> warDecisions = warSystem.EvaluateAiBorderWars(
+                        factionHierarchy, territoryWorld, aiNationSimulation.Nations,
+                        playerStrength, territoryWorld.turn, diplomacySystem);
+                    for (int i = 0; i < warDecisions.Count; i++)
+                        if (warDecisions[i].declared)
+                            RecordCampaignEvent(warDecisions[i].attackerId + " declared war on " +
+                                warDecisions[i].defenderId + ".");
+                }
+                List<PrototypeAiDiplomacyDecision> vassalDecisions =
+                    PrototypeFactionDiplomacy.EvaluateAutonomousVassalOffers(
+                        factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem);
+                for (int i = 0; i < vassalDecisions.Count; i++)
+                    if (vassalDecisions[i].accepted)
+                        RecordCampaignEvent(vassalDecisions[i].candidateId + " became a vassal of " +
+                            vassalDecisions[i].overlordId + ".");
                 List<PrototypeCampaignBattleResult> campaignBattles = campaignArmySystem.AdvanceHour(
                     factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem, territoryWorld.turn);
                 for (int i = 0; i < campaignBattles.Count; i++)
-                    if (campaignBattles[i].territoryCaptured) territoryChanged = true;
+                {
+                    PrototypeCampaignBattleResult battle = campaignBattles[i];
+                    if (battle.territoryCaptured)
+                    {
+                        territoryChanged = true;
+                        RecordCampaignEvent(battle.attackerId + " captured territory from " + battle.defenderId + ".");
+                    }
+                }
                 int playerTileX = playerArmy == null ? 0 :
                     Mathf.Clamp(Mathf.FloorToInt(playerArmy.transform.position.x / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.width - 1);
                 int playerTileZ = playerArmy == null ? 0 :
@@ -186,11 +217,16 @@ namespace Eldoria.WorldPrototype
                             playerArmy.ApplyCampaignBattleLoss(battle.defenderLoss, summary);
                         else playerArmy.RecordCampaignDefenseResult(summary);
                     }
-                    if (battle.territoryCaptured) territoryChanged = true;
+                    if (battle.territoryCaptured)
+                    {
+                        territoryChanged = true;
+                        RecordCampaignEvent(battle.attackerId + " seized a frontier tile from PLAYER.");
+                    }
                 }
                 List<string> aiPeace = warSystem.EvaluateAiPeace(factionHierarchy, territoryWorld, territoryWorld.turn);
                 if (aiPeace.Count > 0)
                 {
+                    for (int i = 0; i < aiPeace.Count; i++) RecordCampaignEvent(aiPeace[i]);
                     territoryChanged = true;
                     campaignArmySystem.ReconcilePositions(territoryWorld);
                 }
@@ -206,6 +242,7 @@ namespace Eldoria.WorldPrototype
                 campaignArmySystem, campaignEndgame, territoryWorld == null ? 0 : territoryWorld.turn))
             {
                 Time.timeScale = 0f;
+                RecordCampaignEvent(campaignEndgame.message);
                 Debug.Log(campaignEndgame.message);
             }
         }
@@ -1110,6 +1147,7 @@ namespace Eldoria.WorldPrototype
             var save = new PrototypeWorldSaveData
             {
                 saveVersion = 2,
+                campaignChronicle = campaignChronicle.ToArray(),
                 owners = (string[])prototypeRegionOwners.Clone(),
                 wood = woodStock,
                 stone = stoneStock,
@@ -1215,6 +1253,11 @@ namespace Eldoria.WorldPrototype
                 save.territoryEliminatedFactionIds))
                 return false;
             if (save.saveVersion < 2) MigrateLegacyCampaignTerritory();
+            campaignChronicle.Clear();
+            if (save.campaignChronicle != null)
+                for (int i = 0; i < Mathf.Min(24, save.campaignChronicle.Length); i++)
+                    if (!string.IsNullOrEmpty(save.campaignChronicle[i])) campaignChronicle.Add(save.campaignChronicle[i]);
+            if (campaignChronicle.Count == 0) RecordCampaignEvent("Campaign restored from an earlier save.");
             if (territoryWorld == null || territoryWorld.width != mapSize || territoryWorld.height != mapSize ||
                 !TerritoryRosterMatchesHierarchy()) return false;
 
@@ -1344,6 +1387,19 @@ namespace Eldoria.WorldPrototype
             }
             if (bestProvince >= 0 && regionEconomies[bestProvince] != null)
                 regionEconomies[bestProvince].farmLevel = Mathf.Max(4, regionEconomies[bestProvince].farmLevel);
+        }
+
+        private void RecordCampaignEvent(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return;
+            int turn = territoryWorld == null ? 0 : territoryWorld.turn;
+            campaignChronicle.Insert(0, "TURN " + turn + "  /  " + message);
+            if (campaignChronicle.Count > 24) campaignChronicle.RemoveAt(campaignChronicle.Count - 1);
+        }
+
+        public IReadOnlyList<string> GetCampaignChronicle()
+        {
+            return campaignChronicle;
         }
 
         public PrototypeFactionHierarchy GetFactionHierarchy() { return factionHierarchy; }
@@ -3586,6 +3642,7 @@ namespace Eldoria.WorldPrototype
     public sealed class PrototypeWorldSaveData
     {
         public int saveVersion;
+        public string[] campaignChronicle;
         public string[] owners;
         public int wood, stone, iron, food, gold;
         public int[] farmLevels, lumberLevels, quarryLevels, mineLevels, marketLevels;
