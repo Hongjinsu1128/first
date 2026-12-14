@@ -172,8 +172,15 @@ namespace Eldoria.WorldPrototype
                 PrototypeFaction faction = factionHierarchy.Find(state.factionId);
                 if (faction == null) continue;
                 PrototypeRulerProfile profile = faction.profile ?? new PrototypeRulerProfile();
-                factionHierarchy.SetFactionProgress(state.factionId, state.settlements, 1,
-                    state.prestige, profile.familyHeirlooms, profile.imperialHeirlooms);
+                if (territoryWorld != null)
+                {
+                    state.ownedTiles = territoryWorld.CountOwnedTiles(state.factionId);
+                    state.settlements = Mathf.Max(1, territoryWorld.CountOwnedSettlements(state.factionId));
+                    state.regions = Mathf.Max(1, territoryWorld.CountOwnedRegions(state.factionId));
+                    state.familyHeirlooms = territoryWorld.CountOwnedFamilyHeirlooms(state.factionId);
+                }
+                factionHierarchy.SetFactionProgress(state.factionId, state.settlements, state.regions,
+                    state.prestige, state.familyHeirlooms, profile.imperialHeirlooms);
             }
         }
 
@@ -187,9 +194,11 @@ namespace Eldoria.WorldPrototype
             if (player != null)
             {
                 PrototypeRulerProfile profile = player.profile ?? new PrototypeRulerProfile();
-                int owned = territoryWorld.CountOwnedTiles("PLAYER");
-                factionHierarchy.SetFactionProgress("PLAYER", Mathf.Max(1, 1 + (owned - 1) / 5),
-                    1, player.prestige, profile.familyHeirlooms, profile.imperialHeirlooms);
+                int settlements = Mathf.Max(1, territoryWorld.CountOwnedSettlements("PLAYER"));
+                int regions = Mathf.Max(1, territoryWorld.CountOwnedRegions("PLAYER"));
+                int heirlooms = territoryWorld.CountOwnedFamilyHeirlooms("PLAYER");
+                factionHierarchy.SetFactionProgress("PLAYER", settlements, regions,
+                    player.prestige, heirlooms, profile.imperialHeirlooms);
             }
             BuildTerritoryBorders();
             return true;
@@ -221,9 +230,11 @@ namespace Eldoria.WorldPrototype
             if (player != null)
             {
                 PrototypeRulerProfile profile = player.profile ?? new PrototypeRulerProfile();
-                int owned = territoryWorld.CountOwnedTiles("PLAYER");
-                factionHierarchy.SetFactionProgress("PLAYER", Mathf.Max(1, 1 + (owned - 1) / 5),
-                    1, player.prestige, profile.familyHeirlooms, profile.imperialHeirlooms);
+                int settlements = Mathf.Max(1, territoryWorld.CountOwnedSettlements("PLAYER"));
+                int regions = Mathf.Max(1, territoryWorld.CountOwnedRegions("PLAYER"));
+                int heirlooms = territoryWorld.CountOwnedFamilyHeirlooms("PLAYER");
+                factionHierarchy.SetFactionProgress("PLAYER", settlements, regions,
+                    player.prestige, heirlooms, profile.imperialHeirlooms);
             }
             BuildTerritoryBorders();
             return true;
