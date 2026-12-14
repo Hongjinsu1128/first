@@ -340,3 +340,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Player claims no longer advance the campaign turn merely by clicking the expansion control; campaign time remains governed by the hourly simulation.
 - Expansion costs are deducted only after a connected unclaimed tile is successfully secured. AI nations postpone expansion when their treasury cannot cover the cost.
 - The campaign UI displays the frontier claim cost and reports insufficient resources separately from the need for a reachable unclaimed tile.
+
+
+## Foundation 68 — complete player vassal administration
+
+- The Diplomacy tab now exposes a release action for each direct player vassal. Releasing a vassal clears its overlord link and tribute terms without deleting its faction or territory; the faction immediately returns to independent-sovereign diplomacy and AI decision eligibility.
+- The vassal roster no longer truncates after the first three entries. It lists every direct vassal with current loyalty state, discontent, tribute policy, field-army strength, and owned tile count.
+- The displayed vassal state is derived from the canonical discontent thresholds; it is not a separate presentation-only value.
+- Release actions are blocked after campaign end and recorded in the persistent campaign chronicle.
+- The existing hierarchy validation already covers release invariants (independent status, cleared terms, unchanged faction identity/count). The new UI path is statically checked; Unity Editor interaction and compilation remain to be verified.
