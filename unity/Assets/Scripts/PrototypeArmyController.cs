@@ -456,16 +456,22 @@ namespace Eldoria.WorldPrototype
                 List<string> activeWars = worldBootstrap.GetPlayerActiveWarTargets();
                 if (activeWars.Count > 0)
                 {
-                    if (GUI.Button(new Rect(204, 522, 170, 28), "Make Peace: " + activeWars[0]))
+                    if (GUI.Button(new Rect(204, 522, 170, 28), "Make Peace"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerMakePeace(activeWars[0], out reason);
                         status = reason;
                     }
+                    if (GUI.Button(new Rect(384, 522, 170, 28), "Peace + Border"))
+                    {
+                        string reason;
+                        worldBootstrap.TryPlayerMakePeaceWithBorderTransfer(activeWars[0], out reason);
+                        status = reason;
+                    }
                 }
                 GUI.Label(new Rect(24, 556, 545, 76), worldBootstrap.GetFactionHierarchySummary() + "\n" +
-                    worldBootstrap.GetAiNationSummary() + "\n" + worldBootstrap.GetWarSystemSummary() + "\n" +
-                    worldBootstrap.GetTerritoryWorldSummary());
+                    worldBootstrap.GetAiNationSummary() + "\n" + worldBootstrap.GetWarSystemSummary() + "  |  " +
+                    worldBootstrap.GetPlayerWarSummary() + "\n" + worldBootstrap.GetTerritoryWorldSummary());
             }
             GUI.Label(new Rect(24, 636, 400, 18), "WORLD TIME  " +
                 (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
