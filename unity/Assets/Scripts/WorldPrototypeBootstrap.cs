@@ -380,6 +380,12 @@ namespace Eldoria.WorldPrototype
                 if (state == null) continue;
                 PrototypeFaction faction = factionHierarchy.Find(state.factionId);
                 if (faction == null) continue;
+                if (faction.isEliminated)
+                {
+                    state.ownedTiles = 0; state.settlements = 0; state.regions = 0;
+                    state.familyHeirlooms = 0; state.imperialHeirlooms = 0;
+                    continue;
+                }
                 PrototypeRulerProfile profile = faction.profile ?? new PrototypeRulerProfile();
                 if (territoryWorld != null)
                 {
@@ -398,7 +404,7 @@ namespace Eldoria.WorldPrototype
         {
             if (factionHierarchy == null || territoryWorld == null) return;
             PrototypeFaction player = factionHierarchy.Find("PLAYER");
-            if (player == null) return;
+            if (player == null || player.isEliminated) return;
             PrototypeRulerProfile profile = player.profile ?? new PrototypeRulerProfile();
             factionHierarchy.SetFactionProgress("PLAYER",
                 Mathf.Max(1, territoryWorld.CountOwnedSettlements("PLAYER")),
@@ -995,7 +1001,8 @@ namespace Eldoria.WorldPrototype
             int grandLords = factionHierarchy.CountFactionsAtRank(PrototypeRulerRank.GrandLord);
             int kings = factionHierarchy.CountFactionsAtRank(PrototypeRulerRank.King);
             PrototypeFaction player = factionHierarchy.Find("PLAYER");
-            string playerRank = player == null ? "UNKNOWN" : player.rank.ToString().ToUpperInvariant();
+            string playerRank = player == null ? "UNKNOWN" :
+                player.isEliminated ? "ELIMINATED" : player.rank.ToString().ToUpperInvariant();
             int playerVassals = player == null ? 0 : factionHierarchy.CountVassals(player.factionId);
             return "POLITICS  " + factionHierarchy.Factions.Count + " FACTIONS  |  FREE " + independent +
                 "  VASSALS " + vassals + "  |  AI GL " + grandLords + " / K " + kings +
