@@ -134,9 +134,9 @@ namespace Eldoria
                 var attackerForce = ToForce(attacker);
                 var defenderForce = ToForce(defender);
                 List<VassalSupport> attackerSupport = CollectVassalSupport(
-                    hierarchy, nations, wars, war.attackerId, war.defenderId);
+                    hierarchy, nations, wars, war.attackerId, war.defenderId, currentTurn, territory.seed);
                 List<VassalSupport> defenderSupport = CollectVassalSupport(
-                    hierarchy, nations, wars, war.defenderId, war.attackerId);
+                    hierarchy, nations, wars, war.defenderId, war.attackerId, currentTurn, territory.seed);
                 AddSupportForce(attackerForce, attackerSupport);
                 AddSupportForce(defenderForce, defenderSupport);
                 PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
@@ -288,14 +288,19 @@ namespace Eldoria
 
         private List<VassalSupport> CollectVassalSupport(PrototypeFactionHierarchy hierarchy,
             IReadOnlyList<PrototypeAiNationState> nations, PrototypeWarSystem wars,
-            string overlordId, string targetFactionId)
+            string overlordId, string targetFactionId, int currentTurn, int worldSeed)
         {
             var support = new List<VassalSupport>();
             List<PrototypeFaction> vassals = hierarchy.GetDirectVassals(overlordId);
             for (int i = 0; i < vassals.Count; i++)
             {
                 PrototypeFaction vassal = vassals[i];
-                if (vassal == null || vassal.vassalTerms == null || wars.IsFactionAtWar(vassal.factionId)) continue;
+                if (vassal == null || vassal.vassalTerms == null ||
+                    wars.IsFactionAtWar(vassal.factionId)) continue;
+                PrototypeVassalState loyalty = PrototypeVassalRules.GetVassalState(vassal.vassalTerms.discontent);
+                if (loyalty >= PrototypeVassalState.Disloyal) continue;
+                if (loyalty == PrototypeVassalState.Restless &&
+                    DeterministicDispatchRoll(vassal.factionId, currentTurn, worldSeed) < 0.30f) continue;
                 PrototypeAiNationState nation = FindNation(nations, vassal.factionId);
                 if (nation == null || nation.MilitaryStrength <= 0) continue;
                 float rate = PrototypeVassalRules.GetStrikeDispatchRate(vassal.vassalTerms.policy);
@@ -361,6 +366,19 @@ namespace Eldoria
                     Mathf.FloorToInt(n.rams * rate) * 2 + Mathf.FloorToInt(n.catapults * rate) * 3;
             }
             return total;
+        }
+
+        private static float DeterministicDispatchRoll(string factionId, int turn, int seed)
+        {
+            unchecked
+            {
+                uint hash = (uint)seed;
+                hash = hash * 16777619u ^ (uint)turn;
+                if (factionId != null)
+                    for (int i = 0; i < factionId.Length; i++) hash = hash * 16777619u ^ factionId[i];
+                hash = hash * 16777619u ^ 0x51A7u;
+                return (hash & 0x00FFFFFFu) / 16777216f;
+            }
         }
 
         private static PrototypeAiNationState FindNation(IReadOnlyList<PrototypeAiNationState> nations, string id)
