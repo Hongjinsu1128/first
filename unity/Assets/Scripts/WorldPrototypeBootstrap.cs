@@ -361,7 +361,12 @@ namespace Eldoria.WorldPrototype
 
         public List<string> GetPlayerVassalIds()
         {
-            return factionHierarchy == null ? new List<string>() : factionHierarchy.GetDirectVassals("PLAYER");
+            var ids = new List<string>();
+            if (factionHierarchy == null) return ids;
+            List<PrototypeFaction> vassals = factionHierarchy.GetDirectVassals("PLAYER");
+            for (int i = 0; i < vassals.Count; i++)
+                if (vassals[i] != null) ids.Add(vassals[i].factionId);
+            return ids;
         }
 
         public bool CyclePlayerVassalPolicy(string vassalId, out string message)
@@ -386,12 +391,12 @@ namespace Eldoria.WorldPrototype
             if (!string.IsNullOrEmpty(player.overlordId) && player.vassalTerms != null)
                 return "VASSAL OF " + player.overlordId + "  |  DISCONTENT " +
                     player.vassalTerms.discontent + "  |  POLICY " + player.vassalTerms.policy;
-            List<string> vassals = factionHierarchy.GetDirectVassals("PLAYER");
+            List<PrototypeFaction> vassals = factionHierarchy.GetDirectVassals("PLAYER");
             if (vassals.Count == 0) return "VASSALS: none";
             var summaries = new List<string>();
             for (int i = 0; i < Mathf.Min(3, vassals.Count); i++)
             {
-                PrototypeFaction vassal = factionHierarchy.Find(vassals[i]);
+                PrototypeFaction vassal = vassals[i];
                 if (vassal == null || vassal.vassalTerms == null) continue;
                 summaries.Add(vassal.factionId + " " + vassal.vassalTerms.discontent +
                     " " + vassal.vassalTerms.policy);
