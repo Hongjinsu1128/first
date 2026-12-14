@@ -645,7 +645,7 @@ namespace Eldoria.WorldPrototype
             if (worldBootstrap == null) return;
             GUILayout.Label("TREASURY & PRODUCTION", campaignSectionStyle);
             GUILayout.Label(worldBootstrap.GetPrototypeEconomySummary(), campaignBodyStyle);
-            GUILayout.Label("CURRENT REGION", campaignSectionStyle);
+            GUILayout.Label("CURRENT PROVINCE", campaignSectionStyle);
             GUILayout.Label(worldBootstrap.GetRegionalIndustrySummaryAt(transform.position), campaignBodyStyle);
             GUILayout.Label("SETTLEMENT WORKS", campaignSectionStyle);
             GUILayout.Label("Found a permanent settlement on an unbuilt tile in your connected realm. Cost: W60 / S30 / G40.", campaignMutedStyle);
@@ -665,7 +665,7 @@ namespace Eldoria.WorldPrototype
             if (GUILayout.Button("Mine", campaignButtonStyle)) BuildIndustry("mine");
             if (GUILayout.Button("Market", campaignButtonStyle)) BuildIndustry("market");
             GUILayout.EndHorizontal();
-            GUILayout.Label("Industry can only be built in a region under your control.", campaignMutedStyle);
+            GUILayout.Label("Industry only produces while you hold land in that province.", campaignMutedStyle);
             GUILayout.Label("CAMPAIGN SAVE", campaignSectionStyle);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Save World", campaignButtonStyle))
@@ -775,11 +775,13 @@ namespace Eldoria.WorldPrototype
             List<string> vassals = worldBootstrap.GetPlayerVassalIds();
             for (int i = 0; i < vassals.Count; i++) if (!adjacent.Contains(vassals[i])) adjacent.Add(vassals[i]);
             adjacent.Sort(System.StringComparer.Ordinal);
+            string mapSelectedFaction = worldBootstrap.GetSelectedTerritoryFactionId();
+            if (adjacent.Contains(mapSelectedFaction)) selectedDiplomacyTarget = mapSelectedFaction;
             GUILayout.Label("SOVEREIGN RELATIONS", campaignSectionStyle);
             if (adjacent.Count > 0)
             {
                 if (!adjacent.Contains(selectedDiplomacyTarget)) selectedDiplomacyTarget = adjacent[0];
-                var visible = new string[Mathf.Min(12, adjacent.Count)];
+                var visible = new string[adjacent.Count];
                 for (int i = 0; i < visible.Length; i++) visible[i] = adjacent[i];
                 int selectedIndex = Mathf.Clamp(VisibleIndex(selectedDiplomacyTarget, visible), 0, visible.Length - 1);
                 selectedIndex = GUILayout.SelectionGrid(selectedIndex, visible, 3, campaignButtonStyle,
