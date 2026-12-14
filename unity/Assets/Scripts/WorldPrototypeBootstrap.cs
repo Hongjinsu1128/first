@@ -469,6 +469,59 @@ namespace Eldoria.WorldPrototype
             SyncPlayerFactionProgress();
             BuildTerritoryBorders();
             return true;
+        } 
+        public bool TryRecruitPlayerUnit(string unitType, out string reason)
+        {
+            if (!IsCampaignRunning() || territoryWorld == null || factionHierarchy == null ||
+                factionHierarchy.Find("PLAYER") == null || factionHierarchy.Find("PLAYER").isEliminated)
+            {
+                reason = "The player realm is not available for recruitment.";
+                return false;
+            }
+            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+            if (army == null)
+            {
+                reason = "The field army is unavailable.";
+                return false;
+            }
+            int currentX = Mathf.Clamp(Mathf.FloorToInt(army.transform.position.x / Mathf.Max(0.2f, cellSize)),
+                0, territoryWorld.width - 1);
+            int currentZ = Mathf.Clamp(Mathf.FloorToInt(army.transform.position.z / Mathf.Max(0.2f, cellSize)),
+                0, territoryWorld.height - 1);
+            PrototypeTerritoryTile rally = null;
+            int bestDistance = int.MaxValue;
+            for (int i = 0; i < territoryWorld.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territoryWorld.tiles[i];
+                if (tile == null || tile.ownerFactionId != "PLAYER" ||
+                    string.IsNullOrEmpty(tile.settlementId)) continue;
+                int distance = Mathf.Abs(tile.x - currentX) + Mathf.Abs(tile.z - currentZ);
+                if (distance < bestDistance) { bestDistance = distance; rally = tile; }
+            }
+            if (rally == null)
+            {
+                reason = "No friendly settlement is available as a recruitment center.";
+                return false;
+            }
+
+            var treasury = new PrototypeResourceBundle {
+                wood=woodStock, stone=stoneStock, iron=ironStock, food=foodStock, gold=goldStock
+            };
+            PrototypeForce force = army.GetForceSnapshot();
+            int oldSpearmen=force.spearman, oldArchers=force.archer, oldCavalry=force.cavalry;
+            int oldRams=force.ram, oldCatapults=force.catapult;
+            if (!PrototypeRecruitmentRules.TryRecruit(treasury, force, unitType, out reason)) return false;
+
+            woodStock=treasury.wood; stoneStock=treasury.stone; ironStock=treasury.iron;
+            foodStock=treasury.food; goldStock=treasury.gold;
+            Vector3 rallyPosition = new Vector3((rally.x + 0.5f) * cellSize,
+                HeightAt((rally.x + 0.5f) * cellSize, (rally.z + 0.5f) * cellSize),
+                (rally.z + 0.5f) * cellSize);
+            army.SetCampaignPosition(rallyPosition);
+            army.AddPlayerUnits(force.spearman-oldSpearmen, force.archer-oldArchers,
+                force.cavalry-oldCavalry, force.ram-oldRams, force.catapult-oldCatapults);
+            reason += " Rallied at " + rally.settlementId + ".";
+            return true;
         }
 
         public string GetTerritoryWorldSummary()
