@@ -425,7 +425,7 @@ namespace Eldoria.WorldPrototype
                 }
             }
             if (worldBootstrap != null)
-                GUI.Label(new Rect(24, 452, 535, 48), worldBootstrap.GetCampaignWorldSummary() + "\n" + worldBootstrap.GetFactionHierarchySummary());
+                GUI.Label(new Rect(24, 452, 535, 48), worldBootstrap.GetFactionHierarchySummary());
             GUI.Label(new Rect(24, 502, 300, 18), "WORLD TIME  " +
                 (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
                 "   |   Space: pause / resume");
