@@ -217,7 +217,7 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - AI wars reaching a decisive score can conclude automatically with a border settlement; army positions are reconciled after the transfer.
 - AI armies are rendered as faction-colored banners on the 3D world and update when campaign turns advance.
 - Added Editor checks for border movement, combat resolution, territorial capture, war-score changes, and army save/restore. Run via **Eldoria > Validation > Run Campaign Army Checks**.
-- Player field combat still uses the existing player army and frontier garrison integration. Player-side vassal dispatch, AI-versus-player strategic army movement, siege engines, multi-army formations, retreats/reinforcements, and tactical battle scenes remain unfinished.
+- Player field combat uses the existing player army and frontier garrison integration. Loyal vassals can dispatch policy-based forces for the player's Vassal Strike order and reinforce defense during enemy contacts; dispatched casualties are applied to their own armies. AI-versus-player strategic army movement, full fortress sieges, multi-army formations, retreats/reinforcements, and tactical battle scenes remain unfinished.
 
 
 ## Foundation 54 — deeper AI realm administration
