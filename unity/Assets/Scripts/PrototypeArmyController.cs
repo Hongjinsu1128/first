@@ -328,7 +328,7 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 560, 430), "ELDORIA — FIELD COMMAND");
+            GUI.Box(new Rect(12, 12, 560, 470), "ELDORIA — FIELD COMMAND");
             GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 440, 20), "1 Raid   2 Skirmish   3 Full assault");
             GUI.Label(new Rect(24, 78, 440, 20), "Select a red enemy garrison to engage");
@@ -351,6 +351,17 @@ namespace Eldoria.WorldPrototype
                 if (GUI.Button(new Rect(232, 376, 98, 30), "Quarry")) BuildIndustry("quarry");
                 if (GUI.Button(new Rect(336, 376, 98, 30), "Mine")) BuildIndustry("mine");
                 if (GUI.Button(new Rect(440, 376, 98, 30), "Market")) BuildIndustry("market");
+                if (GUI.Button(new Rect(24, 414, 150, 30), "Save World"))
+                {
+                    worldBootstrap.SavePrototypeWorld();
+                    status = "World saved on this device.";
+                }
+                if (GUI.Button(new Rect(184, 414, 150, 30), "Load World"))
+                {
+                    status = worldBootstrap.LoadPrototypeWorld()
+                        ? "Saved world loaded."
+                        : "No valid saved world found.";
+                }
             }
         }
     }
