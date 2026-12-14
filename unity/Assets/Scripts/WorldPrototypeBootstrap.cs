@@ -32,6 +32,7 @@ namespace Eldoria.WorldPrototype
         public Color riverColor = new Color(0.20f, 0.43f, 0.56f);
 
         private Transform generatedRoot;
+        private GameObject territoryBorderObject;
         private readonly string[] prototypeRegionOwners = new string[9];
         private readonly PrototypeRegionEconomy[] regionEconomies = new PrototypeRegionEconomy[9];
         private readonly float[] fractionalProduction = new float[5];
@@ -101,6 +102,7 @@ namespace Eldoria.WorldPrototype
             BuildEnemyGarrison();
             InitializePrototypeEconomy();
             BuildRegionBorders();
+            BuildTerritoryBorders();
         }
 
         private void Update()
@@ -112,8 +114,12 @@ namespace Eldoria.WorldPrototype
             if (territoryWorld != null) territoryWorld.turn++;
             if (aiNationSimulation != null && territoryWorld != null)
             {
-                aiNationSimulation.AdvanceHour(territoryWorld);
+                List<PrototypeAiTurnResult> results = aiNationSimulation.AdvanceHour(territoryWorld);
+                bool territoryChanged = false;
+                for (int i = 0; i < results.Count; i++)
+                    if (results[i].territoryClaimed) territoryChanged = true;
                 SyncAiFactionProgress();
+                if (territoryChanged) BuildTerritoryBorders();
             }
         }
 
@@ -178,6 +184,7 @@ namespace Eldoria.WorldPrototype
                 factionHierarchy.SetFactionProgress("PLAYER", Mathf.Max(1, 1 + (owned - 1) / 5),
                     1, player.prestige, profile.familyHeirlooms, profile.imperialHeirlooms);
             }
+            BuildTerritoryBorders();
             return true;
         }
 
@@ -366,6 +373,7 @@ namespace Eldoria.WorldPrototype
             if (army != null) army.ReadSaveData(save);
             PrototypeEnemyGarrison garrison = FindObjectOfType<PrototypeEnemyGarrison>();
             if (garrison != null) garrison.ReadSaveData(save);
+            BuildTerritoryBorders();
             return true;
         }
 
@@ -1322,6 +1330,74 @@ namespace Eldoria.WorldPrototype
             renderer.sharedMaterial = CreateSimpleMaterial(riverColor);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+        }
+
+        private void BuildTerritoryBorders()
+        {
+            if (generatedRoot == null || territoryWorld == null || territoryWorld.tiles == null) return;
+            if (territoryBorderObject != null)
+            {
+                MeshFilter oldFilter = territoryBorderObject.GetComponent<MeshFilter>();
+                if (oldFilter != null && oldFilter.sharedMesh != null) Destroy(oldFilter.sharedMesh);
+                Destroy(territoryBorderObject);
+                territoryBorderObject = null;
+            }
+
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            const float halfWidth = 0.045f;
+            for (int z = 0; z < territoryWorld.height; z++)
+            for (int x = 0; x < territoryWorld.width; x++)
+            {
+                PrototypeTerritoryTile tile = territoryWorld.GetTile(x, z);
+                if (tile == null || !tile.isLand || string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                PrototypeTerritoryTile east = territoryWorld.GetTile(x + 1, z);
+                if (east != null && east.isLand && east.ownerFactionId != tile.ownerFactionId)
+                {
+                    float bx = (x + 1) * cellSize;
+                    AddTerritoryBorderQuad(vertices, triangles,
+                        new Vector2(bx - halfWidth, z * cellSize),
+                        new Vector2(bx + halfWidth, z * cellSize),
+                        new Vector2(bx - halfWidth, (z + 1) * cellSize),
+                        new Vector2(bx + halfWidth, (z + 1) * cellSize));
+                }
+                PrototypeTerritoryTile south = territoryWorld.GetTile(x, z + 1);
+                if (south != null && south.isLand && south.ownerFactionId != tile.ownerFactionId)
+                {
+                    float bz = (z + 1) * cellSize;
+                    AddTerritoryBorderQuad(vertices, triangles,
+                        new Vector2(x * cellSize, bz - halfWidth),
+                        new Vector2(x * cellSize, bz + halfWidth),
+                        new Vector2((x + 1) * cellSize, bz - halfWidth),
+                        new Vector2((x + 1) * cellSize, bz + halfWidth));
+                }
+            }
+            if (vertices.Count == 0) return;
+            var mesh = new Mesh { name = "Faction Territory Frontier Mesh" };
+            if (vertices.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            territoryBorderObject = new GameObject("Faction Territory Frontiers");
+            territoryBorderObject.transform.SetParent(generatedRoot, false);
+            territoryBorderObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = territoryBorderObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = CreateSimpleMaterial(new Color(0.78f, 0.66f, 0.38f));
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
+
+        private void AddTerritoryBorderQuad(List<Vector3> vertices, List<int> triangles,
+            Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+        {
+            int start = vertices.Count;
+            vertices.Add(new Vector3(a.x, HeightAt(a.x, a.y) + 0.16f, a.y));
+            vertices.Add(new Vector3(b.x, HeightAt(b.x, b.y) + 0.16f, b.y));
+            vertices.Add(new Vector3(c.x, HeightAt(c.x, c.y) + 0.16f, c.y));
+            vertices.Add(new Vector3(d.x, HeightAt(d.x, d.y) + 0.16f, d.y));
+            triangles.Add(start); triangles.Add(start + 2); triangles.Add(start + 1);
+            triangles.Add(start + 1); triangles.Add(start + 2); triangles.Add(start + 3);
         }
 
         private void BuildRegionBorders()
