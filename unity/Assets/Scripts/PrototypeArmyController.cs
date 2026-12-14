@@ -117,6 +117,8 @@ namespace Eldoria.WorldPrototype
                 enemy.captured = true;
                 enemy.name = "Captured Outpost";
                 enemy.SetCapturedAppearance();
+                if (worldBootstrap != null)
+                    worldBootstrap.CaptureRegionAt(enemy.transform.position);
             }
 
             string captureText = result.captured ? " | OUTPOST CAPTURED" : "";
@@ -328,6 +330,8 @@ namespace Eldoria.WorldPrototype
             GUI.Label(new Rect(24, 182, 440, 18), "BATTLE LOG");
             for (int i = 0; i < battleLog.Count; i++)
                 GUI.Label(new Rect(24, 200 + i * 18, 440, 18), (i + 1) + ". " + battleLog[i]);
+            if (worldBootstrap != null)
+                GUI.Label(new Rect(24, 222, 440, 18), "CONTROLLED REGIONS: " + worldBootstrap.GetPlayerControlledRegionCount() + " / 9");
         }
     }
 
