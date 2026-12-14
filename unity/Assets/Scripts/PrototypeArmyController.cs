@@ -982,6 +982,10 @@ namespace Eldoria.WorldPrototype
                 {
                     string reason; worldBootstrap.CyclePlayerVassalPolicy(selectedDiplomacyTarget, out reason); status = reason;
                 }
+                if (vassals.Contains(selectedDiplomacyTarget) && GUILayout.Button("Release Vassal", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerReleaseVassal(selectedDiplomacyTarget, out reason); status = reason;
+                }
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Non-Aggression", campaignButtonStyle))
