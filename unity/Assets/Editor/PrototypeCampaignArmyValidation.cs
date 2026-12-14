@@ -10,6 +10,35 @@ namespace Eldoria.Editor
         [MenuItem("Eldoria/Validation/Run Campaign Army Checks")]
         public static void Run()
         {
+            var siegeAttacker = new PrototypeForce { spearman=200, archer=20, ram=8, catapult=4 };
+            var siegeDefender = new PrototypeForce { spearman=12, archer=6 };
+            int siegeLoyalty = 100, siegeWalls = 2, siegeBuildings = 2, siegeRounds = 0;
+            bool siegeCaptured = false;
+            for (int round = 0; round < 6 && !siegeCaptured; round++)
+            {
+                PrototypeCombatResult assault = PrototypeCombatRules.Resolve("assault",
+                    siegeAttacker, siegeDefender, siegeWalls, siegeBuildings,
+                    siegeLoyalty, "plains", true);
+                siegeAttacker.ApplyLoss(assault.attackerLoss);
+                siegeDefender.ApplyLoss(assault.defenderLoss);
+                siegeWalls = Mathf.Max(0, siegeWalls - assault.wallReduction);
+                siegeBuildings = Mathf.Max(0, siegeBuildings - assault.buildingDamage);
+                siegeLoyalty = Mathf.Clamp(siegeLoyalty + assault.loyaltyDelta, 0, 100);
+                siegeCaptured = assault.captured;
+                siegeRounds++;
+            }
+            Check(siegeCaptured && siegeRounds >= 2 && siegeLoyalty == 0,
+                "Repeated assaults can reduce a defended capital's loyalty to zero and capture it");
+            PrototypeCombatResult raid = PrototypeCombatRules.Resolve("raid",
+                siegeAttacker, new PrototypeForce { spearman=8, archer=4 },
+                1, 1, 100, "forest", true);
+            Check(!raid.captured && raid.attackerLoss <= 0.65f && raid.defenderLoss <= 0.65f,
+                "Raids inflict limited losses without capturing or reducing settlement loyalty");
+            PrototypeCombatResult skirmish = PrototypeCombatRules.Resolve("skirmish",
+                siegeAttacker, new PrototypeForce { spearman=8, archer=4 },
+                1, 1, 100, "plains", true);
+            Check(!skirmish.captured, "Skirmishes cannot capture territory outright");
+
             var hierarchy = new PrototypeFactionHierarchy();
             hierarchy.CreateStartingFactions(45);
             var ids = new List<string>();
