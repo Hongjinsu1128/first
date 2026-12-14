@@ -83,6 +83,7 @@ namespace Eldoria
             PrototypeFaction proposer = hierarchy == null ? null : hierarchy.Find(proposerId);
             PrototypeFaction target = hierarchy == null ? null : hierarchy.Find(targetId);
             if (proposer == null || target == null || proposer == target ||
+                proposer.isEliminated || target.isEliminated ||
                 treaty == PrototypeTreatyType.None || !Enum.IsDefined(typeof(PrototypeTreatyType), treaty))
             {
                 reason = "Invalid diplomatic target or treaty.";
