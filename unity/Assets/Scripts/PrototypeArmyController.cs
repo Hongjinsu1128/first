@@ -718,6 +718,37 @@ namespace Eldoria.WorldPrototype
                     status = worldBootstrap.LoadPrototypeWorld() ? "Saved world loaded." : "No valid saved world found.";
                 GUILayout.EndHorizontal();
             }
+            GUILayout.Label("RECRUITMENT", campaignSectionStyle);
+            GUILayout.Label("Recruit at the nearest friendly settlement. New troops join your field army there.", campaignMutedStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Spearmen +5", campaignButtonStyle))
+            {
+                string reason; worldBootstrap.TryRecruitPlayerUnit("spearmen", out reason); status = reason;
+            }
+            if (GUILayout.Button("Archers +5", campaignButtonStyle))
+            {
+                string reason; worldBootstrap.TryRecruitPlayerUnit("archers", out reason); status = reason;
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.Label(PrototypeRecruitmentRules.GetCostSummary("spearmen") +
+                "   /   " + PrototypeRecruitmentRules.GetCostSummary("archers"), campaignMutedStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Cavalry +2", campaignButtonStyle))
+            {
+                string reason; worldBootstrap.TryRecruitPlayerUnit("cavalry", out reason); status = reason;
+            }
+            if (GUILayout.Button("Ram +1", campaignButtonStyle))
+            {
+                string reason; worldBootstrap.TryRecruitPlayerUnit("ram", out reason); status = reason;
+            }
+            if (GUILayout.Button("Catapult +1", campaignButtonStyle))
+            {
+                string reason; worldBootstrap.TryRecruitPlayerUnit("catapult", out reason); status = reason;
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.Label(PrototypeRecruitmentRules.GetCostSummary("cavalry") + "   /   " +
+                PrototypeRecruitmentRules.GetCostSummary("ram") + "   /   " +
+                PrototypeRecruitmentRules.GetCostSummary("catapult"), campaignMutedStyle);
             GUILayout.Label("LATEST ENCOUNTER", campaignSectionStyle);
             GUILayout.Label(lastBattleSummary, campaignBodyStyle);
             GUILayout.Label("BATTLE LOG", campaignSectionStyle);
