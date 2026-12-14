@@ -438,7 +438,9 @@ namespace Eldoria.WorldPrototype
 
         public bool TryPlayerClaimAdjacent()
         {
-            if (territoryWorld == null) return false;
+            if (!IsCampaignRunning() || territoryWorld == null ||
+                factionHierarchy == null || factionHierarchy.Find("PLAYER") == null ||
+                factionHierarchy.Find("PLAYER").isEliminated) return false;
             territoryWorld.turn++;
             PrototypeTerritoryTile tile;
             if (!territoryWorld.TryClaimAdjacent("PLAYER", territoryWorld.turn, out tile)) return false;
@@ -473,7 +475,7 @@ namespace Eldoria.WorldPrototype
 
         public bool TryCaptureEnemyTerritory(string enemyFactionId, Vector3 worldPosition)
         {
-            if (territoryWorld == null || warSystem == null ||
+            if (!IsCampaignRunning() || territoryWorld == null || warSystem == null ||
                 warSystem.GetActiveWar("PLAYER", enemyFactionId) == null) return false;
             int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.width - 1);
             int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.height - 1);
@@ -546,6 +548,11 @@ namespace Eldoria.WorldPrototype
 
         public bool CyclePlayerVassalPolicy(string vassalId, out string message)
         {
+            if (!IsCampaignRunning())
+            {
+                message = "The campaign has ended.";
+                return false;
+            }
             PrototypeFaction vassal = factionHierarchy == null ? null : factionHierarchy.Find(vassalId);
             if (vassal == null || vassal.overlordId != "PLAYER" || vassal.vassalTerms == null)
             {
@@ -581,6 +588,11 @@ namespace Eldoria.WorldPrototype
 
         public bool TryPlayerOfferVassalage(string targetFactionId, out string reason)
         {
+            if (!IsCampaignRunning())
+            {
+                reason = "The campaign has ended.";
+                return false;
+            }
             if (factionHierarchy == null || territoryWorld == null ||
                 !territoryWorld.AreFactionsAdjacent("PLAYER", targetFactionId))
             {
@@ -653,6 +665,11 @@ namespace Eldoria.WorldPrototype
 
         public bool TryPlayerOfferTreaty(string targetFactionId, PrototypeTreatyType treaty, out string reason)
         {
+            if (!IsCampaignRunning())
+            {
+                reason = "The campaign has ended.";
+                return false;
+            }
             if (diplomacySystem == null) diplomacySystem = new PrototypeDiplomacySystem();
             int score;
             return diplomacySystem.TryOfferTreaty(factionHierarchy, territoryWorld, warSystem,
@@ -662,6 +679,11 @@ namespace Eldoria.WorldPrototype
 
         public bool TryPlayerBreakTreaty(string targetFactionId, out string reason)
         {
+            if (!IsCampaignRunning())
+            {
+                reason = "The campaign has ended.";
+                return false;
+            }
             if (diplomacySystem == null)
             {
                 reason = "Diplomacy system is unavailable.";
@@ -690,6 +712,11 @@ namespace Eldoria.WorldPrototype
 
         public bool TryPlayerDeclareWar(string targetFactionId, out string reason)
         {
+            if (!IsCampaignRunning())
+            {
+                reason = "The campaign has ended.";
+                return false;
+            }
             if (diplomacySystem != null && diplomacySystem.BlocksWar("PLAYER", targetFactionId,
                 territoryWorld == null ? 0 : territoryWorld.turn))
             {
@@ -703,6 +730,11 @@ namespace Eldoria.WorldPrototype
 
         public bool TryPlayerMakePeace(string targetFactionId, out string reason)
         {
+            if (!IsCampaignRunning())
+            {
+                reason = "The campaign has ended.";
+                return false;
+            }
             if (warSystem == null || territoryWorld == null)
             {
                 reason = "War system is unavailable.";
@@ -714,6 +746,11 @@ namespace Eldoria.WorldPrototype
 
         public bool TryPlayerMakePeaceWithBorderTransfer(string targetFactionId, out string reason)
         {
+            if (!IsCampaignRunning())
+            {
+                reason = "The campaign has ended.";
+                return false;
+            }
             if (warSystem == null || territoryWorld == null)
             {
                 reason = "War system is unavailable.";
@@ -744,16 +781,27 @@ namespace Eldoria.WorldPrototype
             return warSystem != null && warSystem.AddWarScore(sideId, opponentId, scoreDelta);
         }
 
+        public bool IsCampaignRunning()
+        {
+            return campaignEndgame == null ||
+                campaignEndgame.outcome == PrototypeCampaignOutcome.InProgress;
+        }
+
         public bool CanPlayerCallVassalStrike()
         {
             PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
-            return player != null && player.rank != PrototypeRulerRank.Lord &&
-                factionHierarchy.CountVassals("PLAYER") > 0;
+            return IsCampaignRunning() && player != null && !player.isEliminated &&
+                player.rank != PrototypeRulerRank.Lord && factionHierarchy.CountVassals("PLAYER") > 0;
         }
 
         public PrototypeForce PreparePlayerVassalStrike(string targetFactionId,
             out List<PrototypeVassalDispatchRecord> dispatches)
         {
+            if (!CanPlayerCallVassalStrike())
+            {
+                dispatches = new List<PrototypeVassalDispatchRecord>();
+                return new PrototypeForce();
+            }
             if (campaignArmySystem == null) campaignArmySystem = new PrototypeCampaignArmySystem();
             return campaignArmySystem.PrepareVassalStrike(factionHierarchy,
                 aiNationSimulation == null ? null : aiNationSimulation.Nations, warSystem,
@@ -774,6 +822,27 @@ namespace Eldoria.WorldPrototype
         public string GetCampaignArmySummary()
         {
             return campaignArmySystem == null ? "CAMPAIGN ARMIES: unavailable" : campaignArmySystem.GetSummary();
+        }
+
+        public string GetCampaignEndgameSummary()
+        {
+            if (campaignEndgame == null) return "CAMPAIGN: unavailable";
+            return campaignEndgame.outcome.ToString().ToUpperInvariant() +
+                "  |  TURN " + campaignEndgame.elapsedTurns + "  |  " + campaignEndgame.message;
+        }
+
+        public string GetPlayerClimateCoverage()
+        {
+            if (territoryWorld == null || factionHierarchy == null) return "CLIMATE: unavailable";
+            var coalition = new List<string>();
+            for (int i = 0; i < factionHierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = factionHierarchy.Factions[i];
+                if (faction != null && !faction.isEliminated &&
+                    factionHierarchy.GetPoliticalRoot(faction.factionId) == "PLAYER")
+                    coalition.Add(faction.factionId);
+            }
+            return territoryWorld.GetCoalitionClimateCoverage(coalition);
         }
 
         public string GetWarSystemSummary()
