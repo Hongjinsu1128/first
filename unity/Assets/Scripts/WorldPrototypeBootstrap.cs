@@ -860,9 +860,12 @@ namespace Eldoria.WorldPrototype
                 PrototypeFaction vassal = vassals[i];
                 if (vassal == null || vassal.vassalTerms == null) continue;
                 PrototypeVassalState state = PrototypeVassalRules.GetVassalState(vassal.vassalTerms.discontent);
-                PrototypeAiNationState nation = aiNationSimulation == null ? null :
-                    aiNationSimulation.Nations.Find(n => n != null && n.factionId == vassal.factionId);
-                int army = nation == null ? 0 : nation.MilitaryStrength;
+                int army = 0;
+                if (aiNationSimulation != null)
+                    for (int n = 0; n < aiNationSimulation.Nations.Count; n++)
+                        if (aiNationSimulation.Nations[n] != null &&
+                            aiNationSimulation.Nations[n].factionId == vassal.factionId)
+                        { army = aiNationSimulation.Nations[n].MilitaryStrength; break; }
                 summaries.Add(vassal.factionId + "  " + state.ToString().ToUpperInvariant() +
                     "  DIS " + vassal.vassalTerms.discontent + "/100  " + vassal.vassalTerms.policy +
                     "  ARMY " + army + "  LAND " +
