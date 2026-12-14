@@ -632,6 +632,7 @@ namespace Eldoria.WorldPrototype
                 " / LOYALTY " + tile.loyalty + lootText + captureText;
             status = summary;
             RecordCampaignDefenseResult(summary);
+            worldBootstrap.RecordPlayerCampaignEvent(summary);
 
             if (string.IsNullOrEmpty(captureText) && !IsDefeated)
             {
