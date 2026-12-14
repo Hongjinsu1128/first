@@ -496,5 +496,22 @@ namespace Eldoria
             return "AI NATIONS " + active + "  |  FOOD ALERT " + lowFood +
                 "  |  COMBINED FORCE " + totalArmy;
         }
+
+        public string GetSummary(PrototypeFactionHierarchy hierarchy)
+        {
+            int active = 0, lowFood = 0, totalArmy = 0, eliminated = 0;
+            for (int i = 0; i < nations.Count; i++)
+            {
+                PrototypeAiNationState nation = nations[i];
+                if (nation == null) continue;
+                PrototypeFaction faction = hierarchy == null ? null : hierarchy.Find(nation.factionId);
+                if (faction != null && faction.isEliminated) { eliminated++; continue; }
+                active++;
+                if (nation.food < 90) lowFood++;
+                totalArmy += nation.MilitaryStrength;
+            }
+            return "AI SOVEREIGNS " + active + " ACTIVE / " + eliminated +
+                " ELIMINATED  |  FOOD ALERT " + lowFood + "  |  COMBINED FORCE " + totalArmy;
+        }
     }
 }
