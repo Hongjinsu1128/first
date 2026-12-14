@@ -379,8 +379,8 @@ namespace Eldoria.WorldPrototype
                 if (!campaignArmyMarkers.TryGetValue(army.factionId, out marker) || marker == null) continue;
                 PrototypeTerritoryTile tile = territoryWorld.GetTile(army.tileX, army.tileZ);
                 if (tile == null) continue;
-                float x = (tile.x + 0.5f) * cellSize;
-                float z = (tile.z + 0.5f) * cellSize;
+                float x = (tile.x + 0.68f) * cellSize;
+                float z = (tile.z + 0.68f) * cellSize;
                 marker.localPosition = new Vector3(x, HeightAt(x, z), z);
                 marker.gameObject.name = "Campaign Army " + army.factionId + " [" + army.order + "]";
             }
@@ -2437,26 +2437,44 @@ namespace Eldoria.WorldPrototype
             for (int i = 0; i < territoryWorld.tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = territoryWorld.tiles[i];
-                if (tile == null || !tile.isLand || tile.isCapital ||
-                    string.IsNullOrEmpty(tile.settlementId) || string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                if (tile == null || !tile.isLand || string.IsNullOrEmpty(tile.settlementId) ||
+                    string.IsNullOrEmpty(tile.ownerFactionId) ||
+                    (tile.isCapital && tile.ownerFactionId == "PLAYER")) continue;
                 float x = (tile.x + 0.5f) * cellSize;
                 float z = (tile.z + 0.5f) * cellSize;
-                var settlement = new GameObject("Settlement " + tile.settlementId).transform;
+                bool capital = tile.isCapital;
+                var settlement = new GameObject((capital ? "Capital " : "Settlement ") + tile.settlementId).transform;
                 settlement.SetParent(campaignSettlementVisualRoot, false);
                 settlement.localPosition = new Vector3(x, HeightAt(x, z) + 0.06f, z);
                 Color factionColor = GetCampaignFactionColor(tile.ownerFactionId);
-                Color timber = new Color(0.29f, 0.22f, 0.16f);
-                CreatePrimitive(settlement, PrimitiveType.Cube, "Hall", new Vector3(0f, 0.28f, 0f),
-                    new Vector3(0.72f, 0.56f, 0.62f), timber);
-                CreatePrimitive(settlement, PrimitiveType.Cube, "Roof", new Vector3(0f, 0.62f, 0f),
-                    new Vector3(0.84f, 0.16f, 0.72f), factionColor);
-                CreatePrimitive(settlement, PrimitiveType.Cube, "Storehouse", new Vector3(0.52f, 0.18f, -0.34f),
-                    new Vector3(0.38f, 0.36f, 0.38f), new Color(0.43f, 0.34f, 0.22f));
+                Color timber = capital ? new Color(0.34f, 0.34f, 0.32f) : new Color(0.29f, 0.22f, 0.16f);
+                Vector3 hallSize = capital ? new Vector3(1.05f, 0.88f, 0.96f) : new Vector3(0.72f, 0.56f, 0.62f);
+                CreatePrimitive(settlement, PrimitiveType.Cube, capital ? "Keep" : "Hall",
+                    new Vector3(0f, hallSize.y * 0.5f, 0f), hallSize, timber);
+                CreatePrimitive(settlement, PrimitiveType.Cube, "Roof",
+                    new Vector3(0f, hallSize.y + 0.08f, 0f),
+                    capital ? new Vector3(1.22f, 0.18f, 1.12f) : new Vector3(0.84f, 0.16f, 0.72f),
+                    factionColor);
+                CreatePrimitive(settlement, PrimitiveType.Cube, "Storehouse",
+                    capital ? new Vector3(0.72f, 0.22f, -0.52f) : new Vector3(0.52f, 0.18f, -0.34f),
+                    capital ? new Vector3(0.48f, 0.44f, 0.48f) : new Vector3(0.38f, 0.36f, 0.38f),
+                    new Color(0.43f, 0.34f, 0.22f));
+                if (capital)
+                {
+                    CreatePrimitive(settlement, PrimitiveType.Cylinder, "West Tower",
+                        new Vector3(-0.56f, 0.66f, 0.42f), new Vector3(0.20f, 1.30f, 0.20f),
+                        new Color(0.40f, 0.41f, 0.42f));
+                    CreatePrimitive(settlement, PrimitiveType.Cylinder, "East Tower",
+                        new Vector3(0.56f, 0.66f, 0.42f), new Vector3(0.20f, 1.30f, 0.20f),
+                        new Color(0.40f, 0.41f, 0.42f));
+                }
                 CreatePrimitive(settlement, PrimitiveType.Cylinder, "Settlement Banner Pole",
-                    new Vector3(-0.48f, 0.64f, 0.34f), new Vector3(0.025f, 0.58f, 0.025f),
+                    new Vector3(-0.48f, capital ? 1.12f : 0.64f, 0.34f),
+                    new Vector3(0.025f, capital ? 0.86f : 0.58f, 0.025f),
                     new Color(0.62f, 0.49f, 0.30f));
                 CreatePrimitive(settlement, PrimitiveType.Cube, "Settlement Banner",
-                    new Vector3(-0.35f, 0.78f, 0.34f), new Vector3(0.25f, 0.22f, 0.035f), factionColor);
+                    new Vector3(-0.35f, capital ? 1.42f : 0.78f, 0.34f),
+                    new Vector3(0.25f, 0.22f, 0.035f), factionColor);
             }
         }
 
