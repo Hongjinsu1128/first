@@ -238,7 +238,9 @@ namespace Eldoria
                 int terrainScore = tile.terrainClass == 0 ? 4 :
                     tile.terrainClass == 1 ? 2 : tile.terrainClass == 2 ? 0 : -3;
                 int tie = StableTieBreak(tile.x, tile.z, factionId, claimTurn);
-                int score = neighbors * 100 + terrainScore * 10 + tie;
+                int settlementBonus = string.IsNullOrEmpty(tile.settlementId) ? 0 : 300;
+                int heirloomBonus = string.IsNullOrEmpty(tile.familyHeirloomId) ? 0 : 150;
+                int score = neighbors * 100 + settlementBonus + heirloomBonus + terrainScore * 10 + tie;
                 if (score > bestScore) { bestScore = score; bestIndex = i; }
             }
             if (bestIndex < 0) return false;
