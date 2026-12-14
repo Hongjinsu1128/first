@@ -319,9 +319,16 @@ namespace Eldoria.WorldPrototype
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 5f);
         }
 
+        private void BuildIndustry(string industry)
+        {
+            if (worldBootstrap == null) return;
+            worldBootstrap.TryBuildRegionalIndustry(transform.position, industry, out string message);
+            status = message;
+        }
+
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 560, 365), "ELDORIA — FIELD COMMAND");
+            GUI.Box(new Rect(12, 12, 560, 430), "ELDORIA — FIELD COMMAND");
             GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 440, 20), "1 Raid   2 Skirmish   3 Full assault");
             GUI.Label(new Rect(24, 78, 440, 20), "Select a red enemy garrison to engage");
@@ -336,7 +343,15 @@ namespace Eldoria.WorldPrototype
             if (worldBootstrap != null)
                 GUI.Label(new Rect(24, 295, 520, 18), "CONTROLLED REGIONS: " + worldBootstrap.GetPlayerControlledRegionCount() + " / 9");
             if (worldBootstrap != null)
+            {
                 GUI.Label(new Rect(24, 318, 530, 36), worldBootstrap.GetPrototypeEconomySummary());
+                GUI.Label(new Rect(24, 354, 530, 18), "DEVELOP THE REGION UNDER YOUR ARMY");
+                if (GUI.Button(new Rect(24, 376, 98, 30), "Farm")) BuildIndustry("farm");
+                if (GUI.Button(new Rect(128, 376, 98, 30), "Lumber")) BuildIndustry("lumber");
+                if (GUI.Button(new Rect(232, 376, 98, 30), "Quarry")) BuildIndustry("quarry");
+                if (GUI.Button(new Rect(336, 376, 98, 30), "Mine")) BuildIndustry("mine");
+                if (GUI.Button(new Rect(440, 376, 98, 30), "Market")) BuildIndustry("market");
+            }
         }
     }
 
