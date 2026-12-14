@@ -243,13 +243,16 @@ namespace Eldoria.Editor
                 playerDefenseCapital.x, playerDefenseCapital.z);
             Check(playerDefenseBattles.Count == 1 && playerDefenseBattles[0].territoryCaptured &&
                 playerDefenseBattles[0].playerArmyEngaged &&
+                !playerDefenseBattles[0].territoryCaptured &&
+                playerDefenseCapital.loyalty < 100 &&
+                playerDefenseCapital.garrisonSpearmen == 0 &&
                 !playerDefenseTerritory.IsFactionEliminated("PLAYER"),
-                "A nearby field army personally defends the frontier and its capital can fall");
+                "A nearby field army and local garrison fight together while the capital's loyalty falls");
 
             if (playerDefenseBattles.Count > 0)
                 weakPlayerForce.ApplyLoss(playerDefenseBattles[0].defenderLoss);
             int localGarrisonBattles = 0;
-            for (int turn = 2; turn <= 30 && !playerDefenseTerritory.IsFactionEliminated("PLAYER"); turn++)
+            for (int turn = 2; turn <= 100 && !playerDefenseTerritory.IsFactionEliminated("PLAYER"); turn++)
             {
                 List<PrototypeCampaignBattleResult> siege = playerDefenseArmies.AdvancePlayerDefenseHour(
                     playerDefenseHierarchy, playerDefenseTerritory, playerDefenseAi.Nations,
