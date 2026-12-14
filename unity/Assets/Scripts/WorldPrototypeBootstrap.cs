@@ -2157,6 +2157,8 @@ namespace Eldoria.WorldPrototype
         public int enemySpearman, enemyArcher, enemyCavalry, enemyRam, enemyCatapult;
         public int enemyWallLevel, enemyBuildingLevel, enemyLoyalty, enemyInitialForceTotal;
         public bool enemyDefeated, enemyCaptured, enemyRetreating, enemyHasRetreatDestination;
+        public string selectedCommand, lastBattleSummary;
+        public string[] battleLog;
     }
 
 }
