@@ -885,9 +885,11 @@ namespace Eldoria.WorldPrototype
                 float y = HeightAt(x, z);
                 if (y < 0.55f) continue;
                 float scale = 0.72f + (float)random.NextDouble() * 0.9f;
-                float hueShift = (float)random.NextDouble() * 0.08f - 0.04f;
-                Color canopyDark = Color.HSVToRGB(0.31f + hueShift, 0.48f, 0.34f + (float)random.NextDouble() * 0.12f);
-                Color canopyLight = Color.HSVToRGB(0.27f + hueShift, 0.42f, 0.48f + (float)random.NextDouble() * 0.14f);
+                // Quantized palette keeps a painterly variation while preserving material reuse for GPU instancing.
+                float hueShift = (random.Next(5) - 2) * 0.018f;
+                float shadeStep = random.Next(3) * 0.035f;
+                Color canopyDark = Color.HSVToRGB(0.31f + hueShift, 0.48f, 0.34f + shadeStep);
+                Color canopyLight = Color.HSVToRGB(0.27f + hueShift, 0.42f, 0.48f + shadeStep);
                 var tree = new GameObject("Tree Cluster");
                 tree.transform.SetParent(parent, false);
                 tree.transform.position = new Vector3(x, y, z);
