@@ -66,6 +66,10 @@ namespace Eldoria.Editor
             Check(rebelled && hierarchy.Find("AI_002").IsIndependent &&
                 hierarchy.CountVassals("AI_001") == 0,
                 "A rebellion releases the vassal without deleting its faction");
+            hierarchy.SetFactionProgress("AI_001", 8, 2, 1200, 5, 2);
+            Check(hierarchy.Find("AI_001").rank == PrototypeRulerRank.King &&
+                PrototypeVassalRules.GetMaxVassals(PrototypeRulerRank.King) == 8,
+                "King progression unlocks the eight-vassal capacity");
 
             var playerTarget = hierarchy.Find("PLAYER");
             Check(playerTarget != null && playerTarget.IsIndependent,
