@@ -429,6 +429,30 @@ namespace Eldoria
             return count;
         }
 
+        public PrototypeResourceBundle GetHourlyProduction(string factionId)
+        {
+            var production = new PrototypeResourceBundle();
+            if (string.IsNullOrEmpty(factionId)) return production;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                switch (tile.terrainClass)
+                {
+                    case 0: production.food += 1; break;
+                    case 1: production.wood += 2; production.food += 1; break;
+                    case 2: production.stone += 2; production.iron += 1; break;
+                    default: production.stone += 1; production.iron += 2; break;
+                }
+                if (!string.IsNullOrEmpty(tile.settlementId))
+                {
+                    production.food += 2;
+                    production.gold += 1;
+                }
+            }
+            return production;
+        }
+
         public int CountOwnedSettlements(string factionId)
         {
             var settlements = new HashSet<string>();
