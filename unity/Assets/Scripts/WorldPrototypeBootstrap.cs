@@ -296,12 +296,13 @@ namespace Eldoria.WorldPrototype
                     Mathf.Sin(angle) * r * 0.43f);
                 int next = (i + 1) % sides;
                 int tri = i * 6;
+                // Reverse winding so the rock faces point outward under back-face culling.
                 triangles[tri] = i;
-                triangles[tri + 1] = next;
-                triangles[tri + 2] = sides + i;
+                triangles[tri + 1] = sides + i;
+                triangles[tri + 2] = next;
                 triangles[tri + 3] = next;
-                triangles[tri + 4] = sides + next;
-                triangles[tri + 5] = sides + i;
+                triangles[tri + 4] = sides + i;
+                triangles[tri + 5] = sides + next;
             }
             vertices[sides * 2] = new Vector3(radius * 0.08f, height, -radius * 0.06f);
             var upperTriangles = new List<int>();
@@ -309,8 +310,8 @@ namespace Eldoria.WorldPrototype
             {
                 int next = (i + 1) % sides;
                 upperTriangles.Add(sides + i);
-                upperTriangles.Add(sides + next);
                 upperTriangles.Add(sides * 2);
+                upperTriangles.Add(sides + next);
             }
             var mesh = new Mesh { name = peakName + " Mesh" };
             mesh.vertices = vertices;
