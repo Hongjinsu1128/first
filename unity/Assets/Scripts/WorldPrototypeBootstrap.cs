@@ -876,10 +876,7 @@ namespace Eldoria.WorldPrototype
 
         public int GetPlayerControlledRegionCount()
         {
-            int count = 0;
-            for (int i = 0; i < prototypeRegionOwners.Length; i++)
-                if (prototypeRegionOwners[i] == "Player") count++;
-            return count;
+            return territoryWorld == null ? 0 : territoryWorld.CountOwnedRegions("PLAYER");
         }
 
         private void ClearGenerated()
