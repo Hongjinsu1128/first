@@ -29,6 +29,7 @@ namespace Eldoria.WorldPrototype
         private PrototypeForce playerForce = new PrototypeForce { spearman = 80, archer = 35, cavalry = 12, ram = 4, catapult = 2 };
         private readonly List<string> battleLog = new List<string>();
         private string lastBattleSummary = "No battles yet.";
+        public bool IsDefeated => playerForce == null || playerForce.Total <= 0;
 
         private void Start()
         {
@@ -45,6 +46,12 @@ namespace Eldoria.WorldPrototype
 
         private void Update()
         {
+            if (IsDefeated)
+            {
+                hasDestination = false;
+                status = "Your field army has been defeated.";
+                return;
+            }
             if (worldCamera == null) worldCamera = Camera.main;
             if (terrainCollider == null) FindTerrain();
             if (Input.GetKeyDown(KeyCode.Alpha1)) { selectedCommand = "raid"; status = "Command: Raid"; }
@@ -88,7 +95,7 @@ namespace Eldoria.WorldPrototype
 
         private void ResolveEncounter(PrototypeEnemyGarrison enemy)
         {
-            if (enemy == null) return;
+            if (enemy == null || IsDefeated) return;
             if (enemy.captured)
             {
                 status = "This outpost is already under your control.";
@@ -128,7 +135,7 @@ namespace Eldoria.WorldPrototype
 
         public void ResolveEnemyContact(PrototypeEnemyGarrison enemy)
         {
-            if (enemy == null || enemy.captured || enemy.force.Total <= 0) return;
+            if (enemy == null || enemy.captured || enemy.force.Total <= 0 || IsDefeated) return;
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
                 "assault", enemy.force, playerForce, 0, 0, 100,
                 worldBootstrap != null ? worldBootstrap.GetCombatTerrainAt(transform.position) : "plains");
@@ -375,7 +382,7 @@ namespace Eldoria.WorldPrototype
             if (captured || defeated || force.Total <= 0) return;
             if (targetArmy == null) targetArmy = FindObjectOfType<PrototypeArmyController>();
             if (world == null) world = FindObjectOfType<WorldPrototypeBootstrap>();
-            if (targetArmy == null) return;
+            if (targetArmy == null || targetArmy.IsDefeated) return;
 
             Vector3 delta = targetArmy.transform.position - transform.position;
             delta.y = 0f;
