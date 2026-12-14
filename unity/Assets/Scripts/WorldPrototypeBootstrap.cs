@@ -2156,6 +2156,13 @@ namespace Eldoria.WorldPrototype
             return selectedTerritorySummary;
         }
 
+        public string GetSelectedTerritoryFactionId()
+        {
+            if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0) return string.Empty;
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
+            return tile == null ? string.Empty : tile.ownerFactionId ?? string.Empty;
+        }
+
         private void UpdateSelectedTerritoryOutline()
         {
             if (generatedRoot == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0) return;
