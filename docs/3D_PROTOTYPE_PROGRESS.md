@@ -314,3 +314,14 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Older 60×60 prototype saves migrate single-capital realms into connected holdings, add a second settlement where possible, and seed missing local garrisons without changing faction identities or existing ownership.
 - Legacy industry levels are retained; the player's starting province receives the minimum agricultural base needed to sustain the rebalanced field army.
 - Obsolete worlds below the supported minimum map resolution are rejected instead of silently recreating an undersized campaign map.
+
+
+## Foundation 65 — player-led frontier warfare
+
+- Clicking a hostile tile now selects its owner in the campaign map. A declared war is required before the field army can march to and attack that enemy frontier.
+- The player army uses its terrain-aware route to reach the chosen tile. Only enemy tiles adjacent to current player territory can be assaulted; conquest therefore advances through a connected front instead of remote tile selection.
+- Player attacks resolve against persistent tile garrisons and, when the enemy field army is within one tile, that army joins the defense. Enemy field-army casualties update the AI nation and a surviving army withdraws from captured land.
+- Assaults damage walls/buildings and reduce settlement loyalty. A holding changes hands only when assault loyalty reaches zero; repeated attacks can complete a siege. Skirmishes reduce pressure without direct capture.
+- Raids remove a bounded share of the enemy AI treasury and automatically withdraw the player army to friendly land; vassal strikes add direct-vassal forces to the assault.
+- Campaign battle results, war score, garrison casualties, fortification damage, loyalty, plunder, and territory transfer feed the existing save, diplomacy, and endgame systems.
+- Sovereign capitals now have visible castle landmarks, towns have settlement landmarks, and AI field armies have separate faction banners on the same clickable continent.
