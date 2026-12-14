@@ -43,6 +43,9 @@ namespace Eldoria.Editor
             Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
             Check(world.CountFamilyHeirloomSites() == 20,
                 "Twenty unique neutral family-heirloom villages are seeded across the continent");
+            PrototypeResourceBundle startingYield = world.GetHourlyProduction("AI_001");
+            Check(startingYield.food >= 2 && startingYield.gold >= 1,
+                "Capital settlements contribute food and gold to faction production");
 
             int before = world.CountOwnedTiles("AI_001");
             PrototypeTerritoryTile claimed;
@@ -55,6 +58,11 @@ namespace Eldoria.Editor
                  world.GetTile(claimed.x, claimed.z - 1) != null && world.GetTile(claimed.x, claimed.z - 1).ownerFactionId == "AI_001" ||
                  world.GetTile(claimed.x, claimed.z + 1) != null && world.GetTile(claimed.x, claimed.z + 1).ownerFactionId == "AI_001");
             Check(adjacent, "Expansion never creates a disconnected territorial claim");
+            PrototypeResourceBundle expandedYield = world.GetHourlyProduction("AI_001");
+            Check(expandedYield.food + expandedYield.wood + expandedYield.stone + expandedYield.iron +
+                expandedYield.gold > startingYield.food + startingYield.wood + startingYield.stone +
+                startingYield.iron + startingYield.gold,
+                "Claimed terrain increases the faction's hourly resource yield");
 
             bool nonAdjacentRejected = false;
             for (int z = 0; z < world.height && !nonAdjacentRejected; z++)
