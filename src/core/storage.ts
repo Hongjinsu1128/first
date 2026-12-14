@@ -102,6 +102,8 @@ export interface VictoryState {
 export interface GameState {
   schemaVersion: 3;
   worldSeed: string;
+  /** Missing on older saves; absence selects the original quadrant generator. */
+  worldGenerationVersion?: "continental-v2";
   worldWidth: number;
   worldHeight: number;
   /** Complete tile control layer; terrain is deterministic from worldSeed. */
@@ -385,6 +387,7 @@ function hasValidGameStateReferences(value: Record<string, unknown>): boolean {
 /** Validates everything shared by schema v2 and v3 (all fields except schemaVersion/chronicle). */
 function isGameStateBody(value: Record<string, unknown>): boolean {
   return true
+    && (value.worldGenerationVersion === undefined || value.worldGenerationVersion === "continental-v2")
     && typeof value.worldSeed === "string"
     && Number.isSafeInteger(value.worldWidth) && (value.worldWidth as number) >= 2
     && Number.isSafeInteger(value.worldHeight) && (value.worldHeight as number) >= 2
