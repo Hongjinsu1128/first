@@ -44,6 +44,15 @@ namespace Eldoria.Editor
             Check(restored.tiles.Count == 900 && restored.factionIds.Count == factionCount,
                 "Restored campaign dimensions and faction count remain intact");
             Check(restored.CountOwnedTiles("PLAYER") == 1, "Player capital ownership survives save restore");
+            Check(!restored.SetTileOwner(world.GetTile(0, 0).x, world.GetTile(0, 0).y, "UNKNOWN"),
+                "Tile ownership rejects unknown faction identities");
+            PrototypeCampaignTile playerCapital = restored.tiles.Find(t => t.isCapital && t.ownerFactionId == "PLAYER");
+            Check(playerCapital != null && !restored.SetTileOwner(playerCapital.x, playerCapital.y, null),
+                "Sovereign capital cannot be left ownerless");
+            var mismatchedRoster = world.CreateSaveCopy();
+            mismatchedRoster.factionIds[1] = "ALIEN_FACTION";
+            Check(!new PrototypeCampaignWorld().Restore(mismatchedRoster),
+                "Restore rejects faction IDs that no longer own their recorded capitals");
             copy.tiles[0].x = 1;
             Check(!new PrototypeCampaignWorld().Restore(copy), "Restore rejects reordered or malformed tile coordinates");
         }
