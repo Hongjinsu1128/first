@@ -54,7 +54,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       app.destroy(true, { children: true });
       return;
     }
-    const terrainAtlas = await Assets.load<Texture>("/assets/eldoria/terrain-atlas-painterly.svg");
+    const terrainAtlas = await Assets.load<Texture>(`${import.meta.env.BASE_URL}assets/eldoria/terrain-atlas-painterly.svg`);
     const terrainFrames: Record<TerrainType, Texture> = {
       grassland: new Texture({ source: terrainAtlas.source, frame: new Rectangle(0, 0, 128, 96) }),
       forest: new Texture({ source: terrainAtlas.source, frame: new Rectangle(128, 0, 128, 96) }),
