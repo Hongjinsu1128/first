@@ -43,7 +43,8 @@ namespace Eldoria.Editor
                 }
                 if (first < 0 || first != second) sameCapitals = false;
                 Check(world.CountOwnedTiles(ids[i]) == 4 &&
-                    world.CountOwnedSettlements(ids[i]) == 2,
+                    world.CountOwnedSettlements(ids[i]) == 2 &&
+                    IsOwnedRealmConnected(world, ids[i]),
                     "Each sovereign begins with a connected four-tile realm and two settlements");
             }
             Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
@@ -122,6 +123,37 @@ namespace Eldoria.Editor
             Check(!rejected.Restore(world.width, world.height, world.seed, world.turn,
                 new List<string>(world.factionIds), malformed),
                 "Restore rejects a missing sovereign capital");
+        }
+
+        private static bool IsOwnedRealmConnected(PrototypeTerritoryWorld world, string factionId)
+        {
+            if (world == null || world.tiles == null) return false;
+            int start = -1, expected = world.CountOwnedTiles(factionId);
+            for (int i = 0; i < world.tiles.Count; i++)
+                if (world.tiles[i] != null && world.tiles[i].isCapital &&
+                    world.tiles[i].ownerFactionId == factionId) { start = i; break; }
+            if (start < 0 || expected != 4) return false;
+            var visited = new HashSet<int>();
+            var queue = new Queue<int>();
+            visited.Add(start); queue.Enqueue(start);
+            while (queue.Count > 0)
+            {
+                int index = queue.Dequeue();
+                int x = index % world.width, z = index / world.width;
+                int[] neighbors = { z * world.width + x - 1, z * world.width + x + 1,
+                    (z - 1) * world.width + x, (z + 1) * world.width + x };
+                for (int n = 0; n < neighbors.Length; n++)
+                {
+                    int next = neighbors[n];
+                    if (next < 0 || next >= world.tiles.Count || visited.Contains(next)) continue;
+                    PrototypeTerritoryTile tile = world.tiles[next];
+                    if (tile == null || tile.ownerFactionId != factionId) continue;
+                    int nx = next % world.width, nz = next / world.width;
+                    if (Mathf.Abs(nx - x) + Mathf.Abs(nz - z) != 1) continue;
+                    visited.Add(next); queue.Enqueue(next);
+                }
+            }
+            return visited.Count == expected;
         }
 
         private static void Check(bool condition, string label)
