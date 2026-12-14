@@ -26,6 +26,7 @@ namespace Eldoria.WorldPrototype
         public Color riverColor = new Color(0.20f, 0.43f, 0.56f);
 
         private Transform generatedRoot;
+        private readonly List<Vector2> mainRiverPath = new List<Vector2>();
         private static readonly Dictionary<Color32, Material> MaterialCache = new Dictionary<Color32, Material>();
         // Cosmetic palette variation for the canonical 3x3 region layout.
         // These colors never feed simulation or combat terrain calculations.
@@ -45,6 +46,7 @@ namespace Eldoria.WorldPrototype
         public void Generate()
         {
             ClearGenerated();
+            mainRiverPath.Clear();
             generatedRoot = new GameObject("Generated World").transform;
             generatedRoot.SetParent(transform, false);
 
@@ -474,7 +476,11 @@ namespace Eldoria.WorldPrototype
                 }
                 cx = bestX; cz = bestZ;
             }
-            if (path.Count >= 3) CreateRiverRibbon("Terrain-following Main River", path, cellSize * 0.42f);
+            if (path.Count >= 3)
+            {
+                mainRiverPath.AddRange(path);
+                CreateRiverRibbon("Terrain-following Main River", path, cellSize * 0.42f);
+            }
         }
 
         private void CreateRiverRibbon(string riverName, List<Vector2> path, float halfWidth)
@@ -798,24 +804,20 @@ namespace Eldoria.WorldPrototype
 
         private void BuildRiverCrossing()
         {
-            // A decorative stone-and-timber bridge makes the main river legible at strategy zoom.
-            // Its placement is tied to the same deterministic river curve, not campaign movement.
-            float size = mapSize * cellSize;
-            float crossingZ = size * 0.43f;
-            float centerX = MainRiverXAt(crossingZ);
-            float tangentStep = cellSize * 0.12f;
-            Vector2 riverTangent = new Vector2(
-                MainRiverXAt(crossingZ + tangentStep) - MainRiverXAt(crossingZ - tangentStep),
-                tangentStep * 2f).normalized;
+            // Place the visual bridge on the generated drainage path, not on a separate guessed curve.
+            if (mainRiverPath.Count < 8) return;
+            int crossingIndex = Mathf.Clamp(mainRiverPath.Count / 2, 2, mainRiverPath.Count - 3);
+            Vector2 center = mainRiverPath[crossingIndex];
+            Vector2 riverTangent = (mainRiverPath[crossingIndex + 2] -
+                                    mainRiverPath[crossingIndex - 2]).normalized;
             Vector2 acrossRiver = new Vector2(-riverTangent.y, riverTangent.x);
-            float riverHalfSpan = cellSize * 0.64f;
-            float deckLength = riverHalfSpan * 2f + cellSize * 0.9f;
+            float deckLength = cellSize * 1.75f;
             float deckWidth = cellSize * 1.25f;
-            float deckY = HeightAt(centerX, crossingZ) + 0.30f;
+            float deckY = HeightAt(center.x, center.y) + 0.30f;
 
             var bridge = new GameObject("Stone River Bridge");
             bridge.transform.SetParent(generatedRoot, false);
-            bridge.transform.position = new Vector3(centerX, deckY, crossingZ);
+            bridge.transform.position = new Vector3(center.x, deckY, center.y);
             bridge.transform.rotation = Quaternion.LookRotation(
                 new Vector3(acrossRiver.x, 0f, acrossRiver.y), Vector3.up);
 
@@ -827,7 +829,6 @@ namespace Eldoria.WorldPrototype
             CreatePrimitive(bridge.transform, PrimitiveType.Cube, "Timber Road Surface",
                 new Vector3(0f, 0.17f, 0f), new Vector3(deckWidth * 0.82f, 0.08f, deckLength * 0.94f), deck);
 
-            // Low parapets and evenly spaced timber posts create a readable bridge silhouette.
             for (int side = -1; side <= 1; side += 2)
             {
                 CreatePrimitive(bridge.transform, PrimitiveType.Cube, "Stone Parapet",
@@ -841,14 +842,10 @@ namespace Eldoria.WorldPrototype
                         new Vector3(0.20f, 0.56f, 0.20f), timber);
                 }
             }
-
-            // Two stone piers descend toward the water without touching the river ribbon.
             for (int pier = -1; pier <= 1; pier += 2)
-            {
                 CreatePrimitive(bridge.transform, PrimitiveType.Cube, "Stone Pier",
                     new Vector3(0f, -0.30f, pier * deckLength * 0.27f),
                     new Vector3(deckWidth * 0.70f, 0.75f, 0.62f), stone);
-            }
         }
 
         private void BuildHarborSettlement()
