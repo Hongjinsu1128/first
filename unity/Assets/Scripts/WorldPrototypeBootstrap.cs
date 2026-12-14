@@ -798,6 +798,12 @@ namespace Eldoria.WorldPrototype
             return result;
         }
 
+        public string GetPlayerOverlordId()
+        {
+            PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
+            return player == null ? string.Empty : player.overlordId;
+        }
+
         public List<string> GetPlayerVassalIds()
         {
             var ids = new List<string>();
