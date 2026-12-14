@@ -88,6 +88,8 @@ namespace Eldoria.Editor
             Check(recruitNation.archers >= 6,
                 "AI army composition recruits ranged support instead of only spearmen");
 
+            ai.Nations[0].rams = 2;
+            ai.Nations[0].catapults = 1;
             var copy = ai.CreateSaveCopy();
             var restored = new PrototypeAiNationSimulation();
             Check(restored.Restore(copy, hierarchy), "AI nation state restores from save data");
