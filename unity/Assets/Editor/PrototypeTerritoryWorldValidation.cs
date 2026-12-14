@@ -1,0 +1,77 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+
+namespace Eldoria.Editor
+{
+    public static class PrototypeTerritoryWorldValidation
+    {
+        [MenuItem("Eldoria/Validation/Run Territory Expansion Checks")]
+        public static void Run()
+        {
+            const int width = 64, height = 64, seed = 271828;
+            var ids = new List<string>();
+            ids.Add("PLAYER");
+            for (int i = 1; i < 50; i++) ids.Add("AI_" + i.ToString("D3"));
+            var land = new bool[width * height];
+            var terrain = new int[land.Length];
+            for (int i = 0; i < land.Length; i++) land[i] = true;
+
+            var world = new PrototypeTerritoryWorld();
+            var duplicate = new PrototypeTerritoryWorld();
+            Check(world.Generate(width, height, seed, ids, land, terrain),
+                "Territory world generates at configurable dimensions");
+            Check(duplicate.Generate(width, height, seed, ids, land, terrain),
+                "Same seed produces a second valid world");
+            Check(world.tiles.Count == width * height && world.CountLandTiles() == land.Length,
+                "Every map cell has one terrain and ownership record");
+
+            bool sameCapitals = true;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                int first = -1, second = -1;
+                for (int t = 0; t < world.tiles.Count; t++)
+                {
+                    if (world.tiles[t].ownerFactionId == ids[i] && world.tiles[t].isCapital) first = t;
+                    if (duplicate.tiles[t].ownerFactionId == ids[i] && duplicate.tiles[t].isCapital) second = t;
+                }
+                if (first < 0 || first != second) sameCapitals = false;
+                Check(world.CountOwnedTiles(ids[i]) == 1, "Each sovereign begins with one distinct capital");
+            }
+            Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
+
+            int before = world.CountOwnedTiles("AI_001");
+            PrototypeTerritoryTile claimed;
+            bool expanded = world.TryClaimAdjacent("AI_001", 1, out claimed);
+            Check(expanded && claimed != null && world.CountOwnedTiles("AI_001") == before + 1,
+                "AI can claim one adjacent unowned land tile");
+            bool adjacent = claimed != null &&
+                (world.GetTile(claimed.x - 1, claimed.z) != null && world.GetTile(claimed.x - 1, claimed.z).ownerFactionId == "AI_001" ||
+                 world.GetTile(claimed.x + 1, claimed.z) != null && world.GetTile(claimed.x + 1, claimed.z).ownerFactionId == "AI_001" ||
+                 world.GetTile(claimed.x, claimed.z - 1) != null && world.GetTile(claimed.x, claimed.z - 1).ownerFactionId == "AI_001" ||
+                 world.GetTile(claimed.x, claimed.z + 1) != null && world.GetTile(claimed.x, claimed.z + 1).ownerFactionId == "AI_001");
+            Check(adjacent, "Expansion never creates a disconnected territorial claim");
+
+            var savedTiles = world.CreateSaveCopy();
+            var restored = new PrototypeTerritoryWorld();
+            Check(restored.Restore(world.width, world.height, world.seed, world.turn,
+                new List<string>(world.factionIds), savedTiles),
+                "Territory ownership survives save and restore");
+            Check(restored.CountOwnedTiles("AI_001") == world.CountOwnedTiles("AI_001"),
+                "Restored ownership counts match the source world");
+
+            var malformed = world.CreateSaveCopy();
+            malformed[0].isCapital = false;
+            var rejected = new PrototypeTerritoryWorld();
+            Check(!rejected.Restore(world.width, world.height, world.seed, world.turn,
+                new List<string>(world.factionIds), malformed),
+                "Restore rejects a missing sovereign capital");
+        }
+
+        private static void Check(bool condition, string label)
+        {
+            if (!condition) Debug.LogError("ELDORIA TERRITORY CHECK FAILED: " + label);
+            else Debug.Log("ELDORIA TERRITORY CHECK PASSED: " + label);
+        }
+    }
+}
