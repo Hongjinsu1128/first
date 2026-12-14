@@ -318,7 +318,7 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 470, 238), "ELDORIA — FIELD COMMAND");
+            GUI.Box(new Rect(12, 12, 470, 325), "ELDORIA — FIELD COMMAND");
             GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 440, 20), "1 Raid   2 Skirmish   3 Full assault");
             GUI.Label(new Rect(24, 78, 440, 20), "Select a red enemy garrison to engage");
@@ -331,7 +331,7 @@ namespace Eldoria.WorldPrototype
             for (int i = 0; i < battleLog.Count; i++)
                 GUI.Label(new Rect(24, 200 + i * 18, 440, 18), (i + 1) + ". " + battleLog[i]);
             if (worldBootstrap != null)
-                GUI.Label(new Rect(24, 222, 440, 18), "CONTROLLED REGIONS: " + worldBootstrap.GetPlayerControlledRegionCount() + " / 9");
+                GUI.Label(new Rect(24, 295, 440, 18), "CONTROLLED REGIONS: " + worldBootstrap.GetPlayerControlledRegionCount() + " / 9");
         }
     }
 
