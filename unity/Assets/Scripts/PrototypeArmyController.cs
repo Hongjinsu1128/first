@@ -718,6 +718,8 @@ namespace Eldoria.WorldPrototype
                     status = worldBootstrap.LoadPrototypeWorld() ? "Saved world loaded." : "No valid saved world found.";
                 GUILayout.EndHorizontal();
             }
+            if (worldBootstrap != null)
+            {
             GUILayout.Label("RECRUITMENT", campaignSectionStyle);
             GUILayout.Label("Recruit at the nearest friendly settlement. New troops join your field army there.", campaignMutedStyle);
             GUILayout.BeginHorizontal();
@@ -749,6 +751,7 @@ namespace Eldoria.WorldPrototype
             GUILayout.Label(PrototypeRecruitmentRules.GetCostSummary("cavalry") + "   /   " +
                 PrototypeRecruitmentRules.GetCostSummary("ram") + "   /   " +
                 PrototypeRecruitmentRules.GetCostSummary("catapult"), campaignMutedStyle);
+            }
             GUILayout.Label("LATEST ENCOUNTER", campaignSectionStyle);
             GUILayout.Label(lastBattleSummary, campaignBodyStyle);
             GUILayout.Label("BATTLE LOG", campaignSectionStyle);
