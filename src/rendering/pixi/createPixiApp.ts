@@ -10,8 +10,6 @@ export interface PixiHandle {
 const TILE_SIZE = 24;
 const STEP_X = TILE_SIZE / Math.SQRT2;
 const STEP_Y = TILE_SIZE / Math.SQRT2 * 0.58;
-const TILE_ART_WIDTH = 36;
-const TILE_ART_HEIGHT = 30;
 const MIN_ZOOM = 0.12;
 
 const ZONE_LABELS = { north: "북부 설원", south: "남부 해안", west: "서부 삼림·고원", east: "동부 사막·화산" } as const;
@@ -48,7 +46,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       app.destroy(true, { children: true });
       return;
     }
-    app.canvas.dataset.mapArtwork = "atlas-loading";
+    app.canvas.dataset.mapArtwork = "climate-terrain-paint";
     app.canvas.dataset.mapProjection = "isometric";
     app.canvas.dataset.mapAngleDegrees = "45";
     app.canvas.dataset.mapArtworkProjection = "climate-tile-painter";
