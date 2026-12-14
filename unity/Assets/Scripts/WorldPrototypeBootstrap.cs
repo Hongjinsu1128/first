@@ -197,7 +197,7 @@ namespace Eldoria.WorldPrototype
                 DeterministicVassalRoll("PLAYER", territoryWorld == null ? 0 : territoryWorld.turn, 0x19) <
                 tick.independenceCheckChance))
             {
-                factionHierarchy.ReleaseVassal("PLAYER");
+                factionHierarchy.ReleaseVassal(overlordId, "PLAYER");
                 if (warSystem != null && territoryWorld != null)
                 {
                     string ignored;
