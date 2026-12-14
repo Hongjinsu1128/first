@@ -647,9 +647,10 @@ namespace Eldoria.WorldPrototype
             if (!IsCampaignRunning() || territoryWorld == null ||
                 factionHierarchy == null || factionHierarchy.Find("PLAYER") == null ||
                 factionHierarchy.Find("PLAYER").isEliminated) return false;
-            territoryWorld.turn++;
+            if (woodStock < 10 || foodStock < 5 || goldStock < 5) return false;
             PrototypeTerritoryTile tile;
             if (!territoryWorld.TryClaimAdjacent("PLAYER", territoryWorld.turn, out tile)) return false;
+            woodStock -= 10; foodStock -= 5; goldStock -= 5;
             PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
             if (player != null && !string.IsNullOrEmpty(tile.settlementId)) player.prestige += 12;
             SyncPlayerFactionProgress();
