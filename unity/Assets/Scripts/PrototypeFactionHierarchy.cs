@@ -237,6 +237,18 @@ namespace Eldoria
             return true;
         }
 
+        public bool TickVassalHour(string vassalId, PrototypeResourceBundle hourlyProduction,
+            out PrototypeVassalTickResult tickResult)
+        {
+            tickResult = default(PrototypeVassalTickResult);
+            PrototypeFaction vassal = Find(vassalId);
+            if (vassal == null || string.IsNullOrEmpty(vassal.overlordId) || vassal.vassalTerms == null)
+                return false;
+            tickResult = PrototypeVassalRules.TickHour(vassal.vassalTerms, hourlyProduction);
+            vassal.vassalTerms.discontent = tickResult.nextDiscontent;
+            return true;
+        }
+
         public bool ReleaseVassal(string overlordId, string vassalId)
         {
             PrototypeFaction candidate = Find(vassalId);
