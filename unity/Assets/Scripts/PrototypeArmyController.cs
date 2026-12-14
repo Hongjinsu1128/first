@@ -207,6 +207,14 @@ namespace Eldoria.WorldPrototype
                     }
                     pendingCampaignAttackX = tileX;
                     pendingCampaignAttackZ = tileZ;
+                    int armyTileX = Mathf.FloorToInt(transform.position.x / Mathf.Max(0.2f, worldBootstrap.cellSize));
+                    int armyTileZ = Mathf.FloorToInt(transform.position.z / Mathf.Max(0.2f, worldBootstrap.cellSize));
+                    if (armyTileX == tileX && armyTileZ == tileZ)
+                    {
+                        hasPendingCampaignAttack = false;
+                        ResolveCampaignTileEncounter(tileX, tileZ);
+                        return;
+                    }
                     hasPendingCampaignAttack = true;
                     if (BuildRoute(new Vector3((tileX + 0.5f) * worldBootstrap.cellSize,
                         clickedGround.y, (tileZ + 0.5f) * worldBootstrap.cellSize)))
