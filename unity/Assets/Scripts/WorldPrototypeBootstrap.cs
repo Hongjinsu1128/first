@@ -566,6 +566,36 @@ namespace Eldoria.WorldPrototype
             return accepted;
         }
 
+        public bool TryRecruitPlayerUnit(string unitType, out string reason)
+        {
+            int spearmen = 0, archers = 0, cavalry = 0, rams = 0, catapults = 0;
+            int wood = 0, iron = 0, food = 0, gold = 0;
+            switch ((unitType ?? string.Empty).ToLowerInvariant())
+            {
+                case "spearmen": spearmen=10; wood=10; iron=5; food=20; gold=10; break;
+                case "archers": archers=8; wood=15; iron=5; food=20; gold=12; break;
+                case "cavalry": cavalry=4; wood=10; iron=15; food=30; gold=25; break;
+                case "ram": rams=1; wood=35; iron=20; food=25; gold=20; break;
+                case "catapult": catapults=1; wood=45; iron=25; food=30; gold=30; break;
+                default: reason = "Unknown unit type."; return false;
+            }
+            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+            if (army == null)
+            {
+                reason = "Player army is unavailable.";
+                return false;
+            }
+            if (woodStock < wood || ironStock < iron || foodStock < food || goldStock < gold)
+            {
+                reason = "Insufficient resources for recruitment.";
+                return false;
+            }
+            woodStock -= wood; ironStock -= iron; foodStock -= food; goldStock -= gold;
+            army.AddPlayerUnits(spearmen, archers, cavalry, rams, catapults);
+            reason = "Recruited " + unitType + ". Food upkeep will update next campaign hour.";
+            return true;
+        }
+
         public bool TryPlayerOfferTreaty(string targetFactionId, PrototypeTreatyType treaty, out string reason)
         {
             if (diplomacySystem == null) diplomacySystem = new PrototypeDiplomacySystem();
