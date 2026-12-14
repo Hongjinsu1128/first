@@ -186,7 +186,8 @@ This is presentation-only blockout work. It does not change campaign map size, d
 
 ## Foundation 51 — vassal government, tribute, and rebellion
 
-- AI rulers derive settlements, controlled macro-regions, prestige, and family heirlooms from actual territory holdings. Neutral village sites now carry 20 unique family heirlooms; capitals and neutral villages have persistent settlement identities.
+- AI rulers derive settlements, controlled macro-regions, prestige, family heirlooms, and imperial heirlooms from actual territory holdings. Neutral village sites carry 20 unique family heirlooms; six ancient ruin sites carry imperial heirlooms; capitals and neutral villages have persistent settlement identities.
+- Resource production now combines the terrain and settlement yields of owned territory with the existing industry layer. Expansion therefore increases faction income, and vassal tribute is calculated from hourly production.
 - AI Grand Lords and Kings evaluate adjacent independent AI candidates using the canonical acceptance-score inputs: military power ratio, ruler rank, war pressure, adjacency, and shared enemies.
 - Player rulers can offer vassalage to adjacent AI sovereigns. The faction remains in the roster and keeps its identity; only its political overlord changes.
 - Player overlords can cycle each direct vassal's tribute policy between Generous, Standard, and Harsh.
@@ -194,4 +195,4 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Vassal discontent advances using the canonical policy rules. Restless vassals can refuse tribute; disloyal vassals can seek independence; rebellion releases the vassal and attempts to open a war against the former overlord.
 - Vassal relationships, policy, discontent, ruler progression, and AI treasuries persist in local saves.
 - Added Editor checks for autonomous vassal acceptance, identity preservation, tribute transfer, policy-driven discontent, and rebellion. Run via **Eldoria > Validation > Run Autonomous Vassal Checks**.
-- Imperial heirloom sites, full King progression, player prestige sources beyond market/village development, tribute UI detail, and complete vassal military dispatch are not yet finished.
+- King rank progression now has the required imperial heirloom sites and tracks all canonical thresholds; reaching the full threshold still depends on acquiring the holdings and prestige in an actual campaign. Player prestige currently comes from market upgrades and settlement captures. Detailed tribute ledgers and complete vassal military dispatch remain unfinished.
