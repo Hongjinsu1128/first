@@ -21,6 +21,15 @@ namespace Eldoria.Editor
             Check(world.tiles.Count == 900, "30x30 campaign contains exactly 900 tiles");
             Check(world.factionIds.Count == factionCount, "Campaign roster respects 45-54 faction range");
             Check(world.CountLandTiles() >= factionCount, "Continent has enough land for every sovereign capital");
+            Check(world.CountOwnedSettlements("PLAYER") == 1 && world.CountOwnedRegions("PLAYER") == 1,
+                "Starting sovereign owns one capital settlement in one region");
+            var ownershipTest = world.CreateSaveCopy();
+            PrototypeCampaignTile playerCapitalForTest = ownershipTest.tiles.Find(t => t.isCapital && t.ownerFactionId == "PLAYER");
+            PrototypeCampaignTile remoteNeutral = ownershipTest.tiles.Find(t => t.IsLand &&
+                string.IsNullOrEmpty(t.ownerFactionId) && t.regionIndex != playerCapitalForTest.regionIndex);
+            Check(remoteNeutral != null && ownershipTest.SetTileOwner(remoteNeutral.x, remoteNeutral.y, "PLAYER") &&
+                ownershipTest.CountOwnedRegions("PLAYER") == 2,
+                "Territory capture updates tile owner and derived regional control");
             Check(CountLandComponents(world) == 1, "Playable land is one cardinally connected continent");
 
             var seenCapitals = new HashSet<string>();
