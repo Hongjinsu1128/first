@@ -94,6 +94,13 @@ namespace Eldoria
         public List<PrototypeAiTurnResult> AdvanceHour(PrototypeTerritoryWorld territoryWorld,
             PrototypeFactionHierarchy hierarchy, int currentTurn, int worldSeed)
         {
+            return AdvanceHour(territoryWorld, hierarchy, currentTurn, worldSeed, null, 0);
+        }
+
+        public List<PrototypeAiTurnResult> AdvanceHour(PrototypeTerritoryWorld territoryWorld,
+            PrototypeFactionHierarchy hierarchy, int currentTurn, int worldSeed,
+            PrototypeWarSystem warSystem, int playerMilitaryStrength)
+        {
             var results = new List<PrototypeAiTurnResult>(nations.Count);
             for (int i = 0; i < nations.Count; i++)
             {
@@ -113,6 +120,20 @@ namespace Eldoria
                 if (faction != null && !string.IsNullOrEmpty(faction.overlordId))
                 {
                     overlordId = faction.overlordId;
+                    PrototypeFaction overlordFaction = hierarchy.Find(overlordId);
+                    if (faction.vassalTerms != null && overlordFaction != null)
+                    {
+                        int overlordPower = overlordFaction.isPlayer ? Mathf.Max(1, playerMilitaryStrength) :
+                            Mathf.Max(1, FindAiStrength(nations, overlordId));
+                        faction.vassalTerms.powerRatio = overlordPower / (float)Mathf.Max(1, n.MilitaryStrength);
+                        faction.vassalTerms.overlordPrestigeHigher = overlordFaction.prestige > faction.prestige;
+                        faction.vassalTerms.isAdjacent = territoryWorld != null &&
+                            territoryWorld.AreFactionsAdjacent(overlordId, n.factionId);
+                        faction.vassalTerms.sharesEnemy = warSystem != null &&
+                            warSystem.SharesActiveEnemy(overlordId, n.factionId);
+                        faction.vassalTerms.warPressure = warSystem != null &&
+                            warSystem.IsFactionAtWar(n.factionId) ? 25f : 0f;
+                    }
                     PrototypeVassalTickResult tick;
                     if (!hierarchy.TickVassalHour(n.factionId, production, out tick))
                         tick = default(PrototypeVassalTickResult);
@@ -216,6 +237,11 @@ namespace Eldoria
             n.wood -= removed.wood; n.stone -= removed.stone; n.iron -= removed.iron;
             n.food -= removed.food; n.gold -= removed.gold;
             return removed;
+        }
+
+        public int GetMilitaryStrength(string factionId)
+        {
+            return FindAiStrength(nations, factionId);
         }
 
         public bool AddResources(string factionId, PrototypeResourceBundle bundle)
