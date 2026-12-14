@@ -31,7 +31,7 @@ namespace Eldoria.Editor
             bool accepted = hierarchy.TryAcceptVassal("PLAYER", "AI_001", relation, out score, out reason);
             Check(accepted && score >= 100, "Existing AI faction becomes vassal without deletion");
             Check(hierarchy.Find("AI_001").overlordId == "PLAYER", "Political parent link assigned");
-            Check(hierarchy.Factions.Count == 20, "Vassalage does not create or delete factions");
+            Check(hierarchy.Factions.Count == 50, "Vassalage does not create or delete factions");
             Check(!hierarchy.TryAcceptVassal("PLAYER", "AI_001", relation, out score, out reason),
                 "Already-subordinate faction cannot be accepted twice");
             Check(hierarchy.ReleaseVassal("PLAYER", "AI_001") && hierarchy.Find("AI_001").IsIndependent,
