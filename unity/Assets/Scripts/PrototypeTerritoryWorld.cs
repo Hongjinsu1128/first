@@ -99,6 +99,7 @@ namespace Eldoria
                 capital.ownerFactionId = factionIds[factionIndex];
                 capital.isCapital = true;
                 capital.claimedTurn = 0;
+                capital.settlementId = "CAPITAL_" + factionIds[factionIndex];
                 capitals.Add(best);
             }
             return PlaceFamilyHeirloomSites();
@@ -425,6 +426,40 @@ namespace Eldoria
             int count = 0;
             for (int i = 0; i < tiles.Count; i++)
                 if (tiles[i] != null && tiles[i].ownerFactionId == factionId) count++;
+            return count;
+        }
+
+        public int CountOwnedSettlements(string factionId)
+        {
+            var settlements = new HashSet<string>();
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile != null && tile.ownerFactionId == factionId &&
+                    !string.IsNullOrEmpty(tile.settlementId)) settlements.Add(tile.settlementId);
+            }
+            return settlements.Count;
+        }
+
+        public int CountOwnedRegions(string factionId)
+        {
+            var regions = new HashSet<int>();
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                int regionX = Mathf.Min(2, tile.x * 3 / Mathf.Max(1, width));
+                int regionZ = Mathf.Min(2, tile.z * 3 / Mathf.Max(1, height));
+                regions.Add(regionZ * 3 + regionX);
+            }
+            return regions.Count;
+        }
+
+        public int CountOwnedFamilyHeirlooms(string factionId)
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && tiles[i].heirloomOwnerFactionId == factionId) count++;
             return count;
         }
 
