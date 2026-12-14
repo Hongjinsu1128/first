@@ -33,8 +33,10 @@ namespace Eldoria.Editor
             int claimed = 0;
             for (int i = 0; i < first.Count; i++) if (first[i].territoryClaimed) claimed++;
             Check(first.Count == 49, "Every AI nation advances once per campaign hour");
-            Check(claimed == 49 && territory.CountOwnedTiles("AI_001") == 2,
-                "AI expansion claims one adjacent tile for each eligible sovereign");
+            Check(claimed == 49 && territory.CountOwnedTiles("AI_001") == 5,
+                "AI expansion claims one adjacent tile for each eligible sovereign's developed starting core");
+            Check(ai.Nations[0].nextExpansionTurn >= 5,
+                "Autonomous expansion receives a deterministic multi-hour cooldown instead of claiming every hour");
             Check(ai.Nations[0].turnsOperated == 1 && ai.Nations[0].food < startingFood,
                 "AI economy produces and pays food upkeep deterministically");
 
@@ -98,7 +100,8 @@ namespace Eldoria.Editor
                 restored.Nations[0].food == ai.Nations[0].food &&
                 restored.Nations[0].ownedTiles == ai.Nations[0].ownedTiles &&
                 restored.Nations[0].rams == ai.Nations[0].rams &&
-                restored.Nations[0].catapults == ai.Nations[0].catapults,
+                restored.Nations[0].catapults == ai.Nations[0].catapults &&
+                restored.Nations[0].nextExpansionTurn == ai.Nations[0].nextExpansionTurn,
                 "AI economy and long-term state persist without drift");
 
             copy[0].factionId = "PLAYER";
