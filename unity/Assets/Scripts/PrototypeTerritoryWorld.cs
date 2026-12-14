@@ -29,7 +29,14 @@ namespace Eldoria
     {
         public int width, height, seed, turn;
         public List<string> factionIds = new List<string>();
+        public List<string> eliminatedFactionIds = new List<string>();
         public List<PrototypeTerritoryTile> tiles = new List<PrototypeTerritoryTile>();
+
+        public bool IsFactionEliminated(string factionId)
+        {
+            return !string.IsNullOrEmpty(factionId) && eliminatedFactionIds != null &&
+                eliminatedFactionIds.Contains(factionId);
+        }
 
         public PrototypeTerritoryTile GetTile(int x, int z)
         {
@@ -57,6 +64,7 @@ namespace Eldoria
 
             width = mapWidth; height = mapHeight; seed = worldSeed; turn = 0;
             factionIds = new List<string>(ids);
+            eliminatedFactionIds = new List<string>();
             tiles = new List<PrototypeTerritoryTile>(landMask.Length);
             for (int z = 0; z < height; z++)
             for (int x = 0; x < width; x++)
@@ -269,7 +277,8 @@ namespace Eldoria
         public bool TryClaimAdjacent(string factionId, int claimTurn, out PrototypeTerritoryTile claimed)
         {
             claimed = null;
-            if (string.IsNullOrEmpty(factionId) || factionIds == null || !factionIds.Contains(factionId) ||
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
+                factionIds == null || !factionIds.Contains(factionId) ||
                 tiles == null || tiles.Count != width * height) return false;
 
             int bestIndex = -1, bestScore = int.MinValue;
@@ -454,7 +463,8 @@ namespace Eldoria
         public bool TryTransferBorderTile(string fromFactionId, string toFactionId, int x, int z)
         {
             if (string.IsNullOrEmpty(fromFactionId) || string.IsNullOrEmpty(toFactionId) ||
-                fromFactionId == toFactionId || factionIds == null ||
+                fromFactionId == toFactionId || IsFactionEliminated(fromFactionId) ||
+                IsFactionEliminated(toFactionId) || factionIds == null ||
                 !factionIds.Contains(fromFactionId) || !factionIds.Contains(toFactionId)) return false;
             PrototypeTerritoryTile tile = GetTile(x, z);
             if (tile == null || !tile.isLand || tile.isCapital || tile.ownerFactionId != fromFactionId)
@@ -472,6 +482,84 @@ namespace Eldoria
             return false;
         }
 
+        public bool TryCaptureCapital(string fromFactionId, string toFactionId, int x, int z,
+            out bool eliminated)
+        {
+            eliminated = false;
+            if (string.IsNullOrEmpty(fromFactionId) || string.IsNullOrEmpty(toFactionId) ||
+                fromFactionId == toFactionId || IsFactionEliminated(fromFactionId) ||
+                IsFactionEliminated(toFactionId) || factionIds == null ||
+                !factionIds.Contains(fromFactionId) || !factionIds.Contains(toFactionId) ||
+                CountOwnedCardinalNeighbors(x, z, toFactionId) == 0) return false;
+
+            PrototypeTerritoryTile capital = GetTile(x, z);
+            if (capital == null || !capital.isLand || !capital.isCapital ||
+                capital.ownerFactionId != fromFactionId) return false;
+
+            int remainingTiles = CountOwnedTiles(fromFactionId) - 1;
+            PrototypeTerritoryTile replacement = null;
+            if (remainingTiles > 0)
+            {
+                int bestScore = int.MinValue;
+                for (int i = 0; i < tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = tiles[i];
+                    if (candidate == null || candidate.ownerFactionId != fromFactionId ||
+                        candidate == capital) continue;
+                    int settlementBonus = string.IsNullOrEmpty(candidate.settlementId) ? 0 : 10000;
+                    int distancePenalty = Mathf.Abs(candidate.x - x) + Mathf.Abs(candidate.z - z);
+                    int score = settlementBonus - distancePenalty;
+                    if (score > bestScore) { bestScore = score; replacement = candidate; }
+                }
+                if (replacement == null) return false;
+            }
+
+            string oldSettlementId = capital.settlementId;
+            string oldOwner = capital.ownerFactionId;
+            bool oldCapital = capital.isCapital;
+            string oldFamilyOwner = capital.heirloomOwnerFactionId;
+            string oldImperialOwner = capital.imperialHeirloomOwnerFactionId;
+            bool oldReplacementCapital = replacement != null && replacement.isCapital;
+            string oldReplacementSettlement = replacement == null ? null : replacement.settlementId;
+
+            capital.ownerFactionId = toFactionId;
+            capital.isCapital = false;
+            capital.settlementId = "CAPTURED_CAPITAL_" + fromFactionId + "_" + x + "_" + z;
+            if (!string.IsNullOrEmpty(capital.familyHeirloomId)) capital.heirloomOwnerFactionId = toFactionId;
+            if (!string.IsNullOrEmpty(capital.imperialHeirloomId)) capital.imperialHeirloomOwnerFactionId = toFactionId;
+            if (replacement != null)
+            {
+                replacement.isCapital = true;
+                if (string.IsNullOrEmpty(replacement.settlementId))
+                    replacement.settlementId = "CAPITAL_" + fromFactionId;
+            }
+
+            if (!HasConnectedOwnership(toFactionId) ||
+                (replacement != null && !HasConnectedOwnership(fromFactionId)))
+            {
+                capital.ownerFactionId = oldOwner;
+                capital.isCapital = oldCapital;
+                capital.settlementId = oldSettlementId;
+                capital.heirloomOwnerFactionId = oldFamilyOwner;
+                capital.imperialHeirloomOwnerFactionId = oldImperialOwner;
+                if (replacement != null)
+                {
+                    replacement.isCapital = oldReplacementCapital;
+                    replacement.settlementId = oldReplacementSettlement;
+                }
+                return false;
+            }
+
+            capital.claimedTurn = Mathf.Max(0, turn);
+            if (replacement == null)
+            {
+                if (eliminatedFactionIds == null) eliminatedFactionIds = new List<string>();
+                if (!eliminatedFactionIds.Contains(fromFactionId)) eliminatedFactionIds.Add(fromFactionId);
+                eliminated = true;
+            }
+            return true;
+        }
+
         public int CountOwnedTiles(string factionId)
         {
             int count = 0;
@@ -483,7 +571,8 @@ namespace Eldoria
         public bool TryEstablishSettlement(string factionId, int buildTurn, out PrototypeTerritoryTile established)
         {
             established = null;
-            if (string.IsNullOrEmpty(factionId) || factionIds == null || !factionIds.Contains(factionId) ||
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
+                factionIds == null || !factionIds.Contains(factionId) ||
                 tiles == null || tiles.Count != width * height) return false;
 
             int bestIndex = -1;
@@ -515,7 +604,7 @@ namespace Eldoria
         public PrototypeResourceBundle GetHourlyProduction(string factionId)
         {
             var production = new PrototypeResourceBundle();
-            if (string.IsNullOrEmpty(factionId)) return production;
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId)) return production;
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
@@ -626,8 +715,22 @@ namespace Eldoria
             return copy;
         }
 
+        public List<string> CreateEliminatedFactionSaveCopy()
+        {
+            return eliminatedFactionIds == null
+                ? new List<string>() : new List<string>(eliminatedFactionIds);
+        }
+
         public bool Restore(int savedWidth, int savedHeight, int savedSeed, int savedTurn,
             List<string> savedFactionIds, List<PrototypeTerritoryTile> savedTiles)
+        {
+            return Restore(savedWidth, savedHeight, savedSeed, savedTurn,
+                savedFactionIds, savedTiles, null);
+        }
+
+        public bool Restore(int savedWidth, int savedHeight, int savedSeed, int savedTurn,
+            List<string> savedFactionIds, List<PrototypeTerritoryTile> savedTiles,
+            List<string> savedEliminatedFactionIds)
         {
             if (savedWidth < 16 || savedHeight < 16 || savedFactionIds == null ||
                 savedFactionIds.Count < 45 || savedFactionIds.Count > 54 ||
@@ -635,6 +738,12 @@ namespace Eldoria
             var ids = new HashSet<string>();
             for (int i = 0; i < savedFactionIds.Count; i++)
                 if (string.IsNullOrEmpty(savedFactionIds[i]) || !ids.Add(savedFactionIds[i])) return false;
+            var eliminated = new HashSet<string>();
+            if (savedEliminatedFactionIds != null)
+                for (int i = 0; i < savedEliminatedFactionIds.Count; i++)
+                    if (string.IsNullOrEmpty(savedEliminatedFactionIds[i]) ||
+                        !ids.Contains(savedEliminatedFactionIds[i]) ||
+                        !eliminated.Add(savedEliminatedFactionIds[i])) return false;
             var capitals = new HashSet<string>();
             var heirlooms = new HashSet<string>();
             var imperialHeirlooms = new HashSet<string>();
@@ -663,19 +772,30 @@ namespace Eldoria
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
                 });
             }
-            if (capitals.Count != ids.Count || (heirlooms.Count != 0 && heirlooms.Count != 20) ||
+            if (capitals.Count != ids.Count - eliminated.Count ||
+                (heirlooms.Count != 0 && heirlooms.Count != 20) ||
                 (imperialHeirlooms.Count != 0 && imperialHeirlooms.Count != 6)) return false;
             var candidateWorld = new PrototypeTerritoryWorld {
                 width=savedWidth, height=savedHeight, seed=savedSeed, turn=Mathf.Max(0, savedTurn),
-                factionIds=new List<string>(savedFactionIds), tiles=copy
+                factionIds=new List<string>(savedFactionIds),
+                eliminatedFactionIds=new List<string>(eliminated), tiles=copy
             };
             if (heirlooms.Count == 0 && !candidateWorld.PlaceFamilyHeirloomSites()) return false;
             if (imperialHeirlooms.Count == 0 && !candidateWorld.PlaceImperialHeirloomSites()) return false;
             if (!candidateWorld.IsLandmassConnected()) return false;
             for (int i = 0; i < candidateWorld.factionIds.Count; i++)
-                if (!candidateWorld.HasConnectedOwnership(candidateWorld.factionIds[i])) return false;
+            {
+                string factionId = candidateWorld.factionIds[i];
+                if (candidateWorld.IsFactionEliminated(factionId))
+                {
+                    if (candidateWorld.CountOwnedTiles(factionId) != 0 || capitals.Contains(factionId)) return false;
+                }
+                else if (!candidateWorld.HasConnectedOwnership(factionId)) return false;
+            }
             width=candidateWorld.width; height=candidateWorld.height; seed=candidateWorld.seed; turn=candidateWorld.turn;
-            factionIds=candidateWorld.factionIds; tiles=candidateWorld.tiles;
+            factionIds=candidateWorld.factionIds;
+            eliminatedFactionIds=candidateWorld.eliminatedFactionIds;
+            tiles=candidateWorld.tiles;
             return true;
         }
 
