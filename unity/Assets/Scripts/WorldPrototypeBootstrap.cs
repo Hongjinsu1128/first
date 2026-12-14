@@ -26,6 +26,7 @@ namespace Eldoria.WorldPrototype
         public Color riverColor = new Color(0.20f, 0.43f, 0.56f);
 
         private Transform generatedRoot;
+        private readonly string[] prototypeRegionOwners = new string[9];
         private readonly List<Vector2> mainRiverPath = new List<Vector2>();
         private static readonly Dictionary<Color32, Material> MaterialCache = new Dictionary<Color32, Material>();
         // Cosmetic palette variation for the canonical 3x3 region layout.
@@ -47,6 +48,9 @@ namespace Eldoria.WorldPrototype
         {
             ClearGenerated();
             mainRiverPath.Clear();
+            for (int i = 0; i < prototypeRegionOwners.Length; i++) prototypeRegionOwners[i] = "Unclaimed";
+            prototypeRegionOwners[4] = "Player";
+            prototypeRegionOwners[5] = "Hostile";
             generatedRoot = new GameObject("Generated World").transform;
             generatedRoot.SetParent(transform, false);
 
@@ -64,6 +68,31 @@ namespace Eldoria.WorldPrototype
             BuildSettlement();
             BuildArmy();
             BuildEnemyGarrison();
+        }
+
+        public string GetRegionOwnerAt(Vector3 worldPosition)
+        {
+            int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
+            int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
+            return prototypeRegionOwners[z * 3 + x];
+        }
+
+        public bool CaptureRegionAt(Vector3 worldPosition)
+        {
+            int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
+            int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
+            int index = z * 3 + x;
+            bool changed = prototypeRegionOwners[index] != "Player";
+            prototypeRegionOwners[index] = "Player";
+            return changed;
+        }
+
+        public int GetPlayerControlledRegionCount()
+        {
+            int count = 0;
+            for (int i = 0; i < prototypeRegionOwners.Length; i++)
+                if (prototypeRegionOwners[i] == "Player") count++;
+            return count;
         }
 
         private void ClearGenerated()
