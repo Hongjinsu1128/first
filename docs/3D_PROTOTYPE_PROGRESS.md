@@ -252,3 +252,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Economy, field orders, vassal strike, save/load, frontier claims, treaty negotiation, vassal policy, war declarations, and peace actions are grouped by their gameplay role.
 - Expanded the UI click-blocking region to match the responsive campaign panel so diplomacy and lower-panel buttons cannot accidentally issue map movement orders.
 - This is the integrated prototype campaign HUD; final visual QA and interaction verification still require the Unity Editor.
+
+
+## Foundation 58 — player recruitment and territorial income
+
+- Added player recruitment for spearmen, archers, light cavalry, battering rams, and catapults from the Military campaign tab.
+- Recruitment consumes food, wood, iron, and gold; the new force is added to the persistent player army and its food upkeep is reflected in the next campaign hour.
+- Player and AI territorial holdings contribute terrain/settlement-based hourly yields. Trade pacts add recurring gold income to both sides.
+- The Overview tab now reports campaign army movement/support state alongside territory, ruler hierarchy, wars, vassals, and treaties.
+- Recruitment costs and terrain yields are prototype tuning values; no supply system has been reintroduced.
