@@ -537,6 +537,7 @@ namespace Eldoria.WorldPrototype
             SyncPlayerFactionProgress();
             BuildTerritoryBorders();
             reason = "Founded " + founded.settlementId + ". Realm prestige +12.";
+            RecordCampaignEvent("PLAYER founded " + founded.settlementId + ".");
             return true;
         }
 
@@ -601,7 +602,9 @@ namespace Eldoria.WorldPrototype
             SyncPlayerFactionProgress();
             BuildTerritoryBorders();
             UpdateCampaignArmyMarkers();
-            message = eliminated ? factionId + " has fallen. Its sovereign line is extinguished." :
+            RecordCampaignEvent("PLAYER captured tile " + (x + 1) + "," + (z + 1) +
+                " from " + factionId + (eliminated ? "; the realm was eliminated." : "."));
+            message = eliminated ? factionId + " has fallen. Its sovereign line is extinguished."
                 "Frontier captured from " + factionId + ".";
             return true;
         }
@@ -635,6 +638,8 @@ namespace Eldoria.WorldPrototype
                 !IsPlayerAtWarWith(factionId) || !aiNationSimulation.TryLootResources(factionId, share, out loot))
                 return false;
             AddPlayerResources(loot);
+            RecordCampaignEvent("PLAYER raided " + factionId + " and seized W" + loot.wood +
+                " S" + loot.stone + " I" + loot.iron + " F" + loot.food + " G" + loot.gold + ".");
             return true;
         }
 
@@ -650,6 +655,7 @@ namespace Eldoria.WorldPrototype
             if (player != null && !string.IsNullOrEmpty(tile.settlementId)) player.prestige += 12;
             SyncPlayerFactionProgress();
             BuildTerritoryBorders();
+            RecordCampaignEvent("PLAYER claimed frontier tile " + (tile.x + 1) + "," + (tile.z + 1) + ".");
             return true;
         } 
         public bool TryRecruitPlayerUnit(string unitType, out string reason)
@@ -897,9 +903,11 @@ namespace Eldoria.WorldPrototype
             }
             if (diplomacySystem == null) diplomacySystem = new PrototypeDiplomacySystem();
             int score;
-            return diplomacySystem.TryOfferTreaty(factionHierarchy, territoryWorld, warSystem,
+            bool offered = diplomacySystem.TryOfferTreaty(factionHierarchy, territoryWorld, warSystem,
                 "PLAYER", targetFactionId, treaty, territoryWorld == null ? 0 : territoryWorld.turn,
                 out score, out reason);
+            if (offered) RecordCampaignEvent("PLAYER formed " + treaty + " with " + targetFactionId + ".");
+            return offered;
         }
 
         public bool TryPlayerBreakTreaty(string targetFactionId, out string reason)
@@ -949,8 +957,10 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
             if (warSystem == null) warSystem = new PrototypeWarSystem();
-            return warSystem.DeclareWar(factionHierarchy, territoryWorld,
+            bool declared = warSystem.DeclareWar(factionHierarchy, territoryWorld,
                 "PLAYER", targetFactionId, territoryWorld == null ? 0 : territoryWorld.turn, out reason);
+            if (declared) RecordCampaignEvent("PLAYER declared war on " + targetFactionId + ".");
+            return declared;
         }
 
         public bool TryPlayerMakePeace(string targetFactionId, out string reason)
@@ -965,8 +975,10 @@ namespace Eldoria.WorldPrototype
                 reason = "War system is unavailable.";
                 return false;
             }
-            return warSystem.TryConcludePeace("PLAYER", targetFactionId, territoryWorld,
+            bool concluded = warSystem.TryConcludePeace("PLAYER", targetFactionId, territoryWorld,
                 -1, -1, territoryWorld.turn, out reason);
+            if (concluded) RecordCampaignEvent("PLAYER concluded peace with " + targetFactionId + ".");
+            return concluded;
         }
 
         public bool TryPlayerMakePeaceWithBorderTransfer(string targetFactionId, out string reason)
