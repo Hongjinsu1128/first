@@ -228,6 +228,133 @@ namespace Eldoria
             return battles;
         }
 
+        public List<PrototypeCampaignBattleResult> AdvancePlayerDefenseHour(
+            PrototypeFactionHierarchy hierarchy, PrototypeTerritoryWorld territory,
+            IReadOnlyList<PrototypeAiNationState> nations, PrototypeWarSystem wars,
+            int currentTurn, PrototypeForce playerForce, int playerTileX, int playerTileZ)
+        {
+            var battles = new List<PrototypeCampaignBattleResult>();
+            if (hierarchy == null || territory == null || nations == null || wars == null ||
+                territory.IsFactionEliminated("PLAYER")) return battles;
+            PrototypeFaction player = hierarchy.Find("PLAYER");
+            if (player == null || player.isEliminated) return battles;
+            var playerPosition = new PrototypeCampaignArmyState {
+                factionId="PLAYER",
+                tileX=Mathf.Clamp(playerTileX, 0, territory.width - 1),
+                tileZ=Mathf.Clamp(playerTileZ, 0, territory.height - 1)
+            };
+
+            for (int i = 0; i < wars.Wars.Count; i++)
+            {
+                PrototypeWarRecord war = wars.Wars[i];
+                if (war == null || !war.isActive || war.defenderId != "PLAYER") continue;
+                PrototypeFaction attackerFaction = hierarchy.Find(war.attackerId);
+                if (attackerFaction == null || attackerFaction.isPlayer || attackerFaction.isEliminated) continue;
+                PrototypeCampaignArmyState attackerArmy = FindArmy(war.attackerId);
+                PrototypeAiNationState attacker = FindNation(nations, war.attackerId);
+                if (attackerArmy == null || attacker == null ||
+                    currentTurn < attackerArmy.cooldownUntilTurn) continue;
+
+                int ax, az, px, pz;
+                if (!FindNearestBorderPair(territory, war.attackerId, "PLAYER",
+                    attackerArmy, playerPosition, out ax, out az, out px, out pz)) continue;
+                attackerArmy.targetFactionId = "PLAYER";
+                attackerArmy.order = PrototypeCampaignArmyOrder.March;
+                if (attackerArmy.tileX != ax || attackerArmy.tileZ != az)
+                    MoveOneStep(territory, attackerArmy, war.attackerId, ax, az);
+
+                int playerDistance = Mathf.Abs(playerPosition.tileX - px) +
+                    Mathf.Abs(playerPosition.tileZ - pz);
+                if (playerDistance > 2) continue;
+
+                PrototypeTerritoryTile playerBorder = territory.GetTile(px, pz);
+                if (playerBorder == null || playerBorder.ownerFactionId != "PLAYER") continue;
+                var result = new PrototypeCampaignBattleResult {
+                    attackerId=war.attackerId, defenderId="PLAYER",
+                    capturedX=-1, capturedZ=-1
+                };
+
+                if (playerForce == null || playerForce.Total <= 0)
+                {
+                    bool playerEliminated;
+                    if (TryCaptureTile(territory, "PLAYER", war.attackerId, px, pz, out playerEliminated))
+                    {
+                        result.winner = "attacker";
+                        result.defenderLoss = 1f;
+                        result.territoryCaptured = true;
+                        result.capturedX = px; result.capturedZ = pz;
+                        if (playerEliminated)
+                        {
+                            hierarchy.MarkEliminated("PLAYER");
+                            wars.ConcludeWarsForEliminatedFaction("PLAYER", currentTurn);
+                        }
+                        UpdateTerritoryProgress(attacker, territory);
+                        wars.AddWarScore(war.attackerId, "PLAYER", 10);
+                    }
+                    else continue;
+                }
+                else
+                {
+                    string terrain = TerrainName(playerBorder.terrainClass);
+                    PrototypeForce attackerForce = ToForce(attacker);
+                    PrototypeForce defenderForce = new PrototypeForce {
+                        spearman=playerForce.spearman, archer=playerForce.archer,
+                        cavalry=playerForce.cavalry, ram=playerForce.ram,
+                        catapult=playerForce.catapult
+                    };
+                    PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
+                        attackerForce, defenderForce, 1, 1, 100, terrain, true);
+                    ApplyLoss(attacker, combat.attackerLoss);
+                    defenderForce.ApplyLoss(combat.defenderLoss);
+                    result.winner = combat.winner;
+                    result.attackerLoss = combat.attackerLoss;
+                    result.defenderLoss = combat.defenderLoss;
+                    if (combat.winner == "attacker")
+                        wars.AddWarScore(war.attackerId, "PLAYER", 10);
+                    else if (combat.winner == "defender")
+                        wars.AddWarScore("PLAYER", war.attackerId, 10);
+
+                    if (attacker.MilitaryStrength > 0 && defenderForce.Total <= 0)
+                    {
+                        bool playerEliminated;
+                        if (TryCaptureTile(territory, "PLAYER", war.attackerId, px, pz, out playerEliminated))
+                        {
+                            result.territoryCaptured = true;
+                            result.capturedX = px; result.capturedZ = pz;
+                            if (playerEliminated)
+                            {
+                                hierarchy.MarkEliminated("PLAYER");
+                                wars.ConcludeWarsForEliminatedFaction("PLAYER", currentTurn);
+                            }
+                            UpdateTerritoryProgress(attacker, territory);
+                        }
+                    }
+                    else if (defenderForce.Total > 0 && attacker.MilitaryStrength <= 0)
+                    {
+                        bool attackerEliminated;
+                        if (TryCaptureTile(territory, war.attackerId, "PLAYER", ax, az, out attackerEliminated))
+                        {
+                            result.territoryCaptured = true;
+                            result.capturedX = ax; result.capturedZ = az;
+                            if (attackerEliminated)
+                            {
+                                hierarchy.MarkEliminated(war.attackerId);
+                                wars.ConcludeWarsForEliminatedFaction(war.attackerId, currentTurn);
+                                RemoveArmy(war.attackerId);
+                            }
+                            UpdateTerritoryProgress(attacker, territory);
+                        }
+                    }
+                    else attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
+                }
+
+                attackerArmy.lastBattleTurn = currentTurn;
+                attackerArmy.cooldownUntilTurn = currentTurn + 2;
+                battles.Add(result);
+            }
+            return battles;
+        }
+
         private static bool FindNearestBorderPair(PrototypeTerritoryWorld territory, string factionA,
             string factionB, PrototypeCampaignArmyState armyA, PrototypeCampaignArmyState armyB,
             out int ax, out int az, out int bx, out int bz)
