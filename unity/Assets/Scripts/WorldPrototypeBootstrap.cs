@@ -827,6 +827,23 @@ namespace Eldoria.WorldPrototype
             return changed;
         }
 
+        public bool TryPlayerReleaseVassal(string vassalId, out string message)
+        {
+            if (!IsCampaignRunning())
+            {
+                message = "The campaign has ended.";
+                return false;
+            }
+            if (factionHierarchy == null || !factionHierarchy.ReleaseVassal("PLAYER", vassalId))
+            {
+                message = "Selected faction is not your direct vassal.";
+                return false;
+            }
+            RecordCampaignEvent(vassalId + " was released from PLAYER's rule and regained independence.");
+            message = vassalId + " is now an independent sovereign.";
+            return true;
+        }
+
         public string GetPlayerVassalSummary()
         {
             if (factionHierarchy == null) return "VASSALS: unavailable";
@@ -838,14 +855,22 @@ namespace Eldoria.WorldPrototype
             List<PrototypeFaction> vassals = factionHierarchy.GetDirectVassals("PLAYER");
             if (vassals.Count == 0) return "VASSALS: none";
             var summaries = new List<string>();
-            for (int i = 0; i < Mathf.Min(3, vassals.Count); i++)
+            for (int i = 0; i < vassals.Count; i++)
             {
                 PrototypeFaction vassal = vassals[i];
                 if (vassal == null || vassal.vassalTerms == null) continue;
-                summaries.Add(vassal.factionId + " " + vassal.vassalTerms.discontent +
-                    " " + vassal.vassalTerms.policy);
+                PrototypeVassalState state = PrototypeVassalRules.GetVassalState(vassal.vassalTerms.discontent);
+                PrototypeAiNationState nation = aiNationSimulation == null ? null :
+                    aiNationSimulation.Nations.Find(n => n != null && n.factionId == vassal.factionId);
+                int army = nation == null ? 0 : nation.MilitaryStrength;
+                summaries.Add(vassal.factionId + "  " + state.ToString().ToUpperInvariant() +
+                    "  DIS " + vassal.vassalTerms.discontent + "/100  " + vassal.vassalTerms.policy +
+                    "  ARMY " + army + "  LAND " +
+                    (territoryWorld == null ? 0 : territoryWorld.CountOwnedTiles(vassal.factionId)));
             }
-            return "VASSALS " + vassals.Count + "  |  " + string.Join(" / ", summaries.ToArray());
+            return "DIRECT VASSALS " + summaries.Count + "/" +
+                PrototypeVassalRules.GetMaxVassals(player.rank) + "\n" +
+                string.Join("\n", summaries.ToArray());
         }
 
         public bool TryPlayerOfferVassalage(string targetFactionId, out string reason)
