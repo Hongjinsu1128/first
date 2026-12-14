@@ -182,7 +182,7 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Capturing a faction-associated garrison during an active war can transfer an eligible border holding to the player.
 - War history, score, participants, battle count, and outcome are saved and validated.
 - Added Editor checks for adjacent declarations, duplicate war rejection, war score, territorial peace transfer, save/restore, and autonomous AI declarations. Run via **Eldoria > Validation > Run Campaign War Checks**.
-- AI faction armies do not yet march, siege, or fight one another on the campaign map; autonomous AI wars currently establish diplomatic state only. Full multi-faction military operations remain a later campaign layer.
+- At the time of this milestone, AI wars were diplomatic-only. This limitation was superseded by **Foundation 53**, which added AI army movement, frontier battles, territorial capture, and automatic AI peace settlements.
 
 ## Foundation 51 — vassal government, tribute, and rebellion
 
@@ -195,7 +195,7 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Vassal discontent advances using the canonical policy rules. Restless vassals can refuse tribute; disloyal vassals can seek independence; rebellion releases the vassal and attempts to open a war against the former overlord.
 - Vassal relationships, policy, discontent, ruler progression, and AI treasuries persist in local saves.
 - Added Editor checks for autonomous vassal acceptance, identity preservation, tribute transfer, policy-driven discontent, and rebellion. Run via **Eldoria > Validation > Run Autonomous Vassal Checks**.
-- King rank progression now has the required imperial heirloom sites and tracks all canonical thresholds; reaching the full threshold still depends on acquiring the holdings and prestige in an actual campaign. Player prestige currently comes from market upgrades and settlement captures. Detailed tribute ledgers and complete vassal military dispatch remain unfinished.
+- King rank progression now has the required imperial heirloom sites and tracks all canonical thresholds; reaching the full threshold still depends on acquiring the holdings and prestige in an actual campaign. Player prestige currently comes from market upgrades and settlement captures. Detailed tribute ledgers remain unfinished; vassal dispatch was subsequently added in Foundations 55–56.
 
 
 ## Foundation 52 — sovereign diplomacy and treaties
