@@ -403,7 +403,7 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 560, 710), "ELDORIA — FIELD COMMAND");
+            GUI.Box(new Rect(12, 12, 560, 740), "ELDORIA — FIELD COMMAND");
             GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 440, 20), "Choose an order, then select an enemy garrison.");
             if (GUI.Button(new Rect(24, 80, 105, 24), selectedCommand == "raid" ? "Raid  ✓" : "1  Raid"))
@@ -470,38 +470,44 @@ namespace Eldoria.WorldPrototype
                         worldBootstrap.TryPlayerDeclareWar(selectedDiplomacyTarget, out reason);
                         status = reason;
                     }
+                    if (GUI.Button(new Rect(204, 522, 170, 28), "Offer Vassalage"))
+                    {
+                        string reason;
+                        worldBootstrap.TryPlayerOfferVassalage(selectedDiplomacyTarget, out reason);
+                        status = reason;
+                    }
                 }
                 else GUI.Label(new Rect(24, 490, 530, 28), "No adjacent sovereign faction.");
                 List<string> activeWars = worldBootstrap.GetPlayerActiveWarTargets();
                 if (activeWars.Count > 0)
                 {
-                    if (GUI.Button(new Rect(204, 522, 170, 28), "Make Peace"))
+                    if (GUI.Button(new Rect(204, 554, 170, 28), "Make Peace"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerMakePeace(activeWars[0], out reason);
                         status = reason;
                     }
-                    if (GUI.Button(new Rect(384, 522, 170, 28), "Peace + Border"))
+                    if (GUI.Button(new Rect(384, 554, 170, 28), "Peace + Border"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerMakePeaceWithBorderTransfer(activeWars[0], out reason);
                         status = reason;
                     }
                 }
-                GUI.Label(new Rect(24, 556, 545, 76), worldBootstrap.GetFactionHierarchySummary() + "\n" +
+                GUI.Label(new Rect(24, 588, 545, 76), worldBootstrap.GetFactionHierarchySummary() + "\n" +
                     worldBootstrap.GetAiNationSummary() + "\n" + worldBootstrap.GetWarSystemSummary() + "  |  " +
                     worldBootstrap.GetPlayerWarSummary() + "\n" + worldBootstrap.GetTerritoryWorldSummary());
             }
-            GUI.Label(new Rect(24, 636, 400, 18), "WORLD TIME  " +
+            GUI.Label(new Rect(24, 668, 400, 18), "WORLD TIME  " +
                 (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
                 "   |   Space: pause / resume");
-            if (GUI.Button(new Rect(24, 660, 105, 30), "Pause"))
+            if (GUI.Button(new Rect(24, 692, 105, 30), "Pause"))
                 SetSimulationSpeed(0f);
-            if (GUI.Button(new Rect(135, 660, 105, 30), "1x"))
+            if (GUI.Button(new Rect(135, 692, 105, 30), "1x"))
                 SetSimulationSpeed(1f);
-            if (GUI.Button(new Rect(246, 660, 105, 30), "2x"))
+            if (GUI.Button(new Rect(246, 692, 105, 30), "2x"))
                 SetSimulationSpeed(2f);
-            if (GUI.Button(new Rect(357, 660, 105, 30), "3x"))
+            if (GUI.Button(new Rect(357, 692, 105, 30), "3x"))
                 SetSimulationSpeed(3f);
         }
 
