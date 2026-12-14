@@ -41,6 +41,8 @@ namespace Eldoria.Editor
                 Check(world.CountOwnedTiles(ids[i]) == 1, "Each sovereign begins with one distinct capital");
             }
             Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
+            Check(world.CountFamilyHeirloomSites() == 20,
+                "Twenty unique neutral family-heirloom villages are seeded across the continent");
 
             int before = world.CountOwnedTiles("AI_001");
             PrototypeTerritoryTile claimed;
@@ -77,6 +79,20 @@ namespace Eldoria.Editor
                 "Territory ownership survives save and restore");
             Check(restored.CountOwnedTiles("AI_001") == world.CountOwnedTiles("AI_001"),
                 "Restored ownership counts match the source world");
+            Check(restored.CountFamilyHeirloomSites() == 20,
+                "Family-heirloom village identities survive save and restore");
+
+            var legacyTiles = world.CreateSaveCopy();
+            for (int i = 0; i < legacyTiles.Count; i++)
+            {
+                if (!legacyTiles[i].isCapital) legacyTiles[i].settlementId = string.Empty;
+                legacyTiles[i].familyHeirloomId = string.Empty;
+                legacyTiles[i].heirloomOwnerFactionId = string.Empty;
+            }
+            var migrated = new PrototypeTerritoryWorld();
+            Check(migrated.Restore(world.width, world.height, world.seed, world.turn,
+                new List<string>(world.factionIds), legacyTiles) && migrated.CountFamilyHeirloomSites() == 20,
+                "Legacy territory saves receive deterministic neutral heirloom villages");
 
             var malformed = world.CreateSaveCopy();
             for (int i = 0; i < malformed.Count; i++)
