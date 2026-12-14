@@ -1011,6 +1011,7 @@ namespace Eldoria.WorldPrototype
         {
             var save = new PrototypeWorldSaveData
             {
+                saveVersion = 2,
                 owners = (string[])prototypeRegionOwners.Clone(),
                 wood = woodStock,
                 stone = stoneStock,
@@ -1070,21 +1071,22 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
 
-            if (save == null || save.owners == null || save.owners.Length != 9 ||
+            if (save == null || save.saveVersion > 2 || save.owners == null || save.owners.Length != 9 ||
                 save.farmLevels == null || save.farmLevels.Length != 9 ||
                 save.lumberLevels == null || save.lumberLevels.Length != 9 ||
                 save.quarryLevels == null || save.quarryLevels.Length != 9 ||
                 save.mineLevels == null || save.mineLevels.Length != 9 ||
                 save.marketLevels == null || save.marketLevels.Length != 9) return false;
 
-            if (save.worldMapSize >= 16)
+            if (save.worldMapSize > 0 && save.worldMapSize < 45) return false;
+            if (save.worldMapSize >= 45)
             {
                 bool regenerate = mapSize != save.worldMapSize ||
                     !Mathf.Approximately(cellSize, save.worldCellSize) ||
                     !Mathf.Approximately(heightScale, save.worldHeightScale) ||
                     !Mathf.Approximately(noiseScale, save.worldNoiseScale) ||
                     seed != save.worldSeed || treeCount != save.worldTreeCount;
-                mapSize = Mathf.Max(16, save.worldMapSize);
+                mapSize = Mathf.Max(45, save.worldMapSize);
                 cellSize = Mathf.Max(0.2f, save.worldCellSize);
                 heightScale = Mathf.Max(0f, save.worldHeightScale);
                 noiseScale = Mathf.Max(0.001f, save.worldNoiseScale);
@@ -1114,6 +1116,7 @@ namespace Eldoria.WorldPrototype
                 save.territorySeed, save.territoryTurn, save.territoryFactionIds, save.territoryTiles,
                 save.territoryEliminatedFactionIds))
                 return false;
+            if (save.saveVersion < 2) MigrateLegacyCampaignTerritory();
             if (territoryWorld == null || territoryWorld.width != mapSize || territoryWorld.height != mapSize ||
                 !TerritoryRosterMatchesHierarchy()) return false;
 
@@ -1160,6 +1163,7 @@ namespace Eldoria.WorldPrototype
                 economy.ironPerHour += economy.mineLevel * 5f;
                 economy.goldPerHour += economy.marketLevel * 4f;
             }
+            if (save.saveVersion < 2) EnsurePlayerStartingFarmLevels();
             woodStock = Mathf.Max(0, save.wood);
             stoneStock = Mathf.Max(0, save.stone);
             ironStock = Mathf.Max(0, save.iron);
@@ -1173,6 +1177,62 @@ namespace Eldoria.WorldPrototype
             BuildTerritoryBorders();
             UpdateCampaignArmyMarkers();
             return true;
+        }
+
+        private void MigrateLegacyCampaignTerritory()
+        {
+            if (territoryWorld == null || territoryWorld.factionIds == null) return;
+            for (int factionIndex = 0; factionIndex < territoryWorld.factionIds.Count; factionIndex++)
+            {
+                string factionId = territoryWorld.factionIds[factionIndex];
+                if (territoryWorld.IsFactionEliminated(factionId)) continue;
+
+                if (territoryWorld.CountOwnedTiles(factionId) == 1)
+                {
+                    for (int expansion = 0; expansion < 3; expansion++)
+                    {
+                        PrototypeTerritoryTile claimed;
+                        if (!territoryWorld.TryClaimAdjacent(factionId, territoryWorld.turn, out claimed)) break;
+                        if (territoryWorld.CountOwnedSettlements(factionId) < 2 &&
+                            string.IsNullOrEmpty(claimed.settlementId))
+                        {
+                            claimed.settlementId = "TOWN_" + factionId;
+                            claimed.garrisonSpearmen = 6;
+                            claimed.garrisonArchers = 3;
+                        }
+                    }
+                }
+
+                for (int i = 0; i < territoryWorld.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile tile = territoryWorld.tiles[i];
+                    if (tile == null || tile.ownerFactionId != factionId ||
+                        tile.garrisonSpearmen > 0 || tile.garrisonArchers > 0) continue;
+                    tile.garrisonSpearmen = tile.isCapital ? 12 :
+                        string.IsNullOrEmpty(tile.settlementId) ? 2 : 6;
+                    tile.garrisonArchers = tile.isCapital ? 6 :
+                        string.IsNullOrEmpty(tile.settlementId) ? 1 : 3;
+                }
+
+                if (territoryWorld.CountOwnedSettlements(factionId) < 2)
+                {
+                    PrototypeTerritoryTile founded;
+                    territoryWorld.TryEstablishSettlement(factionId, territoryWorld.turn, out founded);
+                }
+            }
+        }
+
+        private void EnsurePlayerStartingFarmLevels()
+        {
+            if (territoryWorld == null) return;
+            int bestProvince = -1, bestOwned = 0;
+            for (int i = 0; i < regionEconomies.Length; i++)
+            {
+                int owned = territoryWorld.CountOwnedTilesInRegion("PLAYER", i);
+                if (owned > bestOwned) { bestOwned = owned; bestProvince = i; }
+            }
+            if (bestProvince >= 0 && regionEconomies[bestProvince] != null)
+                regionEconomies[bestProvince].farmLevel = Mathf.Max(4, regionEconomies[bestProvince].farmLevel);
         }
 
         public PrototypeFactionHierarchy GetFactionHierarchy() { return factionHierarchy; }
@@ -3395,6 +3455,7 @@ namespace Eldoria.WorldPrototype
     [System.Serializable]
     public sealed class PrototypeWorldSaveData
     {
+        public int saveVersion;
         public string[] owners;
         public int wood, stone, iron, food, gold;
         public int[] farmLevels, lumberLevels, quarryLevels, mineLevels, marketLevels;
