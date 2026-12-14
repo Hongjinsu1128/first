@@ -2050,7 +2050,10 @@ namespace Eldoria.WorldPrototype
             }
         }
 
-        private const int DrainageGrid = 72;
+        // Keep drainage sampling proportional to campaign-world resolution.
+        // The default 60x60 world remains exactly 72x72 for visual continuity;
+        // larger maps gain proportionally finer watershed and tributary detail.
+        private int DrainageGrid { get { return Mathf.Clamp(Mathf.CeilToInt(mapSize * 1.2f), 72, 240); } }
         private static readonly int[,] DrainageDirections =
         {
             { -1,-1 }, { 0,-1 }, { 1,-1 }, { -1,0 },
