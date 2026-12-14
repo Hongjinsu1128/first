@@ -167,7 +167,8 @@ namespace Eldoria
                 {
                     PrototypeTerritoryTile candidate = tiles[i];
                     if (candidate == null || !candidate.isLand || !string.IsNullOrEmpty(candidate.ownerFactionId) ||
-                        !string.IsNullOrEmpty(candidate.familyHeirloomId)) continue;
+                        !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
+                        !string.IsNullOrEmpty(candidate.imperialHeirloomId)) continue;
                     double nearest = double.PositiveInfinity;
                     for (int c = 0; c < capitals.Count; c++)
                     {
@@ -282,7 +283,8 @@ namespace Eldoria
                     tile.terrainClass == 1 ? 2 : tile.terrainClass == 2 ? 0 : -3;
                 int tie = StableTieBreak(tile.x, tile.z, factionId, claimTurn);
                 int settlementBonus = string.IsNullOrEmpty(tile.settlementId) ? 0 : 300;
-                int heirloomBonus = string.IsNullOrEmpty(tile.familyHeirloomId) ? 0 : 150;
+                int heirloomBonus = (string.IsNullOrEmpty(tile.familyHeirloomId) &&
+                    string.IsNullOrEmpty(tile.imperialHeirloomId)) ? 0 : 150;
                 int score = neighbors * 100 + settlementBonus + heirloomBonus + terrainScore * 10 + tie;
                 if (score > bestScore) { bestScore = score; bestIndex = i; }
             }
