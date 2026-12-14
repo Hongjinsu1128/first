@@ -51,7 +51,7 @@ namespace Eldoria
                 reason = "Unknown faction or invalid target.";
                 return false;
             }
-            if (hierorySameRoot(hierarchy, attackerId, defenderId))
+            if (hierarchySameRoot(hierarchy, attackerId, defenderId))
             {
                 reason = "Factions under the same political root cannot declare war on each other.";
                 return false;
