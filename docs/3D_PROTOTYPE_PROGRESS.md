@@ -171,3 +171,27 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Territory dimensions, faction IDs, terrain classes, capital identity, ownership, and campaign turn are included in local save/load. Restore validates the contiguous landmass, unique capitals, faction identity, and connected ownership for every sovereign.
 - Added Editor validation for deterministic capital placement, detached-island exclusion, adjacent AI expansion, disconnected player-claim rejection, save/restore, and malformed capital data. Run via **Eldoria > Validation > Run Territory Expansion Checks**.
 - AI settlement counts advance after territory accumulation thresholds; these are prototype progression rules. Actual settlement buildings, siege conquest, diplomatic claims, and war settlement remain unimplemented.
+
+
+## Foundation 50 — campaign wars and territorial peace
+
+- Added persistent war records between sovereign factions. A declaration requires adjacent frontiers, distinct political roots, and no existing war between the pair.
+- AI sovereigns evaluate neighboring independent factions each campaign hour. A deterministic military advantage threshold is used for declarations; each faction is limited to one active war at a time.
+- Field battle outcomes against a faction-associated border garrison feed the campaign war score. The current prototype score increment is ±10 per resolved battle.
+- The player can declare a border war, conclude a white peace, or demand one eligible connected non-capital border tile in a decisive peace settlement.
+- Capturing a faction-associated garrison during an active war can transfer an eligible border holding to the player.
+- War history, score, participants, battle count, and outcome are saved and validated.
+- Added Editor checks for adjacent declarations, duplicate war rejection, war score, territorial peace transfer, save/restore, and autonomous AI declarations. Run via **Eldoria > Validation > Run Campaign War Checks**.
+- AI faction armies do not yet march, siege, or fight one another on the campaign map; autonomous AI wars currently establish diplomatic state only. Full multi-faction military operations remain a later campaign layer.
+
+## Foundation 51 — vassal government, tribute, and rebellion
+
+- AI rulers derive settlements, controlled macro-regions, prestige, and family heirlooms from actual territory holdings. Neutral village sites now carry 20 unique family heirlooms; capitals and neutral villages have persistent settlement identities.
+- AI Grand Lords and Kings evaluate adjacent independent AI candidates using the canonical acceptance-score inputs: military power ratio, ruler rank, war pressure, adjacency, and shared enemies.
+- Player rulers can offer vassalage to adjacent AI sovereigns. The faction remains in the roster and keeps its identity; only its political overlord changes.
+- Player overlords can cycle each direct vassal's tribute policy between Generous, Standard, and Harsh.
+- Each hour, AI and player vassals calculate tribute from hourly production. Resources are removed from the vassal treasury and transferred to the direct overlord's treasury, including player↔AI transfers.
+- Vassal discontent advances using the canonical policy rules. Restless vassals can refuse tribute; disloyal vassals can seek independence; rebellion releases the vassal and attempts to open a war against the former overlord.
+- Vassal relationships, policy, discontent, ruler progression, and AI treasuries persist in local saves.
+- Added Editor checks for autonomous vassal acceptance, identity preservation, tribute transfer, policy-driven discontent, and rebellion. Run via **Eldoria > Validation > Run Autonomous Vassal Checks**.
+- Imperial heirloom sites, full King progression, player prestige sources beyond market/village development, tribute UI detail, and complete vassal military dispatch are not yet finished.
