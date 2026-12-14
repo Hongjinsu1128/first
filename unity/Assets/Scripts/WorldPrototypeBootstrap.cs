@@ -62,13 +62,18 @@ namespace Eldoria.WorldPrototype
         {
             float offsetX = seed * 0.0137f;
             float offsetZ = seed * 0.0271f;
-            float broad = Mathf.PerlinNoise((x + offsetX) * noiseScale, (z + offsetZ) * noiseScale);
+            float broad = Mathf.PerlinNoise((x + offsetX) * noiseScale * 0.72f, (z + offsetZ) * noiseScale * 0.72f);
             float detail = Mathf.PerlinNoise((x + offsetX + 173f) * noiseScale * 2.7f, (z + offsetZ - 91f) * noiseScale * 2.7f);
-            float ridge = 1f - Mathf.Abs(2f * Mathf.PerlinNoise((x + offsetX - 63f) * noiseScale * 0.55f, (z + offsetZ + 211f) * noiseScale * 0.55f) - 1f);
+            float ridgeNoise = Mathf.PerlinNoise((x + offsetX - 63f) * noiseScale * 0.48f, (z + offsetZ + 211f) * noiseScale * 0.48f);
+            float ridge = 1f - Mathf.Abs(ridgeNoise * 2f - 1f);
             float mountainNoise = Mathf.PerlinNoise((x + offsetX - 811f) * noiseScale * 0.72f, (z + offsetZ + 523f) * noiseScale * 0.72f);
-            float mountainRidge = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(mountainNoise * 2f - 1f)), 2.2f);
-            float mountainMass = Mathf.SmoothStep(0.48f, 0.76f, broad) * mountainRidge;
-            float landform = Mathf.Max(0f, (broad * 0.56f + detail * 0.14f + ridge * 0.18f + mountainMass * 0.42f - 0.25f) * heightScale * 1.35f);
+            float mountainRidge = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(mountainNoise * 2f - 1f)), 1.65f);
+            float mountainMass = Mathf.SmoothStep(0.43f, 0.72f, broad) * mountainRidge;
+            float rollingLand = (broad - 0.40f) * heightScale * 1.75f;
+            float ridgeRelief = ridge * heightScale * 0.34f;
+            float mountainRelief = mountainMass * heightScale * 1.35f;
+            float fineRelief = (detail - 0.5f) * heightScale * 0.38f;
+            float landform = Mathf.Max(0.12f, 0.85f + rollingLand + ridgeRelief + mountainRelief + fineRelief);
             float edgeDistance = Mathf.Min(Mathf.Min(x, z), Mathf.Min(mapSize * cellSize - x, mapSize * cellSize - z));
             float shorelineNoise = Mathf.PerlinNoise((x + offsetX + 419f) * 0.11f, (z + offsetZ - 307f) * 0.11f) * cellSize * 2.8f;
             float landMask = Mathf.SmoothStep(0f, cellSize * 3.5f + shorelineNoise, edgeDistance);
@@ -87,7 +92,7 @@ namespace Eldoria.WorldPrototype
 
         private void BuildTerrain()
         {
-            const int subdivisionsPerCell = 3;
+            const int subdivisionsPerCell = 5;
             int resolution = mapSize * subdivisionsPerCell;
             int side = resolution + 1;
             var vertices = new Vector3[side * side];
@@ -107,9 +112,17 @@ namespace Eldoria.WorldPrototype
 
                 float slope = 0f;
                 if (x > 0 && z > 0)
-                    slope = Mathf.Abs(h - HeightAt(worldX - cellSize, worldZ)) + Mathf.Abs(h - HeightAt(worldX, worldZ - cellSize));
-                Color baseColor = h < heightScale * 0.23f ? lowland : h < heightScale * 0.48f ? meadow : h < heightScale * 0.72f ? highland : rock;
-                colors[i] = Color.Lerp(baseColor, rock, Mathf.Clamp01(slope * 0.18f));
+                {
+                    float sampleDistance = cellSize / subdivisionsPerCell;
+                    slope = (Mathf.Abs(h - HeightAt(worldX - sampleDistance, worldZ)) +
+                             Mathf.Abs(h - HeightAt(worldX, worldZ - sampleDistance))) / Mathf.Max(0.01f, sampleDistance);
+                }
+                float elevation = h / Mathf.Max(0.01f, heightScale);
+                Color baseColor = elevation < 0.22f ? lowland :
+                                  elevation < 0.48f ? meadow :
+                                  elevation < 0.78f ? highland : rock;
+                Color slopeTint = slope > 0.72f ? rock : Color.Lerp(baseColor, highland, Mathf.Clamp01(slope * 0.22f));
+                colors[i] = Color.Lerp(baseColor, slopeTint, Mathf.Clamp01(slope * 0.45f));
             }
 
             int t = 0;
@@ -183,10 +196,20 @@ namespace Eldoria.WorldPrototype
             parent.SetParent(generatedRoot, false);
             for (int i = 0; i < treeCount; i++)
             {
-                float x = (float)random.NextDouble() * mapSize * cellSize;
-                float z = (float)random.NextDouble() * mapSize * cellSize;
+                // Scatter around deterministic woodland centers so forests read as groves,
+                // leaving open sightlines around the river, keep, and army.
+                int grove = i % 14;
+                float centerX = (0.12f + (grove % 4) * 0.25f) * mapSize * cellSize;
+                float centerZ = (0.14f + (grove / 4) * 0.34f) * mapSize * cellSize;
+                float x = centerX + ((float)random.NextDouble() - 0.5f) * cellSize * 7.5f;
+                float z = centerZ + ((float)random.NextDouble() - 0.5f) * cellSize * 7.5f;
+                x = Mathf.Clamp(x, cellSize * 1.5f, (mapSize - 1.5f) * cellSize);
+                z = Mathf.Clamp(z, cellSize * 1.5f, (mapSize - 1.5f) * cellSize);
                 if (Mathf.Abs(x - mapSize * cellSize * 0.5f) < cellSize * 2.4f) continue;
+                if (Vector2.Distance(new Vector2(x, z), new Vector2(mapSize * cellSize * 0.70f, mapSize * cellSize * 0.58f)) < cellSize * 4.5f) continue;
+                if (Vector2.Distance(new Vector2(x, z), new Vector2(mapSize * cellSize * 0.42f, mapSize * cellSize * 0.60f)) < cellSize * 2.8f) continue;
                 float y = HeightAt(x, z);
+                if (y < 0.55f) continue;
                 float scale = 0.72f + (float)random.NextDouble() * 0.9f;
                 float hueShift = (float)random.NextDouble() * 0.08f - 0.04f;
                 Color canopyDark = Color.HSVToRGB(0.31f + hueShift, 0.48f, 0.34f + (float)random.NextDouble() * 0.12f);
