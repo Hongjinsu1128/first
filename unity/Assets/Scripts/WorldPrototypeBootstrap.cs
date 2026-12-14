@@ -183,6 +183,11 @@ namespace Eldoria.WorldPrototype
                 Color dryGrass = new Color(0.55f, 0.50f, 0.29f);
                 Color lushGrass = new Color(0.24f, 0.39f, 0.25f);
                 Color grassTone = Color.Lerp(dryGrass, lushGrass, Mathf.SmoothStep(0.28f, 0.76f, moisture));
+                float normalizedX = worldX / Mathf.Max(1f, mapSize * cellSize);
+                float normalizedZ = worldZ / Mathf.Max(1f, mapSize * cellSize);
+                float southeasternAridity = Mathf.SmoothStep(0.48f, 0.92f, normalizedX) *
+                                            Mathf.SmoothStep(0.48f, 0.94f, normalizedZ);
+                grassTone = Color.Lerp(grassTone, dryGrass, southeasternAridity * 0.78f);
                 Color baseColor = elevation < 0.34f ? Color.Lerp(lowland, grassTone, 0.35f) :
                                   elevation < 0.92f ? Color.Lerp(meadow, grassTone, 0.58f) :
                                   elevation < 1.42f ? highland : rock;
