@@ -17,7 +17,8 @@ Tracking PR: #88 (draft)
   - hilltop keep and small army formation.
 - Strategy camera: keyboard pan, middle-mouse drag pan, right-mouse rotation, wheel zoom.
 - Shared prop materials to avoid creating a separate material for every tree component.
-- Visual iteration 2: 3× terrain mesh subdivision per fixture cell for smoother relief; stronger procedural ridge/mountain variation; larger sea framing to reduce exposed background corners; varied multi-layer forest canopies; fortified keep silhouette with curtain walls, gatehouse, gabled hall, and corner towers.
+- Visual iteration 2: 3× terrain mesh subdivision per fixture cell; stronger procedural ridge/mountain variation; larger sea framing; varied multi-layer forest canopies; fortified keep silhouette.
+- Visual iteration 3 (source committed, Unity validation pending): 5× terrain subdivision; stronger broad landform and ridge relief; elevation/slope-aware vertex palette; corrected stylized diffuse lighting to prevent over-bright, nearly flat terrain; deterministic grove-based forest placement with clearings around landmarks.
 
 ## Latest iteration — awaiting Unity confirmation
 
