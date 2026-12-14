@@ -50,7 +50,6 @@ namespace Eldoria.WorldPrototype
 
             BuildOcean();
             BuildTerrain();
-            BuildRockOutcrops();
             BuildRiver();
             BuildLakes();
             BuildTributaries();
