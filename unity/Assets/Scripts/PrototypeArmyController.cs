@@ -492,7 +492,7 @@ namespace Eldoria.WorldPrototype
         private void Start()
         {
             initialY = transform.position.y;
-            initialForceTotal = force != null ? force.Total : 0;
+            if (initialForceTotal <= 0) initialForceTotal = force != null ? force.Total : 0;
             targetArmy = FindObjectOfType<PrototypeArmyController>();
             world = FindObjectOfType<WorldPrototypeBootstrap>();
         }
