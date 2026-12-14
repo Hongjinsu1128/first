@@ -359,6 +359,46 @@ namespace Eldoria.WorldPrototype
             return result;
         }
 
+        public List<string> GetPlayerVassalIds()
+        {
+            return factionHierarchy == null ? new List<string>() : factionHierarchy.GetDirectVassals("PLAYER");
+        }
+
+        public bool CyclePlayerVassalPolicy(string vassalId, out string message)
+        {
+            PrototypeFaction vassal = factionHierarchy == null ? null : factionHierarchy.Find(vassalId);
+            if (vassal == null || vassal.overlordId != "PLAYER" || vassal.vassalTerms == null)
+            {
+                message = "Selected faction is not your direct vassal.";
+                return false;
+            }
+            PrototypeTributePolicy next = (PrototypeTributePolicy)(((int)vassal.vassalTerms.policy + 1) % 3);
+            bool changed = factionHierarchy.SetVassalPolicy("PLAYER", vassalId, next);
+            message = changed ? vassalId + " tribute policy: " + next + "." : "Unable to change tribute policy.";
+            return changed;
+        }
+
+        public string GetPlayerVassalSummary()
+        {
+            if (factionHierarchy == null) return "VASSALS: unavailable";
+            PrototypeFaction player = factionHierarchy.Find("PLAYER");
+            if (player == null) return "VASSALS: unavailable";
+            if (!string.IsNullOrEmpty(player.overlordId) && player.vassalTerms != null)
+                return "VASSAL OF " + player.overlordId + "  |  DISCONTENT " +
+                    player.vassalTerms.discontent + "  |  POLICY " + player.vassalTerms.policy;
+            List<string> vassals = factionHierarchy.GetDirectVassals("PLAYER");
+            if (vassals.Count == 0) return "VASSALS: none";
+            var summaries = new List<string>();
+            for (int i = 0; i < Mathf.Min(3, vassals.Count); i++)
+            {
+                PrototypeFaction vassal = factionHierarchy.Find(vassals[i]);
+                if (vassal == null || vassal.vassalTerms == null) continue;
+                summaries.Add(vassal.factionId + " " + vassal.vassalTerms.discontent +
+                    " " + vassal.vassalTerms.policy);
+            }
+            return "VASSALS " + vassals.Count + "  |  " + string.Join(" / ", summaries.ToArray());
+        }
+
         public bool TryPlayerOfferVassalage(string targetFactionId, out string reason)
         {
             if (factionHierarchy == null || territoryWorld == null ||
