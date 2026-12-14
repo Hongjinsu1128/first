@@ -130,7 +130,8 @@ namespace Eldoria.WorldPrototype
         {
             if (enemy == null || enemy.captured || enemy.force.Total <= 0) return;
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
-                "assault", enemy.force, playerForce, 0, 0, 100, "plains");
+                "assault", enemy.force, playerForce, 0, 0, 100,
+                worldBootstrap != null ? worldBootstrap.GetCombatTerrainAt(transform.position) : "plains");
             enemy.force.ApplyLoss(result.attackerLoss);
             playerForce.ApplyLoss(result.defenderLoss);
             enemy.defeated = enemy.force.Total <= 0;
@@ -378,9 +379,38 @@ namespace Eldoria.WorldPrototype
             {
                 Vector3 direction = delta.normalized;
                 Vector3 next = transform.position + direction * advanceSpeed * Time.deltaTime;
-                if (world != null) next.y = world.GetSurfaceHeightAt(next.x, next.z);
-                else next.y = initialY;
-                transform.position = next;
+                if (world != null)
+                {
+                    if (world.IsLandAt(next.x, next.z))
+                    {
+                        next.y = world.GetSurfaceHeightAt(next.x, next.z);
+                        transform.position = next;
+                    }
+                    else
+                    {
+                        // Do not walk across ocean or coastal water; try a small landward steering fan.
+                        bool foundLandStep = false;
+                        for (int turn = 1; turn <= 4 && !foundLandStep; turn++)
+                        {
+                            for (int sign = -1; sign <= 1; sign += 2)
+                            {
+                                Vector3 steer = Quaternion.Euler(0f, turn * 22.5f * sign, 0f) * direction;
+                                Vector3 candidate = transform.position + steer * advanceSpeed * Time.deltaTime;
+                                if (!world.IsLandAt(candidate.x, candidate.z)) continue;
+                                candidate.y = world.GetSurfaceHeightAt(candidate.x, candidate.z);
+                                transform.position = candidate;
+                                direction = steer;
+                                foundLandStep = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    next.y = initialY;
+                    transform.position = next;
+                }
                 if (direction.sqrMagnitude > 0.01f)
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 3f);
             }
