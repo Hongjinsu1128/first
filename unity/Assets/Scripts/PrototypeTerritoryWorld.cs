@@ -14,6 +14,8 @@ namespace Eldoria
         public bool isCapital;
         public int claimedTurn;
         public int garrisonSpearmen, garrisonArchers;
+        public int wallLevel, buildingLevel;
+        [Range(0, 100)] public int loyalty = 100;
         public string settlementId;
         public string familyHeirloomId;
         public string heirloomOwnerFactionId;
@@ -112,6 +114,9 @@ namespace Eldoria
                 capital.claimedTurn = 0;
                 capital.garrisonSpearmen = 12;
                 capital.garrisonArchers = 6;
+                capital.wallLevel = 2;
+                capital.buildingLevel = 2;
+                capital.loyalty = 100;
                 capital.settlementId = "CAPITAL_" + factionIds[factionIndex];
                 capitals.Add(best);
             }
@@ -166,6 +171,8 @@ namespace Eldoria
                 town.settlementId = "TOWN_" + factionId;
                 town.garrisonSpearmen = 6;
                 town.garrisonArchers = 3;
+                town.wallLevel = 1;
+                town.buildingLevel = 1;
                 for (int h = 2; h < holdings.Count; h++)
                 {
                     holdings[h].garrisonSpearmen = 2;
@@ -543,6 +550,7 @@ namespace Eldoria
             {
                 tile.garrisonSpearmen = 0;
                 tile.garrisonArchers = 0;
+                tile.loyalty = 100;
                 return true;
             }
             tile.ownerFactionId = fromFactionId;
@@ -622,6 +630,7 @@ namespace Eldoria
             capital.claimedTurn = Mathf.Max(0, turn);
             capital.garrisonSpearmen = 0;
             capital.garrisonArchers = 0;
+            capital.loyalty = 100;
             if (replacement == null)
             {
                 if (eliminatedFactionIds == null) eliminatedFactionIds = new List<string>();
@@ -671,6 +680,9 @@ namespace Eldoria
             established.claimedTurn = Mathf.Max(0, buildTurn);
             established.garrisonSpearmen = Mathf.Max(established.garrisonSpearmen, 6);
             established.garrisonArchers = Mathf.Max(established.garrisonArchers, 3);
+            established.wallLevel = Mathf.Max(established.wallLevel, 1);
+            established.buildingLevel = Mathf.Max(established.buildingLevel, 1);
+            established.loyalty = 100;
             return true;
         }
 
@@ -835,6 +847,7 @@ namespace Eldoria
                     x=t.x, z=t.z, isLand=t.isLand, terrainClass=t.terrainClass,
                     ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn,
                     garrisonSpearmen=t.garrisonSpearmen, garrisonArchers=t.garrisonArchers,
+                    wallLevel=t.wallLevel, buildingLevel=t.buildingLevel, loyalty=t.loyalty,
                     settlementId=t.settlementId, familyHeirloomId=t.familyHeirloomId,
                     heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
@@ -882,6 +895,8 @@ namespace Eldoria
                 int x = i % savedWidth, z = i / savedWidth;
                 if (t == null || t.x != x || t.z != z || t.terrainClass < 0 || t.terrainClass > 3 || t.claimedTurn < 0 ||
                     t.garrisonSpearmen < 0 || t.garrisonArchers < 0 ||
+                    t.wallLevel < 0 || t.buildingLevel < 0 || t.wallLevel > 20 ||
+                    t.buildingLevel > 20 || t.loyalty < 0 || t.loyalty > 100 ||
                     (!string.IsNullOrEmpty(t.ownerFactionId) && !ids.Contains(t.ownerFactionId)) ||
                     (t.isCapital && (!t.isLand || string.IsNullOrEmpty(t.ownerFactionId) ||
                      !capitals.Add(t.ownerFactionId))) || (!t.isLand && !string.IsNullOrEmpty(t.ownerFactionId)) ||
