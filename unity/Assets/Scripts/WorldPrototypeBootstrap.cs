@@ -52,6 +52,7 @@ namespace Eldoria.WorldPrototype
             BuildTerrain();
             BuildRiver();
             BuildLakes();
+            BuildTributaries();
             BuildRoadNetwork();
             BuildForests();
             BuildSettlement();
@@ -332,6 +333,80 @@ namespace Eldoria.WorldPrototype
             renderer.receiveShadows = false;
         }
 
+
+        private float MainRiverXAt(float z)
+        {
+            float worldSize = mapSize * cellSize;
+            float t = Mathf.InverseLerp(cellSize * 1.4f, worldSize - cellSize * 1.4f, z);
+            return worldSize * 0.49f +
+                   Mathf.Sin(t * Mathf.PI * 2.1f) * cellSize * 2.5f +
+                   Mathf.Sin(t * Mathf.PI * 5.3f + 0.7f) * cellSize * 0.85f;
+        }
+
+        private void BuildTributaries()
+        {
+            // Decorative tributaries visually connect the inland lakes to the main river.
+            // This is map presentation only; it does not simulate water flow or navigation.
+            float size = mapSize * cellSize;
+            Vector2 westLakeOutlet = new Vector2(size * 0.29f + cellSize * 1.25f, size * 0.33f);
+            Vector2 westRiverJoin = new Vector2(MainRiverXAt(westLakeOutlet.y), westLakeOutlet.y + cellSize * 1.4f);
+            Vector2 eastLakeOutlet = new Vector2(size * 0.76f - cellSize * 1.55f, size * 0.78f);
+            Vector2 eastRiverJoin = new Vector2(MainRiverXAt(eastLakeOutlet.y), eastLakeOutlet.y - cellSize * 1.2f);
+            CreateTributary("Western Lake Tributary", westLakeOutlet, westRiverJoin, cellSize * 0.25f);
+            CreateTributary("Eastern Lake Tributary", eastLakeOutlet, eastRiverJoin, cellSize * 0.28f);
+        }
+
+        private void CreateTributary(string waterName, Vector2 start, Vector2 end, float halfWidth)
+        {
+            const int segments = 56;
+            var vertices = new Vector3[(segments + 1) * 2];
+            var triangles = new int[segments * 6];
+            var uv = new Vector2[vertices.Length];
+            Vector2 delta = end - start;
+            Vector2 controlA = start + new Vector2(delta.x * 0.35f, delta.y * 0.18f);
+            Vector2 controlB = start + new Vector2(delta.x * 0.72f, delta.y * 0.82f);
+
+            for (int i = 0; i <= segments; i++)
+            {
+                float t = (float)i / segments;
+                float u = 1f - t;
+                Vector2 p = u * u * u * start + 3f * u * u * t * controlA +
+                            3f * u * t * t * controlB + t * t * t * end;
+                float nextT = Mathf.Min(1f, t + 1f / segments);
+                float nu = 1f - nextT;
+                Vector2 next = nu * nu * nu * start + 3f * nu * nu * nextT * controlA +
+                               3f * nu * nextT * nextT * controlB + nextT * nextT * nextT * end;
+                Vector2 tangent = (next - p).normalized;
+                Vector2 side = new Vector2(-tangent.y, tangent.x);
+                float width = Mathf.Lerp(halfWidth * 0.72f, halfWidth, Mathf.Sin(t * Mathf.PI));
+                float y = HeightAt(p.x, p.y) + 0.115f;
+                int v = i * 2;
+                vertices[v] = new Vector3(p.x + side.x * width, y, p.y + side.y * width);
+                vertices[v + 1] = new Vector3(p.x - side.x * width, y, p.y - side.y * width);
+                uv[v] = new Vector2(0f, t * 5f);
+                uv[v + 1] = new Vector2(1f, t * 5f);
+                if (i < segments)
+                {
+                    int k = i * 6;
+                    triangles[k] = v; triangles[k + 1] = v + 2; triangles[k + 2] = v + 1;
+                    triangles[k + 3] = v + 1; triangles[k + 4] = v + 2; triangles[k + 5] = v + 3;
+                }
+            }
+
+            var mesh = new Mesh { name = waterName + " Mesh" };
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.uv = uv;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var water = new GameObject(waterName);
+            water.transform.SetParent(generatedRoot, false);
+            water.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = water.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = CreateSimpleMaterial(riverColor);
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
 
         private void BuildRoadNetwork()
         {
