@@ -355,6 +355,12 @@ namespace Eldoria.WorldPrototype
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 5f);
         }
 
+        private void SetCommand(string command)
+        {
+            selectedCommand = command;
+            status = "Command selected: " + command.ToUpperInvariant() + ". Select an enemy garrison.";
+        }
+
         private void BuildIndustry(string industry)
         {
             if (worldBootstrap == null) return;
@@ -367,8 +373,13 @@ namespace Eldoria.WorldPrototype
             GUI.Box(new Rect(12, 12, 560, 550), "ELDORIA — FIELD COMMAND");
             GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 440, 20), "1 Raid   2 Skirmish   3 Full assault");
-            GUI.Label(new Rect(24, 78, 440, 20), "Select a red enemy garrison to engage");
-            GUI.Label(new Rect(24, 102, 440, 34), status);
+            if (GUI.Button(new Rect(24, 80, 105, 24), selectedCommand == "raid" ? "Raid  ✓" : "1  Raid"))
+                SetCommand("raid");
+            if (GUI.Button(new Rect(135, 80, 125, 24), selectedCommand == "skirmish" ? "Skirmish  ✓" : "2  Skirmish"))
+                SetCommand("skirmish");
+            if (GUI.Button(new Rect(266, 80, 145, 24), selectedCommand == "assault" ? "Assault  ✓" : "3  Assault"))
+                SetCommand("assault");
+            GUI.Label(new Rect(24, 109, 440, 34), status);
             GUI.Label(new Rect(24, 137, 440, 20), "YOUR FORCE  S:" + playerForce.spearman +
                 " A:" + playerForce.archer + " C:" + playerForce.cavalry +
                 " R:" + playerForce.ram + " T:" + playerForce.catapult);
