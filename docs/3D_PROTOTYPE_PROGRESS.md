@@ -65,3 +65,6 @@ The repository connector can commit source files but does not run the Unity Edit
 ## Scope guard
 
 This is presentation-only blockout work. It does not change campaign map size, deterministic simulation, CORE SPEC, combat/economy/diplomacy rules, existing saves, the web release, or the separately preserved Godot project.
+
+
+- Capture persistence and battle readout (source committed, Unity validation pending): enemy outposts now store a captured state, reject repeat attacks after capture, and switch their standard/armor palette to friendly colors. The field-command panel shows remaining player unit counts, the latest encounter summary, and a five-entry battle log. Encounter terrain is classified from the generated height/moisture fields and feeds the CORE SPEC plains/highland/forest/snow combat modifiers (plains cavalry +12%, highland cavalry -12% and defense +12%, forest archer +10%, snow defense +10%). Terrain classification thresholds are prototype mapping values; combat multipliers remain CORE SPEC-owned. Territory economy, ownership persistence across reloads, and save/load are still not connected.
