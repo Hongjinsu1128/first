@@ -261,3 +261,20 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Player and AI territorial holdings contribute terrain/settlement-based hourly yields. Trade pacts add recurring gold income to both sides.
 - The Overview tab now reports campaign army movement/support state alongside territory, ruler hierarchy, wars, vassals, and treaties.
 - Recruitment costs and terrain yields are prototype tuning values; no supply system has been reintroduced.
+
+
+## Foundation 59 — playable territorial map layer
+
+- Removed the obsolete separate 30×30 campaign-grid direction. The authoritative territory grid now uses the same configurable dimensions and tile coordinates as the actual generated Unity continent; the default presentation/campaign map is 60×60.
+- World clicks now select the corresponding campaign tile and show its coordinates, terrain class, current faction owner/rank, settlement or open-land status, relic presence, and claim turn in the Overview screen.
+- Sovereign frontiers are rendered per actual faction-pair instead of collapsing every rival realm into one generic red border. Neutral frontiers and the selected-tile outline remain distinct.
+- Territory data, terrain, faction ownership, army markers, and map interaction share the same world-space tile coordinates. The 3D terrain remains the visual source; campaign ownership is projected onto it.
+- Unity Editor visual verification is still required for border readability, camera zoom levels, and click accuracy on steep terrain.
+
+## Foundation 60 — developed sovereign starting realms
+
+- Every one of the 45–54 starting sovereign factions now begins with a connected four-tile core rather than a lone capital tile.
+- Each starting realm receives a capital and a second settlement on its owned land. Both settlements and all four owned terrain tiles contribute recurring resource income through the existing territory economy.
+- Starting cores are seeded deterministically from the world seed, grow only through cardinally adjacent land, and favor productive terrain while avoiding overlap with other factions.
+- Territory validation now checks four connected owned tiles, two settlements, deterministic capital placement, and starting food/gold/material income for every sovereign.
+- The AI administration layer already operates on these holdings with treasury, industries, recruitment, expansion, diplomatic status, and war state; the next pass is to validate and deepen how those systems scale from the richer initial realm.
