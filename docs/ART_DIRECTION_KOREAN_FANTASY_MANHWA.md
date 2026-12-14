@@ -80,7 +80,7 @@ Use original ELDORIA visual designs. References are for broad visual language on
 ## 7. Prototype acceptance checklist
 
 The first visual slice is accepted only if:
-- [ ] A 30×30 test region reads as a continuous fantasy landscape, not a flat checkerboard.
+- [ ] The configurable continent reads as a continuous fantasy landscape, not a flat checkerboard.
 - [ ] Hills, ridges, forest clusters, a river, and a settlement have visible height and coherent transitions.
 - [ ] The camera can pan, zoom, and rotate without losing map orientation.
 - [ ] The far/middle/close zoom levels each communicate the correct level of detail.
