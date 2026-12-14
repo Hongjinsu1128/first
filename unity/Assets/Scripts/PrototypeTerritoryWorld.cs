@@ -57,7 +57,7 @@ namespace Eldoria
             KeepLargestLandComponent(mapWidth, mapHeight, connectedLand);
             int landCount = 0;
             for (int i = 0; i < connectedLand.Length; i++) if (connectedLand[i]) landCount++;
-            if (landCount < ids.Count + 26) return false;
+            if (landCount < ids.Count * 4 + 26) return false;
             var uniqueIds = new HashSet<string>();
             for (int i = 0; i < ids.Count; i++)
                 if (string.IsNullOrEmpty(ids[i]) || !uniqueIds.Add(ids[i])) return false;
@@ -112,7 +112,57 @@ namespace Eldoria
                 capital.settlementId = "CAPITAL_" + factionIds[factionIndex];
                 capitals.Add(best);
             }
-            return PlaceFamilyHeirloomSites() && PlaceImperialHeirloomSites();
+            return SeedInitialRealms() && PlaceFamilyHeirloomSites() && PlaceImperialHeirloomSites();
+        }
+
+        private bool SeedInitialRealms()
+        {
+            // Every sovereign begins with a capital, a second settlement, and a connected
+            // four-tile core rather than a single isolated capital marker.
+            for (int factionIndex = 0; factionIndex < factionIds.Count; factionIndex++)
+            {
+                string factionId = factionIds[factionIndex];
+                PrototypeTerritoryTile capital = null;
+                for (int i = 0; i < tiles.Count; i++)
+                    if (tiles[i] != null && tiles[i].isCapital &&
+                        tiles[i].ownerFactionId == factionId) { capital = tiles[i]; break; }
+                if (capital == null) return false;
+
+                var holdings = new List<PrototypeTerritoryTile> { capital };
+                for (int expansion = 0; expansion < 3; expansion++)
+                {
+                    PrototypeTerritoryTile best = null;
+                    int bestScore = int.MinValue;
+                    for (int i = 0; i < tiles.Count; i++)
+                    {
+                        PrototypeTerritoryTile candidate = tiles[i];
+                        if (candidate == null || !candidate.isLand ||
+                            !string.IsNullOrEmpty(candidate.ownerFactionId)) continue;
+                        int neighbors = 0;
+                        for (int h = 0; h < holdings.Count; h++)
+                        {
+                            int dx = Mathf.Abs(candidate.x - holdings[h].x);
+                            int dz = Mathf.Abs(candidate.z - holdings[h].z);
+                            if (dx + dz == 1) neighbors++;
+                        }
+                        if (neighbors == 0) continue;
+                        int terrainValue = candidate.terrainClass == 0 ? 4 :
+                            candidate.terrainClass == 1 ? 3 :
+                            candidate.terrainClass == 2 ? 2 : 1;
+                        int score = neighbors * 100 + terrainValue * 10 +
+                            StableTieBreak(candidate.x, candidate.z, factionId, 0);
+                        if (score > bestScore) { bestScore = score; best = candidate; }
+                    }
+                    if (best == null) return false;
+                    best.ownerFactionId = factionId;
+                    best.claimedTurn = 0;
+                    holdings.Add(best);
+                }
+
+                PrototypeTerritoryTile town = holdings[1];
+                town.settlementId = "TOWN_" + factionId;
+            }
+            return true;
         }
 
         private bool PlaceImperialHeirloomSites()
