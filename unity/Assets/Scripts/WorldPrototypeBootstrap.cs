@@ -330,6 +330,7 @@ namespace Eldoria.WorldPrototype
                 tick.independenceCheckChance))
             {
                 factionHierarchy.ReleaseVassal(overlordId, "PLAYER");
+                RecordCampaignEvent("PLAYER rebelled and declared independence from " + overlordId + ".");
                 if (warSystem != null && territoryWorld != null)
                 {
                     string ignored;
@@ -343,6 +344,8 @@ namespace Eldoria.WorldPrototype
                 tick.strikeRefusalChance) return;
             PrototypeResourceBundle paid = RemovePlayerResources(tick.tribute);
             if (aiNationSimulation != null) aiNationSimulation.AddResources(overlordId, paid);
+            if (paid.wood + paid.stone + paid.iron + paid.food + paid.gold > 0)
+                RecordCampaignEvent("PLAYER paid tribute to " + overlordId + ".");
         }
 
         private float DeterministicVassalRoll(string factionId, int turn, int salt)
@@ -889,7 +892,11 @@ namespace Eldoria.WorldPrototype
             int score;
             bool accepted = factionHierarchy.TryAcceptVassal("PLAYER", targetFactionId,
                 relationship, out score, out reason);
-            if (accepted) reason = "Vassal accepted. Acceptance score " + score + ".";
+            if (accepted)
+            {
+                reason = "Vassal accepted. Acceptance score " + score + ".";
+                RecordCampaignEvent(targetFactionId + " swore vassalage to PLAYER.");
+            }
             else reason += " (acceptance score " + score + ")";
             return accepted;
         }
@@ -1004,6 +1011,8 @@ namespace Eldoria.WorldPrototype
                 SyncPlayerFactionProgress();
                 SyncAiFactionProgress();
                 BuildTerritoryBorders();
+                RecordCampaignEvent("PLAYER concluded peace with " + targetFactionId +
+                    " through a border settlement.");
             }
             return concluded;
         }
@@ -1531,6 +1540,7 @@ namespace Eldoria.WorldPrototype
                 }
             }
             message = industry.ToUpperInvariant() + " upgraded to level " + economy.GetLevel(industry) + ".";
+            RecordCampaignEvent("PLAYER upgraded " + industry + " in province " + (index + 1) + ".");
             return true;
         }
 
