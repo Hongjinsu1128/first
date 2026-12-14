@@ -263,6 +263,48 @@ namespace Eldoria.WorldPrototype
             return result;
         }
 
+        public bool TryPlayerOfferVassalage(string targetFactionId, out string reason)
+        {
+            if (factionHierarchy == null || territoryWorld == null ||
+                !territoryWorld.AreFactionsAdjacent("PLAYER", targetFactionId))
+            {
+                reason = "Vassalage requires a neighboring sovereign.";
+                return false;
+            }
+            PrototypeFaction candidate = factionHierarchy.Find(targetFactionId);
+            if (candidate == null || candidate.isPlayer)
+            {
+                reason = "Invalid AI sovereign target.";
+                return false;
+            }
+            factionHierarchy.RefreshRank("PLAYER");
+            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+            int playerPower = army == null ? 0 : army.GetStrategicMilitaryStrength();
+            int candidatePower = 1;
+            if (aiNationSimulation != null)
+                for (int i = 0; i < aiNationSimulation.Nations.Count; i++)
+                    if (aiNationSimulation.Nations[i] != null &&
+                        aiNationSimulation.Nations[i].factionId == targetFactionId)
+                    { candidatePower = Mathf.Max(1, aiNationSimulation.Nations[i].MilitaryStrength); break; }
+            var relationship = new PrototypeVassalRecord {
+                vassalId = targetFactionId,
+                policy = PrototypeTributePolicy.Standard,
+                discontent = 0,
+                powerRatio = playerPower / (float)candidatePower,
+                hasExistingOverlord = !candidate.IsIndependent,
+                overlordPrestigeHigher = factionHierarchy.Find("PLAYER").prestige > candidate.prestige,
+                isAdjacent = true,
+                sharesEnemy = warSystem != null && warSystem.SharesActiveEnemy("PLAYER", targetFactionId),
+                warPressure = warSystem != null && warSystem.IsFactionAtWar(targetFactionId) ? 25f : 0f
+            };
+            int score;
+            bool accepted = factionHierarchy.TryAcceptVassal("PLAYER", targetFactionId,
+                relationship, out score, out reason);
+            if (accepted) reason = "Vassal accepted. Acceptance score " + score + ".";
+            else reason += " (acceptance score " + score + ")";
+            return accepted;
+        }
+
         public bool TryPlayerDeclareWar(string targetFactionId, out string reason)
         {
             if (warSystem == null) warSystem = new PrototypeWarSystem();
