@@ -268,7 +268,7 @@ namespace Eldoria.WorldPrototype
         private void OnGUI()
         {
             GUI.Box(new Rect(12, 12, 390, 142), "ELDORIA — FIELD COMMAND");
-            GUI.Label(new Rect(24, 38, 365, 20), "Left-click army: select | Left-click land: move");
+            GUI.Label(new Rect(24, 38, 365, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 365, 20), "1 Raid   2 Skirmish   3 Full assault");
             GUI.Label(new Rect(24, 78, 365, 20), "Select a red enemy garrison to engage");
             GUI.Label(new Rect(24, 104, 365, 38), status);
