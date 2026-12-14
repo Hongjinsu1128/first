@@ -40,6 +40,15 @@ namespace Eldoria.WorldPrototype
         private string lastBattleSummary = "No battles yet.";
         public bool IsDefeated => playerForce == null || playerForce.Total <= 0;
 
+        public void SetCampaignPosition(Vector3 position)
+        {
+            transform.position = position;
+            hasDestination = false;
+            route.Clear();
+            routeIndex = 0;
+            status = "Army rallied at a friendly settlement.";
+        }
+
         public void AddPlayerUnits(int spearmen, int archers, int cavalry, int rams, int catapults)
         {
             playerForce.spearman += Mathf.Max(0, spearmen);
