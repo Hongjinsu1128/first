@@ -84,7 +84,7 @@ namespace Eldoria.WorldPrototype
 
         private void ResolveEncounter(PrototypeEnemyGarrison enemy)
         {
-            if (enemy == null || enemy.defeated) return;
+            if (enemy == null) return;
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
                 selectedCommand, playerForce, enemy.force, enemy.wallLevel, enemy.buildingLevel, enemy.loyalty);
             playerForce.ApplyLoss(result.attackerLoss);
