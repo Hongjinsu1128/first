@@ -131,3 +131,14 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Invalid saves with missing vassal terms or malformed player identity are rejected instead of silently restoring a broken political tree.
 - Added Editor checks for malformed hierarchy saves and player identity validation.
 - The political summary is observational only. It does not imply the 3×3 prototype region ownership has been mapped to the 45–54 campaign factions.
+
+## Foundation 46 — canonical campaign territory layer
+
+- Added a separate, serializable 30×30 campaign grid (900 tiles) with nine fixed 10×10 regions. The existing 60×60 Unity scene remains a presentation fixture and is not resized or repurposed as the campaign map.
+- Generates one cardinally connected playable continent; detached land fragments are excluded from the campaign land mask. Terrain classification is deterministic from the world seed.
+- Places 45–54 sovereign faction capitals on distinct land tiles using seeded farthest-point spacing. The player and AI faction IDs match the political roster; all begin independent, with ownership assigned only to each capital tile.
+- Every tile carries region, terrain, owner faction, settlement ID, and capital state. SetTileOwner changes only the requested tile and validates the faction identity; it does not absorb a faction or infer surrounding expansion.
+- Campaign grid and faction identities are deep-copied into the prototype save and validated on restore. Legacy saves without the campaign layer receive a deterministic campaign-layer initialization while preserving the restored political roster.
+- Added Editor checks for 900 tiles, all nine regions, 45/50/54 faction counts, unique land capitals, connected landmass, save/restore, and malformed tile rejection. Run via **Eldoria > Validation > Run 30x30 Campaign World Checks**.
+- The field-command HUD now reports campaign dimensions, land-tile count, region count, sovereign count, and the separate political hierarchy summary.
+- This is the campaign data foundation, not yet a fully playable 30×30 map renderer. The Unity scene still renders its separate 60×60 art fixture; campaign tile ownership is not yet visualized on that terrain, and AI expansion/war/diplomacy scheduling still needs to operate on these campaign tiles.
