@@ -167,6 +167,11 @@ namespace Eldoria.WorldPrototype
                 enemy.loyalty, combatTerrain, true);
             playerForce.ApplyLoss(result.attackerLoss);
             enemy.force.ApplyLoss(result.defenderLoss);
+            if (worldBootstrap != null && !string.IsNullOrEmpty(enemy.factionId))
+            {
+                int warScore = result.winner == "attacker" ? 10 : result.winner == "defender" ? -10 : 0;
+                if (warScore != 0) worldBootstrap.AddFactionWarScore("PLAYER", enemy.factionId, warScore);
+            }
             enemy.wallLevel = Mathf.Max(0, enemy.wallLevel - result.wallReduction);
             enemy.buildingLevel = Mathf.Max(0, enemy.buildingLevel - result.buildingDamage);
             enemy.loyalty = Mathf.Clamp(enemy.loyalty + result.loyaltyDelta, 0, 100);
@@ -177,7 +182,10 @@ namespace Eldoria.WorldPrototype
                 enemy.name = "Captured Outpost";
                 enemy.SetCapturedAppearance();
                 if (worldBootstrap != null)
+                {
                     worldBootstrap.CaptureRegionAt(enemy.transform.position);
+                    worldBootstrap.TryCaptureEnemyTerritory(enemy.factionId, enemy.transform.position);
+                }
             }
 
             string captureText = result.captured ? " | OUTPOST CAPTURED" : "";
@@ -202,6 +210,11 @@ namespace Eldoria.WorldPrototype
                 worldBootstrap != null ? worldBootstrap.GetCombatTerrainAt(transform.position) : "plains");
             enemy.force.ApplyLoss(result.attackerLoss);
             playerForce.ApplyLoss(result.defenderLoss);
+            if (worldBootstrap != null && !string.IsNullOrEmpty(enemy.factionId))
+            {
+                int warScore = result.winner == "attacker" ? 10 : result.winner == "defender" ? -10 : 0;
+                if (warScore != 0) worldBootstrap.AddFactionWarScore(enemy.factionId, "PLAYER", warScore);
+            }
             enemy.defeated = enemy.force.Total <= 0;
             status = "ENEMY ATTACK: " + result.winner + " | Our losses " +
                 result.defenderLoss.ToString("P0") + " | Enemy losses " + result.attackerLoss.ToString("P0");
@@ -516,6 +529,7 @@ namespace Eldoria.WorldPrototype
 
     public sealed class PrototypeEnemyGarrison : MonoBehaviour
     {
+        public string factionId;
         public PrototypeForce force = new PrototypeForce { spearman = 45, archer = 20, cavalry = 8, ram = 1, catapult = 0 };
         public int wallLevel = 2;
         public int buildingLevel = 2;
@@ -559,6 +573,7 @@ namespace Eldoria.WorldPrototype
             save.enemyDefeated = defeated;
             save.enemyCaptured = captured;
             save.enemyInitialForceTotal = initialForceTotal > 0 ? initialForceTotal : force.Total;
+            save.enemyFactionId = factionId;
             save.enemyRetreating = retreating;
             save.enemyHasRetreatDestination = hasRetreatDestination;
             save.retreatDestination = retreatDestination;
@@ -582,6 +597,7 @@ namespace Eldoria.WorldPrototype
             defeated = save.enemyDefeated;
             captured = save.enemyCaptured;
             initialForceTotal = Mathf.Max(0, save.enemyInitialForceTotal);
+            factionId = save.enemyFactionId ?? string.Empty;
             retreating = save.enemyRetreating;
             hasRetreatDestination = save.enemyHasRetreatDestination;
             retreatDestination = save.retreatDestination;
