@@ -10,7 +10,7 @@ import type {
   WorldTileState,
 } from "./types";
 import { isChronicleList, type ChronicleEvent } from "./chronicle";
-import { generateWorld } from "./worldGen";
+import { generateContinentalWorld, generateWorld } from "./worldGen";
 
 export interface BuildingQueueEntry {
   id: string;
@@ -270,7 +270,7 @@ function hasValidGameStateReferences(value: Record<string, unknown>): boolean {
 
   let generated: ReturnType<typeof generateWorld>;
   try {
-    generated = generateWorld(worldSeed, {
+    generated = (value.worldGenerationVersion === "continental-v2" ? generateContinentalWorld : generateWorld)(worldSeed, {
       width,
       height,
       villageCount: 0,
@@ -393,7 +393,7 @@ function isGameStateBody(value: Record<string, unknown>): boolean {
       && Number.isSafeInteger(tile.x) && (tile.x as number) >= 0 && (tile.x as number) < (value.worldWidth as number)
       && Number.isSafeInteger(tile.y) && (tile.y as number) >= 0 && (tile.y as number) < (value.worldHeight as number)
       && ["north", "south", "west", "east"].includes(String(tile.climateZone))
-      && ["snowfield", "tundra", "coast", "jungle", "forest", "highland", "desert", "volcanic", "grassland", "mountain", "snow_mountain", "desert_mountain"].includes(String(tile.terrain))
+      && ["snowfield", "tundra", "coast", "jungle", "forest", "highland", "desert", "volcanic", "grassland", "mountain", "snow_mountain", "desert_mountain", "ocean", "shallow_water"].includes(String(tile.terrain))
       && (typeof tile.ownerFactionId === "string" || tile.ownerFactionId === null))
     && new Set(value.worldTiles.map((tile) => `${String((tile as Record<string, unknown>).x)},${String((tile as Record<string, unknown>).y)}`)).size === value.worldTiles.length
     && typeof value.worldSeed === "string"
