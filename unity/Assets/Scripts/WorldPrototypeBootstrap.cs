@@ -503,6 +503,83 @@ namespace Eldoria.WorldPrototype
             return true;
         }
 
+        public PrototypeTerritoryTile GetCampaignTile(int x, int z)
+        {
+            return territoryWorld == null ? null : territoryWorld.GetTile(x, z);
+        }
+
+        public bool IsPlayerAtWarWith(string factionId)
+        {
+            return !string.IsNullOrEmpty(factionId) && factionId != "PLAYER" &&
+                warSystem != null && warSystem.GetActiveWar("PLAYER", factionId) != null;
+        }
+
+        public bool IsPlayerBorderTile(string factionId, int x, int z)
+        {
+            return territoryWorld != null &&
+                territoryWorld.IsTileBorderingFaction(factionId, "PLAYER", x, z);
+        }
+
+        public bool TryCaptureCampaignTile(string factionId, int x, int z, out string message)
+        {
+            message = "The campaign tile could not be captured.";
+            if (!IsCampaignRunning() || !IsPlayerAtWarWith(factionId) ||
+                territoryWorld == null || factionHierarchy == null ||
+                !territoryWorld.IsTileBorderingFaction(factionId, "PLAYER", x, z)) return false;
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(x, z);
+            if (tile == null) return false;
+            bool eliminated = false;
+            bool captured = tile.isCapital
+                ? territoryWorld.TryCaptureCapital(factionId, "PLAYER", x, z, out eliminated)
+                : territoryWorld.TryTransferBorderTile(factionId, "PLAYER", x, z);
+            if (!captured) return false;
+            if (eliminated)
+            {
+                factionHierarchy.MarkEliminated(factionId);
+                if (warSystem != null) warSystem.ConcludeWarsForEliminatedFaction(factionId, territoryWorld.turn);
+                if (campaignArmySystem != null) campaignArmySystem.RemoveArmy(factionId);
+            }
+            SyncAiFactionProgress();
+            SyncPlayerFactionProgress();
+            BuildTerritoryBorders();
+            UpdateCampaignArmyMarkers();
+            message = eliminated ? factionId + " has fallen. Its sovereign line is extinguished." :
+                "Frontier captured from " + factionId + ".";
+            return true;
+        }
+
+        public Vector3 GetNearestPlayerOwnedWorldPosition(Vector3 from)
+        {
+            if (territoryWorld == null) return from;
+            PrototypeTerritoryTile best = null;
+            bool foundSettlement = false;
+            float bestDistance = float.PositiveInfinity;
+            for (int i = 0; i < territoryWorld.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territoryWorld.tiles[i];
+                if (tile == null || !tile.isLand || tile.ownerFactionId != "PLAYER") continue;
+                bool settlement = !string.IsNullOrEmpty(tile.settlementId);
+                if (foundSettlement && !settlement) continue;
+                float x = (tile.x + 0.5f) * cellSize, z = (tile.z + 0.5f) * cellSize;
+                float distance = (x - from.x) * (x - from.x) + (z - from.z) * (z - from.z);
+                if (settlement && !foundSettlement) { best = null; bestDistance = float.PositiveInfinity; foundSettlement = true; }
+                if (distance < bestDistance) { bestDistance = distance; best = tile; }
+            }
+            if (best == null) return from;
+            float bx = (best.x + 0.5f) * cellSize, bz = (best.z + 0.5f) * cellSize;
+            return new Vector3(bx, HeightAt(bx, bz), bz);
+        }
+
+        public bool TryPlunderFactionResources(string factionId, float share, out PrototypeResourceBundle loot)
+        {
+            loot = new PrototypeResourceBundle();
+            if (!IsCampaignRunning() || aiNationSimulation == null ||
+                !IsPlayerAtWarWith(factionId) || !aiNationSimulation.TryLootResources(factionId, share, out loot))
+                return false;
+            AddPlayerResources(loot);
+            return true;
+        }
+
         public bool TryPlayerClaimAdjacent()
         {
             if (!IsCampaignRunning() || territoryWorld == null ||
