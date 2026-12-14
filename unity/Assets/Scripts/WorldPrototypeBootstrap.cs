@@ -63,6 +63,7 @@ namespace Eldoria.WorldPrototype
             BuildForests();
             BuildSettlement();
             BuildArmy();
+            BuildEnemyGarrison();
         }
 
         private void ClearGenerated()
@@ -1136,6 +1137,36 @@ namespace Eldoria.WorldPrototype
             }
             CreatePrimitive(army.transform, PrimitiveType.Cylinder, "Army Banner Pole", new Vector3(0, 1.65f, -0.55f), new Vector3(0.035f, 1.65f, 0.035f), new Color(0.23f, 0.16f, 0.12f));
             CreatePrimitive(army.transform, PrimitiveType.Cube, "Army Banner", new Vector3(0, 2.65f, -0.55f), new Vector3(0.08f, 0.75f, 0.55f), new Color(0.62f, 0.13f, 0.19f));
+        }
+
+        private void BuildEnemyGarrison()
+        {
+            float x = mapSize * cellSize * 0.68f;
+            float z = mapSize * cellSize * 0.43f;
+            if (CoastDistance(x, z) < 0.10f) return;
+            var camp = new GameObject("Enemy Border Garrison");
+            camp.transform.SetParent(generatedRoot, false);
+            camp.transform.position = new Vector3(x, HeightAt(x, z), z);
+            camp.AddComponent<PrototypeEnemyGarrison>();
+            var hitArea = camp.AddComponent<SphereCollider>();
+            hitArea.radius = 4.2f;
+            hitArea.center = new Vector3(0f, 1.2f, 0f);
+            Color enemyArmor = new Color(0.42f, 0.24f, 0.25f);
+            for (int row = 0; row < 2; row++)
+            for (int col = 0; col < 4; col++)
+            {
+                var soldier = new GameObject("Enemy Garrison Soldier");
+                soldier.transform.SetParent(camp.transform, false);
+                soldier.transform.localPosition = new Vector3((col - 1.5f) * 0.85f, 0f, row * 0.9f);
+                CreatePrimitive(soldier.transform, PrimitiveType.Capsule, "Crimson Armor",
+                    new Vector3(0f, 0.58f, 0f), new Vector3(0.36f, 0.58f, 0.30f), enemyArmor);
+                CreatePrimitive(soldier.transform, PrimitiveType.Sphere, "Iron Helmet",
+                    new Vector3(0f, 1.27f, 0f), new Vector3(0.32f, 0.30f, 0.30f), new Color(0.34f, 0.32f, 0.32f));
+            }
+            CreatePrimitive(camp.transform, PrimitiveType.Cube, "Enemy Standard",
+                new Vector3(0f, 2.5f, -1.0f), new Vector3(0.10f, 0.85f, 0.62f), new Color(0.55f, 0.10f, 0.13f));
+            CreatePrimitive(camp.transform, PrimitiveType.Cube, "Garrison Campfire",
+                new Vector3(0f, 0.18f, 2.0f), new Vector3(0.8f, 0.25f, 0.8f), new Color(0.24f, 0.18f, 0.13f));
         }
 
         private static void CreateCone(Transform parent, string objectName, Vector3 localPosition, Vector3 localScale, Color color)
