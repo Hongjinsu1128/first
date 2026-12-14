@@ -18,13 +18,6 @@ namespace Eldoria
     }
 
     [Serializable]
-    public sealed class PrototypeVassalDispatch
-    {
-        public string factionId;
-        public int spearmen, archers, cavalry, rams, catapults;
-    }
-
-    [Serializable]
     public sealed class PrototypeVassalDispatchRecord
     {
         public string factionId;
@@ -51,13 +44,6 @@ namespace Eldoria
             new List<PrototypeCampaignArmyState>();
 
         public IReadOnlyList<PrototypeCampaignArmyState> Armies => armies;
-
-        private struct VassalSupport
-        {
-            public PrototypeAiNationState nation;
-            public PrototypeCampaignArmyState army;
-            public float dispatchRate;
-        }
 
         public void Initialize(PrototypeFactionHierarchy hierarchy, PrototypeTerritoryWorld territory)
         {
@@ -147,25 +133,28 @@ namespace Eldoria
                 string terrain = TerrainName(battleTile == null ? 0 : battleTile.terrainClass);
                 var attackerForce = ToForce(attacker);
                 var defenderForce = ToForce(defender);
-                List<VassalSupport> attackerSupport = CollectVassalSupport(
-                    hierarchy, nations, wars, war.attackerId, war.defenderId, currentTurn, territory.seed);
-                List<VassalSupport> defenderSupport = CollectVassalSupport(
-                    hierarchy, nations, wars, war.defenderId, war.attackerId, currentTurn, territory.seed);
-                AddSupportForce(attackerForce, attackerSupport);
-                AddSupportForce(defenderForce, defenderSupport);
+                List<PrototypeVassalDispatchRecord> attackerDispatches, defenderDispatches;
+                PrototypeForce attackerSupport = PrepareVassalStrike(hierarchy, nations, wars,
+                    war.attackerId, war.defenderId, currentTurn, territory.seed, out attackerDispatches);
+                PrototypeForce defenderSupport = PrepareVassalStrike(hierarchy, nations, wars,
+                    war.defenderId, war.attackerId, currentTurn, territory.seed, out defenderDispatches);
+                AddForce(attackerForce, attackerSupport);
+                AddForce(defenderForce, defenderSupport);
                 PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
                     attackerForce, defenderForce, 1, 1, 100, terrain, true);
                 ApplyLoss(attacker, combat.attackerLoss);
                 ApplyLoss(defender, combat.defenderLoss);
-                ApplySupportLoss(attackerSupport, combat.attackerLoss);
-                ApplySupportLoss(defenderSupport, combat.defenderLoss);
-                int attackerSurvivors = attacker.MilitaryStrength + GetSupportStrength(attackerSupport);
-                int defenderSurvivors = defender.MilitaryStrength + GetSupportStrength(defenderSupport);
+                ApplyVassalStrikeLosses(attackerDispatches, nations, combat.attackerLoss);
+                ApplyVassalStrikeLosses(defenderDispatches, nations, combat.defenderLoss);
+                int attackerSurvivors = attacker.MilitaryStrength +
+                    GetDispatchSurvivorStrength(attackerDispatches, combat.attackerLoss);
+                int defenderSurvivors = defender.MilitaryStrength +
+                    GetDispatchSurvivorStrength(defenderDispatches, combat.defenderLoss);
 
                 var result = new PrototypeCampaignBattleResult {
                     attackerId=war.attackerId, defenderId=war.defenderId, winner=combat.winner,
                     attackerLoss=combat.attackerLoss, defenderLoss=combat.defenderLoss,
-                    supportingVassals=attackerSupport.Count + defenderSupport.Count,
+                    supportingVassals=attackerDispatches.Count + defenderDispatches.Count,
                     capturedX=-1, capturedZ=-1
                 };
                 if (combat.winner == "attacker")
@@ -300,165 +289,29 @@ namespace Eldoria
             }
         }
 
-        private List<VassalSupport> CollectVassalSupport(PrototypeFactionHierarchy hierarchy,
-            IReadOnlyList<PrototypeAiNationState> nations, PrototypeWarSystem wars,
-            string overlordId, string targetFactionId, int currentTurn, int worldSeed)
+        private static void AddForce(PrototypeForce target, PrototypeForce extra)
         {
-            var support = new List<VassalSupport>();
-            List<PrototypeFaction> vassals = hierarchy.GetDirectVassals(overlordId);
-            for (int i = 0; i < vassals.Count; i++)
-            {
-                PrototypeFaction vassal = vassals[i];
-                if (vassal == null || vassal.vassalTerms == null ||
-                    wars.IsFactionAtWar(vassal.factionId)) continue;
-                PrototypeVassalState loyalty = PrototypeVassalRules.GetVassalState(vassal.vassalTerms.discontent);
-                if (loyalty == PrototypeVassalState.Disloyal || loyalty == PrototypeVassalState.Rebellion) continue;
-                if (loyalty == PrototypeVassalState.Restless &&
-                    DeterministicDispatchRoll(vassal.factionId, currentTurn, worldSeed) < 0.30f) continue;
-                PrototypeAiNationState nation = FindNation(nations, vassal.factionId);
-                if (nation == null || nation.MilitaryStrength <= 0) continue;
-                float rate = PrototypeVassalRules.GetStrikeDispatchRate(vassal.vassalTerms.policy);
-                if (rate <= 0f) continue;
-                int dispatched = Mathf.FloorToInt(nation.spearmen * rate) +
-                    Mathf.FloorToInt(nation.archers * rate) + Mathf.FloorToInt(nation.cavalry * rate) +
-                    Mathf.FloorToInt(nation.rams * rate) + Mathf.FloorToInt(nation.catapults * rate);
-                if (dispatched <= 0) continue;
-                PrototypeCampaignArmyState supportArmy = FindArmy(vassal.factionId);
-                if (supportArmy != null)
-                {
-                    supportArmy.order = PrototypeCampaignArmyOrder.Support;
-                    supportArmy.targetFactionId = targetFactionId;
-                }
-                support.Add(new VassalSupport { nation=nation, army=supportArmy, dispatchRate=rate });
-            }
-            return support;
+            if (target == null || extra == null) return;
+            target.spearman += extra.spearman; target.archer += extra.archer;
+            target.cavalry += extra.cavalry; target.ram += extra.ram; target.catapult += extra.catapult;
         }
 
-        private static void AddSupportForce(PrototypeForce force, List<VassalSupport> support)
+        private static int GetDispatchSurvivorStrength(List<PrototypeVassalDispatchRecord> dispatches,
+            float lossRatio)
         {
-            for (int i = 0; i < support.Count; i++)
-            {
-                PrototypeAiNationState n = support[i].nation;
-                float rate = support[i].dispatchRate;
-                force.spearman += Mathf.FloorToInt(n.spearmen * rate);
-                force.archer += Mathf.FloorToInt(n.archers * rate);
-                force.cavalry += Mathf.FloorToInt(n.cavalry * rate);
-                force.ram += Mathf.FloorToInt(n.rams * rate);
-                force.catapult += Mathf.FloorToInt(n.catapults * rate);
-            }
-        }
-
-        private static void ApplySupportLoss(List<VassalSupport> support, float lossRatio)
-        {
+            if (dispatches == null) return 0;
             lossRatio = Mathf.Clamp01(lossRatio);
-            for (int i = 0; i < support.Count; i++)
-            {
-                PrototypeAiNationState n = support[i].nation;
-                float rate = support[i].dispatchRate;
-                int dispatchedSpears = Mathf.FloorToInt(n.spearmen * rate);
-                int dispatchedArchers = Mathf.FloorToInt(n.archers * rate);
-                int dispatchedCavalry = Mathf.FloorToInt(n.cavalry * rate);
-                n.spearmen = Mathf.Max(0, n.spearmen - Mathf.RoundToInt(dispatchedSpears * lossRatio));
-                n.archers = Mathf.Max(0, n.archers - Mathf.RoundToInt(dispatchedArchers * lossRatio));
-                n.cavalry = Mathf.Max(0, n.cavalry - Mathf.RoundToInt(dispatchedCavalry * lossRatio));
-                int dispatchedRams = Mathf.FloorToInt(n.rams * rate);
-                int dispatchedCatapults = Mathf.FloorToInt(n.catapults * rate);
-                n.rams = Mathf.Max(0, n.rams - Mathf.RoundToInt(dispatchedRams * lossRatio));
-                n.catapults = Mathf.Max(0, n.catapults - Mathf.RoundToInt(dispatchedCatapults * lossRatio));
-            }
-        }
-
-        private static int GetSupportStrength(List<VassalSupport> support)
-        {
             int total = 0;
-            for (int i = 0; i < support.Count; i++)
-            {
-                PrototypeAiNationState n = support[i].nation;
-                float rate = support[i].dispatchRate;
-                total += Mathf.FloorToInt(n.spearmen * rate) +
-                    Mathf.FloorToInt(n.archers * rate) + Mathf.FloorToInt(n.cavalry * rate) * 2 +
-                    Mathf.FloorToInt(n.rams * rate) * 2 + Mathf.FloorToInt(n.catapults * rate) * 3;
-            }
-            return total;
-        }
-
-        public PrototypeForce PrepareVassalStrike(PrototypeFactionHierarchy hierarchy,
-            IReadOnlyList<PrototypeAiNationState> nations, PrototypeWarSystem wars,
-            string overlordId, string targetFactionId, int currentTurn, int worldSeed,
-            out List<PrototypeVassalDispatchRecord> dispatches)
-        {
-            dispatches = new List<PrototypeVassalDispatchRecord>();
-            var combined = new PrototypeForce();
-            if (hierarchy == null || nations == null || wars == null ||
-                hierarchy.Find(overlordId) == null) return combined;
-            List<PrototypeFaction> vassals = hierarchy.GetDirectVassals(overlordId);
-            for (int i = 0; i < vassals.Count; i++)
-            {
-                PrototypeFaction vassal = vassals[i];
-                if (vassal == null || vassal.vassalTerms == null ||
-                    wars.IsFactionAtWar(vassal.factionId)) continue;
-                PrototypeVassalState loyalty = PrototypeVassalRules.GetVassalState(vassal.vassalTerms.discontent);
-                if (loyalty == PrototypeVassalState.Disloyal || loyalty == PrototypeVassalState.Rebellion) continue;
-                if (loyalty == PrototypeVassalState.Restless &&
-                    DeterministicDispatchRoll(vassal.factionId, currentTurn, worldSeed) < 0.30f) continue;
-                PrototypeAiNationState nation = FindNation(nations, vassal.factionId);
-                if (nation == null) continue;
-                float rate = PrototypeVassalRules.GetStrikeDispatchRate(vassal.vassalTerms.policy);
-                var record = new PrototypeVassalDispatchRecord {
-                    factionId=vassal.factionId,
-                    spearmen=Mathf.FloorToInt(nation.spearmen * rate),
-                    archers=Mathf.FloorToInt(nation.archers * rate),
-                    cavalry=Mathf.FloorToInt(nation.cavalry * rate),
-                    rams=Mathf.FloorToInt(nation.rams * rate),
-                    catapults=Mathf.FloorToInt(nation.catapults * rate)
-                };
-                if (record.spearmen + record.archers + record.cavalry +
-                    record.rams + record.catapults <= 0) continue;
-                combined.spearman += record.spearmen;
-                combined.archer += record.archers;
-                combined.cavalry += record.cavalry;
-                combined.ram += record.rams;
-                combined.catapult += record.catapults;
-                dispatches.Add(record);
-                PrototypeCampaignArmyState supportArmy = FindArmy(vassal.factionId);
-                if (supportArmy != null)
-                {
-                    supportArmy.order = PrototypeCampaignArmyOrder.Support;
-                    supportArmy.targetFactionId = targetFactionId;
-                }
-            }
-            return combined;
-        }
-
-        public void ApplyVassalStrikeLosses(List<PrototypeVassalDispatchRecord> dispatches,
-            IReadOnlyList<PrototypeAiNationState> nations, float lossRatio)
-        {
-            if (dispatches == null || nations == null) return;
-            lossRatio = Mathf.Clamp01(lossRatio);
             for (int i = 0; i < dispatches.Count; i++)
             {
-                PrototypeVassalDispatchRecord sent = dispatches[i];
-                PrototypeAiNationState nation = FindNation(nations, sent.factionId);
-                if (nation == null) continue;
-                nation.spearmen = Mathf.Max(0, nation.spearmen - Mathf.RoundToInt(sent.spearmen * lossRatio));
-                nation.archers = Mathf.Max(0, nation.archers - Mathf.RoundToInt(sent.archers * lossRatio));
-                nation.cavalry = Mathf.Max(0, nation.cavalry - Mathf.RoundToInt(sent.cavalry * lossRatio));
-                nation.rams = Mathf.Max(0, nation.rams - Mathf.RoundToInt(sent.rams * lossRatio));
-                nation.catapults = Mathf.Max(0, nation.catapults - Mathf.RoundToInt(sent.catapults * lossRatio));
+                PrototypeVassalDispatchRecord d = dispatches[i];
+                total += Mathf.Max(0, d.spearmen - Mathf.RoundToInt(d.spearmen * lossRatio));
+                total += Mathf.Max(0, d.archers - Mathf.RoundToInt(d.archers * lossRatio));
+                total += Mathf.Max(0, d.cavalry - Mathf.RoundToInt(d.cavalry * lossRatio)) * 2;
+                total += Mathf.Max(0, d.rams - Mathf.RoundToInt(d.rams * lossRatio)) * 2;
+                total += Mathf.Max(0, d.catapults - Mathf.RoundToInt(d.catapults * lossRatio)) * 3;
             }
-        }
-
-        private static float DeterministicDispatchRoll(string factionId, int turn, int seed)
-        {
-            unchecked
-            {
-                uint hash = (uint)seed;
-                hash = hash * 16777619u ^ (uint)turn;
-                if (factionId != null)
-                    for (int i = 0; i < factionId.Length; i++) hash = hash * 16777619u ^ factionId[i];
-                hash = hash * 16777619u ^ 0x51A7u;
-                return (hash & 0x00FFFFFFu) / 16777216f;
-            }
+            return total;
         }
 
         private static PrototypeAiNationState FindNation(IReadOnlyList<PrototypeAiNationState> nations, string id)
