@@ -222,7 +222,12 @@ namespace Eldoria
                 if (n == null || string.IsNullOrEmpty(n.factionId) || hierarchy.Find(n.factionId) == null ||
                     hierarchy.Find(n.factionId).isPlayer || !ids.Add(n.factionId) ||
                     n.wood < 0 || n.stone < 0 || n.iron < 0 || n.food < 0 || n.gold < 0 ||
-                    n.spearmen < 0 || n.archers < 0 || n.cavalry < 0 || n.settlements < 1 || n.regions < 1 || n.ownedTiles < 1)
+                    n.spearmen < 0 || n.archers < 0 || n.cavalry < 0 ||
+                    n.farms < 0 || n.lumberyards < 0 || n.quarries < 0 || n.mines < 0 || n.markets < 0 ||
+                    n.prestige < 0 || n.settlementProjects < 0 || n.turnsOperated < 0 ||
+                    n.foodShortageHours < 0 || n.settlements < 1 || n.regions < 1 ||
+                    n.ownedTiles < n.settlements ||
+                    !Enum.IsDefined(typeof(PrototypeAiStrategicGoal), n.currentGoal))
                     return false;
                 restored.Add(new PrototypeAiNationState {
                     factionId=n.factionId, wood=n.wood, stone=n.stone, iron=n.iron, food=n.food, gold=n.gold,
