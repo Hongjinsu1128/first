@@ -407,7 +407,7 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 560, 740), "ELDORIA — FIELD COMMAND");
+            GUI.Box(new Rect(12, 12, 560, 800), "ELDORIA — FIELD COMMAND");
             GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 440, 20), "Choose an order, then select an enemy garrison.");
             if (GUI.Button(new Rect(24, 80, 105, 24), selectedCommand == "raid" ? "Raid  ✓" : "1  Raid"))
@@ -493,37 +493,65 @@ namespace Eldoria.WorldPrototype
                     }
                 }
                 else GUI.Label(new Rect(24, 490, 530, 28), "No adjacent sovereign faction.");
+                if (!string.IsNullOrEmpty(selectedDiplomacyTarget))
+                {
+                    if (GUI.Button(new Rect(24, 572, 170, 28), "Non-Aggression"))
+                    {
+                        string reason;
+                        worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.NonAggression, out reason);
+                        status = reason;
+                    }
+                    if (GUI.Button(new Rect(204, 572, 170, 28), "Trade Pact"))
+                    {
+                        string reason;
+                        worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.TradePact, out reason);
+                        status = reason;
+                    }
+                    if (GUI.Button(new Rect(384, 572, 170, 28), "Alliance"))
+                    {
+                        string reason;
+                        worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.Alliance, out reason);
+                        status = reason;
+                    }
+                    if (worldBootstrap.GetPlayerTreaty(selectedDiplomacyTarget) != PrototypeTreatyType.None &&
+                        GUI.Button(new Rect(24, 604, 170, 28), "Break Treaty"))
+                    {
+                        string reason;
+                        worldBootstrap.TryPlayerBreakTreaty(selectedDiplomacyTarget, out reason);
+                        status = reason;
+                    }
+                }
                 List<string> activeWars = worldBootstrap.GetPlayerActiveWarTargets();
                 if (activeWars.Count > 0)
                 {
-                    if (GUI.Button(new Rect(204, 572, 170, 28), "Make Peace"))
+                    if (GUI.Button(new Rect(204, 604, 170, 28), "Make Peace"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerMakePeace(activeWars[0], out reason);
                         status = reason;
                     }
-                    if (GUI.Button(new Rect(384, 572, 170, 28), "Peace + Border"))
+                    if (GUI.Button(new Rect(384, 604, 170, 28), "Peace + Border"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerMakePeaceWithBorderTransfer(activeWars[0], out reason);
                         status = reason;
                     }
                 }
-                GUI.Label(new Rect(24, 588, 545, 76), worldBootstrap.GetFactionHierarchySummary() + "\n" +
+                GUI.Label(new Rect(24, 636, 545, 90), worldBootstrap.GetFactionHierarchySummary() + "\n" +
                     worldBootstrap.GetAiNationSummary() + "\n" + worldBootstrap.GetWarSystemSummary() + "  |  " +
                     worldBootstrap.GetPlayerWarSummary() + "\n" + worldBootstrap.GetTerritoryWorldSummary() +
-                    "\n" + worldBootstrap.GetPlayerVassalSummary());
+                    "\n" + worldBootstrap.GetPlayerVassalSummary() + "\n" + worldBootstrap.GetPlayerDiplomacySummary());
             }
-            GUI.Label(new Rect(24, 668, 400, 18), "WORLD TIME  " +
+            GUI.Label(new Rect(24, 730, 400, 18), "WORLD TIME  " +
                 (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
                 "   |   Space: pause / resume");
-            if (GUI.Button(new Rect(24, 692, 105, 30), "Pause"))
+            if (GUI.Button(new Rect(24, 754, 105, 30), "Pause"))
                 SetSimulationSpeed(0f);
-            if (GUI.Button(new Rect(135, 692, 105, 30), "1x"))
+            if (GUI.Button(new Rect(135, 754, 105, 30), "1x"))
                 SetSimulationSpeed(1f);
-            if (GUI.Button(new Rect(246, 692, 105, 30), "2x"))
+            if (GUI.Button(new Rect(246, 754, 105, 30), "2x"))
                 SetSimulationSpeed(2f);
-            if (GUI.Button(new Rect(357, 692, 105, 30), "3x"))
+            if (GUI.Button(new Rect(357, 754, 105, 30), "3x"))
                 SetSimulationSpeed(3f);
         }
 
