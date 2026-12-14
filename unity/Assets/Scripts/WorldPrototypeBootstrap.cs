@@ -23,6 +23,7 @@ namespace Eldoria.WorldPrototype
         private PrototypeFactionHierarchy factionHierarchy = new PrototypeFactionHierarchy();
         private PrototypeAiNationSimulation aiNationSimulation = new PrototypeAiNationSimulation();
         private PrototypeTerritoryWorld territoryWorld = new PrototypeTerritoryWorld();
+        private PrototypeWarSystem warSystem = new PrototypeWarSystem();
 
         [Header("Visual palette")]
         public Color lowland = new Color(0.28f, 0.43f, 0.27f);
@@ -74,6 +75,7 @@ namespace Eldoria.WorldPrototype
             factionHierarchy.CreateStartingFactions(startingFactionCount);
             if (aiNationSimulation == null) aiNationSimulation = new PrototypeAiNationSimulation();
             aiNationSimulation.Initialize(factionHierarchy);
+            warSystem = new PrototypeWarSystem();
             mainRiverPath.Clear();
             for (int i = 0; i < prototypeRegionOwners.Length; i++) prototypeRegionOwners[i] = "Unclaimed";
             prototypeRegionOwners[4] = "Player";
@@ -193,6 +195,54 @@ namespace Eldoria.WorldPrototype
             return territoryWorld == null ? "TERRITORY: unavailable" : territoryWorld.GetSummary();
         }
 
+        public List<string> GetPlayerAdjacentFactionIds()
+        {
+            return territoryWorld == null ? new List<string>() : territoryWorld.GetAdjacentFactionIds("PLAYER");
+        }
+
+        public List<string> GetPlayerActiveWarTargets()
+        {
+            var result = new List<string>();
+            if (warSystem == null || warSystem.Wars == null) return result;
+            for (int i = 0; i < warSystem.Wars.Count; i++)
+            {
+                PrototypeWarRecord war = warSystem.Wars[i];
+                if (war == null || !war.isActive) continue;
+                if (war.attackerId == "PLAYER") result.Add(war.defenderId);
+                else if (war.defenderId == "PLAYER") result.Add(war.attackerId);
+            }
+            result.Sort(System.StringComparer.Ordinal);
+            return result;
+        }
+
+        public bool TryPlayerDeclareWar(string targetFactionId, out string reason)
+        {
+            if (warSystem == null) warSystem = new PrototypeWarSystem();
+            return warSystem.DeclareWar(factionHierarchy, territoryWorld,
+                "PLAYER", targetFactionId, territoryWorld == null ? 0 : territoryWorld.turn, out reason);
+        }
+
+        public bool TryPlayerMakePeace(string targetFactionId, out string reason)
+        {
+            if (warSystem == null || territoryWorld == null)
+            {
+                reason = "War system is unavailable.";
+                return false;
+            }
+            return warSystem.TryConcludePeace("PLAYER", targetFactionId, territoryWorld,
+                -1, -1, territoryWorld.turn, out reason);
+        }
+
+        public bool AddFactionWarScore(string sideId, string opponentId, int scoreDelta)
+        {
+            return warSystem != null && warSystem.AddWarScore(sideId, opponentId, scoreDelta);
+        }
+
+        public string GetWarSystemSummary()
+        {
+            return warSystem == null ? "WAR SYSTEM: unavailable" : warSystem.GetSummary();
+        }
+
         private void InitializePrototypeEconomy()
         {
             for (int regionZ = 0; regionZ < 3; regionZ++)
@@ -280,7 +330,8 @@ namespace Eldoria.WorldPrototype
                 territorySeed = territoryWorld == null ? seed : territoryWorld.seed,
                 territoryTurn = territoryWorld == null ? 0 : territoryWorld.turn,
                 territoryFactionIds = territoryWorld == null ? null : new List<string>(territoryWorld.factionIds),
-                territoryTiles = territoryWorld == null ? null : territoryWorld.CreateSaveCopy()
+                territoryTiles = territoryWorld == null ? null : territoryWorld.CreateSaveCopy(),
+                wars = warSystem == null ? null : warSystem.CreateSaveCopy()
             };
             for (int i = 0; i < regionEconomies.Length; i++)
             {
@@ -358,6 +409,10 @@ namespace Eldoria.WorldPrototype
             else if (!aiNationSimulation.Restore(save.aiNations, factionHierarchy))
                 return false;
             SyncAiFactionProgress();
+
+            if (warSystem == null) warSystem = new PrototypeWarSystem();
+            if (save.wars == null) warSystem = new PrototypeWarSystem();
+            else if (!warSystem.Restore(save.wars, factionHierarchy)) return false;
 
             // Rebuild terrain-derived base yields before applying saved upgrades.
             // This makes repeated Load operations idempotent instead of stacking bonuses.
@@ -2420,6 +2475,7 @@ namespace Eldoria.WorldPrototype
         public int territoryWidth, territoryHeight, territorySeed, territoryTurn;
         public List<string> territoryFactionIds;
         public List<PrototypeTerritoryTile> territoryTiles;
+        public List<PrototypeWarRecord> wars;
     }
 
 }
