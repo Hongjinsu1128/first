@@ -9,10 +9,10 @@ namespace Eldoria.Editor
         public static void Run()
         {
             var hierarchy = new PrototypeFactionHierarchy();
-            hierarchy.CreateStartingFactions(20);
-            Check(hierarchy.Factions.Count == 20, "Configurable starting faction count");
+            hierarchy.CreateStartingFactions(50);
+            Check(hierarchy.Factions.Count == 50, "Core faction count within 45–54 range");
             Check(hierarchy.Factions[0].isPlayer && hierarchy.Factions[0].IsIndependent, "Player starts independent");
-            Check(hierarchy.Factions[1].IsIndependent && hierarchy.Factions[19].IsIndependent, "AI factions start independent");
+            Check(hierarchy.Factions[1].IsIndependent && hierarchy.Factions[49].IsIndependent, "AI factions start independent");
             Check(hierarchy.CountVassals("PLAYER") == 0, "No preassigned vassals");
 
             PrototypeFaction player = hierarchy.Find("PLAYER");
@@ -36,6 +36,10 @@ namespace Eldoria.Editor
                 "Already-subordinate faction cannot be accepted twice");
             Check(hierarchy.ReleaseVassal("PLAYER", "AI_001") && hierarchy.Find("AI_001").IsIndependent,
                 "Released faction returns to independence");
+            Check(hierarchy.SetFactionProgress("AI_002", 8, 2, 1200, 5, 2), "Faction progression input accepted");
+            hierarchy.RefreshAllRanks();
+            Check(hierarchy.Find("AI_002").rank == PrototypeRulerRank.King, "AI rank promotion follows king threshold");
+            Check(hierarchy.CountIndependentFactions() == 50, "Independent faction count is tracked");
             Debug.Log("ELDORIA faction hierarchy checks completed.");
         }
 
