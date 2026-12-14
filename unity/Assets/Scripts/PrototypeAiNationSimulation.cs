@@ -118,7 +118,7 @@ namespace Eldoria
                     if (tick.rebelsNow || (tick.state == PrototypeVassalState.Disloyal &&
                         DeterministicRoll(n.factionId, currentTurn, worldSeed, 0x19) < tick.independenceCheckChance))
                     {
-                        hierarchy.ReleaseVassal(n.factionId);
+                        hierarchy.ReleaseVassal(overlordId, n.factionId);
                         rebelled = true;
                         vassalDecision = "Rebelled and declared independence.";
                     }
