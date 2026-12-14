@@ -508,6 +508,9 @@ namespace Eldoria.WorldPrototype
             return territoryWorld == null ? null : territoryWorld.GetTile(x, z);
         }
 
+        public int GetCampaignTileWidth() { return territoryWorld == null ? 0 : territoryWorld.width; }
+        public int GetCampaignTileHeight() { return territoryWorld == null ? 0 : territoryWorld.height; }
+
         public bool IsPlayerAtWarWith(string factionId)
         {
             return !string.IsNullOrEmpty(factionId) && factionId != "PLAYER" &&
