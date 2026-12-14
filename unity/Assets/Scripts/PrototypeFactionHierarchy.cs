@@ -9,6 +9,7 @@ namespace Eldoria
     {
         public string factionId;
         public bool isPlayer;
+        public bool isEliminated;
         public string overlordId;
         public PrototypeRulerProfile profile = new PrototypeRulerProfile();
         public PrototypeVassalRecord vassalTerms;
@@ -58,7 +59,7 @@ namespace Eldoria
         {
             int count = 0;
             for (int i = 0; i < factions.Count; i++)
-                if (factions[i] != null && factions[i].overlordId == overlordId) count++;
+                if (factions[i] != null && !factions[i].isEliminated && factions[i].overlordId == overlordId) count++;
             return count;
         }
 
@@ -66,7 +67,7 @@ namespace Eldoria
         {
             var result = new List<PrototypeFaction>();
             for (int i = 0; i < factions.Count; i++)
-                if (factions[i] != null && factions[i].overlordId == overlordId) result.Add(factions[i]);
+                if (factions[i] != null && !factions[i].isEliminated && factions[i].overlordId == overlordId) result.Add(factions[i]);
             return result;
         }
 
@@ -123,7 +124,7 @@ namespace Eldoria
                 PrototypeFaction f = factions[i];
                 if (f == null) { copy.Add(null); continue; }
                 copy.Add(new PrototypeFaction {
-                    factionId = f.factionId, isPlayer = f.isPlayer, overlordId = f.overlordId,
+                    factionId = f.factionId, isPlayer = f.isPlayer, isEliminated = f.isEliminated, overlordId = f.overlordId,
                     rank = f.rank, prestige = f.prestige,
                     controlledSettlements = f.controlledSettlements, controlledRegions = f.controlledRegions,
                     vassalTerms = CloneVassalTerms(f.vassalTerms, f.factionId),
@@ -141,7 +142,7 @@ namespace Eldoria
             int familyHeirlooms, int imperialHeirlooms)
         {
             PrototypeFaction faction = Find(factionId);
-            if (faction == null) return false;
+            if (faction == null || faction.isEliminated) return false;
             faction.controlledSettlements = Mathf.Max(0, settlements);
             faction.controlledRegions = Mathf.Max(0, regions);
             faction.prestige = Mathf.Max(0, prestige);
@@ -158,7 +159,7 @@ namespace Eldoria
         public void RefreshRank(string factionId)
         {
             PrototypeFaction faction = Find(factionId);
-            if (faction == null) return;
+            if (faction == null || faction.isEliminated) return;
             if (faction.profile == null) faction.profile = new PrototypeRulerProfile();
             faction.profile.settlements = Mathf.Max(0, faction.controlledSettlements);
             faction.profile.regionsControlled = Mathf.Max(0, faction.controlledRegions);
@@ -176,7 +177,7 @@ namespace Eldoria
         {
             int count = 0;
             for (int i = 0; i < factions.Count; i++)
-                if (factions[i] != null && factions[i].IsIndependent) count++;
+                if (factions[i] != null && !factions[i].isEliminated && factions[i].IsIndependent) count++;
             return count;
         }
 
@@ -184,7 +185,7 @@ namespace Eldoria
         {
             int count = 0;
             for (int i = 0; i < factions.Count; i++)
-                if (factions[i] != null && factions[i].rank == rank) count++;
+                if (factions[i] != null && !factions[i].isEliminated && factions[i].rank == rank) count++;
             return count;
         }
 
@@ -194,7 +195,8 @@ namespace Eldoria
             acceptanceScore = 0;
             PrototypeFaction overlord = Find(overlordId);
             PrototypeFaction candidate = Find(candidateId);
-            if (overlord == null || candidate == null || overlord == candidate)
+            if (overlord == null || candidate == null || overlord == candidate ||
+                overlord.isEliminated || candidate.isEliminated)
             {
                 reason = "Unknown faction or self-vassalage.";
                 return false;
@@ -267,6 +269,30 @@ namespace Eldoria
             return true;
         }
 
+        public bool MarkEliminated(string factionId)
+        {
+            PrototypeFaction faction = Find(factionId);
+            if (faction == null || faction.isEliminated) return false;
+            List<PrototypeFaction> vassals = GetDirectVassals(factionId);
+            for (int i = 0; i < vassals.Count; i++)
+            {
+                vassals[i].overlordId = string.Empty;
+                vassals[i].vassalTerms = null;
+            }
+            if (!string.IsNullOrEmpty(faction.overlordId))
+                ReleaseVassal(faction.overlordId, factionId);
+            faction.overlordId = string.Empty;
+            faction.vassalTerms = null;
+            faction.isEliminated = true;
+            faction.controlledSettlements = 0;
+            faction.controlledRegions = 0;
+            faction.rank = PrototypeRulerRank.Lord;
+            if (faction.profile == null) faction.profile = new PrototypeRulerProfile();
+            faction.profile.settlements = 0;
+            faction.profile.regionsControlled = 0;
+            return true;
+        }
+
         public bool Restore(List<PrototypeFaction> savedFactions)
         {
             if (savedFactions == null || savedFactions.Count < 45 || savedFactions.Count > 54)
@@ -289,9 +315,12 @@ namespace Eldoria
                     if (faction.factionId != "PLAYER") return false;
                 }
                 string parent = faction.overlordId;
+                if (faction.isEliminated && (!string.IsNullOrEmpty(parent) || faction.vassalTerms != null ||
+                    faction.controlledSettlements != 0 || faction.controlledRegions != 0)) return false;
                 if (!string.IsNullOrEmpty(parent))
                 {
-                    if (!ids.Contains(parent) || parent == faction.factionId ||
+                    PrototypeFaction savedParent = savedFactions.Find(x => x != null && x.factionId == parent);
+                    if (!ids.Contains(parent) || savedParent == null || savedParent.isEliminated || parent == faction.factionId ||
                         faction.vassalTerms == null ||
                         (!string.IsNullOrEmpty(faction.vassalTerms.vassalId) &&
                          faction.vassalTerms.vassalId != faction.factionId)) return false;
@@ -323,7 +352,8 @@ namespace Eldoria
                 PrototypeFaction source = savedFactions[i];
                 if (source == null) return false;
                 PrototypeFaction clone = new PrototypeFaction {
-                    factionId = source.factionId, isPlayer = source.isPlayer, overlordId = source.overlordId,
+                    factionId = source.factionId, isPlayer = source.isPlayer, isEliminated = source.isEliminated,
+                    overlordId = source.overlordId,
                     rank = source.rank, prestige = source.prestige,
                     controlledSettlements = source.controlledSettlements, controlledRegions = source.controlledRegions,
                     vassalTerms = CloneVassalTerms(source.vassalTerms, source.factionId),
