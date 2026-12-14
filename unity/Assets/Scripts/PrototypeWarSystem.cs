@@ -19,6 +19,16 @@ namespace Eldoria
         public PrototypeWarOutcome outcome = PrototypeWarOutcome.Ongoing;
     }
 
+    public struct PrototypeAiWarDecision
+    {
+        public string attackerId;
+        public string defenderId;
+        public int attackerStrength;
+        public int defenderStrength;
+        public bool declared;
+        public string reason;
+    }
+
     /// <summary>
     /// Campaign war state and negotiated border settlement.
     /// Battle resolution remains owned by the combat layer and feeds AddWarScore.
@@ -79,6 +89,73 @@ namespace Eldoria
             string rootA = hierarchy.GetPoliticalRoot(a);
             string rootB = hierarchy.GetPoliticalRoot(b);
             return string.IsNullOrEmpty(rootA) || string.IsNullOrEmpty(rootB) || rootA == rootB;
+        }
+
+        public List<PrototypeAiWarDecision> EvaluateAiBorderWars(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, IReadOnlyList<PrototypeAiNationState> aiNations,
+            int playerMilitaryStrength, int currentTurn)
+        {
+            var decisions = new List<PrototypeAiWarDecision>();
+            if (hierarchy == null || territory == null || aiNations == null) return decisions;
+            for (int i = 0; i < aiNations.Count; i++)
+            {
+                PrototypeAiNationState attackerState = aiNations[i];
+                if (attackerState == null) continue;
+                PrototypeFaction attacker = hierarchy.Find(attackerState.factionId);
+                if (attacker == null || attacker.isPlayer || !attacker.IsIndependent ||
+                    HasActiveWarForFaction(attacker.factionId) || attackerState.MilitaryStrength < 24) continue;
+
+                List<string> neighbors = territory.GetAdjacentFactionIds(attacker.factionId);
+                string chosenTarget = null;
+                int chosenStrength = int.MaxValue;
+                for (int n = 0; n < neighbors.Count; n++)
+                {
+                    PrototypeFaction candidate = hierarchy.Find(neighbors[n]);
+                    if (candidate == null || !candidate.IsIndependent ||
+                        HasActiveWarForFaction(candidate.factionId) ||
+                        hierarchy.GetPoliticalRoot(candidate.factionId) == hierarchy.GetPoliticalRoot(attacker.factionId))
+                        continue;
+                    int strength = candidate.isPlayer ? Mathf.Max(1, playerMilitaryStrength) :
+                        FindAiStrength(aiNations, candidate.factionId);
+                    if (strength <= 0) continue;
+                    if (strength < chosenStrength ||
+                        (strength == chosenStrength && string.CompareOrdinal(candidate.factionId, chosenTarget) < 0))
+                    {
+                        chosenTarget = candidate.factionId;
+                        chosenStrength = strength;
+                    }
+                }
+                if (chosenTarget == null) continue;
+
+                var decision = new PrototypeAiWarDecision {
+                    attackerId=attacker.factionId, defenderId=chosenTarget,
+                    attackerStrength=attackerState.MilitaryStrength, defenderStrength=chosenStrength
+                };
+                if (attackerState.MilitaryStrength >= chosenStrength * 1.5f)
+                {
+                    decision.declared = DeclareWar(hierarchy, territory, attacker.factionId,
+                        chosenTarget, currentTurn, out decision.reason);
+                }
+                else decision.reason = "AI military advantage is below the declaration threshold.";
+                decisions.Add(decision);
+            }
+            return decisions;
+        }
+
+        private bool HasActiveWarForFaction(string factionId)
+        {
+            for (int i = 0; i < wars.Count; i++)
+                if (wars[i] != null && wars[i].isActive &&
+                    (wars[i].attackerId == factionId || wars[i].defenderId == factionId)) return true;
+            return false;
+        }
+
+        private static int FindAiStrength(IReadOnlyList<PrototypeAiNationState> aiNations, string factionId)
+        {
+            for (int i = 0; i < aiNations.Count; i++)
+                if (aiNations[i] != null && aiNations[i].factionId == factionId)
+                    return aiNations[i].MilitaryStrength;
+            return 0;
         }
 
         public bool AddWarScore(string sideId, string opponentId, int scoreDelta)
@@ -190,6 +267,7 @@ namespace Eldoria
         {
             if (saved == null || hierarchy == null) return false;
             var pairs = new HashSet<string>();
+            var activeFactions = new HashSet<string>();
             var copy = new List<PrototypeWarRecord>(saved.Count);
             for (int i = 0; i < saved.Count; i++)
             {
@@ -201,7 +279,8 @@ namespace Eldoria
                     !Enum.IsDefined(typeof(PrototypeWarOutcome), w.outcome)) return false;
                 string key = string.CompareOrdinal(w.attackerId, w.defenderId) < 0
                     ? w.attackerId + "|" + w.defenderId : w.defenderId + "|" + w.attackerId;
-                if (w.isActive && !pairs.Add(key)) return false;
+                if (w.isActive && (!pairs.Add(key) ||
+                    !activeFactions.Add(w.attackerId) || !activeFactions.Add(w.defenderId))) return false;
                 if (w.isActive && w.outcome != PrototypeWarOutcome.Ongoing) return false;
                 if (!w.isActive && w.endedTurn < w.declaredTurn) return false;
                 copy.Add(new PrototypeWarRecord {
