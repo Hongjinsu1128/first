@@ -59,7 +59,7 @@ try {
   if (mapSize.worldWidth !== 60 || mapSize.worldHeight !== 60 || mapSize.worldTileCount !== 3600) {
     throw new Error("New game world must be 60x60 (3,600 tiles): " + JSON.stringify(mapSize));
   }
-  if (mapSize.mapArtwork !== "illustrated-atlas") throw new Error("Climate-aware terrain renderer must be used for map tiles");
+  if (mapSize.mapArtwork !== "climate-terrain-paint") throw new Error("Climate-aware terrain renderer must be used for map tiles");
   if (mapSize.mapProjection !== "isometric" || mapSize.mapAngleDegrees !== 45) {
     throw new Error("World map must use the 45-degree isometric camera: " + JSON.stringify(mapSize));
   }
