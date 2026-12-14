@@ -71,3 +71,6 @@ This is presentation-only blockout work. It does not change campaign map size, d
 
 
 - Combat integration 20 (source committed, Unity validation pending): made capture an explicit outpost state with a friendly visual conversion and repeat-attack guard; added remaining player force counts and a rolling battle log; wired the generated terrain's height/moisture classification into CORE SPEC terrain combat modifiers. This still does not transfer campaign-region ownership, persist the capture across save/load, or trigger enemy diplomacy/economy updates.
+
+
+- Hostile field AI foundation 21 (source committed, Unity validation pending): the border garrison now detects the player army within a configurable radius, advances toward it, avoids stepping into ocean/coastal water using generated land queries, and initiates recurring contact battles when close. Enemy casualties persist between contacts; defeated or captured garrisons stop pursuing. Enemy attacks use the CORE SPEC terrain combat modifier at the player army's current position. This first steering behavior is intentionally lightweight and is not yet a full A* enemy path planner, tactical formation AI, retreat logic, or multi-army strategy AI.
