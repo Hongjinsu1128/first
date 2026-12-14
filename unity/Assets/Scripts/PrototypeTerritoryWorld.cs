@@ -637,6 +637,45 @@ namespace Eldoria
             return settlements.Count;
         }
 
+        public int CountCoalitionSettledClimateZones(IList<string> coalitionFactionIds)
+        {
+            if (coalitionFactionIds == null || coalitionFactionIds.Count == 0) return 0;
+            var coalition = new HashSet<string>(coalitionFactionIds);
+            bool north = false, south = false, west = false, east = false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || !tile.isLand || !coalition.Contains(tile.ownerFactionId) ||
+                    string.IsNullOrEmpty(tile.settlementId)) continue;
+                if (tile.z < height / 3) north = true;
+                if (tile.z >= height * 2 / 3) south = true;
+                if (tile.x < width / 3) west = true;
+                if (tile.x >= width * 2 / 3) east = true;
+            }
+            return (north ? 1 : 0) + (south ? 1 : 0) +
+                (west ? 1 : 0) + (east ? 1 : 0);
+        }
+
+        public string GetCoalitionClimateCoverage(IList<string> coalitionFactionIds)
+        {
+            if (coalitionFactionIds == null) return "CLIMATE: unavailable";
+            var coalition = new HashSet<string>(coalitionFactionIds);
+            bool north = false, south = false, west = false, east = false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || !tile.isLand || !coalition.Contains(tile.ownerFactionId) ||
+                    string.IsNullOrEmpty(tile.settlementId)) continue;
+                if (tile.z < height / 3) north = true;
+                if (tile.z >= height * 2 / 3) south = true;
+                if (tile.x < width / 3) west = true;
+                if (tile.x >= width * 2 / 3) east = true;
+            }
+            return "CLIMATE SETTLEMENTS  N:" + (north ? "✓" : "—") +
+                "  S:" + (south ? "✓" : "—") + "  W:" + (west ? "✓" : "—") +
+                "  E:" + (east ? "✓" : "—");
+        }
+
         public int CountOwnedRegions(string factionId)
         {
             var regions = new HashSet<int>();
