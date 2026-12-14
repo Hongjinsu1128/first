@@ -233,6 +233,24 @@ namespace Eldoria.WorldPrototype
                 -1, -1, territoryWorld.turn, out reason);
         }
 
+        public bool TryPlayerMakePeaceWithBorderTransfer(string targetFactionId, out string reason)
+        {
+            if (warSystem == null || territoryWorld == null)
+            {
+                reason = "War system is unavailable.";
+                return false;
+            }
+            bool concluded = warSystem.TryConcludePeaceWithBorderTransfer("PLAYER", targetFactionId,
+                territoryWorld, territoryWorld.turn, out reason);
+            if (concluded) BuildTerritoryBorders();
+            return concluded;
+        }
+
+        public string GetPlayerWarSummary()
+        {
+            return warSystem == null ? "No active wars" : warSystem.GetFactionWarSummary("PLAYER");
+        }
+
         public bool AddFactionWarScore(string sideId, string opponentId, int scoreDelta)
         {
             return warSystem != null && warSystem.AddWarScore(sideId, opponentId, scoreDelta);
