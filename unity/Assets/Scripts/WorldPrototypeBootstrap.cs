@@ -143,6 +143,16 @@ namespace Eldoria.WorldPrototype
             return Mathf.Lerp(0.035f, coastalElevation, coastMask);
         }
 
+        public float GetSurfaceHeightAt(float x, float z)
+        {
+            return HeightAt(x, z);
+        }
+
+        public bool IsLandAt(float x, float z)
+        {
+            return CoastDistance(x, z) > 0.015f && HeightAt(x, z) > 0.12f;
+        }
+
         /// <summary>
         /// Converts the generated height/moisture fields into the CORE SPEC combat terrain classes.
         /// Thresholds are prototype classification values, not new simulation balance rules.
