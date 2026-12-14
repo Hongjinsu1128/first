@@ -43,6 +43,29 @@ namespace Eldoria.Editor
                 "Vassal relationship changes political allegiance without deleting identity");
             Check(hierarchy.Factions.Count == factionCount && hierarchy.CountVassals("AI_001") == 1,
                 "Vassalization preserves faction count and records the hierarchy");
+            Check(hierarchy.SetVassalPolicy("AI_001", "AI_002", PrototypeTributePolicy.Harsh),
+                "Overlord can select a tribute policy for a direct vassal");
+
+            var vassalTurn = simulation.AdvanceHour(territory, hierarchy, 1, 88231);
+            PrototypeAiTurnResult vassalResult = default(PrototypeAiTurnResult);
+            for (int i = 0; i < vassalTurn.Count; i++)
+                if (vassalTurn[i].factionId == "AI_002") vassalResult = vassalTurn[i];
+            Check(vassalResult.tributePaid && vassalResult.tribute != null &&
+                vassalResult.tribute.food > 0 && hierarchy.Find("AI_002").vassalTerms.discontent == 3,
+                "Harsh policy transfers hourly tribute and raises discontent");
+            int overlordFoodBefore = simulation.Nations[0].food;
+            simulation.AddResources("AI_001", vassalResult.tribute);
+            Check(simulation.Nations[0].food > overlordFoodBefore,
+                "Overlord treasury receives the vassal tribute bundle");
+
+            hierarchy.Find("AI_002").vassalTerms.discontent = 90;
+            var rebellionTurn = simulation.AdvanceHour(territory, hierarchy, 2, 88231);
+            bool rebelled = false;
+            for (int i = 0; i < rebellionTurn.Count; i++)
+                if (rebellionTurn[i].factionId == "AI_002") rebelled = rebellionTurn[i].rebelled;
+            Check(rebelled && hierarchy.Find("AI_002").IsIndependent &&
+                hierarchy.CountVassals("AI_001") == 0,
+                "A rebellion releases the vassal without deleting its faction");
 
             var playerTarget = hierarchy.Find("PLAYER");
             Check(playerTarget != null && playerTarget.IsIndependent,
