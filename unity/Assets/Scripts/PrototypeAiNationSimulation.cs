@@ -15,7 +15,7 @@ namespace Eldoria
         public string factionId;
         public int wood = 80, stone = 60, iron = 35, food = 180, gold = 90;
         public int farms, lumberyards, quarries, mines, markets;
-        public int spearmen = 8, archers = 4, cavalry;
+        public int spearmen = 8, archers = 4, cavalry, rams, catapults;
         public int prestige;
         public int familyHeirlooms;
         public int imperialHeirlooms;
@@ -28,7 +28,7 @@ namespace Eldoria
         public int regions = 1;
         public int ownedTiles = 1;
 
-        public int MilitaryStrength => spearmen + archers + cavalry * 2;
+        public int MilitaryStrength => spearmen + archers + cavalry * 2 + rams * 2 + catapults * 3;
     }
 
     public struct PrototypeAiTurnResult
@@ -193,7 +193,7 @@ namespace Eldoria
                     }
                     else decision = "No reachable unclaimed frontier; consolidating holdings.";
                 }
-                else decision = MakeDecision(n);
+                else decision = MakeDecision(n, territoryWorld, currentTurn);
                 if (!string.IsNullOrEmpty(vassalDecision)) decision = vassalDecision + " " + decision;
                 n.turnsOperated++;
                 n.lastDecision = decision;
@@ -276,7 +276,7 @@ namespace Eldoria
 
         private static void PayUpkeep(PrototypeAiNationState n)
         {
-            int upkeep = n.spearmen + n.archers + (n.cavalry * 2);
+            int upkeep = n.spearmen + n.archers + (n.cavalry * 2) + (n.rams * 2) + (n.catapults * 3);
             n.food = Mathf.Max(0, n.food - upkeep);
             if (n.food == 0) n.foodShortageHours++;
             else n.foodShortageHours = 0;
@@ -301,7 +301,8 @@ namespace Eldoria
                 n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
         }
 
-        private static string MakeDecision(PrototypeAiNationState n)
+        private static string MakeDecision(PrototypeAiNationState n,
+            PrototypeTerritoryWorld territoryWorld, int currentTurn)
         {
             switch (n.currentGoal)
             {
@@ -313,13 +314,27 @@ namespace Eldoria
                     }
                     return "Farm unavailable; preserving the treasury for food security.";
                 case PrototypeAiStrategicGoal.ExpandHoldings:
-                    if (n.wood >= 30 && n.stone >= 15 && n.gold >= 20)
+                    if (territoryWorld != null && n.ownedTiles >= n.settlements + 2)
                     {
-                        n.wood -= 30; n.stone -= 15; n.gold -= 20;
-                        n.settlementProjects++; n.prestige += 12;
-                        return "Prepared a frontier settlement project.";
+                        if (n.settlementProjects < 2 && n.wood >= 30 && n.stone >= 15 && n.gold >= 20)
+                        {
+                            n.wood -= 30; n.stone -= 15; n.gold -= 20;
+                            n.settlementProjects++;
+                            return "Funded settlement works (" + n.settlementProjects + "/2).";
+                        }
+                        if (n.settlementProjects >= 2)
+                        {
+                            PrototypeTerritoryTile founded;
+                            if (territoryWorld.TryEstablishSettlement(n.factionId, currentTurn, out founded))
+                            {
+                                n.settlementProjects = 0;
+                                n.settlements = territoryWorld.CountOwnedSettlements(n.factionId);
+                                n.prestige += 12;
+                                return "Founded a new settlement at " + founded.x + ", " + founded.z + ".";
+                            }
+                        }
                     }
-                    return "Accumulating resources for territorial expansion.";
+                    return "Accumulating materials and securing a suitable settlement site.";
                 case PrototypeAiStrategicGoal.BuildPrestige:
                 {
                     bool pursuingKing = n.settlements >= 8 && n.regions >= 2 &&
@@ -334,6 +349,30 @@ namespace Eldoria
                     return "Accumulating materials for prestige development.";
                 }
                 case PrototypeAiStrategicGoal.StrengthenArmy:
+                    if (n.food >= 140 && n.iron >= 8 && n.gold >= 18 &&
+                        n.archers < Mathf.CeilToInt(n.spearmen * 0.6f))
+                    {
+                        n.iron -= 8; n.gold -= 18; n.archers += 6;
+                        return "Recruited an archer company to support the infantry.";
+                    }
+                    if (n.food >= 160 && n.iron >= 18 && n.gold >= 35 &&
+                        n.cavalry < Mathf.Max(2, n.spearmen / 5))
+                    {
+                        n.iron -= 18; n.gold -= 35; n.cavalry += 3;
+                        return "Recruited a light cavalry patrol.";
+                    }
+                    if (n.food >= 180 && n.wood >= 30 && n.iron >= 15 && n.gold >= 30 &&
+                        n.rams < Mathf.Max(1, n.settlements / 3))
+                    {
+                        n.wood -= 30; n.iron -= 15; n.gold -= 30; n.rams++;
+                        return "Constructed a battering ram for future sieges.";
+                    }
+                    if (n.food >= 200 && n.wood >= 40 && n.iron >= 20 && n.gold >= 40 &&
+                        n.catapults < Mathf.Max(1, n.settlements / 5))
+                    {
+                        n.wood -= 40; n.iron -= 20; n.gold -= 40; n.catapults++;
+                        return "Constructed a field catapult for future sieges.";
+                    }
                     if (n.food >= 100 && n.iron >= 10 && n.gold >= 20)
                     {
                         n.iron -= 10; n.gold -= 20; n.spearmen += 8;
@@ -341,15 +380,45 @@ namespace Eldoria
                     }
                     return "Maintaining the army while rebuilding reserves.";
                 default:
-                    if (n.wood >= 30 && n.gold >= 25 && n.lumberyards < 2)
+                    if (n.food < 220 && n.wood >= 20 && n.gold >= 15)
+                    {
+                        n.wood -= 20; n.gold -= 15; n.farms++;
+                        return "Expanded farms to protect the food reserve.";
+                    }
+                    if (n.wood < 150 && n.wood >= 30 && n.gold >= 25)
                     {
                         n.wood -= 30; n.gold -= 25; n.lumberyards++;
                         return "Expanded timber production.";
                     }
-                    if (n.wood >= 30 && n.gold >= 25)
+                    if (n.stone < 120 && n.wood >= 25 && n.gold >= 25)
                     {
-                        n.wood -= 30; n.gold -= 25; n.farms++;
-                        return "Expanded agricultural production.";
+                        n.wood -= 25; n.gold -= 25; n.quarries++;
+                        return "Opened a quarry to strengthen stone income.";
+                    }
+                    if (n.iron < 90 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30)
+                    {
+                        n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines++;
+                        return "Developed an iron mine for military industry.";
+                    }
+                    if (n.gold < 150 && n.wood >= 30 && n.stone >= 15 && n.gold >= 35)
+                    {
+                        n.wood -= 30; n.stone -= 15; n.gold -= 35; n.markets++;
+                        return "Expanded market infrastructure and tax income.";
+                    }
+                    if (n.lumberyards < 2 && n.wood >= 30 && n.gold >= 25)
+                    {
+                        n.wood -= 30; n.gold -= 25; n.lumberyards++;
+                        return "Expanded timber production.";
+                    }
+                    if (n.quarries < 2 && n.wood >= 25 && n.gold >= 25)
+                    {
+                        n.wood -= 25; n.gold -= 25; n.quarries++;
+                        return "Expanded stone production.";
+                    }
+                    if (n.mines < 2 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30)
+                    {
+                        n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines++;
+                        return "Expanded iron production.";
                     }
                     return "Balanced treasury and monitored neighboring powers.";
             }
@@ -366,6 +435,8 @@ namespace Eldoria
                     factionId=n.factionId, wood=n.wood, stone=n.stone, iron=n.iron, food=n.food, gold=n.gold,
                     farms=n.farms, lumberyards=n.lumberyards, quarries=n.quarries, mines=n.mines, markets=n.markets,
                     settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry,
+                    rams=n.rams, catapults=n.catapults,
+                    rams=n.rams, catapults=n.catapults,
                     prestige=n.prestige, familyHeirlooms=n.familyHeirlooms, imperialHeirlooms=n.imperialHeirlooms,
                     turnsOperated=n.turnsOperated, currentGoal=n.currentGoal, lastDecision=n.lastDecision,
                     foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions, ownedTiles=n.ownedTiles
@@ -385,7 +456,7 @@ namespace Eldoria
                 if (n == null || string.IsNullOrEmpty(n.factionId) || hierarchy.Find(n.factionId) == null ||
                     hierarchy.Find(n.factionId).isPlayer || !ids.Add(n.factionId) ||
                     n.wood < 0 || n.stone < 0 || n.iron < 0 || n.food < 0 || n.gold < 0 ||
-                    n.spearmen < 0 || n.archers < 0 || n.cavalry < 0 ||
+                    n.spearmen < 0 || n.archers < 0 || n.cavalry < 0 || n.rams < 0 || n.catapults < 0 ||
                     n.farms < 0 || n.lumberyards < 0 || n.quarries < 0 || n.mines < 0 || n.markets < 0 ||
                     n.prestige < 0 || n.familyHeirlooms < 0 || n.imperialHeirlooms < 0 || n.settlementProjects < 0 || n.turnsOperated < 0 ||
                     n.foodShortageHours < 0 || n.settlements < 1 || n.regions < 1 ||
