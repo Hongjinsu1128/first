@@ -912,6 +912,7 @@ namespace Eldoria
                     x=t.x, z=t.z, isLand=t.isLand, terrainClass=t.terrainClass,
                     ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn,
                     garrisonSpearmen=t.garrisonSpearmen, garrisonArchers=t.garrisonArchers,
+                    wallLevel=t.wallLevel, buildingLevel=t.buildingLevel, loyalty=t.loyalty,
                     settlementId=t.settlementId, familyHeirloomId=t.familyHeirloomId,
                     heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
