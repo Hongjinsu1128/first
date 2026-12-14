@@ -209,7 +209,7 @@ namespace Eldoria.WorldPrototype
                 float sx = (i % 2 == 0 ? -1f : 1f) * 2.1f;
                 float sz = (i < 2 ? -1f : 1f) * 1.8f;
                 CreatePrimitive(town.transform, PrimitiveType.Cylinder, "Watch Tower", new Vector3(sx, 1.65f, sz), new Vector3(0.48f, 1.65f, 0.48f), stone);
-                CreatePrimitive(town.transform, PrimitiveType.Cone, "Tower Roof", new Vector3(sx, 3.55f, sz), new Vector3(0.72f, 0.8f, 0.72f), new Color(0.35f, 0.16f, 0.17f));
+                CreateCone(town.transform, "Tower Roof", new Vector3(sx, 3.55f, sz), new Vector3(0.72f, 0.8f, 0.72f), new Color(0.35f, 0.16f, 0.17f));
             }
             CreatePrimitive(town.transform, PrimitiveType.Cube, "Banner", new Vector3(0, 3.9f, -1.7f), new Vector3(0.08f, 1.1f, 0.72f), new Color(0.55f, 0.12f, 0.18f));
         }
@@ -233,6 +233,46 @@ namespace Eldoria.WorldPrototype
             }
             CreatePrimitive(army.transform, PrimitiveType.Cylinder, "Army Banner Pole", new Vector3(0, 1.65f, -0.55f), new Vector3(0.035f, 1.65f, 0.035f), new Color(0.23f, 0.16f, 0.12f));
             CreatePrimitive(army.transform, PrimitiveType.Cube, "Army Banner", new Vector3(0, 2.65f, -0.55f), new Vector3(0.08f, 0.75f, 0.55f), new Color(0.62f, 0.13f, 0.19f));
+        }
+
+        private static void CreateCone(Transform parent, string objectName, Vector3 localPosition, Vector3 localScale, Color color)
+        {
+            const int segments = 16;
+            var vertices = new Vector3[segments + 1];
+            var triangles = new int[segments * 6];
+
+            vertices[0] = new Vector3(0f, 1f, 0f);
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = i * Mathf.PI * 2f / segments;
+                vertices[i + 1] = new Vector3(Mathf.Cos(angle) * 0.5f, 0f, Mathf.Sin(angle) * 0.5f);
+            }
+
+            int t = 0;
+            for (int i = 0; i < segments; i++)
+            {
+                int current = i + 1;
+                int next = (i + 1) % segments + 1;
+                triangles[t++] = 0;
+                triangles[t++] = current;
+                triangles[t++] = next;
+                triangles[t++] = 0;
+                triangles[t++] = next;
+                triangles[t++] = current;
+            }
+
+            var mesh = new Mesh { name = objectName + " Mesh" };
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            var go = new GameObject(objectName);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPosition;
+            go.transform.localScale = localScale;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = CreateSimpleMaterial(color);
         }
 
         private static void CreatePrimitive(Transform parent, PrimitiveType type, string objectName, Vector3 localPosition, Vector3 localScale, Color color)
