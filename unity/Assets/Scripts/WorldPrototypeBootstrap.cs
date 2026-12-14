@@ -40,6 +40,9 @@ namespace Eldoria.WorldPrototype
         public int foodStock = 1000;
         public int goldStock = 100;
         private readonly List<Vector2> mainRiverPath = new List<Vector2>();
+        private readonly List<MeshRenderer> regionBorderRenderers = new List<MeshRenderer>();
+        private readonly List<int> regionBorderOwnerA = new List<int>();
+        private readonly List<int> regionBorderOwnerB = new List<int>();
         private static readonly Dictionary<Color32, Material> MaterialCache = new Dictionary<Color32, Material>();
         // Cosmetic palette variation for the canonical 3x3 region layout.
         // These colors never feed simulation or combat terrain calculations.
@@ -86,6 +89,7 @@ namespace Eldoria.WorldPrototype
             BuildArmy();
             BuildEnemyGarrison();
             InitializePrototypeEconomy();
+            BuildRegionBorders();
         }
 
         private void Update()
@@ -224,6 +228,7 @@ namespace Eldoria.WorldPrototype
             ironStock = Mathf.Max(0, save.iron);
             foodStock = Mathf.Max(0, save.food);
             goldStock = Mathf.Max(0, save.gold);
+            RefreshRegionBorders();
             PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
             if (army != null) army.ReadSaveData(save);
             PrototypeEnemyGarrison garrison = FindObjectOfType<PrototypeEnemyGarrison>();
@@ -323,6 +328,7 @@ namespace Eldoria.WorldPrototype
             int index = z * 3 + x;
             bool changed = prototypeRegionOwners[index] != "Player";
             prototypeRegionOwners[index] = "Player";
+            RefreshRegionBorders();
             return changed;
         }
 
@@ -342,6 +348,9 @@ namespace Eldoria.WorldPrototype
                 if (Application.isPlaying) Destroy(old.gameObject);
                 else DestroyImmediate(old.gameObject);
             }
+            regionBorderRenderers.Clear();
+            regionBorderOwnerA.Clear();
+            regionBorderOwnerB.Clear();
         }
 
         // Signed normalized distance to one connected continental shoreline.
@@ -1138,6 +1147,109 @@ namespace Eldoria.WorldPrototype
             renderer.sharedMaterial = CreateSimpleMaterial(riverColor);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+        }
+
+        private void BuildRegionBorders()
+        {
+            float worldSize = mapSize * cellSize;
+            for (int boundary = 1; boundary <= 2; boundary++)
+            for (int regionRow = 0; regionRow < 3; regionRow++)
+            {
+                var segment = new List<Vector2>();
+                float zStart = worldSize * regionRow / 3f;
+                float zEnd = worldSize * (regionRow + 1) / 3f;
+                float baseX = worldSize * boundary / 3f;
+                for (int sample = 0; sample <= 48; sample++)
+                {
+                    float z = Mathf.Lerp(zStart, zEnd, sample / 48f);
+                    float x = baseX + (Mathf.PerlinNoise(boundary * 7.1f + seed * 0.001f, z * 0.018f) - 0.5f) * cellSize * 1.6f;
+                    if (IsLandAt(x, z)) segment.Add(new Vector2(x, z));
+                    else
+                    {
+                        AddRegionBorderSegment(segment, regionRow * 3 + boundary - 1, regionRow * 3 + boundary);
+                        segment.Clear();
+                    }
+                }
+                AddRegionBorderSegment(segment, regionRow * 3 + boundary - 1, regionRow * 3 + boundary);
+            }
+
+            for (int boundary = 1; boundary <= 2; boundary++)
+            for (int regionColumn = 0; regionColumn < 3; regionColumn++)
+            {
+                var segment = new List<Vector2>();
+                float xStart = worldSize * regionColumn / 3f;
+                float xEnd = worldSize * (regionColumn + 1) / 3f;
+                float baseZ = worldSize * boundary / 3f;
+                for (int sample = 0; sample <= 48; sample++)
+                {
+                    float x = Mathf.Lerp(xStart, xEnd, sample / 48f);
+                    float z = baseZ + (Mathf.PerlinNoise(x * 0.018f, boundary * 9.3f + seed * 0.001f) - 0.5f) * cellSize * 1.6f;
+                    if (IsLandAt(x, z)) segment.Add(new Vector2(x, z));
+                    else
+                    {
+                        AddRegionBorderSegment(segment, (boundary - 1) * 3 + regionColumn, boundary * 3 + regionColumn);
+                        segment.Clear();
+                    }
+                }
+                AddRegionBorderSegment(segment, (boundary - 1) * 3 + regionColumn, boundary * 3 + regionColumn);
+            }
+            RefreshRegionBorders();
+        }
+
+        private void AddRegionBorderSegment(List<Vector2> path, int ownerA, int ownerB)
+        {
+            if (path == null || path.Count < 2) return;
+            var vertices = new Vector3[path.Count * 2];
+            var triangles = new int[(path.Count - 1) * 6];
+            for (int i = 0; i < path.Count; i++)
+            {
+                Vector2 tangent = (path[Mathf.Min(i + 1, path.Count - 1)] - path[Mathf.Max(i - 1, 0)]).normalized;
+                Vector2 side = new Vector2(-tangent.y, tangent.x);
+                float width = cellSize * 0.035f;
+                float y = HeightAt(path[i].x, path[i].y) + 0.13f;
+                int v = i * 2;
+                vertices[v] = new Vector3(path[i].x + side.x * width, y, path[i].y + side.y * width);
+                vertices[v + 1] = new Vector3(path[i].x - side.x * width, y, path[i].y - side.y * width);
+                if (i < path.Count - 1)
+                {
+                    int t = i * 6;
+                    triangles[t] = v; triangles[t + 1] = v + 2; triangles[t + 2] = v + 1;
+                    triangles[t + 3] = v + 1; triangles[t + 4] = v + 2; triangles[t + 5] = v + 3;
+                }
+            }
+            var mesh = new Mesh { name = "Regional Border Mesh" };
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var border = new GameObject("Regional Border");
+            border.transform.SetParent(generatedRoot, false);
+            border.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = border.AddComponent<MeshRenderer>();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            regionBorderRenderers.Add(renderer);
+            regionBorderOwnerA.Add(ownerA);
+            regionBorderOwnerB.Add(ownerB);
+        }
+
+        private void RefreshRegionBorders()
+        {
+            for (int i = 0; i < regionBorderRenderers.Count; i++)
+            {
+                MeshRenderer renderer = regionBorderRenderers[i];
+                if (renderer == null) continue;
+                int a = regionBorderOwnerA[i], b = regionBorderOwnerB[i];
+                string ownerA = prototypeRegionOwners[a];
+                string ownerB = prototypeRegionOwners[b];
+                renderer.enabled = ownerA != ownerB;
+                Color color = ownerA == "Hostile" || ownerB == "Hostile"
+                    ? new Color(0.72f, 0.24f, 0.19f)
+                    : ownerA == "Player" || ownerB == "Player"
+                        ? new Color(0.24f, 0.55f, 0.82f)
+                        : new Color(0.62f, 0.57f, 0.43f);
+                renderer.sharedMaterial = CreateSimpleMaterial(color);
+            }
         }
 
         private Vector2 FindSettlementSite(Vector2 preferred, float searchRadius)
