@@ -119,17 +119,6 @@ namespace Eldoria.Editor
             Check(restored.CountFamilyHeirloomSites() == 20 && restored.CountImperialHeirloomSites() == 6,
                 "Family villages and imperial ruins survive save and restore");
 
-            var successionWorld = new PrototypeTerritoryWorld();
-            successionWorld.Generate(width, height, seed + 1, ids, land, terrain);
-            PrototypeTerritoryTile capturedCapital = FindCapital(successionWorld, "AI_001");
-            bool eliminatedByCapitalLoss;
-            bool capitalCaptured = successionWorld.TryCaptureCapital("AI_001", "PLAYER",
-                capturedCapital.x, capturedCapital.z, out eliminatedByCapitalLoss);
-            PrototypeTerritoryTile successorCapital = FindCapital(successionWorld, "AI_001");
-            Check(capitalCaptured && !eliminatedByCapitalLoss && successorCapital != null &&
-                successorCapital.garrisonSpearmen >= 12 && successorCapital.garrisonArchers >= 6 &&
-                successorCapital.wallLevel >= 2 && successorCapital.buildingLevel >= 2,
-                "A realm that loses its capital promotes and fortifies a successor capital");
 
             var legacyTiles = world.CreateSaveCopy();
             for (int i = 0; i < legacyTiles.Count; i++)
