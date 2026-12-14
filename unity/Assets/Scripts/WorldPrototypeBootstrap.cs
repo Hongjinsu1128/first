@@ -18,6 +18,10 @@ namespace Eldoria.WorldPrototype
         [Range(0, 99999)] public int seed = 271828;
         [Min(0)] public int treeCount = 720;
 
+        [Header("Campaign faction setup")]
+        [Range(2, 100)] public int startingFactionCount = 12;
+        private PrototypeFactionHierarchy factionHierarchy = new PrototypeFactionHierarchy();
+
         [Header("Visual palette")]
         public Color lowland = new Color(0.28f, 0.43f, 0.27f);
         public Color meadow = new Color(0.48f, 0.57f, 0.31f);
@@ -63,6 +67,8 @@ namespace Eldoria.WorldPrototype
         public void Generate()
         {
             ClearGenerated();
+            if (factionHierarchy == null) factionHierarchy = new PrototypeFactionHierarchy();
+            factionHierarchy.CreateStartingFactions(startingFactionCount);
             mainRiverPath.Clear();
             for (int i = 0; i < prototypeRegionOwners.Length; i++) prototypeRegionOwners[i] = "Unclaimed";
             prototypeRegionOwners[4] = "Player";
@@ -176,7 +182,8 @@ namespace Eldoria.WorldPrototype
                 lumberLevels = new int[9],
                 quarryLevels = new int[9],
                 mineLevels = new int[9],
-                marketLevels = new int[9]
+                marketLevels = new int[9],
+                factions = factionHierarchy == null ? null : factionHierarchy.CreateSaveCopy()
             };
             for (int i = 0; i < regionEconomies.Length; i++)
             {
@@ -216,6 +223,12 @@ namespace Eldoria.WorldPrototype
                 save.mineLevels == null || save.mineLevels.Length != 9 ||
                 save.marketLevels == null || save.marketLevels.Length != 9) return false;
 
+            if (save.factions != null)
+            {
+                if (factionHierarchy == null) factionHierarchy = new PrototypeFactionHierarchy();
+                if (!factionHierarchy.Restore(save.factions)) return false;
+            }
+
             // Rebuild terrain-derived base yields before applying saved upgrades.
             // This makes repeated Load operations idempotent instead of stacking bonuses.
             InitializePrototypeEconomy();
@@ -252,6 +265,8 @@ namespace Eldoria.WorldPrototype
             if (garrison != null) garrison.ReadSaveData(save);
             return true;
         }
+
+        public PrototypeFactionHierarchy GetFactionHierarchy() { return factionHierarchy; }
 
         public string GetRegionalIndustrySummaryAt(Vector3 worldPosition)
         {
@@ -2159,6 +2174,7 @@ namespace Eldoria.WorldPrototype
         public bool enemyDefeated, enemyCaptured, enemyRetreating, enemyHasRetreatDestination;
         public string selectedCommand, lastBattleSummary;
         public string[] battleLog;
+        public List<PrototypeFaction> factions;
     }
 
 }
