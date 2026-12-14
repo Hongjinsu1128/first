@@ -275,7 +275,7 @@ namespace Eldoria.Editor
                 playerDefenseHierarchy, playerDefenseTerritory, playerDefenseAi.Nations,
                 playerDefenseWars, 1, weakPlayerForce,
                 playerDefenseCapital.x, playerDefenseCapital.z);
-            Check(playerDefenseBattles.Count == 1 && playerDefenseBattles[0].territoryCaptured &&
+            Check(playerDefenseBattles.Count == 1 &&
                 playerDefenseBattles[0].playerArmyEngaged &&
                 !playerDefenseBattles[0].territoryCaptured &&
                 playerDefenseCapital.loyalty < 100 &&
