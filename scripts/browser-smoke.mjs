@@ -23,8 +23,17 @@ try {
   if (!landingArt.includes("hero-realm.svg")) throw new Error("Cinematic landing artwork is missing");
   await page.getByRole("button", { name: "새 게임 시작" }).click();
   await page.locator(".hud-game-time").waitFor();
-  const villageAssets = await page.locator(".village-view img").evaluateAll((images) => images.map((image) => ({ src: image.getAttribute("src"), loaded: image.complete && image.naturalWidth > 0 })));
-  if (villageAssets.length < 11 || villageAssets.some((asset) => !asset.loaded)) throw new Error("Village art assets failed to load: " + JSON.stringify(villageAssets));
+  const villageAssets = await page.locator(".village-view .village-asset-sprite").evaluateAll((sprites) => sprites.map((sprite) => ({
+    className: sprite.className,
+    backgroundImage: getComputedStyle(sprite).backgroundImage,
+  })));
+  if (villageAssets.length < 11 || villageAssets.some((asset) => !asset.backgroundImage.includes("building-resource-atlas.webp"))) {
+    throw new Error("Village sprite atlas references are missing: " + JSON.stringify(villageAssets));
+  }
+  const atlasUrl = villageAssets[0].backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1];
+  if (!atlasUrl) throw new Error("Village sprite atlas URL could not be resolved");
+  const atlasResponse = await page.request.get(new URL(atlasUrl, page.url()).toString());
+  if (!atlasResponse.ok()) throw new Error("Village sprite atlas failed to load: HTTP " + atlasResponse.status());
   await page.getByRole("region", { name: "생산지" }).waitFor();
   await page.getByRole("region", { name: "마을 건물" }).waitFor();
   await page.locator(".village-site").filter({ hasText: "벌목장" }).click();

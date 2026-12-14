@@ -1,22 +1,24 @@
 import type { CSSProperties } from "react";
+
+const ASSET_ATLAS = `${import.meta.env.BASE_URL}assets/eldoria/building-resource-atlas.webp`;
 import { BUILDING_DEFINITIONS, RESOURCE_DEFINITIONS, type BuildingType } from "../../core";
 import { calculateEconomyRates, RESOURCE_PRODUCTION_PER_LEVEL } from "../../core";
 import { useGameSnapshot } from "../hooks/useGame";
 
 const RESOURCE_SITES: { building: BuildingType; asset: string; note: string }[] = [
-  { building: "lumber_mill", asset: "field-lumber", note: "목재 생산" },
-  { building: "quarry", asset: "field-quarry", note: "석재 채굴" },
-  { building: "iron_mine", asset: "field-iron", note: "철광 채굴" },
-  { building: "farm", asset: "field-farm", note: "식량 생산" },
-  { building: "trading_post", asset: "field-trade", note: "금화 수입" },
+  { building: "lumber_mill", asset: "lumber_mill", note: "목재 생산" },
+  { building: "quarry", asset: "quarry", note: "석재 채굴" },
+  { building: "iron_mine", asset: "iron_mine", note: "철광 채굴" },
+  { building: "farm", asset: "farm", note: "식량 생산" },
+  { building: "trading_post", asset: "trading_post", note: "금화 수입" },
 ];
 
 const TOWN_BUILDINGS: { building: BuildingType; asset: string; slot: string }[] = [
-  { building: "barracks", asset: "building-barracks", slot: "barracks" },
-  { building: "stable", asset: "building-stable", slot: "stable" },
-  { building: "siege_workshop", asset: "building-workshop", slot: "workshop" },
-  { building: "wall", asset: "building-wall", slot: "wall" },
-  { building: "legacy_hall", asset: "building-legacy", slot: "legacy" },
+  { building: "barracks", asset: "barracks", slot: "barracks" },
+  { building: "stable", asset: "stable", slot: "stable" },
+  { building: "siege_workshop", asset: "siege_workshop", slot: "workshop" },
+  { building: "wall", asset: "wall", slot: "wall" },
+  { building: "legacy_hall", asset: "legacy_hall", slot: "legacy" },
 ];
 
 function number(value: number): string {
@@ -56,7 +58,7 @@ export function VillageView({ selectedBuilding, onSelectBuilding }: {
                 <button type="button" key={building}
                   className={`village-site${selectedBuilding === building ? " is-selected" : ""}${level > 0 ? " is-developed" : ""}`}
                   onClick={() => onSelectBuilding(building)}>
-                  <span className="village-site-art"><img src={`${import.meta.env.BASE_URL}assets/eldoria/${asset}.svg`} alt="" /></span>
+                  <span className="village-site-art"><span className={`village-asset-sprite asset-${asset}`} style={{ backgroundImage: `url(${ASSET_ATLAS})` }} aria-hidden="true" /></span>
                   <span className="village-site-copy"><strong>{BUILDING_DEFINITIONS[building].name}</strong><small>{note} · Lv. {level}</small></span>
                   <span className="village-site-rate"><strong>+{number(rate)}</strong><small>{RESOURCE_DEFINITIONS[resource].name}/h</small></span>
                 </button>
@@ -92,7 +94,7 @@ export function VillageView({ selectedBuilding, onSelectBuilding }: {
             <div className="village-town-atmosphere" />
             <div className="village-town-banner"><span>THE CAPITAL · EST. YEAR 01</span><strong>수도 중심 구역</strong><small>당신의 깃발이 처음 세워진 곳</small></div>
             <div className="village-castle" aria-label="수도 성채">
-              <img src={`${import.meta.env.BASE_URL}assets/eldoria/building-castle.svg`} alt="" />
+              <span className="village-castle-art village-asset-sprite asset-castle" style={{ backgroundImage: `url(${ASSET_ATLAS})` }} aria-hidden="true" />
               <strong>영주의 성</strong><small>왕국의 심장</small>
             </div>
             {TOWN_BUILDINGS.map(({ building, asset, slot }) => {
@@ -101,7 +103,7 @@ export function VillageView({ selectedBuilding, onSelectBuilding }: {
                 <button type="button" key={building}
                   className={`village-building village-building-${slot}${selectedBuilding === building ? " is-selected" : ""}${level > 0 ? " is-built" : ""}`}
                   onClick={() => onSelectBuilding(building)} aria-pressed={selectedBuilding === building}>
-                  <span className="village-building-art"><img src={`${import.meta.env.BASE_URL}assets/eldoria/${asset}.svg`} alt="" /></span>
+                  <span className="village-building-art"><span className={`village-asset-sprite asset-${asset}`} style={{ backgroundImage: `url(${ASSET_ATLAS})` }} aria-hidden="true" /></span>
                   <strong>{BUILDING_DEFINITIONS[building].name}</strong>
                   <small>Lv. {level === 0 ? "미건설" : level}</small>
                 </button>

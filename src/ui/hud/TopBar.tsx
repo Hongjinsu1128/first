@@ -4,6 +4,8 @@ import { useRuntime } from "../../app/runtime/RuntimeContext";
 import { useStoreSnapshot } from "../hooks/useStoreSnapshot";
 import { useGameSnapshot } from "../hooks/useGame";
 
+const ASSET_ATLAS = `${import.meta.env.BASE_URL}assets/eldoria/building-resource-atlas.webp`;
+
 function formatGameTime(totalSeconds: number): string {
   const s = Math.floor(totalSeconds);
   const h = Math.floor(s / 3600);
@@ -12,11 +14,11 @@ function formatGameTime(totalSeconds: number): string {
 }
 
 const RESOURCE_ORDER = [
-  { key: "wood", icon: "🪵", short: "목재" },
-  { key: "stone", icon: "🪨", short: "석재" },
-  { key: "iron", icon: "⛓", short: "철" },
-  { key: "food", icon: "🌾", short: "식량" },
-  { key: "gold", icon: "🪙", short: "금화" },
+  { key: "wood", asset: "lumber_mill", short: "목재" },
+  { key: "stone", asset: "quarry", short: "석재" },
+  { key: "iron", asset: "iron_mine", short: "철" },
+  { key: "food", asset: "farm", short: "식량" },
+  { key: "gold", asset: "trading_post", short: "금화" },
 ] as const;
 
 export function TopBar() {
@@ -50,9 +52,9 @@ export function TopBar() {
         <span className="hud-brand-copy"><strong>ELDORIA</strong><small>{player?.name ?? "세력 없음"}</small></span>
       </div>
       <div className="hud-resource-bar" role="group" aria-label="보유 자원">
-        {RESOURCE_ORDER.map(({ key, icon, short }) => (
+        {RESOURCE_ORDER.map(({ key, asset, short }) => (
           <div className="hud-resource" key={key} title={RESOURCE_DEFINITIONS[key].description}>
-            <span><i aria-hidden="true">{icon}</i>{short}</span>
+            <span><i className={`hud-resource-icon village-asset-sprite asset-${asset}`} style={{ backgroundImage: `url(${ASSET_ATLAS})` }} aria-hidden="true" />{short}</span>
             <strong>{Math.floor(player?.resources[key] ?? 0).toLocaleString("ko-KR")}</strong>
           </div>
         ))}
