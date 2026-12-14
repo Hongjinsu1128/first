@@ -218,3 +218,20 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - AI armies are rendered as faction-colored banners on the 3D world and update when campaign turns advance.
 - Added Editor checks for border movement, combat resolution, territorial capture, war-score changes, and army save/restore. Run via **Eldoria > Validation > Run Campaign Army Checks**.
 - Player field combat still uses the existing player army and frontier garrison integration. Player-side vassal dispatch, AI-versus-player strategic army movement, siege engines, multi-army formations, retreats/reinforcements, and tactical battle scenes remain unfinished.
+
+
+## Foundation 54 — deeper AI realm administration
+
+- AI strategic turns now choose among farm, lumberyard, quarry, iron mine, and market development according to food, material, and treasury reserves.
+- AI recruitment now develops infantry, archers, light cavalry, battering rams, and catapults rather than repeatedly adding only spearmen.
+- Siege-unit upkeep uses the CORE SPEC food coefficients, and AI siege-unit counts persist in save/restore.
+- Settlement projects complete into persistent settlement identities on eligible land already owned by the faction; the project counter is consumed when a settlement is founded.
+- Editor validation covers permanent settlement founding, stone/iron industry development, ranged recruitment, and siege inventory persistence. Run via **Eldoria > Validation > Run AI Nation Administration Checks**.
+- Economic costs and production priorities remain prototype balancing values, not canonical combat rules.
+
+## Foundation 55 — vassal joint-strike integrity
+
+- Vassal support now respects the current political loyalty state: loyal vassals may dispatch, restless vassals can refuse with the CORE SPEC refusal probability using a deterministic campaign roll, and disloyal/rebellious vassals do not dispatch.
+- Joint attacks include dispatched battering rams and catapults as well as infantry, archers, and cavalry.
+- Casualties are applied to the dispatched share of every unit type; siege forces are no longer treated as free support.
+- Editor validation covers siege-force participation and proportional support casualties. Run via **Eldoria > Validation > Run Campaign Army Checks**.
