@@ -16,6 +16,8 @@ namespace Eldoria
         public string settlementId;
         public string familyHeirloomId;
         public string heirloomOwnerFactionId;
+        public string imperialHeirloomId;
+        public string imperialHeirloomOwnerFactionId;
     }
 
     /// <summary>
@@ -102,7 +104,48 @@ namespace Eldoria
                 capital.settlementId = "CAPITAL_" + factionIds[factionIndex];
                 capitals.Add(best);
             }
-            return PlaceFamilyHeirloomSites();
+            return PlaceFamilyHeirloomSites() && PlaceImperialHeirloomSites();
+        }
+
+        private bool PlaceImperialHeirloomSites()
+        {
+            var sites = new List<int>();
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && !string.IsNullOrEmpty(tiles[i].imperialHeirloomId)) sites.Add(i);
+            if (sites.Count == 6) return true;
+            if (sites.Count != 0) return false;
+            var random = new System.Random(seed ^ 0x5D13A7);
+            var placed = new List<int>();
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && (!string.IsNullOrEmpty(tiles[i].familyHeirloomId) ||
+                    tiles[i].isCapital)) placed.Add(i);
+            for (int relic = 1; relic <= 6; relic++)
+            {
+                int best = -1;
+                double bestScore = double.NegativeInfinity;
+                for (int i = 0; i < tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = tiles[i];
+                    if (candidate == null || !candidate.isLand || !string.IsNullOrEmpty(candidate.ownerFactionId) ||
+                        !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
+                        !string.IsNullOrEmpty(candidate.imperialHeirloomId)) continue;
+                    double nearest = double.PositiveInfinity;
+                    for (int p = 0; p < placed.Count; p++)
+                    {
+                        PrototypeTerritoryTile other = tiles[placed[p]];
+                        double dx = candidate.x - other.x, dz = candidate.z - other.z;
+                        nearest = Math.Min(nearest, dx * dx + dz * dz);
+                    }
+                    double terrainBias = candidate.terrainClass == 3 ? 2.0 :
+                        candidate.terrainClass == 2 ? 1.0 : candidate.terrainClass == 1 ? 0.0 : -1.0;
+                    double score = nearest + terrainBias + random.NextDouble() * 0.001;
+                    if (score > bestScore) { bestScore = score; best = i; }
+                }
+                if (best < 0) return false;
+                tiles[best].imperialHeirloomId = "IMPERIAL_" + relic.ToString("D3");
+                placed.Add(best);
+            }
+            return true;
         }
 
         private bool PlaceFamilyHeirloomSites()
@@ -248,6 +291,7 @@ namespace Eldoria
             claimed.ownerFactionId = factionId;
             claimed.claimedTurn = Mathf.Max(0, claimTurn);
             if (!string.IsNullOrEmpty(claimed.familyHeirloomId)) claimed.heirloomOwnerFactionId = factionId;
+            if (!string.IsNullOrEmpty(claimed.imperialHeirloomId)) claimed.imperialHeirloomOwnerFactionId = factionId;
             return true;
         }
 
@@ -260,6 +304,7 @@ namespace Eldoria
             tile.ownerFactionId = factionId;
             tile.claimedTurn = Mathf.Max(0, claimTurn);
             if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = factionId;
+            if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = factionId;
             return true;
         }
 
@@ -417,9 +462,11 @@ namespace Eldoria
 
             tile.ownerFactionId = toFactionId;
             if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = toFactionId;
+            if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = toFactionId;
             if (HasConnectedOwnership(fromFactionId) && HasConnectedOwnership(toFactionId)) return true;
             tile.ownerFactionId = fromFactionId;
             if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = fromFactionId;
+            if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = fromFactionId;
             return false;
         }
 
@@ -497,6 +544,22 @@ namespace Eldoria
             return count;
         }
 
+        public int CountImperialHeirloomSites()
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && !string.IsNullOrEmpty(tiles[i].imperialHeirloomId)) count++;
+            return count;
+        }
+
+        public int CountOwnedImperialHeirlooms(string factionId)
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && tiles[i].imperialHeirloomOwnerFactionId == factionId) count++;
+            return count;
+        }
+
         public int CountLandTiles()
         {
             int count = 0;
@@ -522,7 +585,8 @@ namespace Eldoria
                     x=t.x, z=t.z, isLand=t.isLand, terrainClass=t.terrainClass,
                     ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn,
                     settlementId=t.settlementId, familyHeirloomId=t.familyHeirloomId,
-                    heirloomOwnerFactionId=t.heirloomOwnerFactionId
+                    heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
+                    imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
                 });
             }
             return copy;
@@ -539,6 +603,7 @@ namespace Eldoria
                 if (string.IsNullOrEmpty(savedFactionIds[i]) || !ids.Add(savedFactionIds[i])) return false;
             var capitals = new HashSet<string>();
             var heirlooms = new HashSet<string>();
+            var imperialHeirlooms = new HashSet<string>();
             var copy = new List<PrototypeTerritoryTile>(savedTiles.Count);
             for (int i = 0; i < savedTiles.Count; i++)
             {
@@ -550,21 +615,28 @@ namespace Eldoria
                      !capitals.Add(t.ownerFactionId))) || (!t.isLand && !string.IsNullOrEmpty(t.ownerFactionId)) ||
                     (!string.IsNullOrEmpty(t.familyHeirloomId) && !heirlooms.Add(t.familyHeirloomId)) ||
                     (string.IsNullOrEmpty(t.familyHeirloomId) && !string.IsNullOrEmpty(t.heirloomOwnerFactionId)) ||
-                    (!string.IsNullOrEmpty(t.heirloomOwnerFactionId) && t.heirloomOwnerFactionId != t.ownerFactionId))
+                    (!string.IsNullOrEmpty(t.heirloomOwnerFactionId) && t.heirloomOwnerFactionId != t.ownerFactionId) ||
+                    (!string.IsNullOrEmpty(t.imperialHeirloomId) && !imperialHeirlooms.Add(t.imperialHeirloomId)) ||
+                    (string.IsNullOrEmpty(t.imperialHeirloomId) && !string.IsNullOrEmpty(t.imperialHeirloomOwnerFactionId)) ||
+                    (!string.IsNullOrEmpty(t.imperialHeirloomOwnerFactionId) &&
+                     t.imperialHeirloomOwnerFactionId != t.ownerFactionId))
                     return false;
                 copy.Add(new PrototypeTerritoryTile {
                     x=t.x, z=t.z, isLand=t.isLand, terrainClass=t.terrainClass,
                     ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn,
                     settlementId=t.settlementId, familyHeirloomId=t.familyHeirloomId,
-                    heirloomOwnerFactionId=t.heirloomOwnerFactionId
+                    heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
+                    imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
                 });
             }
-            if (capitals.Count != ids.Count || (heirlooms.Count != 0 && heirlooms.Count != 20)) return false;
+            if (capitals.Count != ids.Count || (heirlooms.Count != 0 && heirlooms.Count != 20) ||
+                (imperialHeirlooms.Count != 0 && imperialHeirlooms.Count != 6)) return false;
             var candidateWorld = new PrototypeTerritoryWorld {
                 width=savedWidth, height=savedHeight, seed=savedSeed, turn=Mathf.Max(0, savedTurn),
                 factionIds=new List<string>(savedFactionIds), tiles=copy
             };
             if (heirlooms.Count == 0 && !candidateWorld.PlaceFamilyHeirloomSites()) return false;
+            if (imperialHeirlooms.Count == 0 && !candidateWorld.PlaceImperialHeirloomSites()) return false;
             if (!candidateWorld.IsLandmassConnected()) return false;
             for (int i = 0; i < candidateWorld.factionIds.Count; i++)
                 if (!candidateWorld.HasConnectedOwnership(candidateWorld.factionIds[i])) return false;
@@ -575,12 +647,16 @@ namespace Eldoria
 
         public string GetSummary()
         {
-            int claimedHeirlooms = 0;
+            int claimedHeirlooms = 0, claimedImperial = 0;
             for (int i = 0; i < tiles.Count; i++)
-                if (tiles[i] != null && !string.IsNullOrEmpty(tiles[i].heirloomOwnerFactionId)) claimedHeirlooms++;
+            {
+                if (tiles[i] == null) continue;
+                if (!string.IsNullOrEmpty(tiles[i].heirloomOwnerFactionId)) claimedHeirlooms++;
+                if (!string.IsNullOrEmpty(tiles[i].imperialHeirloomOwnerFactionId)) claimedImperial++;
+            }
             return width + "x" + height + " TERRITORY  |  LAND " + CountLandTiles() +
-                "  |  UNCLAIMED " + CountUnclaimedLand() + "  |  RELICS " + claimedHeirlooms + "/20" +
-                "  |  FACTIONS " + factionIds.Count;
+                "  |  UNCLAIMED " + CountUnclaimedLand() + "  |  FAMILY " + claimedHeirlooms + "/20" +
+                "  |  IMPERIAL " + claimedImperial + "/6  |  FACTIONS " + factionIds.Count;
         }
     }
 }
