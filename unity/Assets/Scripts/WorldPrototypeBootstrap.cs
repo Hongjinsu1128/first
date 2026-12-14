@@ -72,21 +72,37 @@ namespace Eldoria.WorldPrototype
             return 1f - (ellipticalRadius + irregularity);
         }
 
+        private float ContinentalSpine(float x, float z)
+        {
+            float worldSize = mapSize * cellSize;
+            Vector2 start = new Vector2(worldSize * 0.22f, worldSize * 0.78f);
+            Vector2 end = new Vector2(worldSize * 0.78f, worldSize * 0.24f);
+            Vector2 point = new Vector2(x, z);
+            Vector2 axis = end - start;
+            float along = Mathf.Clamp01(Vector2.Dot(point - start, axis) / axis.sqrMagnitude);
+            Vector2 nearest = start + axis * along;
+            return Vector2.Distance(point, nearest);
+        }
+
         private float HeightAt(float x, float z)
         {
             float offsetX = seed * 0.0137f;
             float offsetZ = seed * 0.0271f;
-            float broad = Mathf.PerlinNoise((x + offsetX) * noiseScale * 0.62f, (z + offsetZ) * noiseScale * 0.62f);
+            float broad = Mathf.PerlinNoise((x + offsetX) * noiseScale * 0.48f, (z + offsetZ) * noiseScale * 0.48f);
             float detail = Mathf.PerlinNoise((x + offsetX + 173f) * noiseScale * 2.7f, (z + offsetZ - 91f) * noiseScale * 2.7f);
             float warpedX = x + (Mathf.PerlinNoise(x * 0.025f + 17f, z * 0.025f) - 0.5f) * 18f;
             float warpedZ = z + (Mathf.PerlinNoise(x * 0.025f, z * 0.025f + 31f) - 0.5f) * 18f;
             float ridgeNoise = Mathf.PerlinNoise((warpedX + offsetX - 63f) * noiseScale * 0.34f, (warpedZ + offsetZ + 211f) * noiseScale * 0.34f);
-            float ridge = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(ridgeNoise * 2f - 1f)), 3.2f);
-            float mountainMask = Mathf.SmoothStep(0.48f, 0.72f, broad);
-            float mountainRelief = ridge * mountainMask * heightScale * 2.35f;
-            float rollingLand = (broad - 0.36f) * heightScale * 1.55f;
-            float secondaryRidges = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(detail * 2f - 1f)), 2.4f) * heightScale * 0.28f;
-            float landform = Mathf.Max(0.18f, 1.0f + rollingLand + mountainRelief + secondaryRidges);
+            float ridge = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(ridgeNoise * 2f - 1f)), 3.0f);
+            float spineDistance = ContinentalSpine(x, z);
+            float spineWidth = cellSize * 2.4f;
+            float spineMask = Mathf.Exp(-(spineDistance * spineDistance) / (spineWidth * spineWidth));
+            float parallelRange = Mathf.Exp(-Mathf.Pow((spineDistance - cellSize * 3.2f) / (cellSize * 1.8f), 2f));
+            float mountainRelief = ridge * (spineMask + parallelRange * 0.38f) * heightScale * 2.7f;
+            float foothills = Mathf.SmoothStep(0.30f, 0.78f, broad) * heightScale * 0.62f;
+            float rollingLand = (broad - 0.40f) * heightScale * 1.35f;
+            float secondaryRidges = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(detail * 2f - 1f)), 2.4f) * heightScale * 0.24f;
+            float landform = Mathf.Max(0.18f, 0.95f + rollingLand + foothills + mountainRelief + secondaryRidges);
             float coast = Mathf.SmoothStep(-0.035f, 0.075f, CoastDistance(x, z));
             return Mathf.Lerp(0.035f, landform, coast);
         }
@@ -129,15 +145,19 @@ namespace Eldoria.WorldPrototype
                              Mathf.Abs(h - HeightAt(worldX, worldZ - sampleDistance))) / Mathf.Max(0.01f, sampleDistance);
                 }
                 float elevation = h / Mathf.Max(0.01f, heightScale);
-                Color baseColor = elevation < 0.34f ? lowland :
-                                  elevation < 0.78f ? meadow :
-                                  elevation < 1.28f ? highland : rock;
+                float moisture = Mathf.PerlinNoise((worldX + seed * 0.17f) * 0.018f, (worldZ - seed * 0.11f) * 0.018f);
+                Color dryGrass = new Color(0.55f, 0.50f, 0.29f);
+                Color lushGrass = new Color(0.24f, 0.39f, 0.25f);
+                Color grassTone = Color.Lerp(dryGrass, lushGrass, Mathf.SmoothStep(0.28f, 0.76f, moisture));
+                Color baseColor = elevation < 0.34f ? Color.Lerp(lowland, grassTone, 0.35f) :
+                                  elevation < 0.92f ? Color.Lerp(meadow, grassTone, 0.58f) :
+                                  elevation < 1.42f ? highland : rock;
                 float coastBlend = Mathf.SmoothStep(0.015f, 0.105f, CoastDistance(worldX, worldZ));
                 Color beach = new Color(0.66f, 0.58f, 0.39f);
                 baseColor = Color.Lerp(beach, baseColor, coastBlend);
-                float cliffBlend = Mathf.SmoothStep(0.48f, 1.05f, slope);
+                float cliffBlend = Mathf.SmoothStep(0.42f, 0.95f, slope);
                 Color slopeTint = Color.Lerp(highland, rock, cliffBlend);
-                colors[i] = Color.Lerp(baseColor, slopeTint, Mathf.Clamp01(slope * 0.62f));
+                colors[i] = Color.Lerp(baseColor, slopeTint, Mathf.Clamp01(slope * 0.68f));
             }
 
             int t = 0;
