@@ -156,7 +156,8 @@ namespace Eldoria.WorldPrototype
                 ? worldBootstrap.GetCombatTerrainAt(enemy.transform.position)
                 : "plains";
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
-                selectedCommand, playerForce, enemy.force, enemy.wallLevel, enemy.buildingLevel, enemy.loyalty, combatTerrain);
+                selectedCommand, playerForce, enemy.force, enemy.wallLevel, enemy.buildingLevel,
+                enemy.loyalty, combatTerrain, true);
             playerForce.ApplyLoss(result.attackerLoss);
             enemy.force.ApplyLoss(result.defenderLoss);
             enemy.wallLevel = Mathf.Max(0, enemy.wallLevel - result.wallReduction);
@@ -796,14 +797,17 @@ namespace Eldoria.WorldPrototype
     public static class PrototypeCombatRules
     {
         public static PrototypeCombatResult Resolve(string command, PrototypeForce atk, PrototypeForce def,
-            int wallLevel, int buildingLevel, int loyalty, string terrain = "plains")
+            int wallLevel, int buildingLevel, int loyalty, string terrain = "plains",
+            bool isDefenderGarrison = false, float skirmishCapRatio = 0.45f)
         {
+            if (atk == null) atk = new PrototypeForce();
+            if (def == null) def = new PrototypeForce();
             float cavAtkMod = terrain == "plains" ? 1.12f : terrain == "highland" ? 0.88f : 1f;
             float archerAtkMod = terrain == "forest" ? 1.10f : 1f;
             float terrainDefenseMod = terrain == "highland" ? 1.12f : terrain == "snow" ? 1.10f : 1f;
-            float total = Mathf.Max(1, def.Total);
-            float cavShare = def.cavalry / total;
-            float infShare = def.spearman / total;
+            float total = def.Total;
+            float cavShare = total > 0 ? def.cavalry / total : 0.33f;
+            float infShare = total > 0 ? def.spearman / total : 0.34f;
             float otherShare = Mathf.Max(0f, 1f - cavShare - infShare);
             float atkPower =
                 atk.spearman * 35f * (cavShare * 1.35f + (1f - cavShare)) +
@@ -811,27 +815,28 @@ namespace Eldoria.WorldPrototype
                 atk.cavalry * 95f * cavAtkMod * ((otherShare * 1.35f) + (otherShare * 1.50f) + cavShare + infShare) +
                 atk.ram * 30f * 0.60f +
                 atk.catapult * 55f * (infShare * 1.20f + (1f - infShare));
-            float defPower = (def.spearman * 58f + def.archer * 28f * 1.15f +
+            float archerDefenseMod = isDefenderGarrison ? 1.15f : 1f;
+            float defPower = (def.spearman * 58f + def.archer * 28f * archerDefenseMod +
                 def.cavalry * 33f + def.ram * 20f + def.catapult * 10f) *
                 (1f + Mathf.Max(0, wallLevel) * 0.04f) * terrainDefenseMod;
             float ratio = atkPower / Mathf.Max(1f, defPower);
             float atkLoss = 0f, defLoss = 0f, siege = 0f;
             if (command == "raid")
             {
-                atkLoss = Mathf.Min(0.65f, 0.25f / Mathf.Max(0.4f, ratio));
-                defLoss = Mathf.Min(0.65f, 0.25f * Mathf.Min(2.2f, ratio));
+                atkLoss = RoundRatio(Mathf.Min(0.65f, 0.25f / Mathf.Max(0.4f, ratio)));
+                defLoss = RoundRatio(Mathf.Min(0.65f, 0.25f * Mathf.Min(2.2f, ratio)));
             }
             else if (command == "skirmish")
             {
-                const float cap = 0.45f;
-                if (ratio >= 1f) { defLoss = cap; atkLoss = cap / Mathf.Min(2.5f, ratio); }
-                else { atkLoss = cap; defLoss = cap * Mathf.Max(0.4f, ratio); }
+                float cap = Mathf.Clamp(skirmishCapRatio, 0.40f, 0.50f);
+                if (ratio >= 1f) { defLoss = cap; atkLoss = RoundRatio(cap / Mathf.Min(2.5f, ratio)); }
+                else { atkLoss = cap; defLoss = RoundRatio(cap * Mathf.Max(0.4f, ratio)); }
                 siege = cap;
             }
             else
             {
-                if (ratio >= 1f) { defLoss = 1f; atkLoss = Mathf.Min(0.95f, 0.45f / Mathf.Sqrt(ratio)); siege = 1f; }
-                else { atkLoss = 1f; defLoss = Mathf.Min(0.95f, 0.45f * Mathf.Sqrt(ratio)); }
+                if (ratio >= 1f) { defLoss = 1f; atkLoss = RoundRatio(Mathf.Min(0.95f, 0.45f / Mathf.Sqrt(ratio))); siege = 1f; }
+                else { atkLoss = 1f; defLoss = RoundRatio(Mathf.Min(0.95f, 0.45f * Mathf.Sqrt(ratio))); }
             }
             int wallDamage = wallLevel > 0 && siege > 0f ? Mathf.FloorToInt(atk.ram * siege / (wallLevel * 4f)) : 0;
             int survivors = Mathf.FloorToInt(atk.catapult * (1f - atkLoss));
@@ -850,6 +855,11 @@ namespace Eldoria.WorldPrototype
                 buildingDamage = buildingDamage, loyaltyDelta = loyaltyDelta,
                 captured = command == "assault" && nextLoyalty <= 0
             };
+        }
+
+        private static float RoundRatio(float value)
+        {
+            return Mathf.Round(value * 1000f) / 1000f;
         }
     }
 
