@@ -324,11 +324,15 @@ namespace Eldoria
                 });
             }
             if (capitals.Count != ids.Count) return false;
-            width=savedWidth; height=savedHeight; seed=savedSeed; turn=Mathf.Max(0, savedTurn);
-            factionIds=new List<string>(savedFactionIds); tiles=copy;
-            if (!IsLandmassConnected()) return false;
-            for (int i = 0; i < factionIds.Count; i++)
-                if (!HasConnectedOwnership(factionIds[i])) return false;
+            var candidateWorld = new PrototypeTerritoryWorld {
+                width=savedWidth, height=savedHeight, seed=savedSeed, turn=Mathf.Max(0, savedTurn),
+                factionIds=new List<string>(savedFactionIds), tiles=copy
+            };
+            if (!candidateWorld.IsLandmassConnected()) return false;
+            for (int i = 0; i < candidateWorld.factionIds.Count; i++)
+                if (!candidateWorld.HasConnectedOwnership(candidateWorld.factionIds[i])) return false;
+            width=candidateWorld.width; height=candidateWorld.height; seed=candidateWorld.seed; turn=candidateWorld.turn;
+            factionIds=candidateWorld.factionIds; tiles=candidateWorld.tiles;
             return true;
         }
 
