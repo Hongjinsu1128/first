@@ -383,7 +383,7 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 560, 550), "ELDORIA — FIELD COMMAND");
+            GUI.Box(new Rect(12, 12, 560, 570), "ELDORIA — FIELD COMMAND");
             GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 440, 20), "Choose an order, then select an enemy garrison.");
             if (GUI.Button(new Rect(24, 80, 105, 24), selectedCommand == "raid" ? "Raid  ✓" : "1  Raid"))
@@ -424,16 +424,18 @@ namespace Eldoria.WorldPrototype
                         : "No valid saved world found.";
                 }
             }
-            GUI.Label(new Rect(24, 474, 300, 18), "WORLD TIME  " +
+            if (worldBootstrap != null)
+                GUI.Label(new Rect(24, 456, 535, 18), worldBootstrap.GetFactionHierarchySummary());
+            GUI.Label(new Rect(24, 480, 300, 18), "WORLD TIME  " +
                 (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
                 "   |   Space: pause / resume");
-            if (GUI.Button(new Rect(24, 496, 105, 30), "Pause"))
+            if (GUI.Button(new Rect(24, 502, 105, 30), "Pause"))
                 SetSimulationSpeed(0f);
-            if (GUI.Button(new Rect(135, 496, 105, 30), "1x"))
+            if (GUI.Button(new Rect(135, 502, 105, 30), "1x"))
                 SetSimulationSpeed(1f);
-            if (GUI.Button(new Rect(246, 496, 105, 30), "2x"))
+            if (GUI.Button(new Rect(246, 502, 105, 30), "2x"))
                 SetSimulationSpeed(2f);
-            if (GUI.Button(new Rect(357, 496, 105, 30), "3x"))
+            if (GUI.Button(new Rect(357, 502, 105, 30), "3x"))
                 SetSimulationSpeed(3f);
         }
 
