@@ -39,6 +39,10 @@ namespace Eldoria.WorldPrototype
 
         private Transform generatedRoot;
         private GameObject territoryBorderObject;
+        private GameObject selectedTerritoryOutline;
+        private int selectedTerritoryX = -1;
+        private int selectedTerritoryZ = -1;
+        private string selectedTerritorySummary = "Click any land tile to inspect its realm and holdings.";
         private readonly string[] prototypeRegionOwners = new string[9];
         private readonly PrototypeRegionEconomy[] regionEconomies = new PrototypeRegionEconomy[9];
         private readonly float[] fractionalProduction = new float[5];
@@ -2106,6 +2110,79 @@ namespace Eldoria.WorldPrototype
             renderer.receiveShadows = false;
         }
 
+        public void SelectCampaignTile(Vector3 worldPosition)
+        {
+            if (territoryWorld == null) return;
+            int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.2f, cellSize)),
+                0, territoryWorld.width - 1);
+            int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.2f, cellSize)),
+                0, territoryWorld.height - 1);
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(x, z);
+            if (tile == null || !tile.isLand) return;
+            selectedTerritoryX = x;
+            selectedTerritoryZ = z;
+            string owner = string.IsNullOrEmpty(tile.ownerFactionId) ? "Unclaimed" : tile.ownerFactionId;
+            PrototypeFaction faction = factionHierarchy == null || string.IsNullOrEmpty(tile.ownerFactionId)
+                ? null : factionHierarchy.Find(tile.ownerFactionId);
+            string rank = faction == null ? string.Empty : "  /  " + faction.rank;
+            string settlement = string.IsNullOrEmpty(tile.settlementId) ? "Open land" : tile.settlementId;
+            string terrain = tile.terrainClass == 3 ? "Snow / Alpine" :
+                tile.terrainClass == 2 ? "Highland" : tile.terrainClass == 1 ? "Forest" : "Lowland";
+            string relic = !string.IsNullOrEmpty(tile.imperialHeirloomId) ? "  /  Imperial relic" :
+                !string.IsNullOrEmpty(tile.familyHeirloomId) ? "  /  Family relic" : string.Empty;
+            selectedTerritorySummary = "TILE " + (x + 1) + "," + (z + 1) +
+                "  /  " + terrain + "  /  " + owner + rank + "\n" +
+                settlement + relic + "  /  Claimed turn " + tile.claimedTurn;
+            UpdateSelectedTerritoryOutline();
+        }
+
+        public string GetSelectedTerritorySummary()
+        {
+            return selectedTerritorySummary;
+        }
+
+        private void UpdateSelectedTerritoryOutline()
+        {
+            if (generatedRoot == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0) return;
+            if (selectedTerritoryOutline != null)
+            {
+                MeshFilter old = selectedTerritoryOutline.GetComponent<MeshFilter>();
+                if (old != null && old.sharedMesh != null) Destroy(old.sharedMesh);
+                Destroy(selectedTerritoryOutline);
+            }
+            float left = selectedTerritoryX * cellSize + 0.08f;
+            float right = (selectedTerritoryX + 1) * cellSize - 0.08f;
+            float near = selectedTerritoryZ * cellSize + 0.08f;
+            float far = (selectedTerritoryZ + 1) * cellSize - 0.08f;
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            const float width = 0.075f;
+            AddTerritoryBorderQuad(vertices, triangles,
+                new Vector2(left, near-width), new Vector2(right, near-width),
+                new Vector2(left, near+width), new Vector2(right, near+width));
+            AddTerritoryBorderQuad(vertices, triangles,
+                new Vector2(left, far-width), new Vector2(right, far-width),
+                new Vector2(left, far+width), new Vector2(right, far+width));
+            AddTerritoryBorderQuad(vertices, triangles,
+                new Vector2(left-width, near), new Vector2(left+width, near),
+                new Vector2(left-width, far), new Vector2(left+width, far));
+            AddTerritoryBorderQuad(vertices, triangles,
+                new Vector2(right-width, near), new Vector2(right+width, near),
+                new Vector2(right-width, far), new Vector2(right+width, far));
+            selectedTerritoryOutline = new GameObject("Selected Campaign Tile");
+            selectedTerritoryOutline.transform.SetParent(generatedRoot, false);
+            selectedTerritoryOutline.AddComponent<MeshFilter>().sharedMesh = new Mesh {
+                name = "Selected Campaign Tile Mesh"
+            };
+            Mesh mesh = selectedTerritoryOutline.GetComponent<MeshFilter>().sharedMesh;
+            mesh.SetVertices(vertices); mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            MeshRenderer renderer = selectedTerritoryOutline.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = CreateSimpleMaterial(new Color(1f, 0.82f, 0.34f));
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
+
         private void BuildTerritoryBorders()
         {
             if (generatedRoot == null || territoryWorld == null || territoryWorld.tiles == null) return;
@@ -2118,12 +2195,9 @@ namespace Eldoria.WorldPrototype
                 territoryBorderObject = null;
             }
 
-            var vertices = new List<Vector3>[3] {
-                new List<Vector3>(), new List<Vector3>(), new List<Vector3>()
-            };
-            var triangles = new List<int>[3] {
-                new List<int>(), new List<int>(), new List<int>()
-            };
+            var vertices = new Dictionary<string, List<Vector3>>();
+            var triangles = new Dictionary<string, List<int>>();
+            var borderColors = new Dictionary<string, Color>();
             const float halfWidth = 0.052f;
             for (int z = 0; z < territoryWorld.height; z++)
             for (int x = 0; x < territoryWorld.width; x++)
@@ -2133,53 +2207,67 @@ namespace Eldoria.WorldPrototype
                 PrototypeTerritoryTile east = territoryWorld.GetTile(x + 1, z);
                 if (east != null && east.isLand)
                 {
-                    int group = GetTerritoryBorderGroup(tile.ownerFactionId, east.ownerFactionId);
-                    if (group >= 0)
-                    {
-                        float bx = (x + 1) * cellSize;
-                        AddTerritoryBorderQuad(vertices[group], triangles[group],
-                            new Vector2(bx - halfWidth, z * cellSize),
-                            new Vector2(bx + halfWidth, z * cellSize),
-                            new Vector2(bx - halfWidth, (z + 1) * cellSize),
-                            new Vector2(bx + halfWidth, (z + 1) * cellSize));
-                    }
+                    AddFactionBorderSegment(tile, east, x, z, true,
+                        halfWidth, vertices, triangles, borderColors);
                 }
                 PrototypeTerritoryTile south = territoryWorld.GetTile(x, z + 1);
                 if (south != null && south.isLand)
                 {
-                    int group = GetTerritoryBorderGroup(tile.ownerFactionId, south.ownerFactionId);
-                    if (group >= 0)
-                    {
-                        float bz = (z + 1) * cellSize;
-                        AddTerritoryBorderQuad(vertices[group], triangles[group],
-                            new Vector2(x * cellSize, bz - halfWidth),
-                            new Vector2(x * cellSize, bz + halfWidth),
-                            new Vector2((x + 1) * cellSize, bz - halfWidth),
-                            new Vector2((x + 1) * cellSize, bz + halfWidth));
-                    }
+                    AddFactionBorderSegment(tile, south, x, z, false,
+                        halfWidth, vertices, triangles, borderColors);
                 }
             }
 
             territoryBorderObject = new GameObject("Faction Territory Frontiers");
             territoryBorderObject.transform.SetParent(generatedRoot, false);
-            CreateTerritoryBorderLayer("Player Realm Frontiers", vertices[0], triangles[0],
-                new Color(0.88f, 0.69f, 0.34f));
-            CreateTerritoryBorderLayer("Rival Sovereign Frontiers", vertices[1], triangles[1],
-                new Color(0.60f, 0.31f, 0.27f));
-            CreateTerritoryBorderLayer("Unclaimed Land Frontiers", vertices[2], triangles[2],
-                new Color(0.48f, 0.56f, 0.57f));
+            foreach (KeyValuePair<string, List<Vector3>> pair in vertices)
+                CreateTerritoryBorderLayer("Frontier " + pair.Key, pair.Value,
+                    triangles[pair.Key], borderColors[pair.Key]);
+            UpdateSelectedTerritoryOutline();
         }
 
-        private int GetTerritoryBorderGroup(string ownerA, string ownerB)
+        private void AddFactionBorderSegment(PrototypeTerritoryTile a, PrototypeTerritoryTile b,
+            int x, int z, bool vertical, float halfWidth,
+            Dictionary<string, List<Vector3>> vertices,
+            Dictionary<string, List<int>> triangles, Dictionary<string, Color> colors)
         {
-            string rootA = string.IsNullOrEmpty(ownerA) ? string.Empty :
-                factionHierarchy == null ? ownerA : factionHierarchy.GetPoliticalRoot(ownerA);
-            string rootB = string.IsNullOrEmpty(ownerB) ? string.Empty :
-                factionHierarchy == null ? ownerB : factionHierarchy.GetPoliticalRoot(ownerB);
-            if (rootA == rootB) return -1;
-            if (rootA == "PLAYER" || rootB == "PLAYER") return 0;
-            if (string.IsNullOrEmpty(rootA) || string.IsNullOrEmpty(rootB)) return 2;
-            return 1;
+            if (a == null || b == null || a.ownerFactionId == b.ownerFactionId) return;
+            if (string.IsNullOrEmpty(a.ownerFactionId) && string.IsNullOrEmpty(b.ownerFactionId)) return;
+            string first = string.CompareOrdinal(a.ownerFactionId, b.ownerFactionId) <= 0
+                ? a.ownerFactionId : b.ownerFactionId;
+            string second = first == a.ownerFactionId ? b.ownerFactionId : a.ownerFactionId;
+            string key = (string.IsNullOrEmpty(first) ? "NEUTRAL" : first) + "__" +
+                (string.IsNullOrEmpty(second) ? "NEUTRAL" : second);
+            List<Vector3> v;
+            if (!vertices.TryGetValue(key, out v))
+            {
+                v = new List<Vector3>();
+                vertices.Add(key, v);
+                triangles.Add(key, new List<int>());
+                Color ca = string.IsNullOrEmpty(a.ownerFactionId) ? new Color(0.52f,0.59f,0.61f) :
+                    GetCampaignFactionColor(a.ownerFactionId);
+                Color cb = string.IsNullOrEmpty(b.ownerFactionId) ? new Color(0.52f,0.59f,0.61f) :
+                    GetCampaignFactionColor(b.ownerFactionId);
+                colors.Add(key, Color.Lerp(ca, cb, 0.5f) * 1.12f);
+            }
+            if (vertical)
+            {
+                float bx = (x + 1) * cellSize;
+                AddTerritoryBorderQuad(v, triangles[key],
+                    new Vector2(bx-halfWidth, z*cellSize),
+                    new Vector2(bx+halfWidth, z*cellSize),
+                    new Vector2(bx-halfWidth, (z+1)*cellSize),
+                    new Vector2(bx+halfWidth, (z+1)*cellSize));
+            }
+            else
+            {
+                float bz = (z + 1) * cellSize;
+                AddTerritoryBorderQuad(v, triangles[key],
+                    new Vector2(x*cellSize, bz-halfWidth),
+                    new Vector2(x*cellSize, bz+halfWidth),
+                    new Vector2((x+1)*cellSize, bz-halfWidth),
+                    new Vector2((x+1)*cellSize, bz+halfWidth));
+            }
         }
 
         private void CreateTerritoryBorderLayer(string objectName, List<Vector3> vertices,
