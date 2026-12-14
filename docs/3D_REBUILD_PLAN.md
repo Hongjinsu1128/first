@@ -117,7 +117,7 @@ If the Unity vertical slice fails the visual, iteration, or performance criteria
 
 1. Inspect and inventory the separate Godot 4 project; record exact path, version, project structure, assets, and reusable code.
 2. Establish Unity 6 + URP project baseline in a separate directory/repository area without touching the web app.
-3. Continue the configurable large-continent world fixture and camera controls; do not impose a 30×30 limit.
+3. Continue the configurable large-continent world fixture and camera controls.
 4. Produce a playable Windows prototype and capture far/middle/close screenshots.
 5. Evaluate against the art-direction checklist and record frame time/memory at representative density.
 6. Only after approval, authorize world presentation foundation and domain port.
