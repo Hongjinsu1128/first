@@ -358,3 +358,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - If a shared border exists, independence starts a war against the former overlord. An already-active war is preserved rather than duplicated. If no legal border war is possible, the player still regains independence peacefully.
 - A sovereign player can also release any direct vassal. Released factions retain their identity and holdings and return to autonomous AI diplomacy and war eligibility.
 - The war validation suite now checks that same-root vassals cannot declare war before release and can declare a border war after independence.
+
+## Foundation 70 — resolution-aware continental hydrology
+
+- Replaced the fixed 72×72 drainage sampling grid with a deterministic resolution derived from the configured campaign map width: 60×60 retains the existing 72×72 sample grid, while larger worlds scale up proportionally to a bounded 240×240 maximum.
+- The same computed grid resolution is used consistently by Priority-Flood depression filling, flow accumulation, main-river tracing, basin-lake extraction, tributary routing, and drainage-to-world coordinate conversion.
+- This preserves the default world's existing hydrology layout while preventing large configurable maps from using an increasingly coarse river and watershed network.
+- The cap bounds CPU and memory cost; terrain mesh density and overall map-size performance still require profiling in the Unity Editor.
+- Validation pending in Unity: generate the default 60×60 world and a larger configured world, confirm drainage outlets remain coastal, river paths terminate without loops, tributaries join the main river, basin lakes remain inside the landmass, and generation time/memory remain acceptable.
