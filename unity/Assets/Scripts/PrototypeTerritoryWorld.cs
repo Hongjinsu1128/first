@@ -726,6 +726,21 @@ namespace Eldoria
                 "  E:" + (east ? "✓" : "—");
         }
 
+        public int CountOwnedTilesInRegion(string factionId, int regionIndex)
+        {
+            if (string.IsNullOrEmpty(factionId) || regionIndex < 0 || regionIndex >= 9) return 0;
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                int regionX = Mathf.Min(2, tile.x * 3 / Mathf.Max(1, width));
+                int regionZ = Mathf.Min(2, tile.z * 3 / Mathf.Max(1, height));
+                if (regionZ * 3 + regionX == regionIndex) count++;
+            }
+            return count;
+        }
+
         public int CountOwnedRegions(string factionId)
         {
             var regions = new HashSet<int>();
