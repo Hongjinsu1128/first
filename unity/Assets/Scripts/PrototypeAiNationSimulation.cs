@@ -452,9 +452,9 @@ namespace Eldoria
                     farms=n.farms, lumberyards=n.lumberyards, quarries=n.quarries, mines=n.mines, markets=n.markets,
                     settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry,
                     rams=n.rams, catapults=n.catapults,
-                    rams=n.rams, catapults=n.catapults,
                     prestige=n.prestige, familyHeirlooms=n.familyHeirlooms, imperialHeirlooms=n.imperialHeirlooms,
-                    turnsOperated=n.turnsOperated, currentGoal=n.currentGoal, lastDecision=n.lastDecision,
+                    turnsOperated=n.turnsOperated, nextExpansionTurn=n.nextExpansionTurn,
+                    currentGoal=n.currentGoal, lastDecision=n.lastDecision,
                     foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions, ownedTiles=n.ownedTiles
                 });
             }
@@ -484,7 +484,8 @@ namespace Eldoria
                     farms=n.farms, lumberyards=n.lumberyards, quarries=n.quarries, mines=n.mines, markets=n.markets,
                     settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry,
                     prestige=n.prestige, familyHeirlooms=n.familyHeirlooms, imperialHeirlooms=n.imperialHeirlooms,
-                    turnsOperated=n.turnsOperated, currentGoal=n.currentGoal, lastDecision=n.lastDecision,
+                    turnsOperated=n.turnsOperated, nextExpansionTurn=Mathf.Max(1, n.nextExpansionTurn),
+                    currentGoal=n.currentGoal, lastDecision=n.lastDecision,
                     foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions, ownedTiles=n.ownedTiles
                 });
             }
