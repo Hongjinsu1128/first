@@ -118,7 +118,7 @@ namespace Eldoria
             n.food += land * (8 + n.farms * 6);
             n.wood += land * (1 + n.lumberyards * 2);
             n.stone += land * (1 + n.quarries);
-            n.iron += land * (n.mines > 0 ? n.mines : 0);
+            n.iron += land * (1 + n.mines);
             n.gold += land * (1 + n.markets);
         }
 
@@ -154,7 +154,7 @@ namespace Eldoria
                         n.wood -= 20; n.gold -= 15; n.farms++;
                         return "Built a farm to stabilize food supply.";
                     }
-                    return "Reserved resources and reduced military expansion to protect food.";
+                    return "Farm unavailable; preserving the treasury for food security.";
                 case PrototypeAiStrategicGoal.ExpandHoldings:
                     if (n.wood >= 30 && n.stone >= 15 && n.gold >= 20)
                     {
