@@ -4,6 +4,19 @@ namespace Eldoria
 {
     public static class PrototypeRecruitmentRules
     {
+        public static string GetCostSummary(string unitType)
+        {
+            switch ((unitType ?? string.Empty).Trim().ToLowerInvariant())
+            {
+                case "spearmen": return "5 Spearmen  •  W10 I5 F30 G15";
+                case "archers": return "5 Archers  •  W15 I3 F30 G15";
+                case "cavalry": return "2 Cavalry  •  W10 I15 F50 G35";
+                case "ram": return "1 Ram  •  W30 I10 F30 G25";
+                case "catapult": return "1 Catapult  •  W40 I15 F40 G35";
+                default: return "Unknown unit";
+            }
+        }
+
         public static bool TryRecruit(PrototypeResourceBundle treasury, PrototypeForce force,
             string unitType, out string reason)
         {
