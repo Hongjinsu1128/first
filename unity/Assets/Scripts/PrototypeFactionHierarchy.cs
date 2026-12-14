@@ -269,15 +269,27 @@ namespace Eldoria
                 if (faction == null || string.IsNullOrEmpty(faction.factionId) || !ids.Add(faction.factionId))
                     return false;
             }
+            int playerCount = 0;
+            var directVassalCounts = new Dictionary<string, int>();
             for (int i = 0; i < savedFactions.Count; i++)
             {
-                string parent = savedFactions[i].overlordId;
-                if (!string.IsNullOrEmpty(parent) && (!ids.Contains(parent) || parent == savedFactions[i].factionId))
-                    return false;
+                PrototypeFaction faction = savedFactions[i];
+                if (faction.isPlayer)
+                {
+                    playerCount++;
+                    if (faction.factionId != "PLAYER") return false;
+                }
+                string parent = faction.overlordId;
                 if (!string.IsNullOrEmpty(parent))
                 {
+                    if (!ids.Contains(parent) || parent == faction.factionId ||
+                        faction.vassalTerms == null ||
+                        (!string.IsNullOrEmpty(faction.vassalTerms.vassalId) &&
+                         faction.vassalTerms.vassalId != faction.factionId)) return false;
+                    if (!directVassalCounts.ContainsKey(parent)) directVassalCounts[parent] = 0;
+                    directVassalCounts[parent]++;
                     string cursor = parent;
-                    var visited = new HashSet<string> { savedFactions[i].factionId };
+                    var visited = new HashSet<string> { faction.factionId };
                     while (!string.IsNullOrEmpty(cursor))
                     {
                         if (!visited.Add(cursor)) return false;
@@ -286,6 +298,15 @@ namespace Eldoria
                         cursor = ancestor.overlordId;
                     }
                 }
+                else if (faction.vassalTerms != null) return false;
+            }
+            if (playerCount != 1) return false;
+            foreach (KeyValuePair<string, int> pair in directVassalCounts)
+            {
+                PrototypeFaction overlord = savedFactions.Find(x => x != null && x.factionId == pair.Key);
+                PrototypeRulerProfile profile = overlord.profile ?? new PrototypeRulerProfile();
+                PrototypeRulerRank rank = PrototypeVassalRules.GetRulerRank(profile);
+                if (pair.Value > PrototypeVassalRules.GetMaxVassals(rank)) return false;
             }
             factions = new List<PrototypeFaction>();
             for (int i = 0; i < savedFactions.Count; i++)
