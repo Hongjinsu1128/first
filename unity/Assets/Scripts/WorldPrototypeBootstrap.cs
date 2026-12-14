@@ -65,7 +65,10 @@ namespace Eldoria.WorldPrototype
             float broad = Mathf.PerlinNoise((x + offsetX) * noiseScale, (z + offsetZ) * noiseScale);
             float detail = Mathf.PerlinNoise((x + offsetX + 173f) * noiseScale * 2.7f, (z + offsetZ - 91f) * noiseScale * 2.7f);
             float ridge = 1f - Mathf.Abs(2f * Mathf.PerlinNoise((x + offsetX - 63f) * noiseScale * 0.55f, (z + offsetZ + 211f) * noiseScale * 0.55f) - 1f);
-            float landform = Mathf.Max(0f, (broad * 0.68f + detail * 0.17f + ridge * 0.15f - 0.28f) * heightScale);
+            float mountainNoise = Mathf.PerlinNoise((x + offsetX - 811f) * noiseScale * 0.72f, (z + offsetZ + 523f) * noiseScale * 0.72f);
+            float mountainRidge = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(mountainNoise * 2f - 1f)), 2.2f);
+            float mountainMass = Mathf.SmoothStep(0.48f, 0.76f, broad) * mountainRidge;
+            float landform = Mathf.Max(0f, (broad * 0.56f + detail * 0.14f + ridge * 0.18f + mountainMass * 0.42f - 0.25f) * heightScale * 1.35f);
             float edgeDistance = Mathf.Min(Mathf.Min(x, z), Mathf.Min(mapSize * cellSize - x, mapSize * cellSize - z));
             float shorelineNoise = Mathf.PerlinNoise((x + offsetX + 419f) * 0.11f, (z + offsetZ - 307f) * 0.11f) * cellSize * 2.8f;
             float landMask = Mathf.SmoothStep(0f, cellSize * 3.5f + shorelineNoise, edgeDistance);
@@ -75,7 +78,7 @@ namespace Eldoria.WorldPrototype
         private void BuildOcean()
         {
             float center = mapSize * cellSize * 0.5f;
-            float extent = mapSize * cellSize / 10f + 3.5f;
+            float extent = mapSize * cellSize / 10f * 2.35f + 3.5f;
             CreatePrimitive(generatedRoot, PrimitiveType.Plane, "Coastal Sea",
                 new Vector3(center, -0.08f, center),
                 new Vector3(extent, 1f, extent),
@@ -84,21 +87,23 @@ namespace Eldoria.WorldPrototype
 
         private void BuildTerrain()
         {
-            int side = mapSize + 1;
+            const int subdivisionsPerCell = 3;
+            int resolution = mapSize * subdivisionsPerCell;
+            int side = resolution + 1;
             var vertices = new Vector3[side * side];
             var colors = new Color[vertices.Length];
             var uv = new Vector2[vertices.Length];
-            var triangles = new int[mapSize * mapSize * 6];
+            var triangles = new int[resolution * resolution * 6];
 
             for (int z = 0; z < side; z++)
             for (int x = 0; x < side; x++)
             {
                 int i = z * side + x;
-                float worldX = x * cellSize;
-                float worldZ = z * cellSize;
+                float worldX = x * cellSize / subdivisionsPerCell;
+                float worldZ = z * cellSize / subdivisionsPerCell;
                 float h = HeightAt(worldX, worldZ);
                 vertices[i] = new Vector3(worldX, h, worldZ);
-                uv[i] = new Vector2((float)x / mapSize, (float)z / mapSize);
+                uv[i] = new Vector2((float)x / resolution, (float)z / resolution);
 
                 float slope = 0f;
                 if (x > 0 && z > 0)
@@ -108,8 +113,8 @@ namespace Eldoria.WorldPrototype
             }
 
             int t = 0;
-            for (int z = 0; z < mapSize; z++)
-            for (int x = 0; x < mapSize; x++)
+            for (int z = 0; z < resolution; z++)
+            for (int x = 0; x < resolution; x++)
             {
                 int a = z * side + x;
                 int b = a + 1;
@@ -182,14 +187,18 @@ namespace Eldoria.WorldPrototype
                 float z = (float)random.NextDouble() * mapSize * cellSize;
                 if (Mathf.Abs(x - mapSize * cellSize * 0.5f) < cellSize * 2.4f) continue;
                 float y = HeightAt(x, z);
-                float scale = 0.72f + (float)random.NextDouble() * 0.75f;
+                float scale = 0.72f + (float)random.NextDouble() * 0.9f;
+                float hueShift = (float)random.NextDouble() * 0.08f - 0.04f;
+                Color canopyDark = Color.HSVToRGB(0.31f + hueShift, 0.48f, 0.34f + (float)random.NextDouble() * 0.12f);
+                Color canopyLight = Color.HSVToRGB(0.27f + hueShift, 0.42f, 0.48f + (float)random.NextDouble() * 0.14f);
                 var tree = new GameObject("Tree Cluster");
                 tree.transform.SetParent(parent, false);
                 tree.transform.position = new Vector3(x, y, z);
                 tree.transform.rotation = Quaternion.Euler(0, (float)random.NextDouble() * 360f, 0);
                 CreatePrimitive(tree.transform, PrimitiveType.Cylinder, "Trunk", new Vector3(0, 0.72f, 0), new Vector3(0.18f, 0.72f, 0.18f), new Color(0.28f, 0.19f, 0.13f));
-                CreatePrimitive(tree.transform, PrimitiveType.Sphere, "Canopy Lower", new Vector3(0, 1.75f, 0), new Vector3(1.05f, 1.25f, 0.95f) * scale, new Color(0.13f, 0.29f, 0.18f));
-                CreatePrimitive(tree.transform, PrimitiveType.Sphere, "Canopy Upper", new Vector3(0.08f, 2.35f, 0.02f), new Vector3(0.78f, 1.05f, 0.75f) * scale, new Color(0.22f, 0.39f, 0.22f));
+                CreatePrimitive(tree.transform, PrimitiveType.Sphere, "Canopy Lower", new Vector3(0, 1.75f, 0), new Vector3(1.05f, 1.25f, 0.95f) * scale, canopyDark);
+                CreatePrimitive(tree.transform, PrimitiveType.Sphere, "Canopy Upper", new Vector3(0.08f, 2.35f, 0.02f), new Vector3(0.78f, 1.05f, 0.75f) * scale, canopyLight);
+                CreatePrimitive(tree.transform, PrimitiveType.Sphere, "Canopy Crown", new Vector3(-0.16f, 2.65f, 0.06f), new Vector3(0.48f, 0.72f, 0.48f) * scale, canopyDark);
             }
         }
 
@@ -202,16 +211,24 @@ namespace Eldoria.WorldPrototype
             town.transform.SetParent(generatedRoot, false);
             town.transform.position = new Vector3(x, y, z);
             Color stone = new Color(0.57f, 0.54f, 0.46f);
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "Keep Hall", new Vector3(0, 1.25f, 0), new Vector3(3.8f, 2.5f, 3.2f), stone);
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "Main Roof", new Vector3(0, 2.85f, 0), new Vector3(4.1f, 0.45f, 3.5f), new Color(0.27f, 0.19f, 0.18f));
+            Color roof = new Color(0.25f, 0.16f, 0.18f);
+            // Compact curtain wall gives the landmark a readable fortified silhouette.
+            CreatePrimitive(town.transform, PrimitiveType.Cube, "North Curtain Wall", new Vector3(0, 0.72f, -3.15f), new Vector3(7.8f, 1.45f, 0.42f), stone);
+            CreatePrimitive(town.transform, PrimitiveType.Cube, "South Curtain Wall", new Vector3(0, 0.72f, 3.15f), new Vector3(7.8f, 1.45f, 0.42f), stone);
+            CreatePrimitive(town.transform, PrimitiveType.Cube, "East Curtain Wall", new Vector3(3.7f, 0.72f, 0), new Vector3(0.42f, 1.45f, 6.2f), stone);
+            CreatePrimitive(town.transform, PrimitiveType.Cube, "West Curtain Wall", new Vector3(-3.7f, 0.72f, 0), new Vector3(0.42f, 1.45f, 6.2f), stone);
+            CreatePrimitive(town.transform, PrimitiveType.Cube, "Keep Hall", new Vector3(0, 1.65f, 0), new Vector3(3.8f, 3.3f, 3.2f), stone);
+            CreatePrimitive(town.transform, PrimitiveType.Cube, "Main Roof", new Vector3(0, 3.45f, 0), new Vector3(4.25f, 0.48f, 3.65f), roof);
+            CreateCone(town.transform, "Hall Gable", new Vector3(0, 4.1f, 0), new Vector3(2.2f, 1.0f, 1.9f), roof);
             for (int i = 0; i < 4; i++)
             {
-                float sx = (i % 2 == 0 ? -1f : 1f) * 2.1f;
-                float sz = (i < 2 ? -1f : 1f) * 1.8f;
-                CreatePrimitive(town.transform, PrimitiveType.Cylinder, "Watch Tower", new Vector3(sx, 1.65f, sz), new Vector3(0.48f, 1.65f, 0.48f), stone);
-                CreateCone(town.transform, "Tower Roof", new Vector3(sx, 3.55f, sz), new Vector3(0.72f, 0.8f, 0.72f), new Color(0.35f, 0.16f, 0.17f));
+                float sx = (i % 2 == 0 ? -1f : 1f) * 3.55f;
+                float sz = (i < 2 ? -3f : 1.9f) * 1f;
+                CreatePrimitive(town.transform, PrimitiveType.Cylinder, "Corner Watch Tower", new Vector3(sx, 1.65f, sz), new Vector3(0.62f, 1.65f, 0.62f), stone);
+                CreateCone(town.transform, "Tower Roof", new Vector3(sx, 3.55f, sz), new Vector3(0.9f, 1.0f, 0.9f), roof);
             }
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "Banner", new Vector3(0, 3.9f, -1.7f), new Vector3(0.08f, 1.1f, 0.72f), new Color(0.55f, 0.12f, 0.18f));
+            CreatePrimitive(town.transform, PrimitiveType.Cube, "Gatehouse", new Vector3(0, 1.15f, 3.1f), new Vector3(1.8f, 2.3f, 0.8f), stone);
+            CreatePrimitive(town.transform, PrimitiveType.Cube, "Banner", new Vector3(0, 4.9f, -1.7f), new Vector3(0.08f, 1.25f, 0.72f), new Color(0.55f, 0.12f, 0.18f));
         }
 
         private void BuildArmy()
