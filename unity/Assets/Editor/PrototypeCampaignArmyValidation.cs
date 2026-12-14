@@ -239,14 +239,19 @@ namespace Eldoria.Editor
                 "AI_001", "AI_002", 0, out reason), "AI can declare a capital-frontier war");
             var siegeArmies = new PrototypeCampaignArmySystem();
             siegeArmies.Initialize(siegeHierarchy, siegeTerritory);
-            var siegeBattles = siegeArmies.AdvanceHour(
-                siegeHierarchy, siegeTerritory, siegeSimulation.Nations, siegeWars, 1);
-            Check(siegeBattles.Count == 1 && siegeBattles[0].territoryCaptured &&
-                siegeTerritory.IsFactionEliminated("AI_002") &&
+            int siegeCaptures = 0;
+            for (int turn = 1; turn <= 100 && !siegeTerritory.IsFactionEliminated("AI_002"); turn++)
+            {
+                List<PrototypeCampaignBattleResult> siegeBattles = siegeArmies.AdvanceHour(
+                    siegeHierarchy, siegeTerritory, siegeSimulation.Nations, siegeWars, turn);
+                for (int battle = 0; battle < siegeBattles.Count; battle++)
+                    if (siegeBattles[battle].territoryCaptured) siegeCaptures++;
+            }
+            Check(siegeCaptures >= 4 && siegeTerritory.IsFactionEliminated("AI_002") &&
                 siegeHierarchy.Find("AI_002").isEliminated &&
                 siegeArmies.FindArmy("AI_002") == null &&
                 siegeWars.GetActiveWar("AI_001", "AI_002") == null,
-                "A victorious campaign army captures the last capital and removes the defeated realm");
+                "AI siege warfare must break garrisons, reduce capital loyalty, and conquer the entire realm");
 
             var playerDefenseHierarchy = new PrototypeFactionHierarchy();
             playerDefenseHierarchy.CreateStartingFactions(45);
@@ -330,12 +335,23 @@ namespace Eldoria.Editor
                     string.IsNullOrEmpty(candidates[i].imperialHeirloomId))
                 { adjacent = candidates[i]; break; }
             if (adjacent == null) return false;
-            attackerCapital.ownerFactionId = string.Empty;
-            attackerCapital.isCapital = false;
-            attackerCapital.settlementId = string.Empty;
+            for (int i = 0; i < world.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = world.tiles[i];
+                if (tile == null || tile.ownerFactionId != attacker) continue;
+                tile.ownerFactionId = string.Empty;
+                tile.isCapital = false;
+                tile.settlementId = string.Empty;
+                tile.garrisonSpearmen = 0; tile.garrisonArchers = 0;
+                tile.wallLevel = 0; tile.buildingLevel = 0; tile.loyalty = 100;
+                tile.heirloomOwnerFactionId = string.Empty;
+                tile.imperialHeirloomOwnerFactionId = string.Empty;
+            }
             adjacent.ownerFactionId = attacker;
             adjacent.isCapital = true;
             adjacent.settlementId = "CAPITAL_" + attacker;
+            adjacent.garrisonSpearmen = 12; adjacent.garrisonArchers = 6;
+            adjacent.wallLevel = 2; adjacent.buildingLevel = 2; adjacent.loyalty = 100;
             return true;
         }
 
