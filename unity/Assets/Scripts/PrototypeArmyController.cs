@@ -579,7 +579,7 @@ namespace Eldoria.WorldPrototype
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
                 selectedCommand == "vassal_strike" ? "assault" : selectedCommand,
                 attackingForce, defenderForce, tile.wallLevel, tile.buildingLevel,
-                tile.loyalty, terrain, true);
+                tile.loyalty, terrain, tile.garrisonSpearmen + tile.garrisonArchers > 0);
             playerForce.ApplyLoss(result.attackerLoss);
             if (supportingVassals > 0)
                 worldBootstrap.ApplyPlayerVassalStrikeLosses(vassalDispatches, result.attackerLoss);
