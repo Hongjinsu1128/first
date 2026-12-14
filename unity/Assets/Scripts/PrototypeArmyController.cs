@@ -38,6 +38,35 @@ namespace Eldoria.WorldPrototype
             FindTerrain();
         }
 
+        public void WriteSaveData(PrototypeWorldSaveData save)
+        {
+            if (save == null || playerForce == null) return;
+            save.hasArmyState = true;
+            save.armyPosition = transform.position;
+            save.playerSpearman = playerForce.spearman;
+            save.playerArcher = playerForce.archer;
+            save.playerCavalry = playerForce.cavalry;
+            save.playerRam = playerForce.ram;
+            save.playerCatapult = playerForce.catapult;
+        }
+
+        public void ReadSaveData(PrototypeWorldSaveData save)
+        {
+            if (save == null || !save.hasArmyState) return;
+            playerForce = new PrototypeForce
+            {
+                spearman = Mathf.Max(0, save.playerSpearman),
+                archer = Mathf.Max(0, save.playerArcher),
+                cavalry = Mathf.Max(0, save.playerCavalry),
+                ram = Mathf.Max(0, save.playerRam),
+                catapult = Mathf.Max(0, save.playerCatapult)
+            };
+            transform.position = save.armyPosition;
+            hasDestination = false;
+            route.Clear();
+            routeIndex = 0;
+        }
+
         private void FindTerrain()
         {
             GameObject terrain = GameObject.Find("Continuous Terrain");
@@ -411,6 +440,54 @@ namespace Eldoria.WorldPrototype
         private bool retreating;
         private bool hasRetreatDestination;
         private Vector3 retreatDestination;
+
+        public void WriteSaveData(PrototypeWorldSaveData save)
+        {
+            if (save == null || force == null) return;
+            save.hasGarrisonState = true;
+            save.garrisonPosition = transform.position;
+            save.enemySpearman = force.spearman;
+            save.enemyArcher = force.archer;
+            save.enemyCavalry = force.cavalry;
+            save.enemyRam = force.ram;
+            save.enemyCatapult = force.catapult;
+            save.enemyWallLevel = wallLevel;
+            save.enemyBuildingLevel = buildingLevel;
+            save.enemyLoyalty = loyalty;
+            save.enemyDefeated = defeated;
+            save.enemyCaptured = captured;
+            save.enemyInitialForceTotal = initialForceTotal > 0 ? initialForceTotal : force.Total;
+            save.enemyRetreating = retreating;
+            save.enemyHasRetreatDestination = hasRetreatDestination;
+            save.retreatDestination = retreatDestination;
+        }
+
+        public void ReadSaveData(PrototypeWorldSaveData save)
+        {
+            if (save == null || !save.hasGarrisonState) return;
+            force = new PrototypeForce
+            {
+                spearman = Mathf.Max(0, save.enemySpearman),
+                archer = Mathf.Max(0, save.enemyArcher),
+                cavalry = Mathf.Max(0, save.enemyCavalry),
+                ram = Mathf.Max(0, save.enemyRam),
+                catapult = Mathf.Max(0, save.enemyCatapult)
+            };
+            transform.position = save.garrisonPosition;
+            wallLevel = Mathf.Max(0, save.enemyWallLevel);
+            buildingLevel = Mathf.Max(0, save.enemyBuildingLevel);
+            loyalty = Mathf.Clamp(save.enemyLoyalty, 0, 100);
+            defeated = save.enemyDefeated;
+            captured = save.enemyCaptured;
+            initialForceTotal = Mathf.Max(0, save.enemyInitialForceTotal);
+            retreating = save.enemyRetreating;
+            hasRetreatDestination = save.enemyHasRetreatDestination;
+            retreatDestination = save.retreatDestination;
+            pursuitRoute.Clear();
+            pursuitRouteIndex = 0;
+            nextRepathTime = 0f;
+            if (captured) SetCapturedAppearance();
+        }
 
         private void Start()
         {
