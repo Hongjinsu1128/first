@@ -39,6 +39,11 @@ namespace Eldoria
         public int militaryDelta;
         public bool territoryClaimed;
         public int claimedX, claimedZ;
+        public string overlordId;
+        public PrototypeResourceBundle hourlyProduction;
+        public PrototypeResourceBundle tribute;
+        public int vassalDiscontent;
+        public bool tributePaid, strikeRefused, rebelled;
     }
 
     /// <summary>
@@ -77,10 +82,17 @@ namespace Eldoria
 
         public List<PrototypeAiTurnResult> AdvanceHour()
         {
-            return AdvanceHour(null);
+            return AdvanceHour(null, null, 0, 0);
         }
 
         public List<PrototypeAiTurnResult> AdvanceHour(PrototypeTerritoryWorld territoryWorld)
+        {
+            return AdvanceHour(territoryWorld, null, territoryWorld == null ? 0 : territoryWorld.turn,
+                territoryWorld == null ? 0 : territoryWorld.seed);
+        }
+
+        public List<PrototypeAiTurnResult> AdvanceHour(PrototypeTerritoryWorld territoryWorld,
+            PrototypeFactionHierarchy hierarchy, int currentTurn, int worldSeed)
         {
             var results = new List<PrototypeAiTurnResult>(nations.Count);
             for (int i = 0; i < nations.Count; i++)
@@ -89,8 +101,42 @@ namespace Eldoria
                 if (n == null || string.IsNullOrEmpty(n.factionId)) continue;
                 int beforeFood = n.food;
                 int beforeArmy = n.MilitaryStrength;
-                Produce(n);
+                PrototypeResourceBundle production = Produce(n);
                 PayUpkeep(n);
+
+                string overlordId = string.Empty;
+                PrototypeResourceBundle tribute = null;
+                int discontent = -1;
+                bool tributePaid = false, strikeRefused = false, rebelled = false;
+                string vassalDecision = string.Empty;
+                PrototypeFaction faction = hierarchy == null ? null : hierarchy.Find(n.factionId);
+                if (faction != null && !string.IsNullOrEmpty(faction.overlordId))
+                {
+                    overlordId = faction.overlordId;
+                    PrototypeVassalTickResult tick = hierarchy.TickVassalHour(n.factionId, production, out _);
+                    discontent = tick.nextDiscontent;
+                    if (tick.rebelsNow || (tick.state == PrototypeVassalState.Disloyal &&
+                        DeterministicRoll(n.factionId, currentTurn, worldSeed, 0x19) < tick.independenceCheckChance))
+                    {
+                        hierarchy.ReleaseVassal(n.factionId);
+                        rebelled = true;
+                        vassalDecision = "Rebelled and declared independence.";
+                    }
+                    else if (tick.state == PrototypeVassalState.Restless &&
+                        DeterministicRoll(n.factionId, currentTurn, worldSeed, 0x2B) < tick.strikeRefusalChance)
+                    {
+                        strikeRefused = true;
+                        vassalDecision = "Refused tribute during a vassal strike.";
+                    }
+                    else
+                    {
+                        tribute = RemoveResources(n, tick.tribute);
+                        tributePaid = tribute != null &&
+                            (tribute.wood + tribute.stone + tribute.iron + tribute.food + tribute.gold) > 0;
+                        if (tributePaid) vassalDecision = "Paid tribute to " + overlordId + ".";
+                    }
+                }
+
                 ChooseGoal(n);
                 string decision;
                 bool territoryClaimed = false;
@@ -98,7 +144,7 @@ namespace Eldoria
                 if (territoryWorld != null && n.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings)
                 {
                     PrototypeTerritoryTile tile;
-                    if (territoryWorld.TryClaimAdjacent(n.factionId, territoryWorld.turn, out tile))
+                    if (territoryWorld.TryClaimAdjacent(n.factionId, currentTurn, out tile))
                     {
                         territoryClaimed = true;
                         claimedX = tile.x; claimedZ = tile.z;
@@ -114,25 +160,75 @@ namespace Eldoria
                     else decision = "No reachable unclaimed frontier; consolidating holdings.";
                 }
                 else decision = MakeDecision(n);
+                if (!string.IsNullOrEmpty(vassalDecision)) decision = vassalDecision + " " + decision;
                 n.turnsOperated++;
                 n.lastDecision = decision;
                 results.Add(new PrototypeAiTurnResult {
                     factionId = n.factionId, goal = n.currentGoal, decision = decision,
                     foodDelta = n.food - beforeFood, militaryDelta = n.MilitaryStrength - beforeArmy,
-                    territoryClaimed = territoryClaimed, claimedX = claimedX, claimedZ = claimedZ
+                    territoryClaimed = territoryClaimed, claimedX = claimedX, claimedZ = claimedZ,
+                    overlordId = overlordId, hourlyProduction = production, tribute = tribute,
+                    vassalDiscontent = discontent, tributePaid = tributePaid,
+                    strikeRefused = strikeRefused, rebelled = rebelled
                 });
             }
             return results;
         }
 
-        private static void Produce(PrototypeAiNationState n)
+        private static float DeterministicRoll(string factionId, int turn, int seed, int salt)
+        {
+            unchecked
+            {
+                uint hash = (uint)seed;
+                hash = hash * 16777619u ^ (uint)turn;
+                hash = hash * 16777619u ^ (uint)salt;
+                if (factionId != null)
+                    for (int i = 0; i < factionId.Length; i++) hash = hash * 16777619u ^ factionId[i];
+                return (hash & 0x00FFFFFFu) / 16777216f;
+            }
+        }
+
+        private static PrototypeResourceBundle Produce(PrototypeAiNationState n)
         {
             int land = Mathf.Max(1, n.settlements);
-            n.food += land * (8 + n.farms * 6);
-            n.wood += land * (1 + n.lumberyards * 2);
-            n.stone += land * (1 + n.quarries);
-            n.iron += land * (1 + n.mines);
-            n.gold += land * (1 + n.markets);
+            var production = new PrototypeResourceBundle {
+                food = land * (8 + n.farms * 6),
+                wood = land * (1 + n.lumberyards * 2),
+                stone = land * (1 + n.quarries),
+                iron = land * (1 + n.mines),
+                gold = land * (1 + n.markets)
+            };
+            n.food += production.food; n.wood += production.wood; n.stone += production.stone;
+            n.iron += production.iron; n.gold += production.gold;
+            return production;
+        }
+
+        private static PrototypeResourceBundle RemoveResources(PrototypeAiNationState n, PrototypeResourceBundle requested)
+        {
+            if (requested == null) return new PrototypeResourceBundle();
+            var removed = new PrototypeResourceBundle {
+                wood=Mathf.Min(n.wood, requested.wood), stone=Mathf.Min(n.stone, requested.stone),
+                iron=Mathf.Min(n.iron, requested.iron), food=Mathf.Min(n.food, requested.food),
+                gold=Mathf.Min(n.gold, requested.gold)
+            };
+            n.wood -= removed.wood; n.stone -= removed.stone; n.iron -= removed.iron;
+            n.food -= removed.food; n.gold -= removed.gold;
+            return removed;
+        }
+
+        public bool AddResources(string factionId, PrototypeResourceBundle bundle)
+        {
+            if (bundle == null) return false;
+            for (int i = 0; i < nations.Count; i++)
+            {
+                PrototypeAiNationState n = nations[i];
+                if (n == null || n.factionId != factionId) continue;
+                n.wood += Mathf.Max(0, bundle.wood); n.stone += Mathf.Max(0, bundle.stone);
+                n.iron += Mathf.Max(0, bundle.iron); n.food += Mathf.Max(0, bundle.food);
+                n.gold += Mathf.Max(0, bundle.gold);
+                return true;
+            }
+            return false;
         }
 
         private static void PayUpkeep(PrototypeAiNationState n)
@@ -147,7 +243,7 @@ namespace Eldoria
         {
             if (n.food < 90 || n.foodShortageHours > 0)
                 n.currentGoal = PrototypeAiStrategicGoal.SecureFood;
-            else if (n.settlementProjects < 2)
+            else if (n.settlements < 3)
                 n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
             else if (n.prestige < 300)
                 n.currentGoal = PrototypeAiStrategicGoal.BuildPrestige;
