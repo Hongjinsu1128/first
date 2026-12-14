@@ -265,7 +265,7 @@ This is presentation-only blockout work. It does not change campaign map size, d
 
 ## Foundation 59 — playable territorial map layer
 
-- Removed the obsolete separate 30×30 campaign-grid direction. The authoritative territory grid now uses the same configurable dimensions and tile coordinates as the actual generated Unity continent; the default presentation/campaign map is 60×60.
+- The authoritative territory grid now uses the same configurable dimensions and tile coordinates as the actual generated Unity continent; the default presentation/campaign map is 60×60.
 - World clicks now select the corresponding campaign tile and show its coordinates, terrain class, current faction owner/rank, settlement or open-land status, relic presence, and claim turn in the Overview screen.
 - Sovereign frontiers are rendered per actual faction-pair instead of collapsing every rival realm into one generic red border. Neutral frontiers and the selected-tile outline remain distinct.
 - Territory data, terrain, faction ownership, army markers, and map interaction share the same world-space tile coordinates. The 3D terrain remains the visual source; campaign ownership is projected onto it.
@@ -313,4 +313,4 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Campaign saves now carry an explicit schema version. Current saves write version 2 and preserve tile garrisons, developed starting realms, AI expansion schedules, wars, treaties, vassal state, and campaign endgame.
 - Older 60×60 prototype saves migrate single-capital realms into connected holdings, add a second settlement where possible, and seed missing local garrisons without changing faction identities or existing ownership.
 - Legacy industry levels are retained; the player's starting province receives the minimum agricultural base needed to sustain the rebalanced field army.
-- Obsolete worlds below the supported minimum map resolution are rejected instead of silently recreating the removed 30×30 campaign layout.
+- Obsolete worlds below the supported minimum map resolution are rejected instead of silently recreating an undersized campaign map.
