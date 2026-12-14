@@ -17,6 +17,13 @@ namespace Eldoria
         public int lastBattleTurn = -1;
     }
 
+    [Serializable]
+    public sealed class PrototypeVassalDispatch
+    {
+        public string factionId;
+        public int spearmen, archers, cavalry, rams, catapults;
+    }
+
     public struct PrototypeCampaignBattleResult
     {
         public string attackerId, defenderId, winner;
