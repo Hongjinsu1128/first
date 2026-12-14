@@ -40,6 +40,7 @@ namespace Eldoria.WorldPrototype
             generatedRoot = new GameObject("Generated World").transform;
             generatedRoot.SetParent(transform, false);
 
+            BuildOcean();
             BuildTerrain();
             BuildRiver();
             BuildForests();
@@ -64,7 +65,21 @@ namespace Eldoria.WorldPrototype
             float broad = Mathf.PerlinNoise((x + offsetX) * noiseScale, (z + offsetZ) * noiseScale);
             float detail = Mathf.PerlinNoise((x + offsetX + 173f) * noiseScale * 2.7f, (z + offsetZ - 91f) * noiseScale * 2.7f);
             float ridge = 1f - Mathf.Abs(2f * Mathf.PerlinNoise((x + offsetX - 63f) * noiseScale * 0.55f, (z + offsetZ + 211f) * noiseScale * 0.55f) - 1f);
-            return Mathf.Max(0f, (broad * 0.68f + detail * 0.17f + ridge * 0.15f - 0.28f) * heightScale);
+            float landform = Mathf.Max(0f, (broad * 0.68f + detail * 0.17f + ridge * 0.15f - 0.28f) * heightScale);
+            float edgeDistance = Mathf.Min(Mathf.Min(x, z), Mathf.Min(mapSize * cellSize - x, mapSize * cellSize - z));
+            float shorelineNoise = Mathf.PerlinNoise((x + offsetX + 419f) * 0.11f, (z + offsetZ - 307f) * 0.11f) * cellSize * 2.8f;
+            float landMask = Mathf.SmoothStep(0f, cellSize * 3.5f + shorelineNoise, edgeDistance);
+            return Mathf.Lerp(0.04f, landform, landMask);
+        }
+
+        private void BuildOcean()
+        {
+            float center = mapSize * cellSize * 0.5f;
+            float extent = mapSize * cellSize / 10f + 3.5f;
+            CreatePrimitive(generatedRoot, PrimitiveType.Plane, "Coastal Sea",
+                new Vector3(center, -0.08f, center),
+                new Vector3(extent, 1f, extent),
+                new Color(0.16f, 0.34f, 0.43f));
         }
 
         private void BuildTerrain()
