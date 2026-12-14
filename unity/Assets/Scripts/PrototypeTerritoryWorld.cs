@@ -77,7 +77,7 @@ namespace Eldoria
                     }
                     if (capitals.Count == 0)
                     {
-                        double centerX = (width - 1) * 0.5, centerZ = (height - 1) * 0.5;
+                        double centerX = (width - 1) * 0.70, centerZ = (height - 1) * 0.58;
                         nearest = -((candidate.x - centerX) * (candidate.x - centerX) +
                                     (candidate.z - centerZ) * (candidate.z - centerZ));
                     }
