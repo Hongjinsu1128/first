@@ -6,13 +6,13 @@ namespace Eldoria.WorldPrototype
     public sealed class StrategyCameraController : MonoBehaviour
     {
         public Transform target;
-        public float distance = 58f;
-        public float minDistance = 18f;
-        public float maxDistance = 110f;
-        public float panSpeed = 28f;
+        public float distance = 145f;
+        public float minDistance = 32f;
+        public float maxDistance = 280f;
+        public float panSpeed = 52f;
         public float zoomSpeed = 8f;
         public float rotationSpeed = 100f;
-        [Range(25f, 80f)] public float pitch = 48f;
+        [Range(25f, 80f)] public float pitch = 54f;
 
         private float yaw = 42f;
         private Vector3 lastMousePosition;
