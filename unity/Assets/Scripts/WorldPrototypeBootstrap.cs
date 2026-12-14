@@ -689,6 +689,29 @@ namespace Eldoria.WorldPrototype
             return warSystem != null && warSystem.AddWarScore(sideId, opponentId, scoreDelta);
         }
 
+        public bool CanPlayerCallVassalStrike()
+        {
+            PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
+            return player != null && player.rank != PrototypeRulerRank.Lord &&
+                factionHierarchy.CountVassals("PLAYER") > 0;
+        }
+
+        public PrototypeForce PreparePlayerVassalStrike(string targetFactionId,
+            out List<PrototypeVassalDispatchRecord> dispatches)
+        {
+            if (campaignArmySystem == null) campaignArmySystem = new PrototypeCampaignArmySystem();
+            return campaignArmySystem.PrepareVassalStrike(factionHierarchy,
+                aiNationSimulation == null ? null : aiNationSimulation.Nations, warSystem,
+                "PLAYER", targetFactionId, territoryWorld == null ? 0 : territoryWorld.turn,
+                territoryWorld == null ? seed : territoryWorld.seed, out dispatches);
+        }
+
+        public void ApplyPlayerVassalStrikeLosses(List<PrototypeVassalDispatchRecord> dispatches, float lossRatio)
+        {
+            if (campaignArmySystem != null && aiNationSimulation != null)
+                campaignArmySystem.ApplyVassalStrikeLosses(dispatches, aiNationSimulation.Nations, lossRatio);
+        }
+
         public string GetCampaignArmySummary()
         {
             return campaignArmySystem == null ? "CAMPAIGN ARMIES: unavailable" : campaignArmySystem.GetSummary();
