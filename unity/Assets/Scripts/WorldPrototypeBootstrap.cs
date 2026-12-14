@@ -268,6 +268,29 @@ namespace Eldoria.WorldPrototype
 
         public PrototypeFactionHierarchy GetFactionHierarchy() { return factionHierarchy; }
 
+        public bool SetFactionCampaignProgress(string factionId, int settlements, int regions,
+            int prestige, int familyHeirlooms, int imperialHeirlooms)
+        {
+            if (factionHierarchy == null) return false;
+            return factionHierarchy.SetFactionProgress(factionId, settlements, regions, prestige,
+                familyHeirlooms, imperialHeirlooms);
+        }
+
+        public string GetFactionHierarchySummary()
+        {
+            if (factionHierarchy == null) return "FACTIONS: unavailable";
+            factionHierarchy.RefreshAllRanks();
+            int independent = factionHierarchy.CountIndependentFactions();
+            int vassals = factionHierarchy.Factions.Count - independent;
+            int grandLords = factionHierarchy.CountFactionsAtRank(PrototypeRulerRank.GrandLord);
+            int kings = factionHierarchy.CountFactionsAtRank(PrototypeRulerRank.King);
+            PrototypeFaction player = factionHierarchy.Find("PLAYER");
+            string playerRank = player == null ? "UNKNOWN" : player.rank.ToString().ToUpperInvariant();
+            return "FACTIONS " + factionHierarchy.Factions.Count +
+                "  INDEPENDENT " + independent + "  VASSALS " + vassals +
+                "  |  PLAYER " + playerRank + "  GRAND LORDS " + grandLords + "  KINGS " + kings;
+        }
+
         public string GetRegionalIndustrySummaryAt(Vector3 worldPosition)
         {
             int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
