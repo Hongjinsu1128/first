@@ -11,7 +11,7 @@ namespace Eldoria.WorldPrototype
     public sealed class WorldPrototypeBootstrap : MonoBehaviour
     {
         [Header("Prototype fixture only")]
-        [Min(8)] public int mapSize = 60; // Visual fixture scale only; campaign dimensions remain CORE SPEC-owned.
+        [Min(16)] public int mapSize = 60; // Configurable contiguous campaign continent and visual fixture.
         [Min(0.2f)] public float cellSize = 2f;
         [Min(0f)] public float heightScale = 5.5f;
         [Min(0.001f)] public float noiseScale = 0.075f;
@@ -70,6 +70,7 @@ namespace Eldoria.WorldPrototype
         [ContextMenu("Generate Prototype World")]
         public void Generate()
         {
+            mapSize = Mathf.Max(16, mapSize);
             ClearGenerated();
             if (factionHierarchy == null) factionHierarchy = new PrototypeFactionHierarchy();
             factionHierarchy.CreateStartingFactions(startingFactionCount);
@@ -669,14 +670,14 @@ namespace Eldoria.WorldPrototype
                 save.mineLevels == null || save.mineLevels.Length != 9 ||
                 save.marketLevels == null || save.marketLevels.Length != 9) return false;
 
-            if (save.worldMapSize >= 8)
+            if (save.worldMapSize >= 16)
             {
                 bool regenerate = mapSize != save.worldMapSize ||
                     !Mathf.Approximately(cellSize, save.worldCellSize) ||
                     !Mathf.Approximately(heightScale, save.worldHeightScale) ||
                     !Mathf.Approximately(noiseScale, save.worldNoiseScale) ||
                     seed != save.worldSeed || treeCount != save.worldTreeCount;
-                mapSize = Mathf.Max(8, save.worldMapSize);
+                mapSize = Mathf.Max(16, save.worldMapSize);
                 cellSize = Mathf.Max(0.2f, save.worldCellSize);
                 heightScale = Mathf.Max(0f, save.worldHeightScale);
                 noiseScale = Mathf.Max(0.001f, save.worldNoiseScale);
