@@ -565,8 +565,14 @@ namespace Eldoria.WorldPrototype
                 supportingVassals = vassalDispatches.Count;
             }
 
+            PrototypeForce enemyArmyForce = worldBootstrap.GetCampaignArmyForceSnapshot(
+                targetFaction, tileX, tileZ);
             PrototypeForce defenderForce = new PrototypeForce {
-                spearman=tile.garrisonSpearmen, archer=tile.garrisonArchers
+                spearman=tile.garrisonSpearmen + (enemyArmyForce == null ? 0 : enemyArmyForce.spearman),
+                archer=tile.garrisonArchers + (enemyArmyForce == null ? 0 : enemyArmyForce.archer),
+                cavalry=enemyArmyForce == null ? 0 : enemyArmyForce.cavalry,
+                ram=enemyArmyForce == null ? 0 : enemyArmyForce.ram,
+                catapult=enemyArmyForce == null ? 0 : enemyArmyForce.catapult
             };
             string terrain = worldBootstrap.GetCombatTerrainAt(transform.position);
             bool assault = selectedCommand == "assault" || selectedCommand == "vassal_strike";
@@ -578,8 +584,12 @@ namespace Eldoria.WorldPrototype
             if (supportingVassals > 0)
                 worldBootstrap.ApplyPlayerVassalStrikeLosses(vassalDispatches, result.attackerLoss);
             defenderForce.ApplyLoss(result.defenderLoss);
-            tile.garrisonSpearmen = defenderForce.spearman;
-            tile.garrisonArchers = defenderForce.archer;
+            tile.garrisonSpearmen = Mathf.Max(0, defenderForce.spearman -
+                (enemyArmyForce == null ? 0 : Mathf.RoundToInt(enemyArmyForce.spearman * result.defenderLoss)));
+            tile.garrisonArchers = Mathf.Max(0, defenderForce.archer -
+                (enemyArmyForce == null ? 0 : Mathf.RoundToInt(enemyArmyForce.archer * result.defenderLoss)));
+            if (enemyArmyForce != null)
+                worldBootstrap.ApplyCampaignArmyCasualties(targetFaction, result.defenderLoss);
 
             if (assault)
             {
