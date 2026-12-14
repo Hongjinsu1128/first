@@ -309,6 +309,7 @@ namespace Eldoria
                     }
                     return "Accumulating resources for territorial expansion.";
                 case PrototypeAiStrategicGoal.BuildPrestige:
+                {
                     bool pursuingKing = n.settlements >= 8 && n.regions >= 2 &&
                         n.familyHeirlooms >= 5 && n.imperialHeirlooms >= 2;
                     int prestigeTarget = pursuingKing ? 1200 : 300;
@@ -319,6 +320,7 @@ namespace Eldoria
                         return "Improved the market quarter and ruler prestige.";
                     }
                     return "Accumulating materials for prestige development.";
+                }
                 case PrototypeAiStrategicGoal.StrengthenArmy:
                     if (n.food >= 100 && n.iron >= 10 && n.gold >= 20)
                     {
