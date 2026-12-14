@@ -61,6 +61,64 @@ namespace Eldoria
             return count;
         }
 
+        public List<PrototypeFaction> GetDirectVassals(string overlordId)
+        {
+            var result = new List<PrototypeFaction>();
+            for (int i = 0; i < factions.Count; i++)
+                if (factions[i] != null && factions[i].overlordId == overlordId) result.Add(factions[i]);
+            return result;
+        }
+
+        public string GetPoliticalRoot(string factionId)
+        {
+            PrototypeFaction current = Find(factionId);
+            if (current == null) return string.Empty;
+            var visited = new HashSet<string>();
+            while (!string.IsNullOrEmpty(current.overlordId))
+            {
+                if (!visited.Add(current.factionId)) return string.Empty;
+                current = Find(current.overlordId);
+                if (current == null) return string.Empty;
+            }
+            return current.factionId;
+        }
+
+        private bool WouldCreateCycle(string overlordId, string candidateId)
+        {
+            string cursor = overlordId;
+            var visited = new HashSet<string>();
+            while (!string.IsNullOrEmpty(cursor))
+            {
+                if (cursor == candidateId) return true;
+                if (!visited.Add(cursor)) return true;
+                PrototypeFaction node = Find(cursor);
+                if (node == null) return true;
+                cursor = node.overlordId;
+            }
+            return false;
+        }
+
+        public List<PrototypeFaction> CreateSaveCopy()
+        {
+            var copy = new List<PrototypeFaction>(factions.Count);
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction f = factions[i];
+                if (f == null) { copy.Add(null); continue; }
+                copy.Add(new PrototypeFaction {
+                    factionId = f.factionId, isPlayer = f.isPlayer, overlordId = f.overlordId,
+                    rank = f.rank, prestige = f.prestige,
+                    controlledSettlements = f.controlledSettlements, controlledRegions = f.controlledRegions,
+                    profile = f.profile == null ? new PrototypeRulerProfile() : new PrototypeRulerProfile {
+                        settlements = f.profile.settlements, regionsControlled = f.profile.regionsControlled,
+                        prestige = f.profile.prestige, familyHeirlooms = f.profile.familyHeirlooms,
+                        imperialHeirlooms = f.profile.imperialHeirlooms
+                    }
+                });
+            }
+            return copy;
+        }
+
         public void RefreshRank(string factionId)
         {
             PrototypeFaction faction = Find(factionId);
@@ -85,6 +143,11 @@ namespace Eldoria
             if (!candidate.IsIndependent)
             {
                 reason = "Candidate already belongs to another overlord.";
+                return false;
+            }
+            if (WouldCreateCycle(overlordId, candidateId))
+            {
+                reason = "This relationship would create a political hierarchy cycle.";
                 return false;
             }
             if (relationship == null)
@@ -136,8 +199,36 @@ namespace Eldoria
                 string parent = savedFactions[i].overlordId;
                 if (!string.IsNullOrEmpty(parent) && (!ids.Contains(parent) || parent == savedFactions[i].factionId))
                     return false;
+                if (!string.IsNullOrEmpty(parent))
+                {
+                    string cursor = parent;
+                    var visited = new HashSet<string> { savedFactions[i].factionId };
+                    while (!string.IsNullOrEmpty(cursor))
+                    {
+                        if (!visited.Add(cursor)) return false;
+                        PrototypeFaction ancestor = savedFactions.Find(x => x != null && x.factionId == cursor);
+                        if (ancestor == null) return false;
+                        cursor = ancestor.overlordId;
+                    }
+                }
             }
-            factions = new List<PrototypeFaction>(savedFactions);
+            factions = new List<PrototypeFaction>();
+            for (int i = 0; i < savedFactions.Count; i++)
+            {
+                PrototypeFaction source = savedFactions[i];
+                if (source == null) return false;
+                PrototypeFaction clone = new PrototypeFaction {
+                    factionId = source.factionId, isPlayer = source.isPlayer, overlordId = source.overlordId,
+                    rank = source.rank, prestige = source.prestige,
+                    controlledSettlements = source.controlledSettlements, controlledRegions = source.controlledRegions,
+                    profile = source.profile == null ? new PrototypeRulerProfile() : new PrototypeRulerProfile {
+                        settlements = source.profile.settlements, regionsControlled = source.profile.regionsControlled,
+                        prestige = source.profile.prestige, familyHeirlooms = source.profile.familyHeirlooms,
+                        imperialHeirlooms = source.profile.imperialHeirlooms
+                    }
+                };
+                factions.Add(clone);
+            }
             return true;
         }
     }
