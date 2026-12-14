@@ -21,12 +21,13 @@ Tracking PR: #88 (draft)
 - Visual iteration 3 (source committed, Unity validation pending): 5× terrain subdivision; stronger broad landform and ridge relief; elevation/slope-aware vertex palette; corrected stylized diffuse lighting; deterministic grove-based forest placement.
 - Visual iteration 4 (source committed, Unity validation pending): replaced square-edge coast falloff with an irregular elliptical island mask; added sandy shoreline vertex-color transition; strengthened warped ridge formation; replaced the flat LineRenderer river with a terrain-conforming ribbon mesh.
 - Visual iteration 5 (source committed, Unity validation pending): shifted the fixture toward a single continental landmass composition; introduced a long diagonal continental mountain spine with parallel foothill ridges; broadened low-frequency landforms and added moisture-driven grassland color variation. The fixture remains 30×30 for visual testing; canonical CORE SPEC dimensions/regions are unchanged.
+- Visual iteration 6 (source committed, Unity validation pending): added smoothly blended cosmetic palette variation across the canonical 3×3 region layout; added high-altitude snow caps and three low-cost forest silhouettes (broadleaf, conifer, rounded canopy). These are presentation-only and do not modify the CORE SPEC combat terrain enum or simulation rules.
 
 ## Latest iteration — awaiting Unity confirmation
 
 Iteration 4 requires regeneration through Play mode (the bootstrap rebuilds its Generated World on Start). Inspect the new irregular shoreline, mountain silhouettes, beach band, and river surface. This remains a procedural blockout: no authored rock/grass texture maps or erosion simulation have been added.
 
-The terrain/prop changes above are source-committed but have not yet been re-imported and rendered in the user's Unity 6000.6.12f1 editor. Iteration 5 should be checked for one connected coast-bounded landmass and a readable mountain chain at far zoom. Confirm C# compilation, regenerate the scene if needed, then inspect far/middle/close zoom. The extra terrain vertices and additional forest meshes may affect performance; measure before increasing density.
+The terrain/prop changes above are source-committed but have not yet been re-imported and rendered in the user's Unity 6000.6.12f1 editor. Iteration 5 should be checked for one connected coast-bounded landmass and a readable mountain chain at far zoom. Iteration 6 should be checked for subtle region-to-region palette differences, snow on the highest peaks only, and visibly varied forest silhouettes. Confirm C# compilation, regenerate the scene if needed, then inspect far/middle/close zoom. The extra terrain vertices and additional forest meshes may affect performance; measure before increasing density.
 
 ## Not yet verified
 
