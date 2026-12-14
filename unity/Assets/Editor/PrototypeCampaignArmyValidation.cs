@@ -53,6 +53,46 @@ namespace Eldoria.Editor
             Check(restored.Restore(saved, hierarchy, territory) &&
                 restored.Armies.Count == hierarchy.Factions.Count - 1,
                 "AI army positions and orders survive save and restore");
+
+            var supportHierarchy = new PrototypeFactionHierarchy();
+            supportHierarchy.CreateStartingFactions(45);
+            var supportIds = new List<string>();
+            for (int i = 0; i < supportHierarchy.Factions.Count; i++)
+                supportIds.Add(supportHierarchy.Factions[i].factionId);
+            var supportTerritory = new PrototypeTerritoryWorld();
+            Check(supportTerritory.Generate(width, height, 77392, supportIds, land, terrain) &&
+                PrepareBorder(supportTerritory, "AI_001", "AI_002"),
+                "Joint-attack test frontier generates");
+            supportHierarchy.SetFactionProgress("AI_001", 3, 1, 300, 2, 0);
+            var vassalTerms = new PrototypeVassalRecord {
+                vassalId="AI_003", policy=PrototypeTributePolicy.Generous, discontent=0,
+                powerRatio=10f, hasExistingOverlord=false, overlordPrestigeHigher=true,
+                isAdjacent=true, sharesEnemy=false, warPressure=0f
+            };
+            Check(supportHierarchy.TryAcceptVassal("AI_001", "AI_003", vassalTerms,
+                out score, out reason), "Grand Lord accepts a direct vassal for joint operations");
+            var supportSimulation = new PrototypeAiNationSimulation();
+            supportSimulation.Initialize(supportHierarchy);
+            for (int i = 0; i < supportSimulation.Nations.Count; i++)
+            {
+                PrototypeAiNationState nation = supportSimulation.Nations[i];
+                nation.spearmen = nation.factionId == "AI_001" ? 10 :
+                    nation.factionId == "AI_002" ? 20 : nation.factionId == "AI_003" ? 100 : 10;
+                nation.archers = 0; nation.cavalry = 0;
+            }
+            var supportWars = new PrototypeWarSystem();
+            Check(supportWars.DeclareWar(supportHierarchy, supportTerritory,
+                "AI_001", "AI_002", 0, out reason), "Overlord can open a border war");
+            var supportArmies = new PrototypeCampaignArmySystem();
+            supportArmies.Initialize(supportHierarchy, supportTerritory);
+            var supportBattles = supportArmies.AdvanceHour(supportHierarchy, supportTerritory,
+                supportSimulation.Nations, supportWars, 1);
+            PrototypeCampaignArmyState vassalArmy = supportArmies.FindArmy("AI_003");
+            Check(supportBattles.Count == 1 && supportBattles[0].winner == "attacker" &&
+                supportBattles[0].supportingVassals == 1 && vassalArmy.order == PrototypeCampaignArmyOrder.Support,
+                "Vassal dispatch joins the overlord's campaign battle");
+            Check(supportSimulation.Nations[2].spearmen < 100,
+                "Dispatched vassal troops take proportional battle casualties");
         }
 
         private static bool PrepareBorder(PrototypeTerritoryWorld world, string attacker, string defender)
