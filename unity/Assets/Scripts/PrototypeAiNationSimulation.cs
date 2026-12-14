@@ -116,6 +116,8 @@ namespace Eldoria
             {
                 PrototypeAiNationState n = nations[i];
                 if (n == null || string.IsNullOrEmpty(n.factionId)) continue;
+                PrototypeFaction activeFaction = hierarchy == null ? null : hierarchy.Find(n.factionId);
+                if (hierarchy != null && (activeFaction == null || activeFaction.isEliminated)) continue;
                 int beforeFood = n.food;
                 int beforeArmy = n.MilitaryStrength;
                 PrototypeResourceBundle production = Produce(n, territoryWorld, diplomacySystem, currentTurn);
@@ -483,14 +485,15 @@ namespace Eldoria
 
         public string GetSummary()
         {
-            int lowFood = 0, totalArmy = 0;
+            int lowFood = 0, totalArmy = 0, active = 0;
             for (int i = 0; i < nations.Count; i++)
             {
                 if (nations[i] == null) continue;
                 if (nations[i].food < 90) lowFood++;
                 totalArmy += nations[i].MilitaryStrength;
+                active++;
             }
-            return "AI NATIONS " + nations.Count + "  |  FOOD ALERT " + lowFood +
+            return "AI NATIONS " + active + "  |  FOOD ALERT " + lowFood +
                 "  |  COMBINED FORCE " + totalArmy;
         }
     }
