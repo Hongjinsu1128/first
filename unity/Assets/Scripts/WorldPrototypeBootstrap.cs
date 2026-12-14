@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Eldoria.WorldPrototype
@@ -25,6 +26,9 @@ namespace Eldoria.WorldPrototype
         public Color riverColor = new Color(0.20f, 0.43f, 0.56f);
 
         private Transform generatedRoot;
+        private static readonly Dictionary<Color32, Material> MaterialCache = new Dictionary<Color32, Material>();
+
+        private void Start()\n        {\n            Generate();\n        }
 
         [ContextMenu("Generate Prototype World")]
         public void Generate()
