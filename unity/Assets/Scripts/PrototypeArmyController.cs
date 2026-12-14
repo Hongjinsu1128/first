@@ -32,6 +32,12 @@ namespace Eldoria.WorldPrototype
         private string lastBattleSummary = "No battles yet.";
         public bool IsDefeated => playerForce == null || playerForce.Total <= 0;
 
+        public int GetStrategicMilitaryStrength()
+        {
+            return playerForce == null ? 0 :
+                playerForce.spearman + playerForce.archer + playerForce.cavalry * 2;
+        }
+
         private void Start()
         {
             if (worldCamera == null) worldCamera = Camera.main;
