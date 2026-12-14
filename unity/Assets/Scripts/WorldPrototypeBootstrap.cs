@@ -21,6 +21,7 @@ namespace Eldoria.WorldPrototype
         [Header("Campaign faction setup")]
         [Range(45, 54)] public int startingFactionCount = 50;
         private PrototypeFactionHierarchy factionHierarchy = new PrototypeFactionHierarchy();
+        private PrototypeAiNationSimulation aiNationSimulation = new PrototypeAiNationSimulation();
 
         [Header("Visual palette")]
         public Color lowland = new Color(0.28f, 0.43f, 0.27f);
@@ -69,6 +70,8 @@ namespace Eldoria.WorldPrototype
             ClearGenerated();
             if (factionHierarchy == null) factionHierarchy = new PrototypeFactionHierarchy();
             factionHierarchy.CreateStartingFactions(startingFactionCount);
+            if (aiNationSimulation == null) aiNationSimulation = new PrototypeAiNationSimulation();
+            aiNationSimulation.Initialize(factionHierarchy);
             mainRiverPath.Clear();
             for (int i = 0; i < prototypeRegionOwners.Length; i++) prototypeRegionOwners[i] = "Unclaimed";
             prototypeRegionOwners[4] = "Player";
@@ -104,6 +107,7 @@ namespace Eldoria.WorldPrototype
             if (economyHourTimer < prototypeHourSeconds) return;
             economyHourTimer -= prototypeHourSeconds;
             TickPrototypeEconomy();
+            if (aiNationSimulation != null) aiNationSimulation.AdvanceHour();
         }
 
         private void InitializePrototypeEconomy()
@@ -183,7 +187,8 @@ namespace Eldoria.WorldPrototype
                 quarryLevels = new int[9],
                 mineLevels = new int[9],
                 marketLevels = new int[9],
-                factions = factionHierarchy == null ? null : factionHierarchy.CreateSaveCopy()
+                factions = factionHierarchy == null ? null : factionHierarchy.CreateSaveCopy(),
+                aiNations = aiNationSimulation == null ? null : aiNationSimulation.CreateSaveCopy()
             };
             for (int i = 0; i < regionEconomies.Length; i++)
             {
@@ -229,6 +234,12 @@ namespace Eldoria.WorldPrototype
                 if (!factionHierarchy.Restore(save.factions)) return false;
             }
 
+            if (aiNationSimulation == null) aiNationSimulation = new PrototypeAiNationSimulation();
+            if (save.aiNations == null)
+                aiNationSimulation.Initialize(factionHierarchy);
+            else if (!aiNationSimulation.Restore(save.aiNations, factionHierarchy))
+                return false;
+
             // Rebuild terrain-derived base yields before applying saved upgrades.
             // This makes repeated Load operations idempotent instead of stacking bonuses.
             InitializePrototypeEconomy();
@@ -273,6 +284,11 @@ namespace Eldoria.WorldPrototype
             if (factionHierarchy == null) return false;
             return factionHierarchy.SetFactionProgress(factionId, settlements, regions, prestige,
                 familyHeirlooms, imperialHeirlooms);
+        }
+
+        public string GetAiNationSummary()
+        {
+            return aiNationSimulation == null ? "AI NATIONS: unavailable" : aiNationSimulation.GetSummary();
         }
 
         public string GetFactionHierarchySummary()
@@ -2198,6 +2214,7 @@ namespace Eldoria.WorldPrototype
         public string selectedCommand, lastBattleSummary;
         public string[] battleLog;
         public List<PrototypeFaction> factions;
+        public List<PrototypeAiNationState> aiNations;
     }
 
 }
