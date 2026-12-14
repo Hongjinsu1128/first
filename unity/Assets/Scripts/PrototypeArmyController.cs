@@ -797,6 +797,7 @@ namespace Eldoria.WorldPrototype
             GUILayout.Label(worldBootstrap.GetPlayerClimateCoverage(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetTerritoryWorldSummary(), campaignBodyStyle);
             GUILayout.Label("SELECTED LAND  /  " + worldBootstrap.GetSelectedTerritorySummary(), campaignBodyStyle);
+            GUILayout.Label("MAP KEY  /  Castle: capital  •  House: settlement  •  Banner: field army  •  Colored frontier: faction border", campaignMutedStyle);
             GUILayout.Label(worldBootstrap.GetFactionHierarchySummary(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetAiNationSummary(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetWarSystemSummary() + "  •  " + worldBootstrap.GetPlayerWarSummary(), campaignBodyStyle);
