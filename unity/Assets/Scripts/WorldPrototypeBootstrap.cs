@@ -121,6 +121,11 @@ namespace Eldoria.WorldPrototype
                 for (int i = 0; i < results.Count; i++)
                     if (results[i].territoryClaimed) territoryChanged = true;
                 SyncAiFactionProgress();
+                PrototypeArmyController playerArmy = FindObjectOfType<PrototypeArmyController>();
+                int playerStrength = playerArmy == null ? 1 : playerArmy.GetStrategicMilitaryStrength();
+                if (warSystem != null)
+                    warSystem.EvaluateAiBorderWars(factionHierarchy, territoryWorld,
+                        aiNationSimulation.Nations, playerStrength, territoryWorld.turn);
                 if (territoryChanged) BuildTerritoryBorders();
             }
         }
