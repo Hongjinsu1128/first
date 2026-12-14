@@ -196,3 +196,14 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Vassal relationships, policy, discontent, ruler progression, and AI treasuries persist in local saves.
 - Added Editor checks for autonomous vassal acceptance, identity preservation, tribute transfer, policy-driven discontent, and rebellion. Run via **Eldoria > Validation > Run Autonomous Vassal Checks**.
 - King rank progression now has the required imperial heirloom sites and tracks all canonical thresholds; reaching the full threshold still depends on acquiring the holdings and prestige in an actual campaign. Player prestige currently comes from market upgrades and settlement captures. Detailed tribute ledgers and complete vassal military dispatch remain unfinished.
+
+
+## Foundation 52 — sovereign diplomacy and treaties
+
+- Added persistent bilateral relation scores and timed Non-Aggression, Trade Pact, and Alliance treaties.
+- Adjacent AI sovereigns improve relations while at peace and can autonomously form non-aggression pacts, trade pacts, or shared-enemy alliances at deterministic thresholds.
+- The player can negotiate all three treaty types with a neighboring sovereign, inspect the current relation score/treaty, and break an active treaty.
+- Active treaties block player and AI war declarations. Breaking a treaty applies a relation penalty.
+- Trade pacts add recurring gold income to both AI and player economies. Treaty state and relation scores persist in local saves.
+- Added Editor checks for treaty rejection/acceptance, war blocking, treaty breaking, trade income, and save/restore. Run via **Eldoria > Validation > Run Campaign Diplomacy Checks**.
+- Alliance military support, trade routes/caravans, resource-specific trade agreements, diplomatic envoys, and treaty negotiations with non-neighboring powers remain unimplemented.
