@@ -646,6 +646,22 @@ namespace Eldoria.WorldPrototype
             GUILayout.EndHorizontal();
             if (worldBootstrap != null)
             {
+                GUILayout.Label("RECRUITMENT  /  RESOURCES", campaignSectionStyle);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Spearmen +10", campaignButtonStyle))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("spearmen", out reason); status = reason; }
+                if (GUILayout.Button("Archers +8", campaignButtonStyle))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("archers", out reason); status = reason; }
+                if (GUILayout.Button("Cavalry +4", campaignButtonStyle))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("cavalry", out reason); status = reason; }
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Battering Ram", campaignButtonStyle))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("ram", out reason); status = reason; }
+                if (GUILayout.Button("Trebuchet", campaignButtonStyle))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("catapult", out reason); status = reason; }
+                GUILayout.EndHorizontal();
+                GUILayout.Label("Recruitment consumes food and materials; food upkeep is charged each campaign hour.", campaignMutedStyle);
                 GUILayout.Label(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Claim Frontier", campaignButtonStyle))
