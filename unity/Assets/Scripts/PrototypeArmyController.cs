@@ -44,6 +44,7 @@ namespace Eldoria.WorldPrototype
         {
             transform.position = position;
             hasDestination = false;
+            hasPendingCampaignAttack = false;
             route.Clear();
             routeIndex = 0;
             status = "Army rallied at a friendly settlement.";
@@ -181,17 +182,55 @@ namespace Eldoria.WorldPrototype
             {
                 Vector3 clickedGround = hit.point;
                 if (worldBootstrap != null) worldBootstrap.SelectCampaignTile(clickedGround);
+                int tileX = worldBootstrap == null ? -1 :
+                    Mathf.Clamp(Mathf.FloorToInt(clickedGround.x / Mathf.Max(0.2f, worldBootstrap.cellSize)),
+                        0, worldBootstrap.GetCampaignTileWidth() - 1);
+                int tileZ = worldBootstrap == null ? -1 :
+                    Mathf.Clamp(Mathf.FloorToInt(clickedGround.z / Mathf.Max(0.2f, worldBootstrap.cellSize)),
+                        0, worldBootstrap.GetCampaignTileHeight() - 1);
+                string tileOwner = worldBootstrap == null ? string.Empty :
+                    worldBootstrap.GetSelectedTerritoryFactionId();
+
+                if (selected && !string.IsNullOrEmpty(tileOwner) && tileOwner != "PLAYER")
+                {
+                    if (!worldBootstrap.IsPlayerAtWarWith(tileOwner))
+                    {
+                        hasPendingCampaignAttack = false;
+                        status = "Declare war on " + tileOwner + " in Diplomacy before attacking.";
+                        return;
+                    }
+                    if (!worldBootstrap.IsPlayerBorderTile(tileOwner, tileX, tileZ))
+                    {
+                        hasPendingCampaignAttack = false;
+                        status = "Advance through adjacent frontier tiles before targeting this holding.";
+                        return;
+                    }
+                    pendingCampaignAttackX = tileX;
+                    pendingCampaignAttackZ = tileZ;
+                    hasPendingCampaignAttack = true;
+                    if (BuildRoute(new Vector3((tileX + 0.5f) * worldBootstrap.cellSize,
+                        clickedGround.y, (tileZ + 0.5f) * worldBootstrap.cellSize)))
+                        status = "Marching to the enemy frontier. The siege will resolve on arrival.";
+                    else
+                    {
+                        hasPendingCampaignAttack = false;
+                        status = "No safe land route to the enemy frontier.";
+                    }
+                    return;
+                }
+
                 if (!selected || Vector3.Distance(new Vector3(clickedGround.x, transform.position.y, clickedGround.z), transform.position) <= selectionRadius)
                 {
                     if (Vector3.Distance(new Vector3(clickedGround.x, transform.position.y, clickedGround.z), transform.position) <= selectionRadius)
                     {
                         selected = true;
-                        status = "Army selected. Click open land to move.";
+                        status = "Army selected. Click friendly land to move or a hostile frontier to attack.";
                     }
                     else if (!selected) status = "Click near your army to select it.";
                     return;
                 }
 
+                hasPendingCampaignAttack = false;
                 if (BuildRoute(hit.point))
                     status = "A* route found. Moving to destination.";
                 else
@@ -473,6 +512,12 @@ namespace Eldoria.WorldPrototype
                 {
                     hasDestination = false;
                     status = "Army arrived.";
+                    if (hasPendingCampaignAttack)
+                    {
+                        int targetX = pendingCampaignAttackX, targetZ = pendingCampaignAttackZ;
+                        hasPendingCampaignAttack = false;
+                        ResolveCampaignTileEncounter(targetX, targetZ);
+                    }
                 }
             }
             Vector3 direction = new Vector3(target.x - transform.position.x, 0f, target.z - transform.position.z);
@@ -480,10 +525,107 @@ namespace Eldoria.WorldPrototype
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 5f);
         }
 
+        private void ResolveCampaignTileEncounter(int tileX, int tileZ)
+        {
+            if (worldBootstrap == null || playerForce == null || IsDefeated) return;
+            PrototypeTerritoryTile tile = worldBootstrap.GetCampaignTile(tileX, tileZ);
+            if (tile == null || string.IsNullOrEmpty(tile.ownerFactionId) ||
+                tile.ownerFactionId == "PLAYER" || !worldBootstrap.IsPlayerAtWarWith(tile.ownerFactionId) ||
+                !worldBootstrap.IsPlayerBorderTile(tile.ownerFactionId, tileX, tileZ))
+            {
+                status = "The selected frontier is no longer a valid war target.";
+                return;
+            }
+
+            string targetFaction = tile.ownerFactionId;
+            PrototypeForce attackingForce = CopyForce(playerForce);
+            List<PrototypeVassalDispatchRecord> vassalDispatches = null;
+            int supportingVassals = 0;
+            if (selectedCommand == "vassal_strike")
+            {
+                if (!worldBootstrap.CanPlayerCallVassalStrike())
+                {
+                    status = "A Grand Lord or King with direct vassals is required for a vassal strike.";
+                    return;
+                }
+                PrototypeForce support = worldBootstrap.PreparePlayerVassalStrike(targetFaction, out vassalDispatches);
+                if (vassalDispatches == null || vassalDispatches.Count == 0)
+                {
+                    status = "No loyal vassals answered the strike request.";
+                    return;
+                }
+                AddForce(attackingForce, support);
+                supportingVassals = vassalDispatches.Count;
+            }
+
+            PrototypeForce defenderForce = new PrototypeForce {
+                spearman=tile.garrisonSpearmen, archer=tile.garrisonArchers
+            };
+            string terrain = worldBootstrap.GetCombatTerrainAt(transform.position);
+            bool assault = selectedCommand == "assault" || selectedCommand == "vassal_strike";
+            PrototypeCombatResult result = PrototypeCombatRules.Resolve(
+                selectedCommand == "vassal_strike" ? "assault" : selectedCommand,
+                attackingForce, defenderForce, tile.wallLevel, tile.buildingLevel,
+                tile.loyalty, terrain, true);
+            playerForce.ApplyLoss(result.attackerLoss);
+            if (supportingVassals > 0)
+                worldBootstrap.ApplyPlayerVassalStrikeLosses(vassalDispatches, result.attackerLoss);
+            defenderForce.ApplyLoss(result.defenderLoss);
+            tile.garrisonSpearmen = defenderForce.spearman;
+            tile.garrisonArchers = defenderForce.archer;
+
+            if (assault)
+            {
+                tile.wallLevel = Mathf.Max(0, tile.wallLevel - result.wallReduction);
+                tile.buildingLevel = Mathf.Max(0, tile.buildingLevel - result.buildingDamage);
+                tile.loyalty = Mathf.Clamp(tile.loyalty + result.loyaltyDelta, 0, 100);
+            }
+
+            string lootText = string.Empty;
+            if (selectedCommand == "raid" && result.winner == "attacker")
+            {
+                PrototypeResourceBundle loot;
+                if (worldBootstrap.TryPlunderFactionResources(targetFaction, 0.15f, out loot))
+                    lootText = " | LOOT W" + loot.wood + " S" + loot.stone + " I" +
+                        loot.iron + " F" + loot.food + " G" + loot.gold;
+            }
+
+            string captureText = string.Empty;
+            if (assault && result.captured && result.winner == "attacker")
+            {
+                string captureMessage;
+                if (worldBootstrap.TryCaptureCampaignTile(targetFaction, tileX, tileZ, out captureMessage))
+                {
+                    captureText = " | " + captureMessage;
+                    hasDestination = false;
+                    route.Clear();
+                    routeIndex = 0;
+                }
+            }
+
+            string summary = selectedCommand.ToUpperInvariant() + " vs " + targetFaction +
+                " — " + result.winner.ToUpperInvariant() +
+                " / OUR LOSSES " + result.attackerLoss.ToString("P0") +
+                " / GARRISON LOSSES " + result.defenderLoss.ToString("P0") +
+                " / LOYALTY " + tile.loyalty + lootText + captureText;
+            status = summary;
+            RecordCampaignDefenseResult(summary);
+
+            if (string.IsNullOrEmpty(captureText) && !IsDefeated)
+            {
+                hasDestination = false;
+                route.Clear();
+                routeIndex = 0;
+                Vector3 retreat = worldBootstrap.GetNearestPlayerOwnedWorldPosition(transform.position);
+                if (Vector3.Distance(retreat, transform.position) > cellSize * 0.5f && BuildRoute(retreat))
+                    status += " / WITHDRAWING TO FRIENDLY LAND";
+            }
+        }
+
         private void SetCommand(string command)
         {
             selectedCommand = command;
-            status = "Command selected: " + command.ToUpperInvariant() + ". Select an enemy garrison.";
+            status = "Command selected: " + command.ToUpperInvariant() + ". Select a hostile frontier tile or garrison.";
         }
 
         private static PrototypeForce CopyForce(PrototypeForce source)
