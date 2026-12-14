@@ -92,10 +92,14 @@ export interface V3CombatMigrationPreview {
 const TERRAIN_MAP: Readonly<Record<string, CombatTerrain>> = {
   snowfield: "snow",
   tundra: "snow",
+  snow_mountain: "snow",
   coast: "plains",
   jungle: "forest",
   forest: "forest",
+  grassland: "plains",
   highland: "highland",
+  mountain: "highland",
+  desert_mountain: "highland",
   desert: "plains",
   volcanic: "highland",
 };
