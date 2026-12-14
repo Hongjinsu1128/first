@@ -41,8 +41,10 @@ namespace Eldoria
                 landMask.Length != mapWidth * mapHeight || terrainClasses.Length != landMask.Length)
                 return false;
 
+            bool[] connectedLand = (bool[])landMask.Clone();
+            KeepLargestLandComponent(mapWidth, mapHeight, connectedLand);
             int landCount = 0;
-            for (int i = 0; i < landMask.Length; i++) if (landMask[i]) landCount++;
+            for (int i = 0; i < connectedLand.Length; i++) if (connectedLand[i]) landCount++;
             if (landCount < ids.Count) return false;
 
             width = mapWidth; height = mapHeight; seed = worldSeed; turn = 0;
@@ -53,7 +55,7 @@ namespace Eldoria
             {
                 int index = z * width + x;
                 tiles.Add(new PrototypeTerritoryTile {
-                    x=x, z=z, isLand=landMask[index], terrainClass=terrainClasses[index],
+                    x=x, z=z, isLand=connectedLand[index], terrainClass=terrainClasses[index],
                     ownerFactionId=string.Empty, isCapital=false, claimedTurn=0
                 });
             }
@@ -94,6 +96,76 @@ namespace Eldoria
                 capitals.Add(best);
             }
             return true;
+        }
+
+        private static void KeepLargestLandComponent(int mapWidth, int mapHeight, bool[] land)
+        {
+            var visited = new bool[land.Length];
+            var largest = new List<int>();
+            var queue = new Queue<int>();
+            for (int start = 0; start < land.Length; start++)
+            {
+                if (!land[start] || visited[start]) continue;
+                var component = new List<int>();
+                queue.Clear(); queue.Enqueue(start); visited[start] = true;
+                while (queue.Count > 0)
+                {
+                    int index = queue.Dequeue();
+                    component.Add(index);
+                    int x = index % mapWidth, z = index / mapWidth;
+                    EnqueueLand(x - 1, z, mapWidth, mapHeight, land, visited, queue);
+                    EnqueueLand(x + 1, z, mapWidth, mapHeight, land, visited, queue);
+                    EnqueueLand(x, z - 1, mapWidth, mapHeight, land, visited, queue);
+                    EnqueueLand(x, z + 1, mapWidth, mapHeight, land, visited, queue);
+                }
+                if (component.Count > largest.Count) largest = component;
+            }
+            var keep = new bool[land.Length];
+            for (int i = 0; i < largest.Count; i++) keep[largest[i]] = true;
+            for (int i = 0; i < land.Length; i++) land[i] = keep[i];
+        }
+
+        private static void EnqueueLand(int x, int z, int mapWidth, int mapHeight,
+            bool[] land, bool[] visited, Queue<int> queue)
+        {
+            if (x < 0 || z < 0 || x >= mapWidth || z >= mapHeight) return;
+            int index = z * mapWidth + x;
+            if (!land[index] || visited[index]) return;
+            visited[index] = true;
+            queue.Enqueue(index);
+        }
+
+        private bool HasConnectedOwnership(string factionId)
+        {
+            int start = -1, owned = CountOwnedTiles(factionId);
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && tiles[i].ownerFactionId == factionId && tiles[i].isCapital)
+                { start = i; break; }
+            if (start < 0) return false;
+            var visited = new bool[tiles.Count];
+            var queue = new Queue<int>();
+            queue.Enqueue(start); visited[start] = true;
+            int reached = 0;
+            while (queue.Count > 0)
+            {
+                int index = queue.Dequeue(); reached++;
+                int x = index % width, z = index / width;
+                EnqueueOwned(x - 1, z, factionId, visited, queue);
+                EnqueueOwned(x + 1, z, factionId, visited, queue);
+                EnqueueOwned(x, z - 1, factionId, visited, queue);
+                EnqueueOwned(x, z + 1, factionId, visited, queue);
+            }
+            return reached == owned;
+        }
+
+        private void EnqueueOwned(int x, int z, string factionId, bool[] visited, Queue<int> queue)
+        {
+            PrototypeTerritoryTile t = GetTile(x, z);
+            if (t == null || !t.isLand || t.ownerFactionId != factionId) return;
+            int index = z * width + x;
+            if (visited[index]) return;
+            visited[index] = true;
+            queue.Enqueue(index);
         }
 
         public bool TryClaimAdjacent(string factionId, int claimTurn, out PrototypeTerritoryTile claimed)
@@ -157,6 +229,38 @@ namespace Eldoria
             }
         }
 
+        private bool IsLandmassConnected()
+        {
+            int first = -1, landCount = CountLandTiles();
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && tiles[i].isLand) { first = i; break; }
+            if (landCount == 0 || first < 0) return false;
+            var visited = new bool[tiles.Count];
+            var queue = new Queue<int>();
+            queue.Enqueue(first); visited[first] = true;
+            int reached = 0;
+            while (queue.Count > 0)
+            {
+                int index = queue.Dequeue(); reached++;
+                int x = index % width, z = index / width;
+                EnqueueLandTile(x - 1, z, visited, queue);
+                EnqueueLandTile(x + 1, z, visited, queue);
+                EnqueueLandTile(x, z - 1, visited, queue);
+                EnqueueLandTile(x, z + 1, visited, queue);
+            }
+            return reached == landCount;
+        }
+
+        private void EnqueueLandTile(int x, int z, bool[] visited, Queue<int> queue)
+        {
+            PrototypeTerritoryTile t = GetTile(x, z);
+            if (t == null || !t.isLand) return;
+            int index = z * width + x;
+            if (visited[index]) return;
+            visited[index] = true;
+            queue.Enqueue(index);
+        }
+
         public int CountOwnedTiles(string factionId)
         {
             int count = 0;
@@ -209,7 +313,7 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile t = savedTiles[i];
                 int x = i % savedWidth, z = i / savedWidth;
-                if (t == null || t.x != x || t.z != z || t.terrainClass < 0 ||
+                if (t == null || t.x != x || t.z != z || t.terrainClass < 0 || t.terrainClass > 3 || t.claimedTurn < 0 ||
                     (!string.IsNullOrEmpty(t.ownerFactionId) && !ids.Contains(t.ownerFactionId)) ||
                     (t.isCapital && (!t.isLand || string.IsNullOrEmpty(t.ownerFactionId) ||
                      !capitals.Add(t.ownerFactionId))) || (!t.isLand && !string.IsNullOrEmpty(t.ownerFactionId)))
@@ -222,6 +326,9 @@ namespace Eldoria
             if (capitals.Count != ids.Count) return false;
             width=savedWidth; height=savedHeight; seed=savedSeed; turn=Mathf.Max(0, savedTurn);
             factionIds=new List<string>(savedFactionIds); tiles=copy;
+            if (!IsLandmassConnected()) return false;
+            for (int i = 0; i < factionIds.Count; i++)
+                if (!HasConnectedOwnership(factionIds[i])) return false;
             return true;
         }
 
