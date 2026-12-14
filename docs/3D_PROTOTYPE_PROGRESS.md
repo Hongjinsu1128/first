@@ -325,3 +325,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Raids remove a bounded share of the enemy AI treasury and automatically withdraw the player army to friendly land; vassal strikes add direct-vassal forces to the assault.
 - Campaign battle results, war score, garrison casualties, fortification damage, loyalty, plunder, and territory transfer feed the existing save, diplomacy, and endgame systems.
 - Sovereign capitals now have visible castle landmarks, towns have settlement landmarks, and AI field armies have separate faction banners on the same clickable continent.
+
+
+## Foundation 66 — persistent campaign chronicle
+
+- The Chronicle tab now shows a rolling 24-event campaign history alongside current faction hierarchy, territory, AI nation, war, army, and recent player battle summaries.
+- Events record AI settlement founding and expansion, vassal tribute and rebellion, autonomous vassal acceptance, war declarations, battles, peace, player settlement founding, frontier claims, diplomacy, raids, industry upgrades, and conquests.
+- The event list is included in versioned campaign saves and restored with the campaign, so the world history remains visible after closing and reopening the prototype.
