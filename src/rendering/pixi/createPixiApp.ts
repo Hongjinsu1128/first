@@ -170,9 +170,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
 
       const tileStateByPosition = new Map(state.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
       if (state.worldTiles !== lastTerrainTiles) {
-        tileLayer.clear();
         terrainDetailLayer.clear();
-        const orderedTiles = [...state.worldTiles].sort((a, b) => (a.x + a.y) - (b.x + b.y) || a.x - b.x);
         tileLayer.removeChildren().forEach((child) => child.destroy());
         const orderedTiles = [...state.worldTiles].sort((a, b) => (a.x + a.y) - (b.x + b.y) || a.x - b.x);
         for (const tile of orderedTiles) {
