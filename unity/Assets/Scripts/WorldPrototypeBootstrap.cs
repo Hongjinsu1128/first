@@ -853,15 +853,20 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
             bool declaredWar = false;
+            bool existingWar = warSystem != null &&
+                warSystem.GetActiveWar("PLAYER", formerOverlord) != null;
             string warReason = string.Empty;
-            if (warSystem != null && territoryWorld != null &&
+            if (existingWar) declaredWar = true;
+            else if (warSystem != null && territoryWorld != null &&
                 territoryWorld.AreFactionsAdjacent("PLAYER", formerOverlord))
                 declaredWar = warSystem.DeclareWar(factionHierarchy, territoryWorld,
                     "PLAYER", formerOverlord, territoryWorld.turn, out warReason);
             if (declaredWar)
             {
-                message = "Independence declared. War has begun against " + formerOverlord + ".";
-                RecordCampaignEvent("PLAYER declared independence and war against " + formerOverlord + ".");
+                message = existingWar
+                    ? "Independence declared. The existing war against " + formerOverlord + " continues."
+                    : "Independence declared. War has begun against " + formerOverlord + ".";
+                RecordCampaignEvent("PLAYER declared independence and entered war with " + formerOverlord + ".");
             }
             else
             {
