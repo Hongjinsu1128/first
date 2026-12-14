@@ -23,9 +23,13 @@ namespace Eldoria.Editor
             Check(ai.Nations[0].turnsOperated == 1 && ai.Nations[0].food < startingFood,
                 "AI economy produces and pays food upkeep deterministically");
 
-            for (int i = 0; i < 12; i++) ai.AdvanceHour();
-            Check(ai.Nations[0].farms > 0 || ai.Nations[0].food > 0,
-                "AI changes economic priorities to protect food reserves");
+            ai.Nations[0].food = 10;
+            ai.Nations[0].wood = 40;
+            ai.Nations[0].gold = 40;
+            ai.AdvanceHour();
+            Check(ai.Nations[0].currentGoal == PrototypeAiStrategicGoal.SecureFood &&
+                ai.Nations[0].farms > 0,
+                "AI responds to a food crisis with farm construction");
             Check(ai.Nations[0].lastDecision != "Founding administration",
                 "AI records an executed strategic decision");
 
