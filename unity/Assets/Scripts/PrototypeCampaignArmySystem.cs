@@ -298,7 +298,7 @@ namespace Eldoria
                 if (vassal == null || vassal.vassalTerms == null ||
                     wars.IsFactionAtWar(vassal.factionId)) continue;
                 PrototypeVassalState loyalty = PrototypeVassalRules.GetVassalState(vassal.vassalTerms.discontent);
-                if (loyalty >= PrototypeVassalState.Disloyal) continue;
+                if (loyalty == PrototypeVassalState.Disloyal || loyalty == PrototypeVassalState.Rebellion) continue;
                 if (loyalty == PrototypeVassalState.Restless &&
                     DeterministicDispatchRoll(vassal.factionId, currentTurn, worldSeed) < 0.30f) continue;
                 PrototypeAiNationState nation = FindNation(nations, vassal.factionId);
