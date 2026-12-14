@@ -235,3 +235,20 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Joint attacks include dispatched battering rams and catapults as well as infantry, archers, and cavalry.
 - Casualties are applied to the dispatched share of every unit type; siege forces are no longer treated as free support.
 - Editor validation covers siege-force participation and proportional support casualties. Run via **Eldoria > Validation > Run Campaign Army Checks**.
+
+
+## Foundation 56 — player vassal strike orders
+
+- Added a dedicated **Vassal Strike** field command, available to a Grand Lord or King with direct vassals.
+- The strike assembles policy-scaled shares of each answering vassal's infantry, archers, cavalry, battering rams, and catapults.
+- Restless vassals can refuse using the canonical refusal probability and a deterministic campaign roll; disloyal/rebellious vassals do not dispatch.
+- Battle casualties are applied only to the dispatched share and are deducted from each vassal's own persistent army.
+- Vassal strike command selection persists with the player army save. Editor checks cover dispatch composition, siege participation, casualty return, and disloyal refusal.
+
+## Foundation 57 — campaign command screen
+
+- Replaced the single long field-command panel with five navigable campaign tabs: Overview, Economy, Military, Diplomacy, and Chronicle.
+- Added a dark, restrained fantasy strategy HUD with a persistent world-speed bar and scrollable tab content, keeping the 3D continent visible behind the interface.
+- Economy, field orders, vassal strike, save/load, frontier claims, treaty negotiation, vassal policy, war declarations, and peace actions are grouped by their gameplay role.
+- Expanded the UI click-blocking region to match the responsive campaign panel so diplomacy and lower-panel buttons cannot accidentally issue map movement orders.
+- This is the integrated prototype campaign HUD; final visual QA and interaction verification still require the Unity Editor.
