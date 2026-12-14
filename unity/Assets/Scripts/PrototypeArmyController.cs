@@ -52,7 +52,24 @@ namespace Eldoria.WorldPrototype
         public int GetStrategicMilitaryStrength()
         {
             return playerForce == null ? 0 :
-                playerForce.spearman + playerForce.archer + playerForce.cavalry * 2;
+                playerForce.spearman + playerForce.archer + playerForce.cavalry * 2 +
+                playerForce.ram * 2 + playerForce.catapult * 3;
+        }
+
+        public PrototypeForce GetForceSnapshot()
+        {
+            return playerForce == null ? new PrototypeForce() : CopyForce(playerForce);
+        }
+
+        public void ApplyCampaignBattleLoss(float lossRatio, string battleSummary)
+        {
+            if (playerForce == null) return;
+            playerForce.ApplyLoss(lossRatio);
+            lastBattleSummary = (battleSummary ?? "Campaign defense resolved.") +
+                " | YOUR SURVIVORS " + playerForce.Total;
+            status = lastBattleSummary;
+            battleLog.Insert(0, lastBattleSummary);
+            if (battleLog.Count > 5) battleLog.RemoveAt(battleLog.Count - 1);
         }
 
         private void Start()
