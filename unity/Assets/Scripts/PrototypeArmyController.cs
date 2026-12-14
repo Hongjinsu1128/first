@@ -95,6 +95,8 @@ namespace Eldoria.WorldPrototype
             if (Input.GetKeyDown(KeyCode.Alpha2)) { selectedCommand = "skirmish"; status = "Command: Skirmish"; }
             if (Input.GetKeyDown(KeyCode.Alpha3)) { selectedCommand = "assault"; status = "Command: Full assault"; }
             if (worldCamera == null || !Input.GetMouseButtonDown(0)) return;
+            Vector2 guiMouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+            if (new Rect(12, 12, 560, 550).Contains(guiMouse)) return;
 
             Ray ray = worldCamera.ScreenPointToRay(Input.mousePosition);
             if (!Physics.Raycast(ray, out RaycastHit hit, 1000f)) return;
