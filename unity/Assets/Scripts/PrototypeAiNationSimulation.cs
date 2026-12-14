@@ -374,7 +374,7 @@ namespace Eldoria
                     factionId=n.factionId, wood=n.wood, stone=n.stone, iron=n.iron, food=n.food, gold=n.gold,
                     farms=n.farms, lumberyards=n.lumberyards, quarries=n.quarries, mines=n.mines, markets=n.markets,
                     settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry,
-                    prestige=n.prestige, familyHeirlooms=n.familyHeirlooms,
+                    prestige=n.prestige, familyHeirlooms=n.familyHeirlooms, imperialHeirlooms=n.imperialHeirlooms,
                     turnsOperated=n.turnsOperated, currentGoal=n.currentGoal, lastDecision=n.lastDecision,
                     foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions, ownedTiles=n.ownedTiles
                 });
