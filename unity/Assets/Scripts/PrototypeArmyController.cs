@@ -472,20 +472,20 @@ namespace Eldoria.WorldPrototype
                     selectedIndex = Mathf.Clamp(selectedIndex, 0, visibleCount - 1);
                     selectedIndex = GUI.SelectionGrid(new Rect(24, 490, 530, 44), selectedIndex, visible, Mathf.Min(4, visibleCount));
                     selectedDiplomacyTarget = visible[selectedIndex];
-                    if (GUI.Button(new Rect(24, 540, 170, 28), "Declare Border War"))
+                    if (GUI.Button(new Rect(24, 558, 170, 28), "Declare Border War"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerDeclareWar(selectedDiplomacyTarget, out reason);
                         status = reason;
                     }
-                    if (GUI.Button(new Rect(204, 540, 170, 28), "Offer Vassalage"))
+                    if (GUI.Button(new Rect(204, 558, 170, 28), "Offer Vassalage"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerOfferVassalage(selectedDiplomacyTarget, out reason);
                         status = reason;
                     }
                     if (vassals.Contains(selectedDiplomacyTarget) &&
-                        GUI.Button(new Rect(384, 540, 170, 28), "Cycle Tribute Policy"))
+                        GUI.Button(new Rect(384, 558, 170, 28), "Cycle Tribute Policy"))
                     {
                         string reason;
                         worldBootstrap.CyclePlayerVassalPolicy(selectedDiplomacyTarget, out reason);
@@ -495,63 +495,67 @@ namespace Eldoria.WorldPrototype
                 else GUI.Label(new Rect(24, 490, 530, 28), "No adjacent sovereign faction.");
                 if (!string.IsNullOrEmpty(selectedDiplomacyTarget))
                 {
-                    if (GUI.Button(new Rect(24, 572, 170, 28), "Non-Aggression"))
+                    if (GUI.Button(new Rect(24, 590, 170, 28), "Non-Aggression"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.NonAggression, out reason);
                         status = reason;
                     }
-                    if (GUI.Button(new Rect(204, 572, 170, 28), "Trade Pact"))
+                    if (GUI.Button(new Rect(204, 590, 170, 28), "Trade Pact"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.TradePact, out reason);
                         status = reason;
                     }
-                    if (GUI.Button(new Rect(384, 572, 170, 28), "Alliance"))
+                    if (GUI.Button(new Rect(384, 590, 170, 28), "Alliance"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.Alliance, out reason);
                         status = reason;
                     }
                     if (worldBootstrap.GetPlayerTreaty(selectedDiplomacyTarget) != PrototypeTreatyType.None &&
-                        GUI.Button(new Rect(24, 604, 170, 28), "Break Treaty"))
+                        GUI.Button(new Rect(24, 622, 170, 28), "Break Treaty"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerBreakTreaty(selectedDiplomacyTarget, out reason);
                         status = reason;
                     }
                 }
+                GUI.Label(new Rect(24, 536, 530, 18), string.IsNullOrEmpty(selectedDiplomacyTarget)
+                    ? "NO DIPLOMATIC TARGET" : selectedDiplomacyTarget + "  |  RELATION " +
+                    worldBootstrap.GetPlayerRelationScore(selectedDiplomacyTarget) + "  |  " +
+                    worldBootstrap.GetPlayerTreaty(selectedDiplomacyTarget));
                 List<string> activeWars = worldBootstrap.GetPlayerActiveWarTargets();
                 if (activeWars.Count > 0)
                 {
-                    if (GUI.Button(new Rect(204, 604, 170, 28), "Make Peace"))
+                    if (GUI.Button(new Rect(204, 622, 170, 28), "Make Peace"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerMakePeace(activeWars[0], out reason);
                         status = reason;
                     }
-                    if (GUI.Button(new Rect(384, 604, 170, 28), "Peace + Border"))
+                    if (GUI.Button(new Rect(384, 622, 170, 28), "Peace + Border"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerMakePeaceWithBorderTransfer(activeWars[0], out reason);
                         status = reason;
                     }
                 }
-                GUI.Label(new Rect(24, 636, 545, 90), worldBootstrap.GetFactionHierarchySummary() + "\n" +
+                GUI.Label(new Rect(24, 654, 545, 90), worldBootstrap.GetFactionHierarchySummary() + "\n" +
                     worldBootstrap.GetAiNationSummary() + "\n" + worldBootstrap.GetWarSystemSummary() + "  |  " +
                     worldBootstrap.GetPlayerWarSummary() + "\n" + worldBootstrap.GetTerritoryWorldSummary() +
                     "\n" + worldBootstrap.GetPlayerVassalSummary() + "\n" + worldBootstrap.GetPlayerDiplomacySummary());
             }
-            GUI.Label(new Rect(24, 730, 400, 18), "WORLD TIME  " +
+            GUI.Label(new Rect(24, 748, 400, 18), "WORLD TIME  " +
                 (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
                 "   |   Space: pause / resume");
-            if (GUI.Button(new Rect(24, 754, 105, 30), "Pause"))
+            if (GUI.Button(new Rect(24, 772, 105, 30), "Pause"))
                 SetSimulationSpeed(0f);
-            if (GUI.Button(new Rect(135, 754, 105, 30), "1x"))
+            if (GUI.Button(new Rect(135, 772, 105, 30), "1x"))
                 SetSimulationSpeed(1f);
-            if (GUI.Button(new Rect(246, 754, 105, 30), "2x"))
+            if (GUI.Button(new Rect(246, 772, 105, 30), "2x"))
                 SetSimulationSpeed(2f);
-            if (GUI.Button(new Rect(357, 754, 105, 30), "3x"))
+            if (GUI.Button(new Rect(357, 772, 105, 30), "3x"))
                 SetSimulationSpeed(3f);
         }
 
