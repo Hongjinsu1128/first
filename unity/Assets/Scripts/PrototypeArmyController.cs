@@ -887,7 +887,7 @@ namespace Eldoria.WorldPrototype
                 GUILayout.Label("Recruitment consumes food and materials; food upkeep is charged each campaign hour.", campaignMutedStyle);
                 GUILayout.Label(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Claim Frontier", campaignButtonStyle))
+                if (GUILayout.Button("Claim Frontier  /  W10 F5 G5", campaignButtonStyle))
                     status = worldBootstrap.TryPlayerClaimAdjacent() ? "Adjacent frontier claimed." : "No reachable unclaimed land.";
                 if (GUILayout.Button("Save", campaignButtonStyle))
                 {
