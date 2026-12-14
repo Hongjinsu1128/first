@@ -50,7 +50,6 @@ namespace Eldoria.WorldPrototype
 
             BuildOcean();
             BuildTerrain();
-            BuildMountainLandmarks();
             BuildRockOutcrops();
             BuildRiver();
             BuildLakes();
@@ -75,23 +74,22 @@ namespace Eldoria.WorldPrototype
             }
         }
 
+        // Signed normalized distance to one connected continental shoreline.
+        // Low-frequency domain warping forms broad bays and peninsulas; no angular sine scalloping.
         private float CoastDistance(float x, float z)
         {
+            float worldSize = mapSize * cellSize;
+            float center = worldSize * 0.5f;
             float offsetX = seed * 0.0137f;
             float offsetZ = seed * 0.0271f;
-            float center = mapSize * cellSize * 0.5f;
-            float nx = (x - center) / (mapSize * cellSize * 0.5f);
-            float nz = (z - center) / (mapSize * cellSize * 0.5f);
-            float angleNoise = Mathf.PerlinNoise((x + offsetX + 419f) * 0.055f, (z + offsetZ - 307f) * 0.055f);
-            float broadNoise = Mathf.PerlinNoise((x + offsetX - 173f) * 0.021f, (z + offsetZ + 91f) * 0.021f);
-            float angle = Mathf.Atan2(nz, nx);
-            float continentalBays = Mathf.Sin(angle * 3f + 0.45f) * 0.055f +
-                                     Mathf.Sin(angle * 5f - 1.1f) * 0.032f +
-                                     Mathf.Sin(angle * 7f + 0.8f) * 0.018f;
-            float irregularity = (angleNoise - 0.5f) * 0.20f +
-                                 (broadNoise - 0.5f) * 0.12f + continentalBays;
-            float ellipticalRadius = Mathf.Sqrt(nx * nx * 0.92f + nz * nz * 1.08f);
-            return 1f - (ellipticalRadius + irregularity);
+            float nx = (x - center) / (worldSize * 0.5f);
+            float nz = (z - center) / (worldSize * 0.5f);
+            float warpX = (Mathf.PerlinNoise((x + offsetX + 173f) * 0.010f, (z + offsetZ) * 0.010f) - 0.5f) * 0.13f;
+            float warpZ = (Mathf.PerlinNoise((x + offsetX) * 0.010f, (z + offsetZ + 419f) * 0.010f) - 0.5f) * 0.13f;
+            float broadCoast = Mathf.PerlinNoise((x + offsetX - 307f) * 0.0065f, (z + offsetZ + 211f) * 0.0065f);
+            float radial = Mathf.Sqrt(Mathf.Pow((nx + warpX) * 0.96f, 2f) + Mathf.Pow((nz + warpZ) * 1.04f, 2f));
+            float coastalVariation = (broadCoast - 0.5f) * 0.075f;
+            return 1f - (radial + coastalVariation);
         }
 
         private float ContinentalSpine(float x, float z)
@@ -106,27 +104,55 @@ namespace Eldoria.WorldPrototype
             return Vector2.Distance(point, nearest);
         }
 
+        // Macro terrain follows a simplified geomorphology model:
+        // continental uplift -> broad plateaus/hills -> convergent mountain belt -> coastal shelf.
+        // Seeded noise only perturbs these landforms; it does not independently place mountains.
         private float HeightAt(float x, float z)
         {
             float offsetX = seed * 0.0137f;
             float offsetZ = seed * 0.0271f;
-            float broad = Mathf.PerlinNoise((x + offsetX) * noiseScale * 0.48f, (z + offsetZ) * noiseScale * 0.48f);
-            float detail = Mathf.PerlinNoise((x + offsetX + 173f) * noiseScale * 2.7f, (z + offsetZ - 91f) * noiseScale * 2.7f);
-            float warpedX = x + (Mathf.PerlinNoise(x * 0.025f + 17f, z * 0.025f) - 0.5f) * 18f;
-            float warpedZ = z + (Mathf.PerlinNoise(x * 0.025f, z * 0.025f + 31f) - 0.5f) * 18f;
-            float ridgeNoise = Mathf.PerlinNoise((warpedX + offsetX - 63f) * noiseScale * 0.34f, (warpedZ + offsetZ + 211f) * noiseScale * 0.34f);
-            float ridge = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(ridgeNoise * 2f - 1f)), 3.0f);
-            float spineDistance = ContinentalSpine(x, z);
-            float spineWidth = cellSize * 2.4f;
-            float spineMask = Mathf.Exp(-(spineDistance * spineDistance) / (spineWidth * spineWidth));
-            float parallelRange = Mathf.Exp(-Mathf.Pow((spineDistance - cellSize * 3.2f) / (cellSize * 1.8f), 2f));
-            float mountainRelief = ridge * (spineMask + parallelRange * 0.38f) * heightScale * 2.7f;
-            float foothills = Mathf.SmoothStep(0.30f, 0.78f, broad) * heightScale * 0.62f;
-            float rollingLand = (broad - 0.40f) * heightScale * 1.35f;
-            float secondaryRidges = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(detail * 2f - 1f)), 2.4f) * heightScale * 0.24f;
-            float landform = Mathf.Max(0.18f, 0.95f + rollingLand + foothills + mountainRelief + secondaryRidges);
-            float coast = Mathf.SmoothStep(-0.035f, 0.075f, CoastDistance(x, z));
-            return Mathf.Lerp(0.035f, landform, coast);
+            float worldSize = mapSize * cellSize;
+            float broad = Mathf.PerlinNoise((x + offsetX) * noiseScale * 0.34f, (z + offsetZ) * noiseScale * 0.34f);
+            float regional = Mathf.PerlinNoise((x + offsetX + 173f) * noiseScale * 0.82f, (z + offsetZ - 91f) * noiseScale * 0.82f);
+            float detail = Mathf.PerlinNoise((x + offsetX - 307f) * noiseScale * 2.1f, (z + offsetZ + 419f) * noiseScale * 2.1f);
+
+            float warpX = (Mathf.PerlinNoise(x * 0.012f + 17f, z * 0.012f) - 0.5f) * cellSize * 2.2f;
+            float warpZ = (Mathf.PerlinNoise(x * 0.012f, z * 0.012f + 31f) - 0.5f) * cellSize * 2.2f;
+            float spineDistance = ContinentalSpine(x + warpX, z + warpZ);
+            float mountainWidth = worldSize * 0.055f;
+            float orogeny = Mathf.Exp(-(spineDistance * spineDistance) / (mountainWidth * mountainWidth));
+            float ridgeNoise = Mathf.PerlinNoise((x + offsetX - 63f) * noiseScale * 0.72f, (z + offsetZ + 211f) * noiseScale * 0.72f);
+            float ridgeSharpness = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(ridgeNoise * 2f - 1f)), 1.65f);
+            float mountainRelief = orogeny * (0.58f + ridgeSharpness * 0.72f) * heightScale * 2.15f;
+
+            float foothillMask = Mathf.Exp(-Mathf.Pow(spineDistance / (mountainWidth * 2.7f), 2f));
+            float foothills = foothillMask * Mathf.SmoothStep(0.28f, 0.72f, regional) * heightScale * 0.72f;
+            float plateau = (broad - 0.40f) * heightScale * 1.15f;
+            float rollingHills = (regional - 0.5f) * heightScale * 0.48f;
+            float erodedRelief = (detail - 0.5f) * heightScale * 0.16f;
+            float interiorUplift = Mathf.SmoothStep(0.02f, 0.65f, CoastDistance(x, z)) * heightScale * 0.22f;
+            float landform = Mathf.Max(0.12f, 0.82f + plateau + rollingHills + foothills + mountainRelief + erodedRelief + interiorUplift);
+
+            // A broad shelf and low coastal plain rise gradually toward the continental interior.
+            float coastDistance = CoastDistance(x, z);
+            float coastMask = Mathf.SmoothStep(-0.025f, 0.12f, coastDistance);
+            float shelf = Mathf.SmoothStep(0.0f, 0.24f, coastDistance);
+            float coastalElevation = Mathf.Lerp(0.10f, landform, shelf);
+            return Mathf.Lerp(0.035f, coastalElevation, coastMask);
+        }
+
+        // Simplified prevailing-wind rainfall: moist air enters from the west,
+        // rises on the windward mountain slope, then dries behind the ridge.
+        private float MoistureAt(float x, float z)
+        {
+            float worldSize = mapSize * cellSize;
+            float baseRain = 0.42f + Mathf.PerlinNoise((x + seed * 0.17f) * 0.010f, (z - seed * 0.11f) * 0.010f) * 0.20f;
+            float ridgeSigned = (x / Mathf.Max(1f, worldSize) - 0.5f) * 0.72f +
+                                (z / Mathf.Max(1f, worldSize) - 0.5f) * 0.28f;
+            float windwardBoost = Mathf.SmoothStep(-0.22f, -0.02f, ridgeSigned) * 0.20f;
+            float rainShadow = Mathf.SmoothStep(0.02f, 0.28f, ridgeSigned) * 0.27f;
+            float coastalHumidity = Mathf.SmoothStep(0.02f, 0.42f, CoastDistance(x, z)) * -0.08f;
+            return Mathf.Clamp01(baseRain + windwardBoost - rainShadow + coastalHumidity);
         }
 
         private void BuildOcean()
@@ -183,7 +209,7 @@ namespace Eldoria.WorldPrototype
                              Mathf.Abs(h - HeightAt(worldX, worldZ - sampleDistance))) / Mathf.Max(0.01f, sampleDistance);
                 }
                 float elevation = h / Mathf.Max(0.01f, heightScale);
-                float moisture = Mathf.PerlinNoise((worldX + seed * 0.17f) * 0.018f, (worldZ - seed * 0.11f) * 0.018f);
+                float moisture = MoistureAt(worldX, worldZ);
                 Color dryGrass = new Color(0.55f, 0.50f, 0.29f);
                 Color lushGrass = new Color(0.24f, 0.39f, 0.25f);
                 Color grassTone = Color.Lerp(dryGrass, lushGrass, Mathf.SmoothStep(0.28f, 0.76f, moisture));
