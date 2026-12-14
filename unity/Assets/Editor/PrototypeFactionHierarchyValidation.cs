@@ -37,11 +37,20 @@ namespace Eldoria.Editor
             bool accepted = hierarchy.TryAcceptVassal("PLAYER", "AI_001", relation, out score, out reason);
             Check(accepted && score >= 100, "Existing AI faction becomes vassal without deletion");
             Check(hierarchy.Find("AI_001").overlordId == "PLAYER", "Political parent link assigned");
+            Check(hierarchy.Find("AI_001").vassalTerms != null &&
+                hierarchy.Find("AI_001").vassalTerms.policy == PrototypeTributePolicy.Standard,
+                "Vassal tribute terms attach to the existing faction");
+            var restored = new PrototypeFactionHierarchy();
+            Check(restored.Restore(hierarchy.CreateSaveCopy()) &&
+                restored.Find("AI_001").vassalTerms != null &&
+                restored.Find("AI_001").vassalTerms.discontent == relation.discontent,
+                "Vassal terms survive hierarchy save/load copy");
             Check(hierarchy.Factions.Count == 50, "Vassalage does not create or delete factions");
             Check(!hierarchy.TryAcceptVassal("PLAYER", "AI_001", relation, out score, out reason),
                 "Already-subordinate faction cannot be accepted twice");
-            Check(hierarchy.ReleaseVassal("PLAYER", "AI_001") && hierarchy.Find("AI_001").IsIndependent,
-                "Released faction returns to independence");
+            Check(hierarchy.ReleaseVassal("PLAYER", "AI_001") && hierarchy.Find("AI_001").IsIndependent &&
+                hierarchy.Find("AI_001").vassalTerms == null,
+                "Released faction returns to independence and clears overlord terms");
             Check(hierarchy.SetFactionProgress("AI_002", 8, 2, 1200, 5, 2), "Faction progression input accepted");
             hierarchy.RefreshAllRanks();
             Check(hierarchy.Find("AI_002").rank == PrototypeRulerRank.King, "AI rank promotion follows king threshold");
