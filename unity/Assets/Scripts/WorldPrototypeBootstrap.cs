@@ -2165,7 +2165,8 @@ namespace Eldoria.WorldPrototype
                 !string.IsNullOrEmpty(tile.familyHeirloomId) ? "  /  Family relic" : string.Empty;
             selectedTerritorySummary = "TILE " + (x + 1) + "," + (z + 1) +
                 "  /  " + terrain + "  /  " + owner + rank + "\n" +
-                settlement + relic + "  /  Claimed turn " + tile.claimedTurn;
+                settlement + relic + "  /  Garrison S" + tile.garrisonSpearmen +
+                " A" + tile.garrisonArchers + "  /  Claimed turn " + tile.claimedTurn;
             UpdateSelectedTerritoryOutline();
         }
 
