@@ -287,3 +287,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - AI sovereigns make their first adjacent expansion on the opening campaign hour, then use a deterministic 4–7 hour expansion interval. The schedule is saved with each AI nation; intervening hours are used for economy, settlement works, and recruitment instead of claiming a tile every hour.
 - Territory validation checks that every starting four-tile realm is cardinally connected and has exactly two settlements.
 - AI validation checks the first expansion, the expansion cooldown, and persistence of the next scheduled expansion turn.
+
+
+## Foundation 62 — territory-owned economy
+
+- Player hourly production now comes from tiles actually owned by the player, plus industry bonuses in provinces where at least one player-owned tile remains.
+- Removed the old free baseline income from a hard-coded Player/Hostile 3×3 ownership array. The legacy array is no longer authoritative for production or campaign conquest.
+- Regional industry construction now checks real player tile ownership in the target province. Losing the last owned tile in a province suspends that province's industry output until it is retaken.
+- Economy HUD rates now include territory yields, active industry bonuses, trade income, and field-army food upkeep from the same production calculation used by the hourly tick and vassal tribute.
+- Capturing a campaign outpost transfers actual connected territory; it no longer grants an entire 3×3 region as a side effect.
+- The 3×3 province layer remains a prototype economic grouping for industry placement; it is not a separate territory ownership map.
