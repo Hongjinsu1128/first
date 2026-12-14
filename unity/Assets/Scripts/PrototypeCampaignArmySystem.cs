@@ -134,9 +134,9 @@ namespace Eldoria
                 var attackerForce = ToForce(attacker);
                 var defenderForce = ToForce(defender);
                 List<VassalSupport> attackerSupport = CollectVassalSupport(
-                    hierarchy, territory, nations, wars, war.attackerId, war.defenderId);
+                    hierarchy, nations, wars, war.attackerId, war.defenderId);
                 List<VassalSupport> defenderSupport = CollectVassalSupport(
-                    hierarchy, territory, nations, wars, war.defenderId, war.attackerId);
+                    hierarchy, nations, wars, war.defenderId, war.attackerId);
                 AddSupportForce(attackerForce, attackerSupport);
                 AddSupportForce(defenderForce, defenderSupport);
                 PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
@@ -286,9 +286,9 @@ namespace Eldoria
             }
         }
 
-        private static List<VassalSupport> CollectVassalSupport(PrototypeFactionHierarchy hierarchy,
-            PrototypeTerritoryWorld territory, IReadOnlyList<PrototypeAiNationState> nations,
-            PrototypeWarSystem wars, string overlordId, string targetFactionId)
+        private List<VassalSupport> CollectVassalSupport(PrototypeFactionHierarchy hierarchy,
+            IReadOnlyList<PrototypeAiNationState> nations, PrototypeWarSystem wars,
+            string overlordId, string targetFactionId)
         {
             var support = new List<VassalSupport>();
             List<PrototypeFaction> vassals = hierarchy.GetDirectVassals(overlordId);
@@ -300,11 +300,15 @@ namespace Eldoria
                 if (nation == null || nation.MilitaryStrength <= 0) continue;
                 float rate = PrototypeVassalRules.GetStrikeDispatchRate(vassal.vassalTerms.policy);
                 if (rate <= 0f) continue;
-                PrototypeCampaignArmyState supportArmy = null;
-                for (int a = 0; a < 1; a++) supportArmy = null;
-                for (int a = 0; a < vassals.Count; a++)
-                    if (vassals[a] != null && vassals[a].factionId == vassal.factionId)
-                    { supportArmy = null; break; }
+                int dispatched = Mathf.FloorToInt(nation.spearmen * rate) +
+                    Mathf.FloorToInt(nation.archers * rate) + Mathf.FloorToInt(nation.cavalry * rate);
+                if (dispatched <= 0) continue;
+                PrototypeCampaignArmyState supportArmy = FindArmy(vassal.factionId);
+                if (supportArmy != null)
+                {
+                    supportArmy.order = PrototypeCampaignArmyOrder.Support;
+                    supportArmy.targetFactionId = targetFactionId;
+                }
                 support.Add(new VassalSupport { nation=nation, army=supportArmy, dispatchRate=rate });
             }
             return support;
