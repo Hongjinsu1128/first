@@ -66,10 +66,12 @@ namespace Eldoria.Editor
             aiSimulation.Initialize(hierarchy);
             for (int i = 0; i < aiSimulation.Nations.Count; i++)
             {
+                aiSimulation.Nations[i].spearmen = 30;
+                aiSimulation.Nations[i].archers = 0;
                 if (aiSimulation.Nations[i].factionId == "AI_001")
-                { aiSimulation.Nations[i].spearmen = 100; aiSimulation.Nations[i].archers = 0; }
+                    aiSimulation.Nations[i].spearmen = 100;
                 if (aiSimulation.Nations[i].factionId == "AI_002")
-                { aiSimulation.Nations[i].spearmen = 10; aiSimulation.Nations[i].archers = 0; }
+                    aiSimulation.Nations[i].spearmen = 10;
             }
             var aiWars = new PrototypeWarSystem();
             var aiDecisions = aiWars.EvaluateAiBorderWars(hierarchy, aiTerritory,
