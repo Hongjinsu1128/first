@@ -965,6 +965,20 @@ namespace Eldoria.WorldPrototype
                     goldPerHour = samples > 0 ? 0.45f : 0f
                 };
             }
+
+            // The starting field army is sized to its actual four-tile core.
+            // Three established farms cover its canonical food upkeep from turn one.
+            if (territoryWorld != null)
+            {
+                int bestProvince = -1, bestOwned = 0;
+                for (int i = 0; i < regionEconomies.Length; i++)
+                {
+                    int owned = territoryWorld.CountOwnedTilesInRegion("PLAYER", i);
+                    if (owned > bestOwned) { bestOwned = owned; bestProvince = i; }
+                }
+                if (bestProvince >= 0 && regionEconomies[bestProvince] != null)
+                    regionEconomies[bestProvince].farmLevel = 3;
+            }
         }
 
         private void TickPrototypeEconomy()
