@@ -1048,6 +1048,52 @@ namespace Eldoria.WorldPrototype
             renderer.receiveShadows = false;
         }
 
+        private Vector2 FindSettlementSite(Vector2 preferred, float searchRadius)
+        {
+            // Keep settlement footprints on contiguous, gently sloping land rather than
+            // scattering buildings across arbitrary height samples.
+            float sampleStep = Mathf.Max(0.8f, cellSize * 0.45f);
+            int rings = Mathf.Max(1, Mathf.CeilToInt(searchRadius / sampleStep));
+            Vector2 best = preferred;
+            float bestScore = float.MaxValue;
+            bool found = false;
+            for (int z = -rings; z <= rings; z++)
+            for (int x = -rings; x <= rings; x++)
+            {
+                Vector2 candidate = preferred + new Vector2(x * sampleStep, z * sampleStep);
+                if (Vector2.Distance(candidate, preferred) > searchRadius) continue;
+                if (CoastDistance(candidate.x, candidate.y) < 0.045f) continue;
+                float elevation = HeightAt(candidate.x, candidate.y);
+                if (elevation < 0.55f || elevation > 5.8f) continue;
+                float probe = cellSize * 0.85f;
+                Vector2[] probes =
+                {
+                    candidate + new Vector2(probe, 0), candidate - new Vector2(probe, 0),
+                    candidate + new Vector2(0, probe), candidate - new Vector2(0, probe)
+                };
+                bool allLand = true;
+                float maxSlope = 0f;
+                for (int i = 0; i < probes.Length; i++)
+                {
+                    if (!IsLandAt(probes[i].x, probes[i].y)) { allLand = false; break; }
+                    float delta = Mathf.Abs(HeightAt(probes[i].x, probes[i].y) - elevation) / probe;
+                    maxSlope = Mathf.Max(maxSlope, delta);
+                }
+                if (!allLand || maxSlope > 0.72f) continue;
+                float moisture = MoistureAt(candidate.x, candidate.y);
+                float score = maxSlope * 8f + Mathf.Abs(elevation - 1.8f) * 0.16f +
+                              Mathf.Abs(moisture - 0.48f) * 0.45f +
+                              Vector2.Distance(candidate, preferred) / Mathf.Max(1f, searchRadius) * 0.12f;
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = candidate;
+                    found = true;
+                }
+            }
+            return found ? best : preferred;
+        }
+
         private struct RoadNode : System.IComparable<RoadNode>
         {
             public float score;
@@ -1064,12 +1110,12 @@ namespace Eldoria.WorldPrototype
             // Settlements are authored landmarks; their connecting roads are routed over the
             // generated landform, preferring gentle slopes and avoiding water.
             float size = mapSize * cellSize;
-            Vector2 keep = new Vector2(size * 0.70f, size * 0.58f);
-            Vector2 westHamlet = new Vector2(size * 0.43f, size * 0.42f);
-            Vector2 northHamlet = new Vector2(size * 0.61f, size * 0.23f);
-            Vector2 eastHamlet = new Vector2(size * 0.86f, size * 0.73f);
-            Vector2 westernCity = new Vector2(size * 0.22f, size * 0.55f);
-            Vector2 southernMarket = new Vector2(size * 0.55f, size * 0.86f);
+            Vector2 keep = FindSettlementSite(new Vector2(size * 0.70f, size * 0.58f), cellSize * 4.5f);
+            Vector2 westHamlet = FindSettlementSite(new Vector2(size * 0.43f, size * 0.42f), cellSize * 3.5f);
+            Vector2 northHamlet = FindSettlementSite(new Vector2(size * 0.61f, size * 0.23f), cellSize * 3.5f);
+            Vector2 eastHamlet = FindSettlementSite(new Vector2(size * 0.86f, size * 0.73f), cellSize * 3.5f);
+            Vector2 westernCity = FindSettlementSite(new Vector2(size * 0.22f, size * 0.55f), cellSize * 3.0f);
+            Vector2 southernMarket = FindSettlementSite(new Vector2(size * 0.55f, size * 0.86f), cellSize * 3.5f);
             CreateTerrainRoad("West Trade Road", westHamlet, keep, cellSize * 0.34f);
             CreateTerrainRoad("North Ridge Road", northHamlet, keep, cellSize * 0.30f);
             CreateTerrainRoad("East Village Road", keep, eastHamlet, cellSize * 0.32f);
@@ -1291,8 +1337,8 @@ namespace Eldoria.WorldPrototype
         {
             // Two larger regional settlements make the world read as a lived-in realm.
             float size = mapSize * cellSize;
-            Vector2 westernCity = new Vector2(size * 0.22f, size * 0.55f);
-            Vector2 northernTown = new Vector2(size * 0.49f, size * 0.16f);
+            Vector2 westernCity = FindSettlementSite(new Vector2(size * 0.22f, size * 0.55f), cellSize * 3.0f);
+            Vector2 northernTown = FindSettlementSite(new Vector2(size * 0.49f, size * 0.16f), cellSize * 3.0f);
             CreateHamlet("Western Walled Borough", westernCity, 14);
             CreateHamlet("Northern Highland Borough", northernTown, 10);
             CreateTownLandmark("Western Guildhall", westernCity, new Color(0.55f, 0.48f, 0.34f));
@@ -1649,8 +1695,9 @@ namespace Eldoria.WorldPrototype
 
         private void BuildSettlement()
         {
-            float x = mapSize * cellSize * 0.70f;
-            float z = mapSize * cellSize * 0.58f;
+            Vector2 keepSite = FindSettlementSite(new Vector2(mapSize * cellSize * 0.70f, mapSize * cellSize * 0.58f), cellSize * 4.5f);
+            float x = keepSite.x;
+            float z = keepSite.y;
             float y = HeightAt(x, z);
             var town = new GameObject("Hilltop Keep");
             town.transform.SetParent(generatedRoot, false);
@@ -1678,8 +1725,9 @@ namespace Eldoria.WorldPrototype
 
         private void BuildArmy()
         {
-            float x = mapSize * cellSize * 0.42f;
-            float z = mapSize * cellSize * 0.60f;
+            Vector2 armySite = FindSettlementSite(new Vector2(mapSize * cellSize * 0.42f, mapSize * cellSize * 0.60f), cellSize * 2.5f);
+            float x = armySite.x;
+            float z = armySite.y;
             var army = new GameObject("Player Army Formation");
             army.transform.SetParent(generatedRoot, false);
             army.transform.position = new Vector3(x, HeightAt(x, z) + 0.12f, z);
@@ -1700,8 +1748,9 @@ namespace Eldoria.WorldPrototype
 
         private void BuildEnemyGarrison()
         {
-            float x = mapSize * cellSize * 0.68f;
-            float z = mapSize * cellSize * 0.43f;
+            Vector2 enemySite = FindSettlementSite(new Vector2(mapSize * cellSize * 0.68f, mapSize * cellSize * 0.43f), cellSize * 2.8f);
+            float x = enemySite.x;
+            float z = enemySite.y;
             if (CoastDistance(x, z) < 0.10f) return;
             var camp = new GameObject("Enemy Border Garrison");
             camp.transform.SetParent(generatedRoot, false);
