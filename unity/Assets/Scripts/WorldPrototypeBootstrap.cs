@@ -709,6 +709,7 @@ namespace Eldoria.WorldPrototype
             army.AddPlayerUnits(force.spearman-oldSpearmen, force.archer-oldArchers,
                 force.cavalry-oldCavalry, force.ram-oldRams, force.catapult-oldCatapults);
             reason += " Rallied at " + rally.settlementId + ".";
+            RecordCampaignEvent("PLAYER recruited " + unitType + " at " + rally.settlementId + ".");
             return true;
         }
 
@@ -926,8 +927,10 @@ namespace Eldoria.WorldPrototype
                 reason = "Diplomacy system is unavailable.";
                 return false;
             }
-            return diplomacySystem.BreakTreaty("PLAYER", targetFactionId,
+            bool broken = diplomacySystem.BreakTreaty("PLAYER", targetFactionId,
                 territoryWorld == null ? 0 : territoryWorld.turn, out reason);
+            if (broken) RecordCampaignEvent("PLAYER broke its treaty with " + targetFactionId + ".");
+            return broken;
         }
 
         public PrototypeTreatyType GetPlayerTreaty(string targetFactionId)
