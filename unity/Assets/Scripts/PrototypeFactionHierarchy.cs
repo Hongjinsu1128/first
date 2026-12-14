@@ -11,6 +11,7 @@ namespace Eldoria
         public bool isPlayer;
         public string overlordId;
         public PrototypeRulerProfile profile = new PrototypeRulerProfile();
+        public PrototypeVassalRecord vassalTerms;
         public PrototypeRulerRank rank = PrototypeRulerRank.Lord;
         public int prestige;
         public int controlledSettlements;
@@ -98,6 +99,22 @@ namespace Eldoria
             return false;
         }
 
+        private static PrototypeVassalRecord CloneVassalTerms(PrototypeVassalRecord source, string vassalId)
+        {
+            if (source == null) return null;
+            return new PrototypeVassalRecord {
+                vassalId = vassalId ?? source.vassalId,
+                policy = source.policy,
+                discontent = Mathf.Clamp(source.discontent, 0, 100),
+                powerRatio = source.powerRatio,
+                hasExistingOverlord = source.hasExistingOverlord,
+                overlordPrestigeHigher = source.overlordPrestigeHigher,
+                isAdjacent = source.isAdjacent,
+                sharesEnemy = source.sharesEnemy,
+                warPressure = source.warPressure
+            };
+        }
+
         public List<PrototypeFaction> CreateSaveCopy()
         {
             var copy = new List<PrototypeFaction>(factions.Count);
@@ -109,6 +126,7 @@ namespace Eldoria
                     factionId = f.factionId, isPlayer = f.isPlayer, overlordId = f.overlordId,
                     rank = f.rank, prestige = f.prestige,
                     controlledSettlements = f.controlledSettlements, controlledRegions = f.controlledRegions,
+                    vassalTerms = CloneVassalTerms(f.vassalTerms, f.factionId),
                     profile = f.profile == null ? new PrototypeRulerProfile() : new PrototypeRulerProfile {
                         settlements = f.profile.settlements, regionsControlled = f.profile.regionsControlled,
                         prestige = f.profile.prestige, familyHeirlooms = f.profile.familyHeirlooms,
@@ -212,6 +230,9 @@ namespace Eldoria
             }
 
             candidate.overlordId = overlordId;
+            candidate.vassalTerms = CloneVassalTerms(relationship, candidateId);
+            candidate.vassalTerms.hasExistingOverlord = false;
+            candidate.vassalTerms.overlordPrestigeHigher = false;
             reason = "Vassal relationship established.";
             return true;
         }
@@ -221,6 +242,7 @@ namespace Eldoria
             PrototypeFaction candidate = Find(vassalId);
             if (candidate == null || candidate.overlordId != overlordId) return false;
             candidate.overlordId = string.Empty;
+            candidate.vassalTerms = null;
             return true;
         }
 
@@ -262,6 +284,7 @@ namespace Eldoria
                     factionId = source.factionId, isPlayer = source.isPlayer, overlordId = source.overlordId,
                     rank = source.rank, prestige = source.prestige,
                     controlledSettlements = source.controlledSettlements, controlledRegions = source.controlledRegions,
+                    vassalTerms = CloneVassalTerms(source.vassalTerms, source.factionId),
                     profile = source.profile == null ? new PrototypeRulerProfile() : new PrototypeRulerProfile {
                         settlements = source.profile.settlements, regionsControlled = source.profile.regionsControlled,
                         prestige = source.profile.prestige, familyHeirlooms = source.profile.familyHeirlooms,
