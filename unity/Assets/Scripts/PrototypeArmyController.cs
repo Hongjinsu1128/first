@@ -175,6 +175,7 @@ namespace Eldoria.WorldPrototype
             if (hit.collider == terrainCollider)
             {
                 Vector3 clickedGround = hit.point;
+                if (worldBootstrap != null) worldBootstrap.SelectCampaignTile(clickedGround);
                 if (!selected || Vector3.Distance(new Vector3(clickedGround.x, transform.position.y, clickedGround.z), transform.position) <= selectionRadius)
                 {
                     if (Vector3.Distance(new Vector3(clickedGround.x, transform.position.y, clickedGround.z), transform.position) <= selectionRadius)
@@ -627,6 +628,7 @@ namespace Eldoria.WorldPrototype
             GUILayout.Label(worldBootstrap.GetCampaignEndgameSummary(), campaignStatusStyle);
             GUILayout.Label(worldBootstrap.GetPlayerClimateCoverage(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetTerritoryWorldSummary(), campaignBodyStyle);
+            GUILayout.Label("SELECTED LAND  /  " + worldBootstrap.GetSelectedTerritorySummary(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetFactionHierarchySummary(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetAiNationSummary(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetWarSystemSummary() + "  •  " + worldBootstrap.GetPlayerWarSummary(), campaignBodyStyle);
