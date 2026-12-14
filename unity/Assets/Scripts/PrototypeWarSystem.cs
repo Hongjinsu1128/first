@@ -56,7 +56,8 @@ namespace Eldoria
         {
             PrototypeFaction attacker = hierarchy == null ? null : hierarchy.Find(attackerId);
             PrototypeFaction defender = hierarchy == null ? null : hierarchy.Find(defenderId);
-            if (attacker == null || defender == null || attacker == defender)
+            if (attacker == null || defender == null || attacker == defender ||
+                attacker.isEliminated || defender.isEliminated)
             {
                 reason = "Unknown faction or invalid target.";
                 return false;
@@ -84,7 +85,7 @@ namespace Eldoria
             return true;
         }
 
-        private static bool hierorySameRoot(PrototypeFactionHierarchy hierarchy, string a, string b)
+        private static bool hierarchySameRoot(PrototypeFactionHierarchy hierarchy, string a, string b)
         {
             string rootA = hierarchy.GetPoliticalRoot(a);
             string rootB = hierarchy.GetPoliticalRoot(b);
@@ -102,7 +103,7 @@ namespace Eldoria
                 PrototypeAiNationState attackerState = aiNations[i];
                 if (attackerState == null) continue;
                 PrototypeFaction attacker = hierarchy.Find(attackerState.factionId);
-                if (attacker == null || attacker.isPlayer || !attacker.IsIndependent ||
+                if (attacker == null || attacker.isPlayer || attacker.isEliminated || !attacker.IsIndependent ||
                     HasActiveWarForFaction(attacker.factionId) || attackerState.MilitaryStrength < 24) continue;
 
                 List<string> neighbors = territory.GetAdjacentFactionIds(attacker.factionId);
@@ -111,7 +112,7 @@ namespace Eldoria
                 for (int n = 0; n < neighbors.Count; n++)
                 {
                     PrototypeFaction candidate = hierarchy.Find(neighbors[n]);
-                    if (candidate == null || !candidate.IsIndependent ||
+                    if (candidate == null || candidate.isEliminated || !candidate.IsIndependent ||
                         HasActiveWarForFaction(candidate.factionId) ||
                         (diplomacy != null && diplomacy.BlocksWar(attacker.factionId, candidate.factionId, currentTurn)) ||
                         hierarchy.GetPoliticalRoot(candidate.factionId) == hierarchy.GetPoliticalRoot(attacker.factionId))
@@ -287,7 +288,8 @@ namespace Eldoria
                 PrototypeWarRecord war = active[i];
                 PrototypeFaction a = hierarchy.Find(war.attackerId);
                 PrototypeFaction b = hierarchy.Find(war.defenderId);
-                if (a == null || b == null || a.isPlayer || b.isPlayer || Mathf.Abs(war.warScore) < 20)
+                if (a == null || b == null || a.isPlayer || b.isPlayer ||
+                    a.isEliminated || b.isEliminated || Mathf.Abs(war.warScore) < 20)
                     continue;
                 string reason;
                 if (TryConcludePeaceWithBorderTransfer(war.attackerId, war.defenderId,
@@ -328,7 +330,8 @@ namespace Eldoria
                     !Enum.IsDefined(typeof(PrototypeWarOutcome), w.outcome)) return false;
                 string key = string.CompareOrdinal(w.attackerId, w.defenderId) < 0
                     ? w.attackerId + "|" + w.defenderId : w.defenderId + "|" + w.attackerId;
-                if (w.isActive && (!pairs.Add(key) ||
+                if (w.isActive && (hierarchy.Find(w.attackerId).isEliminated ||
+                    hierarchy.Find(w.defenderId).isEliminated || !pairs.Add(key) ||
                     !activeFactions.Add(w.attackerId) || !activeFactions.Add(w.defenderId))) return false;
                 if (w.isActive && w.outcome != PrototypeWarOutcome.Ongoing) return false;
                 if (!w.isActive && w.endedTurn < w.declaredTurn) return false;
@@ -340,6 +343,21 @@ namespace Eldoria
             }
             wars = copy;
             return true;
+        }
+
+        public void ConcludeWarsForEliminatedFaction(string factionId, int currentTurn)
+        {
+            if (string.IsNullOrEmpty(factionId)) return;
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord war = wars[i];
+                if (war == null || !war.isActive ||
+                    (war.attackerId != factionId && war.defenderId != factionId)) continue;
+                war.isActive = false;
+                war.endedTurn = Mathf.Max(war.declaredTurn, currentTurn);
+                war.outcome = war.attackerId == factionId
+                    ? PrototypeWarOutcome.DefenderVictory : PrototypeWarOutcome.AttackerVictory;
+            }
         }
 
         public int CountActiveWars()
