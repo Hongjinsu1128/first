@@ -45,6 +45,12 @@ namespace Eldoria.Editor
                 restored.Find("AI_001").vassalTerms != null &&
                 restored.Find("AI_001").vassalTerms.discontent == relation.discontent,
                 "Vassal terms survive hierarchy save/load copy");
+            var malformed = hierarchy.CreateSaveCopy();
+            malformed.Find(x => x.factionId == "AI_001").vassalTerms = null;
+            Check(!restored.Restore(malformed), "Restore rejects a vassal missing its relationship terms");
+            var missingPlayer = hierarchy.CreateSaveCopy();
+            missingPlayer.Find(x => x.factionId == "PLAYER").isPlayer = false;
+            Check(!restored.Restore(missingPlayer), "Restore requires exactly one canonical player faction");
             hierarchy.Find("AI_001").vassalTerms.policy = PrototypeTributePolicy.Generous;
             hierarchy.Find("AI_001").vassalTerms.discontent = 50;
             PrototypeVassalTickResult hourlyTick;
