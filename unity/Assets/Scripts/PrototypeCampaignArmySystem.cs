@@ -145,6 +145,8 @@ namespace Eldoria
                         attackerArmy.order = PrototypeCampaignArmyOrder.Occupy;
                         MoveArmyToNearestOwnedTile(territory, defenderArmy, war.defenderId, dx, dz);
                         result.territoryCaptured = true; result.capturedX = dx; result.capturedZ = dz;
+                        PrototypeTerritoryTile captured = territory.GetTile(dx, dz);
+                        if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) attacker.prestige += 12;
                         UpdateTerritoryProgress(attacker, territory);
                         UpdateTerritoryProgress(defender, territory);
                     }
@@ -157,6 +159,8 @@ namespace Eldoria
                         defenderArmy.order = PrototypeCampaignArmyOrder.Occupy;
                         MoveArmyToNearestOwnedTile(territory, attackerArmy, war.attackerId, ax, az);
                         result.territoryCaptured = true; result.capturedX = ax; result.capturedZ = az;
+                        PrototypeTerritoryTile captured = territory.GetTile(ax, az);
+                        if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) defender.prestige += 12;
                         UpdateTerritoryProgress(attacker, territory);
                         UpdateTerritoryProgress(defender, territory);
                     }
