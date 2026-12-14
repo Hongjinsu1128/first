@@ -957,6 +957,15 @@ namespace Eldoria.WorldPrototype
             string mapSelectedFaction = worldBootstrap.GetSelectedTerritoryFactionId();
             if (adjacent.Contains(mapSelectedFaction)) selectedDiplomacyTarget = mapSelectedFaction;
             GUILayout.Label("SOVEREIGN RELATIONS", campaignSectionStyle);
+            string playerOverlord = worldBootstrap.GetPlayerOverlordId();
+            if (!string.IsNullOrEmpty(playerOverlord))
+            {
+                GUILayout.Label("YOUR OVERLORD  " + playerOverlord, campaignBodyStyle);
+                if (GUILayout.Button("Declare Independence", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerDeclareIndependence(out reason); status = reason;
+                }
+            }
             if (adjacent.Count > 0)
             {
                 if (!adjacent.Contains(selectedDiplomacyTarget)) selectedDiplomacyTarget = adjacent[0];
