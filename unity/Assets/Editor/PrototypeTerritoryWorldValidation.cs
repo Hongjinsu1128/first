@@ -43,6 +43,8 @@ namespace Eldoria.Editor
             Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
             Check(world.CountFamilyHeirloomSites() == 20,
                 "Twenty unique neutral family-heirloom villages are seeded across the continent");
+            Check(world.CountImperialHeirloomSites() == 6,
+                "Six ancient imperial heirloom ruins are seeded for King progression");
             PrototypeResourceBundle startingYield = world.GetHourlyProduction("AI_001");
             Check(startingYield.food >= 2 && startingYield.gold >= 1,
                 "Capital settlements contribute food and gold to faction production");
@@ -87,8 +89,8 @@ namespace Eldoria.Editor
                 "Territory ownership survives save and restore");
             Check(restored.CountOwnedTiles("AI_001") == world.CountOwnedTiles("AI_001"),
                 "Restored ownership counts match the source world");
-            Check(restored.CountFamilyHeirloomSites() == 20,
-                "Family-heirloom village identities survive save and restore");
+            Check(restored.CountFamilyHeirloomSites() == 20 && restored.CountImperialHeirloomSites() == 6,
+                "Family villages and imperial ruins survive save and restore");
 
             var legacyTiles = world.CreateSaveCopy();
             for (int i = 0; i < legacyTiles.Count; i++)
@@ -96,11 +98,14 @@ namespace Eldoria.Editor
                 if (!legacyTiles[i].isCapital) legacyTiles[i].settlementId = string.Empty;
                 legacyTiles[i].familyHeirloomId = string.Empty;
                 legacyTiles[i].heirloomOwnerFactionId = string.Empty;
+                legacyTiles[i].imperialHeirloomId = string.Empty;
+                legacyTiles[i].imperialHeirloomOwnerFactionId = string.Empty;
             }
             var migrated = new PrototypeTerritoryWorld();
             Check(migrated.Restore(world.width, world.height, world.seed, world.turn,
-                new List<string>(world.factionIds), legacyTiles) && migrated.CountFamilyHeirloomSites() == 20,
-                "Legacy territory saves receive deterministic neutral heirloom villages");
+                new List<string>(world.factionIds), legacyTiles) && migrated.CountFamilyHeirloomSites() == 20 &&
+                migrated.CountImperialHeirloomSites() == 6,
+                "Legacy territory saves receive deterministic family and imperial relic sites");
 
             var malformed = world.CreateSaveCopy();
             for (int i = 0; i < malformed.Count; i++)
