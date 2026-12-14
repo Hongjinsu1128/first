@@ -26,6 +26,8 @@ namespace Eldoria.WorldPrototype
         private PrototypeWarSystem warSystem = new PrototypeWarSystem();
         private PrototypeDiplomacySystem diplomacySystem = new PrototypeDiplomacySystem();
         private PrototypeCampaignArmySystem campaignArmySystem = new PrototypeCampaignArmySystem();
+        private Transform campaignArmyVisualRoot;
+        private readonly Dictionary<string, Transform> campaignArmyMarkers = new Dictionary<string, Transform>();
 
         [Header("Visual palette")]
         public Color lowland = new Color(0.28f, 0.43f, 0.27f);
@@ -110,6 +112,7 @@ namespace Eldoria.WorldPrototype
             InitializePrototypeEconomy();
             BuildRegionBorders();
             BuildTerritoryBorders();
+            BuildCampaignArmyMarkers();
         }
 
         private void Update()
@@ -158,6 +161,7 @@ namespace Eldoria.WorldPrototype
                     if (campaignBattles[i].territoryCaptured) territoryChanged = true;
                 if (campaignBattles.Count > 0) SyncAiFactionProgress();
                 if (territoryChanged) BuildTerritoryBorders();
+                UpdateCampaignArmyMarkers();
             }
         }
 
@@ -262,6 +266,68 @@ namespace Eldoria.WorldPrototype
                 if (factionId != null)
                     for (int i = 0; i < factionId.Length; i++) hash = hash * 16777619u ^ factionId[i];
                 return (hash & 0x00FFFFFFu) / 16777216f;
+            }
+        }
+
+        private void BuildCampaignArmyMarkers()
+        {
+            if (campaignArmyVisualRoot != null)
+            {
+                if (Application.isPlaying) Destroy(campaignArmyVisualRoot.gameObject);
+                else DestroyImmediate(campaignArmyVisualRoot.gameObject);
+            }
+            campaignArmyMarkers.Clear();
+            if (generatedRoot == null || campaignArmySystem == null) return;
+            campaignArmyVisualRoot = new GameObject("AI Campaign Armies").transform;
+            campaignArmyVisualRoot.SetParent(generatedRoot, false);
+            for (int i = 0; i < campaignArmySystem.Armies.Count; i++)
+            {
+                PrototypeCampaignArmyState army = campaignArmySystem.Armies[i];
+                if (army == null) continue;
+                Color factionColor = GetCampaignFactionColor(army.factionId);
+                var marker = new GameObject("Campaign Army " + army.factionId).transform;
+                marker.SetParent(campaignArmyVisualRoot, false);
+                CreatePrimitive(marker, PrimitiveType.Cylinder, "Army Formation",
+                    new Vector3(0f, 0.32f, 0f), new Vector3(0.34f, 0.55f, 0.34f),
+                    new Color(0.20f, 0.20f, 0.22f));
+                CreatePrimitive(marker, PrimitiveType.Cylinder, "Banner Pole",
+                    new Vector3(0f, 0.92f, 0f), new Vector3(0.035f, 0.72f, 0.035f),
+                    new Color(0.62f, 0.49f, 0.30f));
+                CreatePrimitive(marker, PrimitiveType.Cube, "Faction Banner",
+                    new Vector3(0.22f, 1.18f, 0f), new Vector3(0.42f, 0.46f, 0.07f),
+                    factionColor);
+                campaignArmyMarkers[army.factionId] = marker;
+            }
+            UpdateCampaignArmyMarkers();
+        }
+
+        private void UpdateCampaignArmyMarkers()
+        {
+            if (campaignArmySystem == null || territoryWorld == null || campaignArmyVisualRoot == null) return;
+            for (int i = 0; i < campaignArmySystem.Armies.Count; i++)
+            {
+                PrototypeCampaignArmyState army = campaignArmySystem.Armies[i];
+                if (army == null) continue;
+                Transform marker;
+                if (!campaignArmyMarkers.TryGetValue(army.factionId, out marker) || marker == null) continue;
+                PrototypeTerritoryTile tile = territoryWorld.GetTile(army.tileX, army.tileZ);
+                if (tile == null) continue;
+                float x = (tile.x + 0.5f) * cellSize;
+                float z = (tile.z + 0.5f) * cellSize;
+                marker.localPosition = new Vector3(x, HeightAt(x, z), z);
+                marker.gameObject.name = "Campaign Army " + army.factionId + " [" + army.order + "]";
+            }
+        }
+
+        private static Color GetCampaignFactionColor(string factionId)
+        {
+            unchecked
+            {
+                uint hash = 2166136261u;
+                if (factionId != null)
+                    for (int i = 0; i < factionId.Length; i++) hash = hash * 16777619u ^ factionId[i];
+                float hue = (hash % 360u) / 360f;
+                return Color.HSVToRGB(hue, 0.68f, 0.88f);
             }
         }
 
@@ -821,6 +887,7 @@ namespace Eldoria.WorldPrototype
             PrototypeEnemyGarrison garrison = FindObjectOfType<PrototypeEnemyGarrison>();
             if (garrison != null) garrison.ReadSaveData(save);
             BuildTerritoryBorders();
+            UpdateCampaignArmyMarkers();
             return true;
         }
 
@@ -987,6 +1054,8 @@ namespace Eldoria.WorldPrototype
             regionBorderRenderers.Clear();
             regionBorderOwnerA.Clear();
             regionBorderOwnerB.Clear();
+            campaignArmyMarkers.Clear();
+            campaignArmyVisualRoot = null;
         }
 
         // Signed normalized distance to one connected continental shoreline.
