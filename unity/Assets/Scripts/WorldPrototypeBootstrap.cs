@@ -118,8 +118,10 @@ namespace Eldoria.WorldPrototype
             ProcessPlayerVassalHour(playerProduction);
             if (aiNationSimulation != null && territoryWorld != null)
             {
+                PrototypeArmyController playerArmy = FindObjectOfType<PrototypeArmyController>();
+                int playerStrength = playerArmy == null ? 1 : playerArmy.GetStrategicMilitaryStrength();
                 List<PrototypeAiTurnResult> results = aiNationSimulation.AdvanceHour(
-                    territoryWorld, factionHierarchy, territoryWorld.turn, seed);
+                    territoryWorld, factionHierarchy, territoryWorld.turn, seed, warSystem, playerStrength);
                 bool territoryChanged = false;
                 for (int i = 0; i < results.Count; i++)
                 {
@@ -138,8 +140,6 @@ namespace Eldoria.WorldPrototype
                     }
                 }
                 SyncAiFactionProgress();
-                PrototypeArmyController playerArmy = FindObjectOfType<PrototypeArmyController>();
-                int playerStrength = playerArmy == null ? 1 : playerArmy.GetStrategicMilitaryStrength();
                 if (warSystem != null)
                     warSystem.EvaluateAiBorderWars(factionHierarchy, territoryWorld,
                         aiNationSimulation.Nations, playerStrength, territoryWorld.turn);
@@ -192,6 +192,22 @@ namespace Eldoria.WorldPrototype
             PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
             if (player == null || string.IsNullOrEmpty(player.overlordId)) return;
             string overlordId = player.overlordId;
+            PrototypeFaction overlordFaction = factionHierarchy.Find(overlordId);
+            PrototypeArmyController playerArmy = FindObjectOfType<PrototypeArmyController>();
+            int playerPower = playerArmy == null ? 1 : Mathf.Max(1, playerArmy.GetStrategicMilitaryStrength());
+            int overlordPower = overlordFaction != null && overlordFaction.isPlayer ? playerPower :
+                aiNationSimulation == null ? 1 : Mathf.Max(1, aiNationSimulation.GetMilitaryStrength(overlordId));
+            if (player.vassalTerms != null && overlordFaction != null)
+            {
+                player.vassalTerms.powerRatio = overlordPower / (float)playerPower;
+                player.vassalTerms.overlordPrestigeHigher = overlordFaction.prestige > player.prestige;
+                player.vassalTerms.isAdjacent = territoryWorld != null &&
+                    territoryWorld.AreFactionsAdjacent(overlordId, "PLAYER");
+                player.vassalTerms.sharesEnemy = warSystem != null &&
+                    warSystem.SharesActiveEnemy(overlordId, "PLAYER");
+                player.vassalTerms.warPressure = warSystem != null &&
+                    warSystem.IsFactionAtWar("PLAYER") ? 25f : 0f;
+            }
             PrototypeVassalTickResult tick;
             if (!factionHierarchy.TickVassalHour("PLAYER", hourlyProduction, out tick))
                 return;
