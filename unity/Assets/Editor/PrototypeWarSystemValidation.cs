@@ -78,6 +78,30 @@ namespace Eldoria.Editor
                 aiSimulation.Nations, 100, 6);
             Check(aiWars.GetActiveWar("AI_001", "AI_002") != null,
                 "AI autonomously declares war when a strong border advantage exists");
+            var independenceHierarchy = new PrototypeFactionHierarchy();
+            independenceHierarchy.CreateStartingFactions(45);
+            independenceHierarchy.SetFactionProgress("PLAYER", 3, 1, 300, 2, 0);
+            var independenceTerritory = new PrototypeTerritoryWorld();
+            Check(independenceTerritory.Generate(width, height, 99118, ids, land, terrain),
+                "Independence test world generates");
+            Check(PrepareTransferFront(independenceTerritory, "PLAYER", "AI_001"),
+                "Player and prospective overlord share a border");
+            var vassalTerms = new PrototypeVassalRecord {
+                vassalId="PLAYER", powerRatio=3f, warPressure=50f, isAdjacent=true, sharesEnemy=true
+            };
+            Check(independenceHierarchy.TryAcceptVassal("AI_001", "PLAYER", vassalTerms,
+                out score, out reason),
+                "Player can enter a valid vassal relationship for independence testing");
+            var independenceWars = new PrototypeWarSystem();
+            Check(!independenceWars.DeclareWar(independenceHierarchy, independenceTerritory,
+                "PLAYER", "AI_001", 7, out reason),
+                "A vassal cannot attack its own overlord before independence");
+            Check(independenceHierarchy.ReleaseVassal("AI_001", "PLAYER") &&
+                independenceHierarchy.Find("PLAYER").IsIndependent,
+                "Independence dissolves the political relationship without deleting the player");
+            Check(independenceWars.DeclareWar(independenceHierarchy, independenceTerritory,
+                "PLAYER", "AI_001", 7, out reason),
+                "An independent former vassal can declare war along the shared border");
         }
 
         private static bool PrepareTransferFront(PrototypeTerritoryWorld world, string attacker, string defender)
