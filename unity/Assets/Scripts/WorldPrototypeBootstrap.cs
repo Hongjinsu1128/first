@@ -50,6 +50,7 @@ namespace Eldoria.WorldPrototype
 
             BuildOcean();
             BuildTerrain();
+            BuildMountainLandmarks();
             BuildRiver();
             BuildLakes();
             BuildTributaries();
@@ -248,6 +249,108 @@ namespace Eldoria.WorldPrototype
             material.SetColor("_BaseColor", Color.white);
             material.SetColor("_Color", Color.white);
             return material;
+        }
+
+        private void BuildMountainLandmarks()
+        {
+            // Distinct rocky summits reinforce the continental spine at far zoom.
+            float worldSize = mapSize * cellSize;
+            Vector2 start = new Vector2(worldSize * 0.22f, worldSize * 0.78f);
+            Vector2 end = new Vector2(worldSize * 0.78f, worldSize * 0.24f);
+            Vector2 axis = end - start;
+            Vector2 perpendicular = new Vector2(-axis.y, axis.x).normalized;
+            for (int i = 0; i < 9; i++)
+            {
+                float t = 0.10f + i * 0.10f;
+                Vector2 point = Vector2.Lerp(start, end, t) + perpendicular * ((i % 2 == 0 ? 1f : -1f) * cellSize * (0.8f + (i % 3) * 0.45f));
+                float x = point.x;
+                float z = point.y;
+                if (CoastDistance(x, z) < 0.12f) continue;
+                float baseHeight = HeightAt(x, z);
+                float radius = cellSize * (1.35f + (i % 3) * 0.32f);
+                float peakHeight = cellSize * (2.0f + (i % 4) * 0.72f);
+                CreateJaggedPeak("Continental Crown " + (i + 1), new Vector3(x, baseHeight - 0.15f, z),
+                    radius, peakHeight, new Color(0.34f, 0.35f, 0.35f), new Color(0.77f, 0.81f, 0.83f), seed + i * 97);
+            }
+        }
+
+        private void CreateJaggedPeak(string peakName, Vector3 position, float radius, float height, Color stone, Color snow, int variationSeed)
+        {
+            const int sides = 9;
+            var vertices = new Vector3[sides * 2 + 1];
+            var triangles = new int[sides * 6];
+            var random = new System.Random(variationSeed);
+            float[] irregular = new float[sides];
+            for (int i = 0; i < sides; i++)
+                irregular[i] = 0.78f + (float)random.NextDouble() * 0.42f;
+
+            for (int i = 0; i < sides; i++)
+            {
+                float angle = i * Mathf.PI * 2f / sides;
+                float r = radius * irregular[i];
+                vertices[i] = new Vector3(Mathf.Cos(angle) * r, 0f, Mathf.Sin(angle) * r);
+                vertices[sides + i] = new Vector3(Mathf.Cos(angle) * r * 0.43f,
+                    height * (0.57f + (float)random.NextDouble() * 0.12f),
+                    Mathf.Sin(angle) * r * 0.43f);
+                int next = (i + 1) % sides;
+                int tri = i * 6;
+                triangles[tri] = i;
+                triangles[tri + 1] = next;
+                triangles[tri + 2] = sides + i;
+                triangles[tri + 3] = next;
+                triangles[tri + 4] = sides + next;
+                triangles[tri + 5] = sides + i;
+            }
+            vertices[sides * 2] = new Vector3(radius * 0.08f, height, -radius * 0.06f);
+            var upperTriangles = new List<int>();
+            for (int i = 0; i < sides; i++)
+            {
+                int next = (i + 1) % sides;
+                upperTriangles.Add(sides + i);
+                upperTriangles.Add(sides + next);
+                upperTriangles.Add(sides * 2);
+            }
+            var mesh = new Mesh { name = peakName + " Mesh" };
+            mesh.vertices = vertices;
+            var allTriangles = new int[triangles.Length + upperTriangles.Count];
+            triangles.CopyTo(allTriangles, 0);
+            upperTriangles.CopyTo(allTriangles, triangles.Length);
+            mesh.triangles = allTriangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            var peak = new GameObject(peakName);
+            peak.transform.SetParent(generatedRoot, false);
+            peak.transform.position = position;
+            peak.AddComponent<MeshFilter>().sharedMesh = mesh;
+            peak.AddComponent<MeshRenderer>().sharedMaterial = CreateSimpleMaterial(stone);
+
+            // Small snow crown on the tallest ridges; omitted on lower foothill spires.
+            if (height > cellSize * 3.2f)
+            {
+                var capVertices = new Vector3[sides + 1];
+                var capTriangles = new int[sides * 3];
+                capVertices[0] = new Vector3(radius * 0.035f, height * 0.91f, -radius * 0.025f);
+                for (int i = 0; i < sides; i++)
+                {
+                    float angle = i * Mathf.PI * 2f / sides;
+                    float r = radius * 0.19f * irregular[i];
+                    capVertices[i + 1] = new Vector3(Mathf.Cos(angle) * r, height * 0.70f, Mathf.Sin(angle) * r);
+                    int next = (i + 1) % sides + 1;
+                    capTriangles[i * 3] = 0;
+                    capTriangles[i * 3 + 1] = next;
+                    capTriangles[i * 3 + 2] = i + 1;
+                }
+                var capMesh = new Mesh { name = peakName + " Snow Cap Mesh" };
+                capMesh.vertices = capVertices;
+                capMesh.triangles = capTriangles;
+                capMesh.RecalculateNormals();
+                capMesh.RecalculateBounds();
+                var cap = new GameObject("Snow Crown");
+                cap.transform.SetParent(peak.transform, false);
+                cap.AddComponent<MeshFilter>().sharedMesh = capMesh;
+                cap.AddComponent<MeshRenderer>().sharedMaterial = CreateSimpleMaterial(snow);
+            }
         }
 
         private void BuildRiver()
