@@ -1,4 +1,4 @@
-import { Assets, Application, Container, Graphics, Rectangle, Sprite, Text, Texture } from "pixi.js";
+import { Application, Container, Graphics, Rectangle, Text } from "pixi.js";
 import type { TerrainType } from "../../core/worldGen";
 import type { GameStore } from "../../core";
 import type { UiStore } from "../../ui-state/uiState";
@@ -13,7 +13,7 @@ const STEP_Y = TILE_SIZE / Math.SQRT2 * 0.58;
 const TILE_ART_WIDTH = 36;
 const TILE_ART_HEIGHT = 30;
 const MIN_ZOOM = 0.12;
-const TERRAIN_ATLAS_INDEX: Record<TerrainType, number> = { jungle: 0, forest: 1, highland: 2, snowfield: 3, tundra: 4, desert: 5, volcanic: 6, coast: 7 };
+
 const ZONE_LABELS = { north: "북부 설원", south: "남부 해안", west: "서부 삼림·고원", east: "동부 사막·화산" } as const;
 const FACTION_COLORS = [0xd85d52, 0x5b8bd9, 0xd4a84e, 0x9a72c7, 0x4ca69a, 0xc477a0, 0x8caa58];
 
@@ -38,7 +38,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
 
   const init = app.init({
     resizeTo: host,
-    background: "#53675e",
+    background: "#26382f",
     antialias: true,
     autoDensity: true,
     resolution: window.devicePixelRatio || 1,
@@ -51,17 +51,10 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     app.canvas.dataset.mapArtwork = "atlas-loading";
     app.canvas.dataset.mapProjection = "isometric";
     app.canvas.dataset.mapAngleDegrees = "45";
-    app.canvas.dataset.mapArtworkProjection = "illustrated-diamond-atlas";
+    app.canvas.dataset.mapArtworkProjection = "climate-tile-painter";
     host.appendChild(app.canvas);
-    let terrainAtlas: Texture;
-    try {
-      terrainAtlas = await Assets.load<Texture>(`${import.meta.env.BASE_URL}assets/eldoria/terrain-atlas.webp`);
-    } catch (error) {
-      app.canvas.dataset.mapArtwork = "atlas-load-error";
-      throw error;
-    }
     if (disposed) { app.destroy(true, { children: true }); return; }
-    app.canvas.dataset.mapArtwork = "illustrated-atlas";
+    app.canvas.dataset.mapArtwork = "climate-terrain-paint";
     app.canvas.tabIndex = 0;
     app.canvas.setAttribute("role", "application");
     app.canvas.setAttribute("aria-label", "엘도리아 대륙 지도. 방향키로 타일 선택, 드래그로 지도 이동, 휠로 확대·축소할 수 있습니다.");
@@ -75,7 +68,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
     app.canvas.dataset.worldTileCount = String(initialState.worldTiles.length);
     const cameraLayer = new Container();
     const worldLayer = new Container();
-    const tileLayer = new Container();
+    const tileLayer = new Graphics();
     const routeLayer = new Graphics();
     const territoryLayer = new Graphics();
     const terrainDetailLayer = new Graphics();
@@ -154,24 +147,80 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
 
       const tileStateByPosition = new Map(state.worldTiles.map((tile) => [tileKey(tile.x, tile.y), tile]));
       if (state.worldTiles !== lastTerrainTiles) {
-        tileLayer.removeChildren().forEach((child) => child.destroy());
+        tileLayer.clear();
         terrainDetailLayer.clear();
         const orderedTiles = [...state.worldTiles].sort((a, b) => (a.x + a.y) - (b.x + b.y) || a.x - b.x);
-        const textureCache = new Map<number, Texture>();
+        const ground: Record<TerrainType, number> = {
+          grassland: 0x91ad63, forest: 0x58734b, highland: 0x9aab69, mountain: 0x85877d,
+          snowfield: 0xe3e9e7, tundra: 0xb8cbd0, snow_mountain: 0xdce5e8,
+          desert: 0xd8b16f, desert_mountain: 0xc49a60, volcanic: 0x66564a,
+          jungle: 0x426c4c, coast: 0xd8c28e,
+        };
+        const borders: Record<TerrainType, number> = {
+          grassland: 0x708b4f, forest: 0x405b3b, highland: 0x7c9055, mountain: 0x666b65,
+          snowfield: 0xb9c8c9, tundra: 0x8ea8b0, snow_mountain: 0xb2c5cd,
+          desert: 0xb8965d, desert_mountain: 0xa98450, volcanic: 0x4c4039,
+          jungle: 0x31563d, coast: 0xbba77b,
+        };
+        const drawPeak = (cx: number, baseY: number, width: number, height: number, face: number, shade: number, snow: boolean) => {
+          terrainDetailLayer.moveTo(cx - width / 2, baseY).lineTo(cx, baseY - height).lineTo(cx + width / 2, baseY).closePath().fill({ color: face });
+          terrainDetailLayer.moveTo(cx, baseY - height).lineTo(cx + width / 2, baseY).lineTo(cx + 1, baseY - 1).closePath().fill({ color: shade, alpha: 0.88 });
+          if (snow) terrainDetailLayer.moveTo(cx, baseY - height).lineTo(cx - width * 0.18, baseY - height * 0.53)
+            .lineTo(cx, baseY - height * 0.62).lineTo(cx + width * 0.18, baseY - height * 0.48).closePath().fill({ color: 0xf5f7f3, alpha: 0.96 });
+          terrainDetailLayer.moveTo(cx - width / 2, baseY).lineTo(cx, baseY - height).lineTo(cx + width / 2, baseY)
+            .stroke({ color: 0x3b403b, alpha: 0.38, width: 0.65 });
+        };
+        const drawTree = (cx: number, cy: number, scale: number, leaf: number) => {
+          terrainDetailLayer.rect(cx - 0.65 * scale, cy - 1 * scale, 1.3 * scale, 4 * scale).fill({ color: 0x604d35 });
+          terrainDetailLayer.moveTo(cx, cy - 8 * scale).lineTo(cx - 4.5 * scale, cy - 1 * scale)
+            .lineTo(cx + 4.5 * scale, cy - 1 * scale).closePath().fill({ color: leaf });
+          terrainDetailLayer.moveTo(cx, cy - 5 * scale).lineTo(cx - 5.5 * scale, cy + 2 * scale)
+            .lineTo(cx + 5.5 * scale, cy + 2 * scale).closePath().fill({ color: leaf, alpha: 0.92 });
+        };
         for (const tile of orderedTiles) {
-          const index = TERRAIN_ATLAS_INDEX[tile.terrain];
-          let texture = textureCache.get(index);
-          if (!texture) {
-            texture = new Texture({ source: terrainAtlas.source, frame: new Rectangle((index % 4) * 64, Math.floor(index / 4) * 64, 64, 64) });
-            textureCache.set(index, texture);
-          }
           const center = tileCenter(tile.x, tile.y);
-          const sprite = new Sprite(texture);
-          sprite.anchor.set(0.5, 0.78);
-          sprite.width = TILE_ART_WIDTH;
-          sprite.height = TILE_ART_HEIGHT;
-          sprite.position.set(center.x, center.y + 8);
-          tileLayer.addChild(sprite);
+          const cx = center.x;
+          const cy = center.y + 4;
+          const color = ground[tile.terrain];
+          tileLayer.moveTo(cx, cy - STEP_Y).lineTo(cx + STEP_X, cy).lineTo(cx, cy + STEP_Y)
+            .lineTo(cx - STEP_X, cy).closePath().fill({ color }).stroke({ color: borders[tile.terrain], alpha: 0.42, width: 0.55 });
+          const variation = ((tile.x * 17 + tile.y * 31) % 7) / 7;
+          if (tile.terrain === "mountain") {
+            drawPeak(cx - 3, cy + 3, 15, 15 + variation * 3, 0x9b9b8c, 0x5f665f, false);
+            drawPeak(cx + 5, cy + 4, 12, 12 + variation * 2, 0x777f78, 0x4e5851, false);
+            drawTree(cx - 9, cy + 3, 0.62, 0x466a43);
+          } else if (tile.terrain === "snow_mountain") {
+            drawPeak(cx - 3, cy + 4, 17, 19 + variation * 3, 0x879ba5, 0x566c79, true);
+            drawPeak(cx + 6, cy + 4, 12, 14, 0xa9b9be, 0x647b85, true);
+          } else if (tile.terrain === "desert_mountain") {
+            drawPeak(cx - 3, cy + 3, 17, 14 + variation * 2, 0xc18d51, 0x805d3d, false);
+            drawPeak(cx + 6, cy + 4, 12, 10, 0xd4a767, 0x916b45, false);
+          } else if (tile.terrain === "volcanic") {
+            drawPeak(cx, cy + 4, 17, 15 + variation * 2, 0x554a43, 0x302b29, false);
+            terrainDetailLayer.moveTo(cx - 1, cy - 7).lineTo(cx + 1, cy - 3).lineTo(cx + 3, cy + 1)
+              .stroke({ color: 0xd46a37, alpha: 0.95, width: 1.15 });
+            terrainDetailLayer.circle(cx, cy - 10, 1.7).fill({ color: 0x9c4932 });
+          } else if (tile.terrain === "forest" || tile.terrain === "jungle") {
+            const leaf = tile.terrain === "jungle" ? 0x315f43 : 0x3d6240;
+            drawTree(cx - 6, cy + 3, 0.72, leaf);
+            drawTree(cx + 3, cy + 1, 0.88, leaf);
+            drawTree(cx + 9, cy + 4, 0.58, leaf);
+          } else if (tile.terrain === "highland") {
+            terrainDetailLayer.ellipse(cx - 4, cy + 2, 7, 2.5).fill({ color: 0xb3bd78, alpha: 0.7 });
+            terrainDetailLayer.ellipse(cx + 5, cy + 4, 5, 2).fill({ color: 0x758d50, alpha: 0.75 });
+          } else if (tile.terrain === "grassland") {
+            terrainDetailLayer.ellipse(cx - 6, cy + 2, 3.5, 1.1).fill({ color: 0xb7c77b, alpha: 0.55 });
+            terrainDetailLayer.ellipse(cx + 5, cy - 1, 2.5, 1).fill({ color: 0x789751, alpha: 0.48 });
+          } else if (tile.terrain === "snowfield" || tile.terrain === "tundra") {
+            terrainDetailLayer.ellipse(cx - 5, cy + 2, 3.5, 1.1).fill({ color: 0xffffff, alpha: 0.45 });
+            if (tile.terrain === "tundra") drawTree(cx + 5, cy + 3, 0.55, 0x55766f);
+          } else if (tile.terrain === "desert") {
+            terrainDetailLayer.moveTo(cx - 8, cy + 2).quadraticCurveTo(cx, cy - 2, cx + 8, cy + 2)
+              .stroke({ color: 0xf0d49b, alpha: 0.72, width: 0.8 });
+          } else if (tile.terrain === "coast") {
+            terrainDetailLayer.moveTo(cx - 9, cy + 1).lineTo(cx - 4, cy + 3).lineTo(cx + 2, cy + 2)
+              .stroke({ color: 0x6eabc0, alpha: 0.8, width: 1.15 });
+          }
         }
         lastTerrainTiles = state.worldTiles;
       }
@@ -186,7 +235,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
         const owner = tile.ownerFactionId;
         if (!owner) continue;
         const color = factionColor(owner);
-        drawDiamond(territoryLayer, center.x, center.y, color, 0.09, 0.8);
+        drawDiamond(territoryLayer, center.x, center.y, color, 0.035, 0.45);
         const edges = [
           { dx: 1, dy: 0, ax: center.x + STEP_X, ay: center.y, bx: center.x, by: center.y + STEP_Y },
           { dx: 0, dy: 1, ax: center.x, ay: center.y + STEP_Y, bx: center.x - STEP_X, by: center.y },
@@ -196,7 +245,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
         for (const edge of edges) {
           const neighbor = tileStateByPosition.get(tileKey(tile.x + edge.dx, tile.y + edge.dy));
           if (neighbor?.ownerFactionId !== owner) {
-            territoryLayer.moveTo(edge.ax, edge.ay).lineTo(edge.bx, edge.by).stroke({ color, alpha: 0.98, width: 2.1 });
+            territoryLayer.moveTo(edge.ax, edge.ay).lineTo(edge.bx, edge.by).stroke({ color, alpha: 0.72, width: 1.15 });
           }
         }
       }
@@ -223,7 +272,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
       const bottom = tileCenter(worldWidthTiles - 1, worldHeightTiles - 1), left = tileCenter(0, worldHeightTiles - 1);
       territoryLayer.moveTo(top.x, top.y - STEP_Y).lineTo(right.x + STEP_X, right.y)
         .lineTo(bottom.x, bottom.y + STEP_Y).lineTo(left.x - STEP_X, left.y).closePath()
-        .stroke({ color: 0xe5c98d, alpha: 0.72, width: 2.2 });
+        .stroke({ color: 0xd4c49e, alpha: 0.38, width: 1.15 });
 
       for (const territory of state.territories) {
         const faction = state.factions.find((item) => item.id === territory.ownerFactionId);
@@ -236,7 +285,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
         const [x, y] = selection.slice(5).split(",").map(Number);
         if (Number.isInteger(x) && Number.isInteger(y) && tileByPosition.has(tileKey(x, y))) {
           const center = tileCenter(x, y);
-          drawDiamond(territoryLayer, center.x, center.y, 0xffe7a6, 0.12, 2.6);
+          drawDiamond(territoryLayer, center.x, center.y, 0xffe7a6, 0.07, 2.0);
           const tile = tileStateByPosition.get(tileKey(x, y)) ?? tileByPosition.get(tileKey(x, y))!;
           const territory = state.territories.find((item) => item.position.x === x && item.position.y === y);
           const zoneName = ZONE_LABELS[tile.climateZone];

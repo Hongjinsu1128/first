@@ -15,7 +15,11 @@ export type TerrainType =
   | "forest"
   | "highland"
   | "desert"
-  | "volcanic";
+  | "volcanic"
+  | "grassland"
+  | "mountain"
+  | "snow_mountain"
+  | "desert_mountain";
 
 export interface WorldCoordinate {
   x: number;
@@ -73,10 +77,10 @@ const DEFAULT_OPTIONS = {
 } as const;
 
 const ZONE_TERRAINS: Record<ClimateZone, readonly TerrainType[]> = {
-  north: ["snowfield", "tundra"],
-  south: ["coast", "jungle"],
-  west: ["forest", "highland"],
-  east: ["desert", "volcanic"],
+  north: ["snowfield", "tundra", "snow_mountain"],
+  south: ["coast", "jungle", "grassland"],
+  west: ["grassland", "forest", "highland", "mountain"],
+  east: ["desert", "volcanic", "desert_mountain"],
 };
 
 const IMPERIAL_LEGACY_NAMES = [
@@ -238,15 +242,24 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Gene
 
   const random = createRandom(seed);
   const tiles: WorldTile[] = [];
+  const terrainPatches = new Map<string, TerrainType>();
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const climateZone = climateAt(x, y, width, height);
-      tiles.push({
-        x,
-        y,
-        climateZone,
-        terrain: pick(ZONE_TERRAINS[climateZone], random),
-      });
+      const patchX = Math.floor(x / 5);
+      const patchY = Math.floor(y / 5);
+      const patchKey = `${patchX},${patchY}`;
+      let patchTerrain = terrainPatches.get(patchKey);
+      if (!patchTerrain) {
+        const patchClimate = climateAt(Math.min(width - 1, patchX * 5 + 2), Math.min(height - 1, patchY * 5 + 2), width, height);
+        patchTerrain = pick(ZONE_TERRAINS[patchClimate], createRandom(`${seed}:terrain-patch:${patchKey}`));
+        terrainPatches.set(patchKey, patchTerrain);
+      }
+      const localRandom = createRandom(`${seed}:terrain:${x},${y}`);
+      const terrain = ZONE_TERRAINS[climateZone].includes(patchTerrain) && localRandom() > 0.16
+        ? patchTerrain
+        : pick(ZONE_TERRAINS[climateZone], localRandom);
+      tiles.push({ x, y, climateZone, terrain });
     }
   }
 
