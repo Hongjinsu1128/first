@@ -36,7 +36,7 @@ namespace Eldoria.WorldPrototype
         public int woodStock = 100;
         public int stoneStock = 80;
         public int ironStock = 50;
-        public int foodStock = 150;
+        public int foodStock = 1000;
         public int goldStock = 100;
         private readonly List<Vector2> mainRiverPath = new List<Vector2>();
         private static readonly Dictionary<Color32, Material> MaterialCache = new Dictionary<Color32, Material>();
@@ -117,13 +117,12 @@ namespace Eldoria.WorldPrototype
                     iron += 0.05f + Mathf.Clamp01((elevation - 1.5f) / 8f) * 0.8f;
                     samples++;
                 }
-                float divisor = Mathf.Max(1, samples);
                 regionEconomies[regionZ * 3 + regionX] = new PrototypeRegionEconomy
                 {
-                    foodPerHour = food / divisor,
-                    woodPerHour = wood / divisor,
-                    stonePerHour = stone / divisor,
-                    ironPerHour = iron / divisor,
+                    foodPerHour = food,
+                    woodPerHour = wood,
+                    stonePerHour = stone,
+                    ironPerHour = iron,
                     goldPerHour = samples > 0 ? 0.45f : 0f
                 };
             }
@@ -155,6 +154,49 @@ namespace Eldoria.WorldPrototype
             fractionalFoodUpkeep %= 1f;
             foodStock = Mathf.Max(0, foodStock - foodConsumed);
             goldStock += Mathf.FloorToInt(fractionalProduction[4]); fractionalProduction[4] %= 1f;
+        }
+
+        public bool TryBuildRegionalIndustry(Vector3 worldPosition, string industry, out string message)
+        {
+            int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
+            int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
+            int index = z * 3 + x;
+            if (prototypeRegionOwners[index] != "Player")
+            {
+                message = "You can only develop a region you control.";
+                return false;
+            }
+            PrototypeRegionEconomy economy = regionEconomies[index];
+            if (economy == null) { message = "Regional economy is not initialized."; return false; }
+
+            int woodCost = 0, stoneCost = 0, goldCost = 0;
+            switch (industry)
+            {
+                case "farm": woodCost = 40; stoneCost = 10; goldCost = 25; break;
+                case "lumber": woodCost = 30; stoneCost = 10; goldCost = 20; break;
+                case "quarry": woodCost = 20; stoneCost = 30; goldCost = 20; break;
+                case "mine": woodCost = 40; stoneCost = 30; goldCost = 50; break;
+                case "market": woodCost = 50; stoneCost = 30; goldCost = 50; break;
+                default: message = "Unknown regional industry."; return false;
+            }
+            if (woodStock < woodCost || stoneStock < stoneCost || goldStock < goldCost)
+            {
+                message = "Not enough resources. Need W" + woodCost + " S" + stoneCost + " G" + goldCost + ".";
+                return false;
+            }
+            woodStock -= woodCost;
+            stoneStock -= stoneCost;
+            goldStock -= goldCost;
+            switch (industry)
+            {
+                case "farm": economy.foodPerHour += 12f; economy.farmLevel++; break;
+                case "lumber": economy.woodPerHour += 10f; economy.lumberLevel++; break;
+                case "quarry": economy.stonePerHour += 8f; economy.quarryLevel++; break;
+                case "mine": economy.ironPerHour += 5f; economy.mineLevel++; break;
+                case "market": economy.goldPerHour += 4f; economy.marketLevel++; break;
+            }
+            message = industry.ToUpperInvariant() + " upgraded to level " + economy.GetLevel(industry) + ".";
+            return true;
         }
 
         public void SetPlayerFoodUpkeep(int foodPerHour)
@@ -1422,6 +1464,19 @@ namespace Eldoria.WorldPrototype
         public float ironPerHour;
         public float foodPerHour;
         public float goldPerHour;
+        public int farmLevel, lumberLevel, quarryLevel, mineLevel, marketLevel;
+        public int GetLevel(string industry)
+        {
+            switch (industry)
+            {
+                case "farm": return farmLevel;
+                case "lumber": return lumberLevel;
+                case "quarry": return quarryLevel;
+                case "mine": return mineLevel;
+                case "market": return marketLevel;
+                default: return 0;
+            }
+        }
     }
 
 }
