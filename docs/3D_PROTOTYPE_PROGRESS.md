@@ -349,3 +349,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The displayed vassal state is derived from the canonical discontent thresholds; it is not a separate presentation-only value.
 - Release actions are blocked after campaign end and recorded in the persistent campaign chronicle.
 - The existing hierarchy validation already covers release invariants (independent status, cleared terms, unchanged faction identity/count). The new UI path is statically checked; Unity Editor interaction and compilation remain to be verified.
+
+
+## Foundation 69 — player independence and sovereign release
+
+- A player who is currently a vassal can now declare independence from the Diplomacy tab.
+- The political relationship and tribute terms are removed first; the player remains the same faction with the same holdings and army.
+- If a shared border exists, independence starts a war against the former overlord. An already-active war is preserved rather than duplicated. If no legal border war is possible, the player still regains independence peacefully.
+- A sovereign player can also release any direct vassal. Released factions retain their identity and holdings and return to autonomous AI diplomacy and war eligibility.
+- The war validation suite now checks that same-root vassals cannot declare war before release and can declare a border war after independence.
