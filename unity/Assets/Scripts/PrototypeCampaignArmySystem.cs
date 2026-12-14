@@ -323,6 +323,8 @@ namespace Eldoria
                 force.spearman += Mathf.FloorToInt(n.spearmen * rate);
                 force.archer += Mathf.FloorToInt(n.archers * rate);
                 force.cavalry += Mathf.FloorToInt(n.cavalry * rate);
+                force.ram += Mathf.FloorToInt(n.rams * rate);
+                force.catapult += Mathf.FloorToInt(n.catapults * rate);
             }
         }
 
@@ -339,6 +341,10 @@ namespace Eldoria
                 n.spearmen = Mathf.Max(0, n.spearmen - Mathf.RoundToInt(dispatchedSpears * lossRatio));
                 n.archers = Mathf.Max(0, n.archers - Mathf.RoundToInt(dispatchedArchers * lossRatio));
                 n.cavalry = Mathf.Max(0, n.cavalry - Mathf.RoundToInt(dispatchedCavalry * lossRatio));
+                int dispatchedRams = Mathf.FloorToInt(n.rams * rate);
+                int dispatchedCatapults = Mathf.FloorToInt(n.catapults * rate);
+                n.rams = Mathf.Max(0, n.rams - Mathf.RoundToInt(dispatchedRams * lossRatio));
+                n.catapults = Mathf.Max(0, n.catapults - Mathf.RoundToInt(dispatchedCatapults * lossRatio));
             }
         }
 
@@ -350,7 +356,8 @@ namespace Eldoria
                 PrototypeAiNationState n = support[i].nation;
                 float rate = support[i].dispatchRate;
                 total += Mathf.FloorToInt(n.spearmen * rate) +
-                    Mathf.FloorToInt(n.archers * rate) + Mathf.FloorToInt(n.cavalry * rate) * 2;
+                    Mathf.FloorToInt(n.archers * rate) + Mathf.FloorToInt(n.cavalry * rate) * 2 +
+                    Mathf.FloorToInt(n.rams * rate) * 2 + Mathf.FloorToInt(n.catapults * rate) * 3;
             }
             return total;
         }
@@ -375,6 +382,8 @@ namespace Eldoria
             state.spearmen = Mathf.Max(0, Mathf.RoundToInt(state.spearmen * (1f - ratio)));
             state.archers = Mathf.Max(0, Mathf.RoundToInt(state.archers * (1f - ratio)));
             state.cavalry = Mathf.Max(0, Mathf.RoundToInt(state.cavalry * (1f - ratio)));
+            state.rams = Mathf.Max(0, Mathf.RoundToInt(state.rams * (1f - ratio)));
+            state.catapults = Mathf.Max(0, Mathf.RoundToInt(state.catapults * (1f - ratio)));
         }
 
         private static void UpdateTerritoryProgress(PrototypeAiNationState state, PrototypeTerritoryWorld territory)
