@@ -159,7 +159,13 @@ namespace Eldoria.WorldPrototype
                     factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem, territoryWorld.turn);
                 for (int i = 0; i < campaignBattles.Count; i++)
                     if (campaignBattles[i].territoryCaptured) territoryChanged = true;
-                if (campaignBattles.Count > 0) SyncAiFactionProgress();
+                List<string> aiPeace = warSystem.EvaluateAiPeace(factionHierarchy, territoryWorld, territoryWorld.turn);
+                if (aiPeace.Count > 0)
+                {
+                    territoryChanged = true;
+                    campaignArmySystem.ReconcilePositions(territoryWorld);
+                }
+                if (campaignBattles.Count > 0 || aiPeace.Count > 0) SyncAiFactionProgress();
                 if (territoryChanged) BuildTerritoryBorders();
                 UpdateCampaignArmyMarkers();
             }
