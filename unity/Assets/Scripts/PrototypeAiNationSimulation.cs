@@ -102,6 +102,15 @@ namespace Eldoria
             PrototypeFactionHierarchy hierarchy, int currentTurn, int worldSeed,
             PrototypeWarSystem warSystem, int playerMilitaryStrength)
         {
+            return AdvanceHour(territoryWorld, hierarchy, currentTurn, worldSeed,
+                warSystem, playerMilitaryStrength, null);
+        }
+
+        public List<PrototypeAiTurnResult> AdvanceHour(PrototypeTerritoryWorld territoryWorld,
+            PrototypeFactionHierarchy hierarchy, int currentTurn, int worldSeed,
+            PrototypeWarSystem warSystem, int playerMilitaryStrength,
+            PrototypeDiplomacySystem diplomacySystem)
+        {
             var results = new List<PrototypeAiTurnResult>(nations.Count);
             for (int i = 0; i < nations.Count; i++)
             {
@@ -109,7 +118,7 @@ namespace Eldoria
                 if (n == null || string.IsNullOrEmpty(n.factionId)) continue;
                 int beforeFood = n.food;
                 int beforeArmy = n.MilitaryStrength;
-                PrototypeResourceBundle production = Produce(n, territoryWorld);
+                PrototypeResourceBundle production = Produce(n, territoryWorld, diplomacySystem, currentTurn);
                 PayUpkeep(n);
 
                 string overlordId = string.Empty;
@@ -213,7 +222,8 @@ namespace Eldoria
             }
         }
 
-        private static PrototypeResourceBundle Produce(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld)
+        private static PrototypeResourceBundle Produce(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld,
+            PrototypeDiplomacySystem diplomacySystem, int currentTurn)
         {
             int land = Mathf.Max(1, n.settlements + n.ownedTiles / 6);
             var production = new PrototypeResourceBundle {
@@ -224,6 +234,8 @@ namespace Eldoria
                 gold = land * (1 + n.markets)
             };
             if (territoryWorld != null) production.Add(territoryWorld.GetHourlyProduction(n.factionId));
+            if (diplomacySystem != null)
+                production.gold += diplomacySystem.GetTradeIncomeBonus(n.factionId, currentTurn);
             n.food += production.food; n.wood += production.wood; n.stone += production.stone;
             n.iron += production.iron; n.gold += production.gold;
             return production;
