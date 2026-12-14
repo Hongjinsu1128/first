@@ -47,8 +47,15 @@ try {
     territory.ownerFactionId === player.id && territory.kind === "capital");
   assert.ok(playerCapital, "fixture requires a player capital");
 
-  const direction = playerCapital.position.x + 1 < initial.worldWidth ? 1 : -1;
-  const destination = { x: playerCapital.position.x + direction, y: playerCapital.position.y };
+  const adjacentLand = [
+    { x: playerCapital.position.x + 1, y: playerCapital.position.y },
+    { x: playerCapital.position.x - 1, y: playerCapital.position.y },
+    { x: playerCapital.position.x, y: playerCapital.position.y + 1 },
+    { x: playerCapital.position.x, y: playerCapital.position.y - 1 },
+  ].find((position) => initial.worldTiles.some((tile) =>
+    tile.x === position.x && tile.y === position.y && tile.terrain !== "ocean" && tile.terrain !== "shallow_water"));
+  assert.ok(adjacentLand, "player capital must have an adjacent land tile for the march fixture");
+  const destination = adjacentLand;
   const armed = {
     ...initial,
     factions: initial.factions.map((faction) => faction.id === player.id
