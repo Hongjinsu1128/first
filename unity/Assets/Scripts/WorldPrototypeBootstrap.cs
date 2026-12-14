@@ -312,9 +312,10 @@ namespace Eldoria.WorldPrototype
                 vertices[i + 1] = new Vector3(x, HeightAt(x, z) + 0.13f, z);
                 int next = (i + 1) % segments + 1;
                 int t = i * 3;
+                // Reverse the fan winding so the lake surface normal faces upward.
                 triangles[t] = 0;
-                triangles[t + 1] = i + 1;
-                triangles[t + 2] = next;
+                triangles[t + 1] = next;
+                triangles[t + 2] = i + 1;
             }
 
             var mesh = new Mesh { name = lakeName + " Surface" };
