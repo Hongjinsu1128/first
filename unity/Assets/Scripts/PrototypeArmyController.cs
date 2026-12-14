@@ -356,6 +356,12 @@ namespace Eldoria.WorldPrototype
         private WorldPrototypeBootstrap world;
         private float nextAttackTime;
         private float initialY;
+        private readonly List<Vector3> pursuitRoute = new List<Vector3>();
+        private int pursuitRouteIndex;
+        private float nextRepathTime;
+        private Vector3 lastPursuitTarget;
+        private const int PursuitGrid = 48;
+        private const float PursuitMaxSlope = 0.95f;
 
         private void Start()
         {
@@ -377,48 +383,153 @@ namespace Eldoria.WorldPrototype
             if (distance > detectionRange) return;
             if (distance > attackRange)
             {
-                Vector3 direction = delta.normalized;
-                Vector3 next = transform.position + direction * advanceSpeed * Time.deltaTime;
-                if (world != null)
+                if (world == null) return;
+                if (Time.time >= nextRepathTime || Vector3.Distance(lastPursuitTarget, targetArmy.transform.position) > 5f ||
+                    pursuitRouteIndex >= pursuitRoute.Count)
                 {
-                    if (world.IsLandAt(next.x, next.z))
-                    {
-                        next.y = world.GetSurfaceHeightAt(next.x, next.z);
-                        transform.position = next;
-                    }
-                    else
-                    {
-                        // Do not walk across ocean or coastal water; try a small landward steering fan.
-                        bool foundLandStep = false;
-                        for (int turn = 1; turn <= 4 && !foundLandStep; turn++)
-                        {
-                            for (int sign = -1; sign <= 1; sign += 2)
-                            {
-                                Vector3 steer = Quaternion.Euler(0f, turn * 22.5f * sign, 0f) * direction;
-                                Vector3 candidate = transform.position + steer * advanceSpeed * Time.deltaTime;
-                                if (!world.IsLandAt(candidate.x, candidate.z)) continue;
-                                candidate.y = world.GetSurfaceHeightAt(candidate.x, candidate.z);
-                                transform.position = candidate;
-                                direction = steer;
-                                foundLandStep = true;
-                                break;
-                            }
-                        }
-                    }
+                    nextRepathTime = Time.time + 2.0f;
+                    lastPursuitTarget = targetArmy.transform.position;
+                    BuildPursuitRoute(targetArmy.transform.position);
                 }
-                else
+
+                if (pursuitRouteIndex < pursuitRoute.Count)
                 {
-                    next.y = initialY;
+                    Vector3 waypoint = pursuitRoute[pursuitRouteIndex];
+                    Vector3 next = Vector3.MoveTowards(transform.position, waypoint, advanceSpeed * Time.deltaTime);
+                    next.y = world.GetSurfaceHeightAt(next.x, next.z);
                     transform.position = next;
+                    Vector3 facing = waypoint - transform.position;
+                    facing.y = 0f;
+                    if (facing.sqrMagnitude > 0.01f)
+                        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(facing), Time.deltaTime * 3f);
+                    if (Vector2.Distance(new Vector2(next.x, next.z), new Vector2(waypoint.x, waypoint.z)) < 0.65f)
+                        pursuitRouteIndex++;
                 }
-                if (direction.sqrMagnitude > 0.01f)
-                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 3f);
             }
             else if (Time.time >= nextAttackTime)
             {
                 nextAttackTime = Time.time + attackCooldown;
                 targetArmy.ResolveEnemyContact(this);
             }
+        }
+
+        private void BuildPursuitRoute(Vector3 target)
+        {
+            pursuitRoute.Clear();
+            pursuitRouteIndex = 0;
+            if (world == null) return;
+
+            float size = world.mapSize * world.cellSize;
+            float step = size / (PursuitGrid - 1);
+            int count = PursuitGrid * PursuitGrid;
+            var heights = new float[count];
+            var land = new bool[count];
+            var costs = new float[count];
+            var parents = new int[count];
+            var closed = new bool[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                costs[i] = float.PositiveInfinity;
+                parents[i] = -1;
+            }
+
+            for (int z = 0; z < PursuitGrid; z++)
+            for (int x = 0; x < PursuitGrid; x++)
+            {
+                int index = z * PursuitGrid + x;
+                float wx = x * step;
+                float wz = z * step;
+                if (!world.IsLandAt(wx, wz)) continue;
+                heights[index] = world.GetSurfaceHeightAt(wx, wz);
+                land[index] = true;
+            }
+
+            int start = PursuitCell(transform.position, size);
+            int goal = PursuitCell(target, size);
+            if (start < 0 || goal < 0 || !land[goal]) return;
+            land[start] = true;
+            if (!float.IsFinite(heights[start])) heights[start] = transform.position.y;
+
+            var open = new List<int> { start };
+            costs[start] = 0f;
+            while (open.Count > 0)
+            {
+                int bestAt = 0;
+                float bestScore = float.PositiveInfinity;
+                for (int i = 0; i < open.Count; i++)
+                {
+                    int node = open[i];
+                    float score = costs[node] + PursuitHeuristic(node, goal);
+                    if (score < bestScore) { bestScore = score; bestAt = i; }
+                }
+
+                int current = open[bestAt];
+                open.RemoveAt(bestAt);
+                if (current == goal) break;
+                if (closed[current]) continue;
+                closed[current] = true;
+                int cx = current % PursuitGrid;
+                int cz = current / PursuitGrid;
+
+                for (int oz = -1; oz <= 1; oz++)
+                for (int ox = -1; ox <= 1; ox++)
+                {
+                    if (ox == 0 && oz == 0) continue;
+                    int nx = cx + ox, nz = cz + oz;
+                    if (nx < 0 || nz < 0 || nx >= PursuitGrid || nz >= PursuitGrid) continue;
+                    int next = nz * PursuitGrid + nx;
+                    if (!land[next] || closed[next]) continue;
+                    if (ox != 0 && oz != 0 &&
+                        (!land[cz * PursuitGrid + nx] || !land[nz * PursuitGrid + cx])) continue;
+
+                    float rise = Mathf.Abs(heights[next] - heights[current]) / Mathf.Max(0.01f, step);
+                    if (rise > PursuitMaxSlope) continue;
+                    float horizontal = ox == 0 || oz == 0 ? 1f : 1.4142f;
+                    float tentative = costs[current] + horizontal * (1f + rise * 2.2f);
+                    if (tentative >= costs[next]) continue;
+                    costs[next] = tentative;
+                    parents[next] = current;
+                    if (!open.Contains(next)) open.Add(next);
+                }
+            }
+
+            if (goal != start && parents[goal] < 0) return;
+            var reversed = new List<int> { goal };
+            int cursor = goal;
+            while (cursor != start)
+            {
+                cursor = parents[cursor];
+                if (cursor < 0 || reversed.Count > count) return;
+                reversed.Add(cursor);
+            }
+            reversed.Reverse();
+
+            for (int i = 0; i < reversed.Count; i++)
+            {
+                int cell = reversed[i];
+                Vector3 point = new Vector3((cell % PursuitGrid) * step, heights[cell],
+                    (cell / PursuitGrid) * step);
+                if (i == 0 || i == reversed.Count - 1 ||
+                    Vector3.Distance(pursuitRoute[pursuitRoute.Count - 1], point) >= step * 2.1f)
+                    pursuitRoute.Add(point);
+            }
+            if (pursuitRoute.Count > 1) pursuitRouteIndex = 1;
+        }
+
+        private static int PursuitCell(Vector3 point, float size)
+        {
+            if (point.x < 0f || point.z < 0f || point.x > size || point.z > size) return -1;
+            int x = Mathf.Clamp(Mathf.RoundToInt(point.x / size * (PursuitGrid - 1)), 0, PursuitGrid - 1);
+            int z = Mathf.Clamp(Mathf.RoundToInt(point.z / size * (PursuitGrid - 1)), 0, PursuitGrid - 1);
+            return z * PursuitGrid + x;
+        }
+
+        private static float PursuitHeuristic(int a, int b)
+        {
+            int dx = Mathf.Abs(a % PursuitGrid - b % PursuitGrid);
+            int dz = Mathf.Abs(a / PursuitGrid - b / PursuitGrid);
+            return Mathf.Max(dx, dz) + 0.4142f * Mathf.Min(dx, dz);
         }
 
         public void SetCapturedAppearance()
