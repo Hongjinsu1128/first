@@ -264,6 +264,48 @@ namespace Eldoria
             queue.Enqueue(index);
         }
 
+        public string GetNearestOwnedFactionId(int tileX, int tileZ, string excludedFactionId)
+        {
+            string nearestFaction = string.Empty;
+            int bestDistance = int.MaxValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || string.IsNullOrEmpty(tile.ownerFactionId) ||
+                    tile.ownerFactionId == excludedFactionId) continue;
+                int dx = tile.x - tileX, dz = tile.z - tileZ;
+                int distance = dx * dx + dz * dz;
+                if (distance < bestDistance ||
+                    (distance == bestDistance && string.CompareOrdinal(tile.ownerFactionId, nearestFaction) < 0))
+                {
+                    bestDistance = distance;
+                    nearestFaction = tile.ownerFactionId;
+                }
+            }
+            return nearestFaction;
+        }
+
+        public bool TryTransferNearestBorderTile(string fromFactionId, string toFactionId,
+            int nearX, int nearZ, out PrototypeTerritoryTile transferred)
+        {
+            transferred = null;
+            int bestIndex = -1, bestDistance = int.MaxValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != fromFactionId || tile.isCapital ||
+                    CountOwnedCardinalNeighbors(tile.x, tile.z, toFactionId) == 0) continue;
+                int dx = tile.x - nearX, dz = tile.z - nearZ;
+                int distance = dx * dx + dz * dz;
+                if (distance < bestDistance) { bestDistance = distance; bestIndex = i; }
+            }
+            if (bestIndex < 0) return false;
+            PrototypeTerritoryTile candidate = tiles[bestIndex];
+            if (!TryTransferBorderTile(fromFactionId, toFactionId, candidate.x, candidate.z)) return false;
+            transferred = candidate;
+            return true;
+        }
+
         public List<string> GetAdjacentFactionIds(string factionId)
         {
             var adjacent = new SortedSet<string>(StringComparer.Ordinal);
