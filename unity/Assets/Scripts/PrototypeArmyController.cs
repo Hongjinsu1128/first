@@ -35,7 +35,7 @@ namespace Eldoria.WorldPrototype
         private static GUIStyle campaignHeaderStyle, campaignSubheaderStyle, campaignSectionStyle;
         private static GUIStyle campaignBodyStyle, campaignMutedStyle, campaignStatusStyle;
         private static GUIStyle campaignButtonStyle, campaignTabStyle, campaignActiveTabStyle;
-        private PrototypeForce playerForce = new PrototypeForce { spearman = 80, archer = 35, cavalry = 12, ram = 4, catapult = 2 };
+        private PrototypeForce playerForce = new PrototypeForce { spearman = 20, archer = 10, cavalry = 4, ram = 1, catapult = 1 };
         private readonly List<string> battleLog = new List<string>();
         private string lastBattleSummary = "No battles yet.";
         public bool IsDefeated => playerForce == null || playerForce.Total <= 0;
