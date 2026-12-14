@@ -223,6 +223,17 @@ namespace Eldoria.WorldPrototype
             return true;
         }
 
+        public string GetRegionalIndustrySummaryAt(Vector3 worldPosition)
+        {
+            int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
+            int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
+            PrototypeRegionEconomy economy = regionEconomies[z * 3 + x];
+            if (economy == null) return "REGION INDUSTRIES: unavailable";
+            return "REGION " + (z * 3 + x + 1) + "  FARM " + economy.farmLevel +
+                   "  LUMBER " + economy.lumberLevel + "  QUARRY " + economy.quarryLevel +
+                   "  MINE " + economy.mineLevel + "  MARKET " + economy.marketLevel;
+        }
+
         public bool TryBuildRegionalIndustry(Vector3 worldPosition, string industry, out string message)
         {
             int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
