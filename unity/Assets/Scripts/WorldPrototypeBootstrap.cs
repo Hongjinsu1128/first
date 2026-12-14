@@ -58,26 +58,37 @@ namespace Eldoria.WorldPrototype
             }
         }
 
+        private float CoastDistance(float x, float z)
+        {
+            float offsetX = seed * 0.0137f;
+            float offsetZ = seed * 0.0271f;
+            float center = mapSize * cellSize * 0.5f;
+            float nx = (x - center) / (mapSize * cellSize * 0.5f);
+            float nz = (z - center) / (mapSize * cellSize * 0.5f);
+            float angleNoise = Mathf.PerlinNoise((x + offsetX + 419f) * 0.055f, (z + offsetZ - 307f) * 0.055f);
+            float broadNoise = Mathf.PerlinNoise((x + offsetX - 173f) * 0.021f, (z + offsetZ + 91f) * 0.021f);
+            float irregularity = (angleNoise - 0.5f) * 0.20f + (broadNoise - 0.5f) * 0.12f;
+            float ellipticalRadius = Mathf.Sqrt(nx * nx * 0.92f + nz * nz * 1.08f);
+            return 1f - (ellipticalRadius + irregularity);
+        }
+
         private float HeightAt(float x, float z)
         {
             float offsetX = seed * 0.0137f;
             float offsetZ = seed * 0.0271f;
-            float broad = Mathf.PerlinNoise((x + offsetX) * noiseScale * 0.72f, (z + offsetZ) * noiseScale * 0.72f);
+            float broad = Mathf.PerlinNoise((x + offsetX) * noiseScale * 0.62f, (z + offsetZ) * noiseScale * 0.62f);
             float detail = Mathf.PerlinNoise((x + offsetX + 173f) * noiseScale * 2.7f, (z + offsetZ - 91f) * noiseScale * 2.7f);
-            float ridgeNoise = Mathf.PerlinNoise((x + offsetX - 63f) * noiseScale * 0.48f, (z + offsetZ + 211f) * noiseScale * 0.48f);
-            float ridge = 1f - Mathf.Abs(ridgeNoise * 2f - 1f);
-            float mountainNoise = Mathf.PerlinNoise((x + offsetX - 811f) * noiseScale * 0.72f, (z + offsetZ + 523f) * noiseScale * 0.72f);
-            float mountainRidge = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(mountainNoise * 2f - 1f)), 1.65f);
-            float mountainMass = Mathf.SmoothStep(0.43f, 0.72f, broad) * mountainRidge;
-            float rollingLand = (broad - 0.40f) * heightScale * 1.75f;
-            float ridgeRelief = ridge * heightScale * 0.34f;
-            float mountainRelief = mountainMass * heightScale * 1.35f;
-            float fineRelief = (detail - 0.5f) * heightScale * 0.38f;
-            float landform = Mathf.Max(0.12f, 0.85f + rollingLand + ridgeRelief + mountainRelief + fineRelief);
-            float edgeDistance = Mathf.Min(Mathf.Min(x, z), Mathf.Min(mapSize * cellSize - x, mapSize * cellSize - z));
-            float shorelineNoise = Mathf.PerlinNoise((x + offsetX + 419f) * 0.11f, (z + offsetZ - 307f) * 0.11f) * cellSize * 2.8f;
-            float landMask = Mathf.SmoothStep(0f, cellSize * 3.5f + shorelineNoise, edgeDistance);
-            return Mathf.Lerp(0.04f, landform, landMask);
+            float warpedX = x + (Mathf.PerlinNoise(x * 0.025f + 17f, z * 0.025f) - 0.5f) * 18f;
+            float warpedZ = z + (Mathf.PerlinNoise(x * 0.025f, z * 0.025f + 31f) - 0.5f) * 18f;
+            float ridgeNoise = Mathf.PerlinNoise((warpedX + offsetX - 63f) * noiseScale * 0.34f, (warpedZ + offsetZ + 211f) * noiseScale * 0.34f);
+            float ridge = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(ridgeNoise * 2f - 1f)), 3.2f);
+            float mountainMask = Mathf.SmoothStep(0.48f, 0.72f, broad);
+            float mountainRelief = ridge * mountainMask * heightScale * 2.35f;
+            float rollingLand = (broad - 0.36f) * heightScale * 1.55f;
+            float secondaryRidges = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(detail * 2f - 1f)), 2.4f) * heightScale * 0.28f;
+            float landform = Mathf.Max(0.18f, 1.0f + rollingLand + mountainRelief + secondaryRidges);
+            float coast = Mathf.SmoothStep(-0.035f, 0.075f, CoastDistance(x, z));
+            return Mathf.Lerp(0.035f, landform, coast);
         }
 
         private void BuildOcean()
@@ -110,19 +121,23 @@ namespace Eldoria.WorldPrototype
                 vertices[i] = new Vector3(worldX, h, worldZ);
                 uv[i] = new Vector2((float)x / resolution, (float)z / resolution);
 
+                float sampleDistance = cellSize / subdivisionsPerCell;
                 float slope = 0f;
                 if (x > 0 && z > 0)
                 {
-                    float sampleDistance = cellSize / subdivisionsPerCell;
                     slope = (Mathf.Abs(h - HeightAt(worldX - sampleDistance, worldZ)) +
                              Mathf.Abs(h - HeightAt(worldX, worldZ - sampleDistance))) / Mathf.Max(0.01f, sampleDistance);
                 }
                 float elevation = h / Mathf.Max(0.01f, heightScale);
-                Color baseColor = elevation < 0.22f ? lowland :
-                                  elevation < 0.48f ? meadow :
-                                  elevation < 0.78f ? highland : rock;
-                Color slopeTint = slope > 0.72f ? rock : Color.Lerp(baseColor, highland, Mathf.Clamp01(slope * 0.22f));
-                colors[i] = Color.Lerp(baseColor, slopeTint, Mathf.Clamp01(slope * 0.45f));
+                Color baseColor = elevation < 0.34f ? lowland :
+                                  elevation < 0.78f ? meadow :
+                                  elevation < 1.28f ? highland : rock;
+                float coastBlend = Mathf.SmoothStep(0.015f, 0.105f, CoastDistance(worldX, worldZ));
+                Color beach = new Color(0.66f, 0.58f, 0.39f);
+                baseColor = Color.Lerp(beach, baseColor, coastBlend);
+                float cliffBlend = Mathf.SmoothStep(0.48f, 1.05f, slope);
+                Color slopeTint = Color.Lerp(highland, rock, cliffBlend);
+                colors[i] = Color.Lerp(baseColor, slopeTint, Mathf.Clamp01(slope * 0.62f));
             }
 
             int t = 0;
@@ -168,25 +183,55 @@ namespace Eldoria.WorldPrototype
 
         private void BuildRiver()
         {
-            var points = new Vector3[mapSize + 1];
-            for (int i = 0; i <= mapSize; i++)
+            const int segments = 120;
+            var vertices = new Vector3[(segments + 1) * 2];
+            var uvs = new Vector2[vertices.Length];
+            var triangles = new int[segments * 6];
+            float worldSize = mapSize * cellSize;
+
+            for (int i = 0; i <= segments; i++)
             {
-                float z = i * cellSize;
-                float x = mapSize * cellSize * 0.49f + Mathf.Sin(i * 0.19f) * cellSize * 2.8f + Mathf.Sin(i * 0.071f) * cellSize * 2f;
-                points[i] = new Vector3(x, HeightAt(x, z) + 0.08f, z);
+                float t = (float)i / segments;
+                float z = Mathf.Lerp(cellSize * 1.4f, worldSize - cellSize * 1.4f, t);
+                float wave = Mathf.Sin(t * Mathf.PI * 2.1f) * cellSize * 2.5f +
+                             Mathf.Sin(t * Mathf.PI * 5.3f + 0.7f) * cellSize * 0.85f;
+                float x = worldSize * 0.49f + wave;
+                float nextT = Mathf.Min(1f, t + 0.005f);
+                float nextX = worldSize * 0.49f +
+                              Mathf.Sin(nextT * Mathf.PI * 2.1f) * cellSize * 2.5f +
+                              Mathf.Sin(nextT * Mathf.PI * 5.3f + 0.7f) * cellSize * 0.85f;
+                float nextZ = Mathf.Lerp(cellSize * 1.4f, worldSize - cellSize * 1.4f, nextT);
+                Vector2 tangent = new Vector2(nextX - x, nextZ - z).normalized;
+                Vector2 side = new Vector2(-tangent.y, tangent.x);
+                float width = cellSize * (0.48f + Mathf.Sin(t * Mathf.PI) * 0.16f);
+                float y = HeightAt(x, z) + 0.10f;
+                int left = i * 2;
+                vertices[left] = new Vector3(x + side.x * width, y, z + side.y * width);
+                vertices[left + 1] = new Vector3(x - side.x * width, y, z - side.y * width);
+                uvs[left] = new Vector2(0f, t * 8f);
+                uvs[left + 1] = new Vector2(1f, t * 8f);
+                if (i < segments)
+                {
+                    int tri = i * 6;
+                    triangles[tri] = left; triangles[tri + 1] = left + 2; triangles[tri + 2] = left + 1;
+                    triangles[tri + 3] = left + 1; triangles[tri + 4] = left + 2; triangles[tri + 5] = left + 3;
+                }
             }
 
-            var river = new GameObject("Winding River");
+            var mesh = new Mesh { name = "Eldoria River Surface" };
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.uv = uvs;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            var river = new GameObject("River Water Surface");
             river.transform.SetParent(generatedRoot, false);
-            var line = river.AddComponent<LineRenderer>();
-            line.positionCount = points.Length;
-            line.SetPositions(points);
-            line.widthMultiplier = cellSize * 0.72f;
-            line.numCapVertices = 4;
-            line.numCornerVertices = 4;
-            line.material = CreateSimpleMaterial(riverColor);
-            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            line.receiveShadows = false;
+            river.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = river.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = CreateSimpleMaterial(riverColor);
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
 
         private void BuildForests()
