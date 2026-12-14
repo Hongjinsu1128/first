@@ -305,7 +305,8 @@ namespace Eldoria.WorldPrototype
             return "STOCK W " + woodStock + " S " + stoneStock + " I " + ironStock +
                    " F " + foodStock + " G " + goldStock +
                    "  |  /H +" + wood.ToString("0.0") + " +" + stone.ToString("0.0") +
-                   " +" + iron.ToString("0.0") + " +" + food.ToString("0.0") + " -" + playerFoodUpkeepPerHour + " +" + gold.ToString("0.0");
+                   " +" + iron.ToString("0.0") + " +" + food.ToString("0.0") + " -" + playerFoodUpkeepPerHour + " +" + gold.ToString("0.0") +
+                   (foodStock <= 0 ? "  |  FOOD SHORTAGE" : "");
         }
 
         public string GetRegionOwnerAt(Vector3 worldPosition)
