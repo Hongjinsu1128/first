@@ -74,7 +74,7 @@ Before porting a formula, create a language-neutral input/output contract and go
 
 ### Phase 1 — visual vertical slice (first implementation milestone)
 Build one self-contained scene:
-- 30×30 visual test region (prototype fixture only; not a decision to change campaign map size);
+- One configurable large-continent visual fixture (current Unity prototype default: 60×60);
 - rolling terrain, connected hills/mountains, clustered forest, one river, and a coastline or biome transition;
 - one village/castle landmark;
 - one small army formation with banners;
@@ -117,7 +117,7 @@ If the Unity vertical slice fails the visual, iteration, or performance criteria
 
 1. Inspect and inventory the separate Godot 4 project; record exact path, version, project structure, assets, and reusable code.
 2. Establish Unity 6 + URP project baseline in a separate directory/repository area without touching the web app.
-3. Implement the 30×30 visual fixture and camera controls.
+3. Continue the configurable large-continent world fixture and camera controls; do not impose a 30×30 limit.
 4. Produce a playable Windows prototype and capture far/middle/close screenshots.
 5. Evaluate against the art-direction checklist and record frame time/memory at representative density.
 6. Only after approval, authorize world presentation foundation and domain port.
@@ -127,5 +127,5 @@ If the Unity vertical slice fails the visual, iteration, or performance criteria
 - Deleting the web project, Godot project, or current saves.
 - Replacing the production deployment.
 - Changing canonical combat, economy, diplomacy, or rank rules.
-- Changing the campaign map size.
+- Imposing a fixed campaign map dimension without a separate design decision.
 - Claiming a Unity executable or tested build exists before it is actually built and verified.
