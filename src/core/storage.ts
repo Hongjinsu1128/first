@@ -466,7 +466,8 @@ export function migrateGameState(value: unknown, fromVersion: number): GameState
   if (typeof worldSeed !== "string" || !worldSeed.trim() || !Array.isArray(value.territories)) {
     throw new Error("Legacy save is missing world generation or territory data.");
   }
-  const generated = generateWorld(worldSeed);
+  const generator = value.worldGenerationVersion === "continental-v2" ? generateContinentalWorld : generateWorld;
+  const generated = generator(worldSeed);
   const ownerByCoordinate = new Map<string, string | null>();
   for (const territory of value.territories) {
     if (!isTerritory(territory)
