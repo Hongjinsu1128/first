@@ -21,7 +21,6 @@ namespace Eldoria.WorldPrototype
         [Header("Campaign faction setup")]
         [Range(45, 54)] public int startingFactionCount = 50;
         private PrototypeFactionHierarchy factionHierarchy = new PrototypeFactionHierarchy();
-        private PrototypeCampaignWorld campaignWorld = new PrototypeCampaignWorld();
 
         [Header("Visual palette")]
         public Color lowland = new Color(0.28f, 0.43f, 0.27f);
@@ -70,8 +69,6 @@ namespace Eldoria.WorldPrototype
             ClearGenerated();
             if (factionHierarchy == null) factionHierarchy = new PrototypeFactionHierarchy();
             factionHierarchy.CreateStartingFactions(startingFactionCount);
-            if (campaignWorld == null) campaignWorld = new PrototypeCampaignWorld();
-            campaignWorld.Generate(factionHierarchy.Factions.Count, seed);
             mainRiverPath.Clear();
             for (int i = 0; i < prototypeRegionOwners.Length; i++) prototypeRegionOwners[i] = "Unclaimed";
             prototypeRegionOwners[4] = "Player";
@@ -186,8 +183,7 @@ namespace Eldoria.WorldPrototype
                 quarryLevels = new int[9],
                 mineLevels = new int[9],
                 marketLevels = new int[9],
-                factions = factionHierarchy == null ? null : factionHierarchy.CreateSaveCopy(),
-                campaignWorld = campaignWorld == null ? null : campaignWorld.CreateSaveCopy()
+                factions = factionHierarchy == null ? null : factionHierarchy.CreateSaveCopy()
             };
             for (int i = 0; i < regionEconomies.Length; i++)
             {
@@ -233,20 +229,6 @@ namespace Eldoria.WorldPrototype
                 if (!factionHierarchy.Restore(save.factions)) return false;
             }
 
-            if (save.campaignWorld != null)
-            {
-                if (campaignWorld == null) campaignWorld = new PrototypeCampaignWorld();
-                if (!campaignWorld.Restore(save.campaignWorld)) return false;
-            }
-            else
-            {
-                if (campaignWorld == null) campaignWorld = new PrototypeCampaignWorld();
-                int rosterCount = factionHierarchy == null ? startingFactionCount : factionHierarchy.Factions.Count;
-                campaignWorld.Generate(rosterCount, seed);
-            }
-
-            if (!CampaignRosterMatchesHierarchy()) return false;
-
             // Rebuild terrain-derived base yields before applying saved upgrades.
             // This makes repeated Load operations idempotent instead of stacking bonuses.
             InitializePrototypeEconomy();
@@ -285,45 +267,6 @@ namespace Eldoria.WorldPrototype
         }
 
         public PrototypeFactionHierarchy GetFactionHierarchy() { return factionHierarchy; }
-        public PrototypeCampaignWorld GetCampaignWorld() { return campaignWorld; }
-        public string GetCampaignWorldSummary() { return campaignWorld == null ? "CAMPAIGN: unavailable" : campaignWorld.GetSummary(); }
-
-        public bool SetCampaignTileOwner(int x, int y, string factionId)
-        {
-            if (campaignWorld == null || factionHierarchy == null) return false;
-            PrototypeCampaignTile tile = campaignWorld.GetTile(x, y);
-            if (tile == null) return false;
-            string previousOwner = tile.ownerFactionId;
-            if (!campaignWorld.SetTileOwner(x, y, factionId)) return false;
-            RefreshCampaignFactionProgress(previousOwner);
-            if (previousOwner != factionId) RefreshCampaignFactionProgress(factionId);
-            return true;
-        }
-
-        private void RefreshCampaignFactionProgress(string factionId)
-        {
-            if (string.IsNullOrEmpty(factionId) || campaignWorld == null || factionHierarchy == null) return;
-            PrototypeFaction faction = factionHierarchy.Find(factionId);
-            if (faction == null) return;
-            PrototypeRulerProfile profile = faction.profile ?? new PrototypeRulerProfile();
-            factionHierarchy.SetFactionProgress(factionId,
-                campaignWorld.CountOwnedSettlements(factionId),
-                campaignWorld.CountOwnedRegions(factionId),
-                faction.prestige, profile.familyHeirlooms, profile.imperialHeirlooms);
-        }
-
-        private bool CampaignRosterMatchesHierarchy()
-        {
-            if (campaignWorld == null || factionHierarchy == null ||
-                campaignWorld.factionIds.Count != factionHierarchy.Factions.Count) return false;
-            for (int i = 0; i < factionHierarchy.Factions.Count; i++)
-            {
-                PrototypeFaction faction = factionHierarchy.Factions[i];
-                if (faction == null || !campaignWorld.factionIds.Contains(faction.factionId)) return false;
-            }
-            return true;
-        }
-
         public bool SetFactionCampaignProgress(string factionId, int settlements, int regions,
             int prestige, int familyHeirlooms, int imperialHeirlooms)
         {
@@ -2255,7 +2198,6 @@ namespace Eldoria.WorldPrototype
         public string selectedCommand, lastBattleSummary;
         public string[] battleLog;
         public List<PrototypeFaction> factions;
-        public PrototypeCampaignWorld campaignWorld;
     }
 
 }
