@@ -46,6 +46,11 @@ namespace Eldoria.Editor
                     world.CountOwnedSettlements(ids[i]) == 2 &&
                     IsOwnedRealmConnected(world, ids[i]),
                     "Each sovereign begins with a connected four-tile realm and two settlements");
+                int provinceTileTotal = 0;
+                for (int province = 0; province < 9; province++)
+                    provinceTileTotal += world.CountOwnedTilesInRegion(ids[i], province);
+                Check(provinceTileTotal == 4,
+                    "Economic province ownership counts reconcile to the realm's actual tiles");
             }
             Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
             Check(world.CountFamilyHeirloomSites() == 20,
