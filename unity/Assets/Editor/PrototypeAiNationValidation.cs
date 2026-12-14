@@ -18,8 +18,21 @@ namespace Eldoria.Editor
                 "Player is excluded from autonomous AI decisions");
 
             int startingFood = ai.Nations[0].food;
-            var first = ai.AdvanceHour();
+            var territory = new PrototypeTerritoryWorld();
+            var factionIds = new List<string>();
+            for (int i = 0; i < hierarchy.Factions.Count; i++) factionIds.Add(hierarchy.Factions[i].factionId);
+            var land = new bool[60 * 60];
+            var terrain = new int[land.Length];
+            for (int i = 0; i < land.Length; i++) land[i] = true;
+            Check(territory.Generate(60, 60, 271828, factionIds, land, terrain),
+                "AI campaign receives a shared territory world");
+            territory.turn = 1;
+            var first = ai.AdvanceHour(territory);
+            int claimed = 0;
+            for (int i = 0; i < first.Count; i++) if (first[i].territoryClaimed) claimed++;
             Check(first.Count == 49, "Every AI nation advances once per campaign hour");
+            Check(claimed == 49 && territory.CountOwnedTiles("AI_001") == 2,
+                "AI expansion claims one adjacent tile for each eligible sovereign");
             Check(ai.Nations[0].turnsOperated == 1 && ai.Nations[0].food < startingFood,
                 "AI economy produces and pays food upkeep deterministically");
 
@@ -38,7 +51,8 @@ namespace Eldoria.Editor
             Check(restored.Restore(copy, hierarchy), "AI nation state restores from save data");
             Check(restored.Nations.Count == ai.Nations.Count &&
                 restored.Nations[0].turnsOperated == ai.Nations[0].turnsOperated &&
-                restored.Nations[0].food == ai.Nations[0].food,
+                restored.Nations[0].food == ai.Nations[0].food &&
+                restored.Nations[0].ownedTiles == ai.Nations[0].ownedTiles,
                 "AI economy and long-term state persist without drift");
 
             copy[0].factionId = "PLAYER";
