@@ -523,6 +523,22 @@ namespace Eldoria.WorldPrototype
                 territoryWorld.IsTileBorderingFaction(factionId, "PLAYER", x, z);
         }
 
+        public PrototypeForce GetCampaignArmyForceSnapshot(string factionId, int tileX, int tileZ)
+        {
+            if (campaignArmySystem == null || aiNationSimulation == null) return null;
+            PrototypeCampaignArmyState army = campaignArmySystem.FindArmy(factionId);
+            if (army == null || Mathf.Abs(army.tileX - tileX) + Mathf.Abs(army.tileZ - tileZ) > 1) return null;
+            return aiNationSimulation.GetForceSnapshot(factionId);
+        }
+
+        public void ApplyCampaignArmyCasualties(string factionId, float lossRatio)
+        {
+            if (aiNationSimulation == null || campaignArmySystem == null) return;
+            aiNationSimulation.ApplyMilitaryLoss(factionId, lossRatio);
+            if (aiNationSimulation.GetMilitaryStrength(factionId) <= 0)
+                campaignArmySystem.RemoveArmy(factionId);
+        }
+
         public bool TryCaptureCampaignTile(string factionId, int x, int z, out string message)
         {
             message = "The campaign tile could not be captured.";
@@ -542,6 +558,8 @@ namespace Eldoria.WorldPrototype
                 if (warSystem != null) warSystem.ConcludeWarsForEliminatedFaction(factionId, territoryWorld.turn);
                 if (campaignArmySystem != null) campaignArmySystem.RemoveArmy(factionId);
             }
+            else if (campaignArmySystem != null)
+                campaignArmySystem.RetreatArmyFromCapturedTile(territoryWorld, factionId, x, z);
             SyncAiFactionProgress();
             SyncPlayerFactionProgress();
             BuildTerritoryBorders();
