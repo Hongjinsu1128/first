@@ -366,3 +366,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - This preserves the default world's existing hydrology layout while preventing large configurable maps from using an increasingly coarse river and watershed network.
 - The cap bounds CPU and memory cost; terrain mesh density and overall map-size performance still require profiling in the Unity Editor.
 - Validation pending in Unity: generate the default 60×60 world and a larger configured world, confirm drainage outlets remain coastal, river paths terminate without loops, tributaries join the main river, basin lakes remain inside the landmass, and generation time/memory remain acceptable.
+
+## Foundation 71 — campaign-aware trade road links
+
+- The road layer now reads the generated campaign territory data and locates the player's actual capital rather than assuming a fixed map coordinate.
+- It selects up to five nearest real settlement tiles (sovereign towns, capitals, and neutral villages) and routes trade-road links from the player capital to those sites.
+- Each link reuses the terrain-aware A* road planner, which rejects water and overly steep cells; deterministic distance/name sorting keeps route selection stable for a given campaign state.
+- Existing regional landmark roads and hamlets remain as visual world dressing; the new routes add strategic links grounded in the live campaign settlement layout.
+- Validation pending in Unity: inspect a newly generated campaign with different seeds/map sizes, confirm roads terminate at settlement markers, avoid coast/water, and do not create excessive overlapping routes.
