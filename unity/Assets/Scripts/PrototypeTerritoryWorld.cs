@@ -310,7 +310,7 @@ namespace Eldoria
         {
             PrototypeTerritoryTile tile = GetTile(x, z);
             if (tile == null || !tile.isLand || !string.IsNullOrEmpty(tile.ownerFactionId) ||
-                factionIds == null || !factionIds.Contains(factionId) ||
+                IsFactionEliminated(factionId) || factionIds == null || !factionIds.Contains(factionId) ||
                 CountOwnedCardinalNeighbors(x, z, factionId) == 0) return false;
             tile.ownerFactionId = factionId;
             tile.claimedTurn = Mathf.Max(0, claimTurn);
