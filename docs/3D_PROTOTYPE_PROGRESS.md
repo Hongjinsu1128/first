@@ -297,3 +297,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Economy HUD rates now include territory yields, active industry bonuses, trade income, and field-army food upkeep from the same production calculation used by the hourly tick and vassal tribute.
 - Capturing a campaign outpost transfers actual connected territory; it no longer grants an entire 3×3 region as a side effect.
 - The 3×3 province layer remains a prototype economic grouping for industry placement; it is not a separate territory ownership map.
+
+
+## Foundation 63 — persistent settlement garrisons and AI invasions
+
+- Every starting capital, town, and core holding receives a persistent local garrison. Newly claimed land receives a small militia; founded settlements strengthen their local garrison.
+- Garrison unit counts are part of the territory save data. Captured tiles lose the previous owner's garrison, and malformed negative garrison values are rejected on restore.
+- An AI invasion now fights the player's field army only when it is physically close to the attacked frontier. Otherwise, the attacker must overcome that tile's local garrison and settlement defenses; the field army is never treated as teleporting to the border.
+- Garrison casualties persist between attacks. A defeated garrison can result in a connected tile transfer or capital succession/elimination; a surviving garrison can force the attacking army to regroup.
+- The selected tile panel displays local spearmen and archer garrison strength. Editor checks cover starting garrisons, save persistence, field-army engagement, and multi-step AI conquest of the player's realm.
