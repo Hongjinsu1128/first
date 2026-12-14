@@ -159,6 +159,8 @@ namespace Eldoria.WorldPrototype
                 status = "This outpost is already under your control.";
                 return;
             }
+            if (worldBootstrap != null)
+                enemy.factionId = worldBootstrap.ResolveGarrisonFactionId(enemy.factionId);
             string combatTerrain = worldBootstrap != null
                 ? worldBootstrap.GetCombatTerrainAt(enemy.transform.position)
                 : "plains";
@@ -205,6 +207,8 @@ namespace Eldoria.WorldPrototype
         public void ResolveEnemyContact(PrototypeEnemyGarrison enemy)
         {
             if (enemy == null || enemy.captured || enemy.force.Total <= 0 || IsDefeated) return;
+            if (worldBootstrap != null)
+                enemy.factionId = worldBootstrap.ResolveGarrisonFactionId(enemy.factionId);
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
                 "assault", enemy.force, playerForce, 0, 0, 100,
                 worldBootstrap != null ? worldBootstrap.GetCombatTerrainAt(transform.position) : "plains");
