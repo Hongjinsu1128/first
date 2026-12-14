@@ -830,7 +830,7 @@ namespace Eldoria.WorldPrototype
         private void DrawMilitaryTab()
         {
             GUILayout.Label("FIELD COMMAND", campaignSectionStyle);
-            GUILayout.Label("Select your army, then click open land to move. Select an enemy garrison to resolve an encounter.", campaignMutedStyle);
+            GUILayout.Label("Select your army, move across friendly land, then click a hostile frontier tile during war to raid, skirmish, or besiege it.", campaignMutedStyle);
             GUILayout.Label("YOUR FORCE  S:" + playerForce.spearman + "  A:" + playerForce.archer +
                 "  C:" + playerForce.cavalry + "  R:" + playerForce.ram + "  T:" + playerForce.catapult, campaignBodyStyle);
             GUILayout.Label("BATTLE ORDER", campaignSectionStyle);
