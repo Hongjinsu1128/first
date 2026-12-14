@@ -48,13 +48,53 @@ namespace Eldoria.Editor
             Check(ai.Nations[0].lastDecision != "Founding administration",
                 "AI records an executed strategic decision");
 
+            var settlementBuilder = new PrototypeTerritoryWorld();
+            Check(settlementBuilder.Generate(60, 60, 271828, factionIds, land, terrain),
+                "Settlement construction uses the current configurable territory grid");
+            for (int i = 0; i < 3; i++)
+            {
+                PrototypeTerritoryTile ignoredTile;
+                settlementBuilder.TryClaimAdjacent("AI_001", i + 1, out ignoredTile);
+            }
+            int settlementsBefore = settlementBuilder.CountOwnedSettlements("AI_001");
+            PrototypeTerritoryTile founded;
+            Check(settlementBuilder.TryEstablishSettlement("AI_001", 4, out founded) &&
+                settlementBuilder.CountOwnedSettlements("AI_001") == settlementsBefore + 1 &&
+                founded.ownerFactionId == "AI_001",
+                "A sovereign can found a permanent settlement on its own connected land");
+
+            var economyAi = new PrototypeAiNationSimulation();
+            economyAi.Initialize(hierarchy);
+            var economyNation = economyAi.Nations[0];
+            economyNation.settlements = 8; economyNation.regions = 2; economyNation.prestige = 1200;
+            economyNation.familyHeirlooms = 5; economyNation.imperialHeirlooms = 2;
+            economyNation.spearmen = 100; economyNation.archers = 100; economyNation.cavalry = 100;
+            economyNation.food = 500; economyNation.wood = 200; economyNation.stone = 0;
+            economyNation.iron = 100; economyNation.gold = 500;
+            economyAi.AdvanceHour();
+            Check(economyNation.quarries > 0, "Mature AI realm develops missing stone industry");
+            economyNation.stone = 200; economyNation.iron = 0;
+            economyAi.AdvanceHour();
+            Check(economyNation.mines > 0, "Mature AI realm develops missing iron industry");
+
+            var recruitAi = new PrototypeAiNationSimulation();
+            recruitAi.Initialize(hierarchy);
+            var recruitNation = recruitAi.Nations[0];
+            recruitNation.spearmen = 30; recruitNation.archers = 0;
+            recruitNation.food = 500; recruitNation.iron = 100; recruitNation.gold = 500;
+            recruitAi.AdvanceHour();
+            Check(recruitNation.archers >= 6,
+                "AI army composition recruits ranged support instead of only spearmen");
+
             var copy = ai.CreateSaveCopy();
             var restored = new PrototypeAiNationSimulation();
             Check(restored.Restore(copy, hierarchy), "AI nation state restores from save data");
             Check(restored.Nations.Count == ai.Nations.Count &&
                 restored.Nations[0].turnsOperated == ai.Nations[0].turnsOperated &&
                 restored.Nations[0].food == ai.Nations[0].food &&
-                restored.Nations[0].ownedTiles == ai.Nations[0].ownedTiles,
+                restored.Nations[0].ownedTiles == ai.Nations[0].ownedTiles &&
+                restored.Nations[0].rams == ai.Nations[0].rams &&
+                restored.Nations[0].catapults == ai.Nations[0].catapults,
                 "AI economy and long-term state persist without drift");
 
             copy[0].factionId = "PLAYER";
