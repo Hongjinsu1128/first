@@ -145,7 +145,6 @@ namespace Eldoria
                 reason = "A territorial settlement requires a decisive war score.";
                 return false;
             }
-            string winner = war.warScore > 0 ? war.attackerId : war.defenderId;
             string loser = war.warScore > 0 ? war.defenderId : war.attackerId;
             for (int i = 0; i < territory.tiles.Count; i++)
             {
