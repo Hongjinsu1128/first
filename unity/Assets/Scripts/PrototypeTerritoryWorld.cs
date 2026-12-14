@@ -152,7 +152,7 @@ namespace Eldoria
                 hash = hash * 31 + x;
                 hash = hash * 31 + z;
                 hash = hash * 31 + turnIndex;
-                hash = hash * 31 + (factionId == null ? 0 : factionId.GetHashCode());
+                if (factionId != null)\n                    for (int i = 0; i < factionId.Length; i++) hash = hash * 31 + factionId[i];
                 return (hash & 0x7fffffff) % 10;
             }
         }
