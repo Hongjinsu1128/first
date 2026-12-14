@@ -111,7 +111,7 @@ namespace Eldoria
                 }
                 string winner = war.warScore > 0 ? war.attackerId : war.defenderId;
                 string loser = war.warScore > 0 ? war.defenderId : war.attackerId;
-                if (!territory.TryTransferBorderTile(loser, winner, transferX, transferZ))
+                if (territory == null || !territory.TryTransferBorderTile(loser, winner, transferX, transferZ))
                 {
                     reason = "The proposed tile is not a transferable connected border holding.";
                     return false;
@@ -129,6 +129,47 @@ namespace Eldoria
             war.endedTurn = Mathf.Max(0, currentTurn);
             reason = requestsTransfer ? "Peace accepted; border territory transferred." : "Peace accepted; hostilities ended.";
             return true;
+        }
+
+        public bool TryConcludePeaceWithBorderTransfer(string proposerId, string opponentId,
+            PrototypeTerritoryWorld territory, int currentTurn, out string reason)
+        {
+            PrototypeWarRecord war = GetActiveWar(proposerId, opponentId);
+            if (war == null || territory == null)
+            {
+                reason = "No active border war is available for a territorial settlement.";
+                return false;
+            }
+            if (Mathf.Abs(war.warScore) < 10)
+            {
+                reason = "A territorial settlement requires a decisive war score.";
+                return false;
+            }
+            string winner = war.warScore > 0 ? war.attackerId : war.defenderId;
+            string loser = war.warScore > 0 ? war.defenderId : war.attackerId;
+            for (int i = 0; i < territory.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territory.tiles[i];
+                if (tile == null || tile.ownerFactionId != loser || tile.isCapital) continue;
+                if (TryConcludePeace(proposerId, opponentId, territory, tile.x, tile.z, currentTurn, out reason))
+                    return true;
+            }
+            reason = "No connected non-capital border tile can be transferred under the current front line.";
+            return false;
+        }
+
+        public string GetFactionWarSummary(string factionId)
+        {
+            var parts = new List<string>();
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord w = wars[i];
+                if (w == null || !w.isActive || (w.attackerId != factionId && w.defenderId != factionId)) continue;
+                string opponent = w.attackerId == factionId ? w.defenderId : w.attackerId;
+                int relativeScore = w.attackerId == factionId ? w.warScore : -w.warScore;
+                parts.Add(opponent + " (" + (relativeScore >= 0 ? "+" : "") + relativeScore + ")");
+            }
+            return parts.Count == 0 ? "No active wars" : string.Join(", ", parts.ToArray());
         }
 
         public List<PrototypeWarRecord> CreateSaveCopy()
