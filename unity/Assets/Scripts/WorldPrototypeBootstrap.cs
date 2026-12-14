@@ -199,7 +199,16 @@ namespace Eldoria.WorldPrototype
         public bool LoadPrototypeWorld()
         {
             if (!PlayerPrefs.HasKey(PrototypeSaveKey)) return false;
-            PrototypeWorldSaveData save = JsonUtility.FromJson<PrototypeWorldSaveData>(PlayerPrefs.GetString(PrototypeSaveKey));
+            PrototypeWorldSaveData save;
+            try
+            {
+                save = JsonUtility.FromJson<PrototypeWorldSaveData>(PlayerPrefs.GetString(PrototypeSaveKey));
+            }
+            catch (System.Exception)
+            {
+                return false;
+            }
+
             if (save == null || save.owners == null || save.owners.Length != 9 ||
                 save.farmLevels == null || save.farmLevels.Length != 9 ||
                 save.lumberLevels == null || save.lumberLevels.Length != 9 ||
@@ -207,9 +216,17 @@ namespace Eldoria.WorldPrototype
                 save.mineLevels == null || save.mineLevels.Length != 9 ||
                 save.marketLevels == null || save.marketLevels.Length != 9) return false;
 
+            // Rebuild terrain-derived base yields before applying saved upgrades.
+            // This makes repeated Load operations idempotent instead of stacking bonuses.
+            InitializePrototypeEconomy();
+            economyHourTimer = 0f;
+            fractionalFoodUpkeep = 0f;
+            for (int i = 0; i < fractionalProduction.Length; i++) fractionalProduction[i] = 0f;
+
             for (int i = 0; i < 9; i++)
             {
-                prototypeRegionOwners[i] = save.owners[i];
+                string owner = save.owners[i];
+                prototypeRegionOwners[i] = owner == "Player" || owner == "Hostile" ? owner : "Unclaimed";
                 PrototypeRegionEconomy economy = regionEconomies[i];
                 if (economy == null) continue;
                 economy.farmLevel = Mathf.Max(0, save.farmLevels[i]);
