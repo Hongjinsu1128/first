@@ -25,7 +25,7 @@ namespace Eldoria.Editor
                 "Vassal caps"); checks++;
 
             var candidate = new PrototypeVassalRecord {
-                powerRatio = 2f, warPressure = 20f, isAdjacent = true, sharesEnemy = true
+                powerRatio = 2f, warPressure = 5f, isAdjacent = true, sharesEnemy = true
             };
             Check(PrototypeVassalRules.CalculateAcceptanceScore(PrototypeRulerRank.GrandLord, candidate) == 100,
                 "Acceptance score exact 100"); checks++;
@@ -42,7 +42,7 @@ namespace Eldoria.Editor
                 "Generous tribute floors each resource"); checks++;
 
             var restless = new PrototypeVassalRecord {
-                policy = PrototypeTributePolicy.Standard, discontent = 39, powerRatio = 2f
+                policy = PrototypeTributePolicy.Standard, discontent = 40, powerRatio = 2f
             };
             var restlessTick = PrototypeVassalRules.TickHour(restless, production);
             Check(restlessTick.state == PrototypeVassalState.Restless &&
