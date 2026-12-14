@@ -544,7 +544,8 @@ namespace Eldoria.WorldPrototype
                 GUI.Label(new Rect(24, 654, 545, 105), worldBootstrap.GetFactionHierarchySummary() + "\n" +
                     worldBootstrap.GetAiNationSummary() + "\n" + worldBootstrap.GetWarSystemSummary() + "  |  " +
                     worldBootstrap.GetPlayerWarSummary() + "\n" + worldBootstrap.GetTerritoryWorldSummary() +
-                    "\n" + worldBootstrap.GetPlayerVassalSummary() + "\n" + worldBootstrap.GetPlayerDiplomacySummary());
+                    "\n" + worldBootstrap.GetPlayerVassalSummary() + "\n" + worldBootstrap.GetPlayerDiplomacySummary() +
+                    "\n" + worldBootstrap.GetCampaignArmySummary());
             }
             GUI.Label(new Rect(24, 763, 400, 18), "WORLD TIME  " +
                 (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
