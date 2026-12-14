@@ -106,7 +106,7 @@ namespace Eldoria
             float elevation = Mathf.Max(broad, Mathf.Clamp01(ridge) * 0.72f);
             float moisture = Hash01(x / 4, y / 4, seed, 31);
             float temperature = 1f - Mathf.Abs(ny - 0.5f) * 1.45f;
-            if (elevation > 0.82f) return temperature < 0.35f ? PrototypeCampaignTerrain.Mountain : PrototypeCampaignTerrain.Mountain;
+            if (elevation > 0.82f) return PrototypeCampaignTerrain.Mountain;
             if (elevation > 0.66f) return PrototypeCampaignTerrain.Highland;
             if (temperature < 0.22f) return PrototypeCampaignTerrain.Tundra;
             if (temperature > 0.55f && moisture < 0.22f) return PrototypeCampaignTerrain.Desert;
@@ -186,7 +186,7 @@ namespace Eldoria
         public bool SetTileOwner(int x, int y, string factionId)
         {
             PrototypeCampaignTile tile = GetTile(x, y);
-            if (tile == null || !tile.IsLand) return false;
+            if (tile == null || !tile.IsLand || (tile.isCapital && string.IsNullOrEmpty(factionId))) return false;
             if (!string.IsNullOrEmpty(factionId) && !factionIds.Contains(factionId)) return false;
             tile.ownerFactionId = factionId ?? string.Empty;
             return true;
