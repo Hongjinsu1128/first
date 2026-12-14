@@ -24,6 +24,7 @@ namespace Eldoria.WorldPrototype
         private PrototypeAiNationSimulation aiNationSimulation = new PrototypeAiNationSimulation();
         private PrototypeTerritoryWorld territoryWorld = new PrototypeTerritoryWorld();
         private PrototypeWarSystem warSystem = new PrototypeWarSystem();
+        private PrototypeDiplomacySystem diplomacySystem = new PrototypeDiplomacySystem();
 
         [Header("Visual palette")]
         public Color lowland = new Color(0.28f, 0.43f, 0.27f);
@@ -77,6 +78,7 @@ namespace Eldoria.WorldPrototype
             if (aiNationSimulation == null) aiNationSimulation = new PrototypeAiNationSimulation();
             aiNationSimulation.Initialize(factionHierarchy);
             warSystem = new PrototypeWarSystem();
+            diplomacySystem = new PrototypeDiplomacySystem();
             mainRiverPath.Clear();
             for (int i = 0; i < prototypeRegionOwners.Length; i++) prototypeRegionOwners[i] = "Unclaimed";
             prototypeRegionOwners[4] = "Player";
@@ -141,9 +143,11 @@ namespace Eldoria.WorldPrototype
                     }
                 }
                 SyncAiFactionProgress();
+                if (diplomacySystem != null)
+                    diplomacySystem.AdvanceHour(territoryWorld.turn, territoryWorld, warSystem, factionHierarchy);
                 if (warSystem != null)
                     warSystem.EvaluateAiBorderWars(factionHierarchy, territoryWorld,
-                        aiNationSimulation.Nations, playerStrength, territoryWorld.turn);
+                        aiNationSimulation.Nations, playerStrength, territoryWorld.turn, diplomacySystem);
                 PrototypeFactionDiplomacy.EvaluateAutonomousVassalOffers(
                     factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem);
                 if (territoryChanged) BuildTerritoryBorders();
@@ -169,6 +173,8 @@ namespace Eldoria.WorldPrototype
                 iron += territoryProduction.iron; food += territoryProduction.food;
                 gold += territoryProduction.gold;
             }
+            if (diplomacySystem != null)
+                gold += diplomacySystem.GetTradeIncomeBonus("PLAYER", territoryWorld == null ? 0 : territoryWorld.turn);
             return PrototypeResourceBundle.FromFloats(wood, stone, iron, food, gold);
         }
 
@@ -480,8 +486,46 @@ namespace Eldoria.WorldPrototype
             return accepted;
         }
 
+        public bool TryPlayerOfferTreaty(string targetFactionId, PrototypeTreatyType treaty, out string reason)
+        {
+            if (diplomacySystem == null) diplomacySystem = new PrototypeDiplomacySystem();
+            int score;
+            return diplomacySystem.TryOfferTreaty(factionHierarchy, territoryWorld, warSystem,
+                "PLAYER", targetFactionId, treaty, territoryWorld == null ? 0 : territoryWorld.turn,
+                out score, out reason);
+        }
+
+        public bool TryPlayerBreakTreaty(string targetFactionId, out string reason)
+        {
+            if (diplomacySystem == null)
+            {
+                reason = "Diplomacy system is unavailable.";
+                return false;
+            }
+            return diplomacySystem.BreakTreaty("PLAYER", targetFactionId,
+                territoryWorld == null ? 0 : territoryWorld.turn, out reason);
+        }
+
+        public PrototypeTreatyType GetPlayerTreaty(string targetFactionId)
+        {
+            return diplomacySystem == null ? PrototypeTreatyType.None :
+                diplomacySystem.GetTreaty("PLAYER", targetFactionId, territoryWorld == null ? 0 : territoryWorld.turn);
+        }
+
+        public string GetPlayerDiplomacySummary()
+        {
+            return diplomacySystem == null ? "TREATIES: unavailable" :
+                diplomacySystem.GetSummaryForFaction("PLAYER", territoryWorld == null ? 0 : territoryWorld.turn);
+        }
+
         public bool TryPlayerDeclareWar(string targetFactionId, out string reason)
         {
+            if (diplomacySystem != null && diplomacySystem.BlocksWar("PLAYER", targetFactionId,
+                territoryWorld == null ? 0 : territoryWorld.turn))
+            {
+                reason = "An active diplomatic treaty prevents war. Break the treaty first.";
+                return false;
+            }
             if (warSystem == null) warSystem = new PrototypeWarSystem();
             return warSystem.DeclareWar(factionHierarchy, territoryWorld,
                 "PLAYER", targetFactionId, territoryWorld == null ? 0 : territoryWorld.turn, out reason);
@@ -588,6 +632,8 @@ namespace Eldoria.WorldPrototype
                 iron += territoryProduction.iron; food += territoryProduction.food;
                 gold += territoryProduction.gold;
             }
+            if (diplomacySystem != null)
+                gold += diplomacySystem.GetTradeIncomeBonus("PLAYER", territoryWorld == null ? 0 : territoryWorld.turn);
             fractionalProduction[0] += wood;
             fractionalProduction[1] += stone;
             fractionalProduction[2] += iron;
@@ -630,7 +676,8 @@ namespace Eldoria.WorldPrototype
                 territoryTurn = territoryWorld == null ? 0 : territoryWorld.turn,
                 territoryFactionIds = territoryWorld == null ? null : new List<string>(territoryWorld.factionIds),
                 territoryTiles = territoryWorld == null ? null : territoryWorld.CreateSaveCopy(),
-                wars = warSystem == null ? null : warSystem.CreateSaveCopy()
+                wars = warSystem == null ? null : warSystem.CreateSaveCopy(),
+                diplomacy = diplomacySystem == null ? null : diplomacySystem.CreateSaveCopy()
             };
             for (int i = 0; i < regionEconomies.Length; i++)
             {
@@ -713,6 +760,9 @@ namespace Eldoria.WorldPrototype
             if (warSystem == null) warSystem = new PrototypeWarSystem();
             if (save.wars == null) warSystem = new PrototypeWarSystem();
             else if (!warSystem.Restore(save.wars, factionHierarchy)) return false;
+            if (diplomacySystem == null) diplomacySystem = new PrototypeDiplomacySystem();
+            if (save.diplomacy == null) diplomacySystem = new PrototypeDiplomacySystem();
+            else if (!diplomacySystem.Restore(save.diplomacy, factionHierarchy)) return false;
 
             // Rebuild terrain-derived base yields before applying saved upgrades.
             // This makes repeated Load operations idempotent instead of stacking bonuses.
@@ -2784,6 +2834,7 @@ namespace Eldoria.WorldPrototype
         public List<string> territoryFactionIds;
         public List<PrototypeTerritoryTile> territoryTiles;
         public List<PrototypeWarRecord> wars;
+        public List<PrototypeDiplomacyRelation> diplomacy;
     }
 
 }
