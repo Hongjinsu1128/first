@@ -827,6 +827,45 @@ namespace Eldoria.WorldPrototype
             return changed;
         }
 
+        public bool TryPlayerDeclareIndependence(out string message)
+        {
+            if (!IsCampaignRunning())
+            {
+                message = "The campaign has ended.";
+                return false;
+            }
+            PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
+            if (player == null || string.IsNullOrEmpty(player.overlordId))
+            {
+                message = "Your realm is already independent.";
+                return false;
+            }
+            string formerOverlord = player.overlordId;
+            if (!factionHierarchy.ReleaseVassal(formerOverlord, "PLAYER"))
+            {
+                message = "Unable to dissolve the current vassal relationship.";
+                return false;
+            }
+            bool declaredWar = false;
+            string warReason = string.Empty;
+            if (warSystem != null && territoryWorld != null &&
+                territoryWorld.AreFactionsAdjacent("PLAYER", formerOverlord))
+                declaredWar = warSystem.DeclareWar(factionHierarchy, territoryWorld,
+                    "PLAYER", formerOverlord, territoryWorld.turn, out warReason);
+            if (declaredWar)
+            {
+                message = "Independence declared. War has begun against " + formerOverlord + ".";
+                RecordCampaignEvent("PLAYER declared independence and war against " + formerOverlord + ".");
+            }
+            else
+            {
+                message = "Independence restored from " + formerOverlord +
+                    (string.IsNullOrEmpty(warReason) ? "." : ". No border war: " + warReason);
+                RecordCampaignEvent("PLAYER peacefully regained independence from " + formerOverlord + ".");
+            }
+            return true;
+        }
+
         public bool TryPlayerReleaseVassal(string vassalId, out string message)
         {
             if (!IsCampaignRunning())
