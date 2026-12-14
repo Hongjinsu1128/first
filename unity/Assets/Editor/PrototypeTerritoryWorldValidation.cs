@@ -38,7 +38,9 @@ namespace Eldoria.Editor
                     if (duplicate.tiles[t].ownerFactionId == ids[i] && duplicate.tiles[t].isCapital) second = t;
                 }
                 if (first < 0 || first != second) sameCapitals = false;
-                Check(world.CountOwnedTiles(ids[i]) == 1, "Each sovereign begins with one distinct capital");
+                Check(world.CountOwnedTiles(ids[i]) == 4 &&
+                    world.CountOwnedSettlements(ids[i]) == 2,
+                    "Each sovereign begins with a connected four-tile realm and two settlements");
             }
             Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
             Check(world.CountFamilyHeirloomSites() == 20,
@@ -46,8 +48,9 @@ namespace Eldoria.Editor
             Check(world.CountImperialHeirloomSites() == 6,
                 "Six ancient imperial heirloom ruins are seeded for King progression");
             PrototypeResourceBundle startingYield = world.GetHourlyProduction("AI_001");
-            Check(startingYield.food >= 2 && startingYield.gold >= 1,
-                "Capital settlements contribute food and gold to faction production");
+            Check(startingYield.food >= 4 && startingYield.gold >= 2 &&
+                startingYield.wood + startingYield.stone + startingYield.iron > 0,
+                "Capital, town, and owned terrain provide recurring food, gold, and material income");
 
             int before = world.CountOwnedTiles("AI_001");
             PrototypeTerritoryTile claimed;
