@@ -1,7 +1,7 @@
 import { initializeAIFactions } from "./aiFactions";
 import type { FactionGameState, GameState, TerritoryState } from "./storage";
 import { GAME_STATE_SCHEMA_VERSION } from "./storage";
-import { generateWorld } from "./worldGen";
+import { generateContinentalWorld } from "./worldGen";
 
 export interface NewGameOptions {
   /** Seed is supplied by the caller so Core stays pure (no clock/random access). */
@@ -22,7 +22,7 @@ export const PROVISIONAL_START_RESOURCES = {
 
 /** Builds a complete GameState from a seeded world: capitals, neutral villages and ruins. No units or buildings yet. */
 export function createInitialState(options: NewGameOptions): GameState {
-  const world = generateWorld(options.seed);
+  const world = generateContinentalWorld(options.seed);
 
   const factions: FactionGameState[] = world.factionSpawns.map((spawn) => ({
     id: spawn.factionId,
@@ -67,6 +67,7 @@ export function createInitialState(options: NewGameOptions): GameState {
     schemaVersion: GAME_STATE_SCHEMA_VERSION,
     chronicle: [],
     worldSeed: options.seed,
+    worldGenerationVersion: "continental-v2",
     worldWidth: world.width,
     worldHeight: world.height,
     worldTiles: world.tiles.map((tile) => {

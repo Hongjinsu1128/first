@@ -1,5 +1,5 @@
 import { RESOURCE_TYPES, type ResourceType } from "../types";
-import { generateWorld } from "../worldGen";
+import { generateContinentalWorld, generateWorld } from "../worldGen";
 import { canonicalJson, sha256Hex } from "./canonical";
 import { COMBAT_PARAMETER_MANIFEST } from "./parameters";
 import { BALANCE_PARAMETER_VERSION, COMBAT_Q_SCALE, COMBAT_RULESET_VERSION } from "./versions";
@@ -394,7 +394,8 @@ export function previewV3CombatMigration(
   let generatedTiles = new Map<string, { terrain: string; climateZone: string }>();
   if (Number.isSafeInteger(worldWidth * worldHeight) && worldWidth * worldHeight <= 100_000) {
     try {
-      const generated = generateWorld(worldSeed, {
+      const generator = state.worldGenerationVersion === "continental-v2" ? generateContinentalWorld : generateWorld;
+      const generated = generator(worldSeed, {
         width: worldWidth, height: worldHeight, villageCount: 0, ruinCount: 0, aiFactionCount: 0,
       });
       generatedTiles = new Map(generated.tiles.map((tile) => [

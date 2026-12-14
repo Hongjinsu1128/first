@@ -19,7 +19,7 @@ const TERRAIN_LABELS: Record<TerrainType, string> = {
   grassland: "초원", forest: "침엽수림", highland: "구릉", mountain: "암산",
   snowfield: "설원", tundra: "빙원", snow_mountain: "만년설 산맥",
   desert: "사막", desert_mountain: "사암 산맥", volcanic: "화산지대",
-  jungle: "열대림", coast: "해안",
+  jungle: "열대림", coast: "해안", ocean: "바다", shallow_water: "연안 해역",
 };
 const FACTION_COLORS = [0xd85d52, 0x5b8bd9, 0xd4a84e, 0x9a72c7, 0x4ca69a, 0xc477a0, 0x8caa58];
 
@@ -157,31 +157,50 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
         terrainDetailLayer.clear();
         const orderedTiles = [...state.worldTiles].sort((a, b) => (a.x + a.y) - (b.x + b.y) || a.x - b.x);
         const ground: Record<TerrainType, number> = {
-          grassland: 0x91ad63, forest: 0x58734b, highland: 0x9aab69, mountain: 0x85877d,
-          snowfield: 0xe3e9e7, tundra: 0xb8cbd0, snow_mountain: 0xdce5e8,
-          desert: 0xd8b16f, desert_mountain: 0xc49a60, volcanic: 0x66564a,
-          jungle: 0x426c4c, coast: 0xd8c28e,
+          grassland: 0x829365, forest: 0x58694e, highland: 0x93936f, mountain: 0x777a75,
+          snowfield: 0xd9dedb, tundra: 0xb3c0be, snow_mountain: 0xcbd5d7,
+          desert: 0xc6a06d, desert_mountain: 0xb78c5e, volcanic: 0x5b514a,
+          jungle: 0x46634f, coast: 0xc8b18a, ocean: 0x476b78, shallow_water: 0x668f96,
         };
         const borders: Record<TerrainType, number> = {
-          grassland: 0x708b4f, forest: 0x405b3b, highland: 0x7c9055, mountain: 0x666b65,
-          snowfield: 0xb9c8c9, tundra: 0x8ea8b0, snow_mountain: 0xb2c5cd,
-          desert: 0xb8965d, desert_mountain: 0xa98450, volcanic: 0x4c4039,
-          jungle: 0x31563d, coast: 0xbba77b,
+          grassland: 0x66794f, forest: 0x405541, highland: 0x747957, mountain: 0x595e5b,
+          snowfield: 0xb7c2bf, tundra: 0x879e9f, snow_mountain: 0xa9b8bc,
+          desert: 0xa9885e, desert_mountain: 0x96734e, volcanic: 0x413a36,
+          jungle: 0x344e3e, coast: 0xa99573, ocean: 0x365b68, shallow_water: 0x4e7881,
         };
         const drawPeak = (cx: number, baseY: number, width: number, height: number, face: number, shade: number, snow: boolean) => {
-          terrainDetailLayer.moveTo(cx - width / 2, baseY).lineTo(cx, baseY - height).lineTo(cx + width / 2, baseY).closePath().fill({ color: face });
-          terrainDetailLayer.moveTo(cx, baseY - height).lineTo(cx + width / 2, baseY).lineTo(cx + 1, baseY - 1).closePath().fill({ color: shade, alpha: 0.88 });
-          if (snow) terrainDetailLayer.moveTo(cx, baseY - height).lineTo(cx - width * 0.18, baseY - height * 0.53)
-            .lineTo(cx, baseY - height * 0.62).lineTo(cx + width * 0.18, baseY - height * 0.48).closePath().fill({ color: 0xf5f7f3, alpha: 0.96 });
-          terrainDetailLayer.moveTo(cx - width / 2, baseY).lineTo(cx, baseY - height).lineTo(cx + width / 2, baseY)
-            .stroke({ color: 0x3b403b, alpha: 0.38, width: 0.65 });
+          terrainDetailLayer.ellipse(cx, baseY - 1, width * 0.58, 2.2).fill({ color: 0x4b4d43, alpha: 0.18 });
+          terrainDetailLayer.moveTo(cx - width * 0.5, baseY)
+            .quadraticCurveTo(cx - width * 0.39, baseY - height * 0.42, cx - width * 0.16, baseY - height * 0.66)
+            .quadraticCurveTo(cx + width * 0.02, baseY - height * 1.08, cx + width * 0.2, baseY - height * 0.57)
+            .quadraticCurveTo(cx + width * 0.38, baseY - height * 0.38, cx + width * 0.5, baseY)
+            .closePath().fill({ color: face });
+          terrainDetailLayer.moveTo(cx + width * 0.2, baseY - height * 0.57)
+            .quadraticCurveTo(cx + width * 0.38, baseY - height * 0.38, cx + width * 0.5, baseY)
+            .lineTo(cx + width * 0.02, baseY - 1).closePath().fill({ color: shade, alpha: 0.62 });
+          terrainDetailLayer.moveTo(cx - width * 0.13, baseY - height * 0.65)
+            .quadraticCurveTo(cx + width * 0.01, baseY - height * 0.94, cx + width * 0.2, baseY - height * 0.57)
+            .stroke({ color: 0xe4e1d1, alpha: snow ? 0.82 : 0.38, width: 0.75 });
+          if (snow) {
+            terrainDetailLayer.moveTo(cx - width * 0.12, baseY - height * 0.65)
+              .quadraticCurveTo(cx + width * 0.02, baseY - height * 0.86, cx + width * 0.2, baseY - height * 0.57)
+              .quadraticCurveTo(cx + width * 0.08, baseY - height * 0.53, cx, baseY - height * 0.59)
+              .closePath().fill({ color: 0xf0f1e9, alpha: 0.92 });
+          }
+          terrainDetailLayer.moveTo(cx - width * 0.5, baseY).quadraticCurveTo(cx, baseY - height * 0.95, cx + width * 0.5, baseY)
+            .stroke({ color: 0x3b403b, alpha: 0.2, width: 0.55 });
         };
         const drawTree = (cx: number, cy: number, scale: number, leaf: number) => {
-          terrainDetailLayer.rect(cx - 0.65 * scale, cy - 1 * scale, 1.3 * scale, 4 * scale).fill({ color: 0x604d35 });
-          terrainDetailLayer.moveTo(cx, cy - 8 * scale).lineTo(cx - 4.5 * scale, cy - 1 * scale)
-            .lineTo(cx + 4.5 * scale, cy - 1 * scale).closePath().fill({ color: leaf });
-          terrainDetailLayer.moveTo(cx, cy - 5 * scale).lineTo(cx - 5.5 * scale, cy + 2 * scale)
-            .lineTo(cx + 5.5 * scale, cy + 2 * scale).closePath().fill({ color: leaf, alpha: 0.92 });
+          terrainDetailLayer.rect(cx - 0.55 * scale, cy - 1 * scale, 1.1 * scale, 4 * scale).fill({ color: 0x604d35 });
+          terrainDetailLayer.moveTo(cx, cy - 8 * scale)
+            .quadraticCurveTo(cx - 2.2 * scale, cy - 6.5 * scale, cx - 4.3 * scale, cy - 1.2 * scale)
+            .quadraticCurveTo(cx - 2.8 * scale, cy + 1.2 * scale, cx, cy + 0.6 * scale)
+            .quadraticCurveTo(cx + 3.8 * scale, cy + 1.4 * scale, cx + 4.3 * scale, cy - 1.2 * scale)
+            .quadraticCurveTo(cx + 2.2 * scale, cy - 6.5 * scale, cx, cy - 8 * scale)
+            .closePath().fill({ color: leaf });
+          terrainDetailLayer.moveTo(cx - 2.6 * scale, cy - 3 * scale)
+            .quadraticCurveTo(cx, cy - 6 * scale, cx + 2.6 * scale, cy - 3 * scale)
+            .stroke({ color: 0xb4b58a, alpha: 0.22, width: 0.7 });
         };
         for (const tile of orderedTiles) {
           const center = tileCenter(tile.x, tile.y);
@@ -189,9 +208,17 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
           const cy = center.y + 4;
           const color = ground[tile.terrain];
           tileLayer.moveTo(cx, cy - STEP_Y).lineTo(cx + STEP_X, cy).lineTo(cx, cy + STEP_Y)
-            .lineTo(cx - STEP_X, cy).closePath().fill({ color }).stroke({ color: borders[tile.terrain], alpha: 0.42, width: 0.55 });
+            .lineTo(cx - STEP_X, cy).closePath().fill({ color }).stroke({ color: borders[tile.terrain], alpha: tile.terrain === "ocean" || tile.terrain === "shallow_water" ? 0.16 : 0.2, width: 0.38 });
           const variation = ((tile.x * 17 + tile.y * 31) % 7) / 7;
-          if (tile.terrain === "mountain") {
+          if (tile.terrain === "ocean") {
+            terrainDetailLayer.moveTo(cx - 8, cy - 1).quadraticCurveTo(cx - 2, cy - 3.2, cx + 5, cy - 1.2)
+              .stroke({ color: 0x9ab7b5, alpha: 0.18, width: 0.7 });
+            terrainDetailLayer.moveTo(cx - 4, cy + 4).quadraticCurveTo(cx + 2, cy + 2.2, cx + 8, cy + 4)
+              .stroke({ color: 0xb5c9c2, alpha: 0.12, width: 0.6 });
+          } else if (tile.terrain === "shallow_water") {
+            terrainDetailLayer.moveTo(cx - 8, cy - 1).quadraticCurveTo(cx - 1, cy - 3, cx + 7, cy - 1)
+              .stroke({ color: 0xc2d1c2, alpha: 0.28, width: 0.8 });
+          } else if (tile.terrain === "mountain") {
             drawPeak(cx - 3, cy + 3, 15, 15 + variation * 3, 0x9b9b8c, 0x5f665f, false);
             drawPeak(cx + 5, cy + 4, 12, 12 + variation * 2, 0x777f78, 0x4e5851, false);
             drawTree(cx - 9, cy + 3, 0.62, 0x466a43);

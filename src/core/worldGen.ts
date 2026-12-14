@@ -19,7 +19,9 @@ export type TerrainType =
   | "grassland"
   | "mountain"
   | "snow_mountain"
-  | "desert_mountain";
+  | "desert_mountain"
+  | "ocean"
+  | "shallow_water";
 
 export interface WorldCoordinate {
   x: number;
@@ -330,4 +332,265 @@ export function generateWorld(seed: string, options: WorldGenOptions = {}): Gene
     ruins,
     factionSpawns,
   };
+}
+
+
+/** Versioned continental generator. Kept separate so existing unversioned saves retain their original map. */
+function continentalClimateAt(seed: string, x: number, y: number, width: number, height: number): ClimateZone {
+  const scale = Math.max(4, Math.min(width, height) * 0.24);
+  const warpedX = (x + 0.5) / width + (terrainNoise(`${seed}:climate-warp-x`, x, y, scale) - 0.5) * 0.13;
+  const warpedY = (y + 0.5) / height + (terrainNoise(`${seed}:climate-warp-y`, x, y, scale) - 0.5) * 0.13;
+  const centers: readonly { zone: ClimateZone; x: number; y: number }[] = [
+    { zone: "north", x: 0.48, y: 0.08 },
+    { zone: "south", x: 0.57, y: 0.92 },
+    { zone: "west", x: 0.08, y: 0.50 },
+    { zone: "east", x: 0.92, y: 0.43 },
+  ];
+  return centers.reduce((best, current) => {
+    const bestDistance = (warpedX - best.x) ** 2 + (warpedY - best.y) ** 2;
+    const currentDistance = (warpedX - current.x) ** 2 + (warpedY - current.y) ** 2;
+    return currentDistance < bestDistance ? current : best;
+  }).zone;
+}
+
+function continentalLandAt(seed: string, x: number, y: number, width: number, height: number): boolean {
+  const scale = Math.max(4, Math.min(width, height) * 0.22);
+  const nx = (x + 0.5) / width;
+  const ny = (y + 0.5) / height;
+  const warpedX = nx + (terrainNoise(`${seed}:coast-warp-x`, x, y, scale) - 0.5) * 0.12;
+  const warpedY = ny + (terrainNoise(`${seed}:coast-warp-y`, x, y, scale) - 0.5) * 0.12;
+  const landmasses = [
+    { x: 0.36, y: 0.50, rx: 0.31, ry: 0.30 },
+    { x: 0.82, y: 0.33, rx: 0.15, ry: 0.22 },
+    { x: 0.68, y: 0.79, rx: 0.15, ry: 0.12 },
+    { x: 0.12, y: 0.20, rx: 0.09, ry: 0.10 },
+    { x: 0.15, y: 0.77, rx: 0.08, ry: 0.10 },
+  ];
+  const landShape = Math.max(...landmasses.map((mass) =>
+    1 - Math.sqrt(((warpedX - mass.x) / mass.rx) ** 2 + ((warpedY - mass.y) / mass.ry) ** 2),
+  ));
+  const coastNoise = (terrainNoise(`${seed}:coast-large`, x, y, scale * 0.55) - 0.5) * 0.28
+    + (terrainNoise(`${seed}:coast-small`, x, y, Math.max(2.5, scale * 0.18)) - 0.5) * 0.18;
+  return landShape + coastNoise > 0.05;
+}
+
+function distanceToSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lengthSquared = dx * dx + dy * dy;
+  const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+function continentalTerrain(
+  seed: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  climateZone: ClimateZone,
+): TerrainType {
+  const nx = (x + 0.5) / width;
+  const ny = (y + 0.5) / height;
+  const broad = terrainNoise(`${seed}:elevation`, x, y, Math.max(5, Math.min(width, height) * 0.21));
+  const detail = terrainNoise(`${seed}:elevation-detail`, x, y, Math.max(2.5, Math.min(width, height) * 0.075));
+  const ridges = [
+    [0.12, 0.68, 0.43, 0.49],
+    [0.36, 0.49, 0.69, 0.27],
+    [0.65, 0.39, 0.91, 0.57],
+  ] as const;
+  const ridgeStrength = Math.max(...ridges.map(([ax, ay, bx, by]) =>
+    Math.max(0, 1 - distanceToSegment(nx, ny, ax, ay, bx, by) / 0.055),
+  ));
+  const elevation = Math.max(broad * 0.68 + detail * 0.32, ridgeStrength * 0.86);
+  const climateBias = { north: -0.28, south: 0.16, west: 0.02, east: 0.04 }[climateZone];
+  const temperatureNoise = terrainNoise(`${seed}:temperature`, x, y, Math.max(8, Math.min(width, height) * 0.28));
+  const temperature = Math.max(0, Math.min(1, 0.68 - Math.abs(ny - 0.5) * 0.78 + climateBias + (temperatureNoise - 0.5) * 0.12));
+  const moistureBias = { north: 0.06, south: 0.19, west: 0.16, east: -0.24 }[climateZone];
+  const moistureNoise = terrainNoise(`${seed}:moisture`, x, y, Math.max(7, Math.min(width, height) * 0.19)) * 0.68
+    + terrainNoise(`${seed}:moisture-detail`, x, y, Math.max(2.5, Math.min(width, height) * 0.08)) * 0.32;
+  const moisture = Math.max(0, Math.min(1, moistureNoise + moistureBias));
+
+  if (elevation > 0.77) {
+    if (temperature < 0.34) return "snow_mountain";
+    if (climateZone === "east" && moisture < 0.4) return "desert_mountain";
+    return "mountain";
+  }
+  if (elevation > 0.63) return "highland";
+  if (temperature < 0.24) return moisture > 0.48 ? "snowfield" : "tundra";
+  if (temperature < 0.34) return "tundra";
+  if (temperature > 0.48 && moisture < 0.24) return "desert";
+  if (temperature > 0.58 && moisture > 0.73) return "jungle";
+  if (moisture > 0.54) return "forest";
+  return "grassland";
+}
+
+function largestConnectedLand(landPositions: readonly WorldCoordinate[], width: number, height: number): WorldCoordinate[] {
+  const land = new Set(landPositions.map((position) => String(position.x) + "," + String(position.y)));
+  const visited = new Set<string>();
+  let largest: WorldCoordinate[] = [];
+  const offsets = [{ x: 0, y: -1 }, { x: -1, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }];
+  for (const position of landPositions) {
+    const startKey = String(position.x) + "," + String(position.y);
+    if (visited.has(startKey)) continue;
+    const queue = [position];
+    const component: WorldCoordinate[] = [];
+    visited.add(startKey);
+    for (let cursor = 0; cursor < queue.length; cursor += 1) {
+      const current = queue[cursor];
+      component.push(current);
+      for (const offset of offsets) {
+        const x = current.x + offset.x;
+        const y = current.y + offset.y;
+        const key = String(x) + "," + String(y);
+        if (x < 0 || y < 0 || x >= width || y >= height || !land.has(key) || visited.has(key)) continue;
+        visited.add(key);
+        queue.push({ x, y });
+      }
+    }
+    if (component.length > largest.length) largest = component;
+  }
+  return largest;
+}
+
+function randomFreeLandPosition(
+  landPositions: readonly WorldCoordinate[],
+  random: () => number,
+  occupied: Set<string>,
+): WorldCoordinate {
+  const available = landPositions.filter((position) => !occupied.has(`${position.x},${position.y}`));
+  if (available.length === 0) throw new Error("No unoccupied land tile remains for a world location.");
+  const position = pick(available, random);
+  occupied.add(`${position.x},${position.y}`);
+  return position;
+}
+
+/** New worlds use organic coastlines, landmasses and climate-driven biomes. */
+export function generateContinentalWorld(seed: string, options: WorldGenOptions = {}): GeneratedWorld {
+  if (!seed.trim()) throw new Error("World seed must not be empty.");
+  const width = options.width ?? DEFAULT_OPTIONS.width;
+  const height = options.height ?? DEFAULT_OPTIONS.height;
+  const villageCount = options.villageCount ?? DEFAULT_OPTIONS.villageCount;
+  const ruinCount = options.ruinCount ?? DEFAULT_OPTIONS.ruinCount;
+  const aiFactionCount = options.aiFactionCount ?? DEFAULT_OPTIONS.aiFactionCount;
+  const houseLegacies = options.houseLegacies ?? HOUSE_LEGACY_DEFINITIONS;
+  for (const [name, value] of Object.entries({ width, height, villageCount, ruinCount, aiFactionCount })) {
+    if (!Number.isSafeInteger(value) || value < (name === "width" || name === "height" ? 2 : 0)) {
+      throw new Error(`Invalid world generation option: ${name}.`);
+    }
+  }
+  if (houseLegacies.length === 0) throw new Error("At least one house legacy definition is required.");
+  const totalLocations = villageCount + ruinCount + aiFactionCount + 1;
+  if (totalLocations > width * height) throw new Error("World dimensions cannot fit all villages, ruins, and faction spawns.");
+
+  const random = createRandom(`${seed}:continental-v2`);
+  let landPositions: WorldCoordinate[] = [];
+  const landMask = new Set<string>();
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (continentalLandAt(seed, x, y, width, height)) {
+        landMask.add(`${x},${y}`);
+        landPositions.push({ x, y });
+      }
+    }
+  }
+  // Keep all playable locations on the largest landmass until sea travel exists.
+  let playableLandPositions = largestConnectedLand(landPositions, width, height);
+  // Very small custom test maps remain playable even when the coast mask cannot fit all starts.
+  if (playableLandPositions.length < totalLocations + 4) {
+    landPositions = Array.from({ length: width * height }, (_, index) => ({ x: index % width, y: Math.floor(index / width) }));
+    landMask.clear();
+    landPositions.forEach((position) => landMask.add(String(position.x) + "," + String(position.y)));
+    playableLandPositions = landPositions;
+  }
+
+  const terrainByPosition = new Map<string, TerrainType>();
+  const climateByPosition = new Map<string, ClimateZone>();
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const key = `${x},${y}`;
+      const climateZone = continentalClimateAt(seed, x, y, width, height);
+      climateByPosition.set(key, climateZone);
+      terrainByPosition.set(key, landMask.has(key)
+        ? continentalTerrain(seed, x, y, width, height, climateZone)
+        : "ocean");
+    }
+  }
+
+  const offsets = [{ x: 0, y: -1 }, { x: -1, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }];
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const key = `${x},${y}`;
+      const isLand = landMask.has(key);
+      const touchesLand = offsets.some((offset) => landMask.has(`${x + offset.x},${y + offset.y}`));
+      const touchesWater = offsets.some((offset) => {
+        const nx = x + offset.x;
+        const ny = y + offset.y;
+        return nx < 0 || ny < 0 || nx >= width || ny >= height || !landMask.has(`${nx},${ny}`);
+      });
+      const terrain = terrainByPosition.get(key)!;
+      if (!isLand && touchesLand) {
+        terrainByPosition.set(key, "shallow_water");
+      } else if (isLand && touchesWater
+        && terrain !== "mountain" && terrain !== "snow_mountain" && terrain !== "desert_mountain") {
+        terrainByPosition.set(key, "coast");
+      }
+    }
+  }
+
+  const tiles: WorldTile[] = [];
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const key = `${x},${y}`;
+      tiles.push({ x, y, climateZone: climateByPosition.get(key)!, terrain: terrainByPosition.get(key)! });
+    }
+  }
+
+  const regionalHousePools = new Map<ClimateZone, HouseLegacyDefinition[]>(
+    CLIMATE_ZONES.map((zone) => [zone, []]),
+  );
+  houseLegacies.forEach((house, index) => regionalHousePools.get(CLIMATE_ZONES[index % CLIMATE_ZONES.length])?.push(house));
+  for (const zone of CLIMATE_ZONES) {
+    if (regionalHousePools.get(zone)?.length === 0) regionalHousePools.set(zone, [...houseLegacies]);
+  }
+
+  const occupied = new Set<string>();
+  const villages: NeutralVillage[] = [];
+  for (let index = 0; index < villageCount; index += 1) {
+    const position = randomFreeLandPosition(playableLandPositions, random, occupied);
+    const zone = climateByPosition.get(`${position.x},${position.y}`)!;
+    const house = pick(regionalHousePools.get(zone) ?? houseLegacies, random);
+    villages.push({ id: `village_${String(index + 1).padStart(3, "0")}`, position, houseLegacyId: house.id });
+  }
+
+  const ruins: AncientRuin[] = [];
+  for (let index = 0; index < ruinCount; index += 1) {
+    const zone = CLIMATE_ZONES[index % CLIMATE_ZONES.length];
+    const candidates = playableLandPositions.filter((position) =>
+      !occupied.has(`${position.x},${position.y}`) && climateByPosition.get(`${position.x},${position.y}`) === zone,
+    );
+    const position = candidates.length > 0
+      ? randomFreeLandPosition(candidates, random, occupied)
+      : randomFreeLandPosition(playableLandPositions, random, occupied);
+    ruins.push({
+      id: `ancient_ruin_${String(index + 1).padStart(3, "0")}`,
+      position,
+      imperialLegacy: createImperialLegacy(index, index % CLIMATE_ZONES.length),
+    });
+  }
+
+  const factionSpawns: FactionSpawn[] = [{
+    factionId: "player",
+    position: randomFreeLandPosition(playableLandPositions, random, occupied),
+    isPlayer: true,
+  }];
+  for (let index = 0; index < aiFactionCount; index += 1) {
+    factionSpawns.push({
+      factionId: `ai_${String(index + 1).padStart(3, "0")}`,
+      position: randomFreeLandPosition(playableLandPositions, random, occupied),
+      isPlayer: false,
+    });
+  }
+
+  return { seed, width, height, tiles, villages, ruins, factionSpawns };
 }

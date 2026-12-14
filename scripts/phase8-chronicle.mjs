@@ -148,8 +148,19 @@ try {
     ? { ...f, isKing: true, units: { ...f.units, spearman: 100 } }
     : { ...f, units: { ...f.units, spearman: 20 } });
   const pCap = capitalOf(initial, player.id), eCap = capitalOf(initial, enemy.id);
+  const occupied = new Set(initial.territories.filter((territory) => territory.id !== eCap.id)
+    .map((territory) => territory.position.x + "," + territory.position.y));
+  const adjacentLand = [
+    { x: pCap.position.x + 1, y: pCap.position.y },
+    { x: pCap.position.x - 1, y: pCap.position.y },
+    { x: pCap.position.x, y: pCap.position.y + 1 },
+    { x: pCap.position.x, y: pCap.position.y - 1 },
+  ].find((position) => !occupied.has(position.x + "," + position.y)
+    && initial.worldTiles.some((tile) => tile.x === position.x && tile.y === position.y
+      && tile.terrain !== "ocean" && tile.terrain !== "shallow_water"));
+  assert.ok(adjacentLand, "vassal fixture needs an adjacent unoccupied land tile");
   let vassalState = { ...initial, factions: strong,
-    territories: initial.territories.map((t) => t.id === eCap.id ? { ...t, position: { x: pCap.position.x + 1, y: pCap.position.y } } : t) };
+    territories: initial.territories.map((t) => t.id === eCap.id ? { ...t, position: adjacentLand } : t) };
   vassalState = establishVassalage(vassalState, player.id, enemy.id);
   assert.deepEqual(vassalState.chronicle.map((e) => e.type), ["vassalage_established"]);
   assert.equal(vassalState.chronicle[0].primaryFactionId, player.id);

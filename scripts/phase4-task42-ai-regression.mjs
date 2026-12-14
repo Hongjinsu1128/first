@@ -304,13 +304,28 @@ try {
     "grand-lord direct vassal relation must remain serializable");
 
   // Phase 7.4: deterministic cardinal routes and caller-supplied terrain-entry costs.
-  const plainRoute = findMarchPath(initial, { x: 0, y: 0 }, { x: 2, y: 0 });
-  assert.equal(plainRoute[0], "0,0");
-  assert.equal(plainRoute.at(-1), "2,0");
-  assert.deepEqual(plainRoute, findMarchPath(initial, { x: 0, y: 0 }, { x: 2, y: 0 }), "march routes must be deterministic");
-  const weightedState = { ...initial, worldTiles: initial.worldTiles.map((tile) => tile.x === 1 && tile.y === 0 ? { ...tile, terrain: "desert" } : tile) };
-  const weightedRoute = findMarchPath(weightedState, { x: 0, y: 0 }, { x: 2, y: 0 }, { desert: 100 });
-  assert.ok(!weightedRoute.includes("1,0"), "high-cost terrain must be avoided when a cheaper route exists");
+  const landTerrain = (tile) => tile && tile.terrain !== "ocean" && tile.terrain !== "shallow_water";
+  let routeFixture = null;
+  for (let y = 0; y < initial.worldHeight - 1 && !routeFixture; y += 1) {
+    for (let x = 0; x < initial.worldWidth - 2; x += 1) {
+      if ([[x,y],[x+1,y],[x+2,y],[x,y+1],[x+1,y+1],[x+2,y+1]]
+        .every(([tx,ty]) => landTerrain(initial.worldTiles.find((tile) => tile.x === tx && tile.y === ty)))) {
+        routeFixture = { origin: { x, y }, destination: { x: x + 2, y }, expensive: { x: x + 1, y } };
+        break;
+      }
+    }
+  }
+  assert.ok(routeFixture, "continental map must contain a small traversable land route fixture");
+  const plainRoute = findMarchPath(initial, routeFixture.origin, routeFixture.destination);
+  assert.ok(plainRoute && plainRoute.length > 1, "land route must be found");
+  assert.equal(plainRoute[0], routeFixture.origin.x + "," + routeFixture.origin.y);
+  assert.equal(plainRoute.at(-1), routeFixture.destination.x + "," + routeFixture.destination.y);
+  assert.deepEqual(plainRoute, findMarchPath(initial, routeFixture.origin, routeFixture.destination), "march routes must be deterministic");
+  const weightedState = { ...initial, worldTiles: initial.worldTiles.map((tile) =>
+    tile.x === routeFixture.expensive.x && tile.y === routeFixture.expensive.y ? { ...tile, terrain: "desert" } : tile) };
+  const weightedRoute = findMarchPath(weightedState, routeFixture.origin, routeFixture.destination, { desert: 100 });
+  assert.ok(!weightedRoute.includes(routeFixture.expensive.x + "," + routeFixture.expensive.y),
+    "high-cost terrain must be avoided when a cheaper route exists");
   const pathPlayer = initial.factions.find((faction) => faction.id === "player");
   const pathTarget = initial.territories.find((territory) => territory.kind === "village");
   const pathState = { ...initial, factions: initial.factions.map((faction) => faction.id === pathPlayer.id ? { ...faction, units: { ...faction.units, spearman: 100 } } : faction) };
