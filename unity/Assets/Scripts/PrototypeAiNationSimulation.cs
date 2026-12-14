@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Eldoria.WorldPrototype;
 
 namespace Eldoria
 {
@@ -271,6 +272,38 @@ namespace Eldoria
             n.wood -= removed.wood; n.stone -= removed.stone; n.iron -= removed.iron;
             n.food -= removed.food; n.gold -= removed.gold;
             return removed;
+        }
+
+        public PrototypeForce GetForceSnapshot(string factionId)
+        {
+            for (int i = 0; i < nations.Count; i++)
+            {
+                PrototypeAiNationState n = nations[i];
+                if (n == null || n.factionId != factionId) continue;
+                return new PrototypeForce {
+                    spearman=n.spearmen, archer=n.archers, cavalry=n.cavalry,
+                    ram=n.rams, catapult=n.catapults
+                };
+            }
+            return null;
+        }
+
+        public bool ApplyMilitaryLoss(string factionId, float lossRatio)
+        {
+            for (int i = 0; i < nations.Count; i++)
+            {
+                PrototypeAiNationState n = nations[i];
+                if (n == null || n.factionId != factionId) continue;
+                PrototypeForce force = new PrototypeForce {
+                    spearman=n.spearmen, archer=n.archers, cavalry=n.cavalry,
+                    ram=n.rams, catapult=n.catapults
+                };
+                force.ApplyLoss(lossRatio);
+                n.spearmen=force.spearman; n.archers=force.archer; n.cavalry=force.cavalry;
+                n.rams=force.ram; n.catapults=force.catapult;
+                return true;
+            }
+            return false;
         }
 
         public int GetMilitaryStrength(string factionId)
