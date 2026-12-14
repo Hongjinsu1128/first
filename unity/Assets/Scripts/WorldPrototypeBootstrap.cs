@@ -715,64 +715,147 @@ namespace Eldoria.WorldPrototype
             }
         }
 
+        private const int DrainageGrid = 72;
+        private static readonly int[,] DrainageDirections =
+        {
+            { -1,-1 }, { 0,-1 }, { 1,-1 }, { -1,0 },
+            { 1,0 }, { -1,1 }, { 0,1 }, { 1,1 }
+        };
+        private float[] drainageHeight;
+        private float[] filledHeight;
+        private int[] drainageParent;
+        private float[] flowAccumulation;
+        private bool[] drainageLand;
+        private float drainageStep;
+        private readonly List<int> drainageOrder = new List<int>();
+
+        private struct DrainageNode : System.IComparable<DrainageNode>
+        {
+            public float height;
+            public int index;
+            public int CompareTo(DrainageNode other)
+            {
+                int byHeight = height.CompareTo(other.height);
+                return byHeight != 0 ? byHeight : index.CompareTo(other.index);
+            }
+        }
+
         private void BuildRiver()
         {
-            // Trace a drainage path from the highest inland source to the coast using an 8-neighbour
-            // steepest-descent search. The river follows the terrain instead of a hand-authored curve.
-            float worldSize = mapSize * cellSize;
-            const int grid = 72;
-            float step = worldSize / (grid - 1);
-            int sourceX = grid / 2, sourceZ = grid / 2;
-            float highest = float.MinValue;
-            for (int z = 5; z < grid - 5; z++)
-            for (int x = 5; x < grid - 5; x++)
+            BuildDrainageField();
+            int source = -1;
+            float greatestFlow = 0f;
+            for (int i = 0; i < flowAccumulation.Length; i++)
             {
-                float px = x * step, pz = z * step;
-                if (CoastDistance(px, pz) < 0.16f) continue;
-                float h = HeightAt(px, pz);
-                if (h > highest) { highest = h; sourceX = x; sourceZ = z; }
+                if (!drainageLand[i]) continue;
+                int x = i % DrainageGrid, z = i / DrainageGrid;
+                if (CoastDistance(x * drainageStep, z * drainageStep) < 0.12f) continue;
+                if (flowAccumulation[i] > greatestFlow)
+                {
+                    greatestFlow = flowAccumulation[i];
+                    source = i;
+                }
+            }
+            if (source < 0) return;
+
+            var path = TraceDrainagePath(source, null);
+            if (path.Count < 3) return;
+            mainRiverPath.AddRange(path);
+            CreateRiverRibbon("Terrain-following Main River", path, cellSize * 0.42f);
+        }
+
+        private void BuildDrainageField()
+        {
+            int count = DrainageGrid * DrainageGrid;
+            float worldSize = mapSize * cellSize;
+            drainageStep = worldSize / (DrainageGrid - 1);
+            drainageHeight = new float[count];
+            filledHeight = new float[count];
+            drainageParent = new int[count];
+            flowAccumulation = new float[count];
+            drainageLand = new bool[count];
+            var visited = new bool[count];
+            drainageOrder.Clear();
+            var open = new SortedSet<DrainageNode>();
+
+            for (int i = 0; i < count; i++)
+            {
+                int x = i % DrainageGrid, z = i / DrainageGrid;
+                float px = x * drainageStep, pz = z * drainageStep;
+                drainageHeight[i] = HeightAt(px, pz);
+                filledHeight[i] = drainageHeight[i];
+                drainageLand[i] = CoastDistance(px, pz) > 0.015f && drainageHeight[i] > 0.12f;
+                drainageParent[i] = -1;
+                flowAccumulation[i] = drainageLand[i] ? 1f : 0f;
             }
 
-            var path = new List<Vector2>();
-            var visited = new HashSet<int>();
-            int cx = sourceX, cz = sourceZ;
-            int[,] dirs = { { -1,-1 }, { 0,-1 }, { 1,-1 }, { -1,0 }, { 1,0 }, { -1,1 }, { 0,1 }, { 1,1 } };
-            for (int n = 0; n < grid * grid && cx > 1 && cz > 1 && cx < grid - 2 && cz < grid - 2; n++)
+            // Priority-Flood: every coastal land cell adjacent to sea is an outlet.
+            // Depressions are filled to their lowest spill elevation and every cell
+            // receives a deterministic D8 receiver pointing toward an outlet.
+            for (int z = 0; z < DrainageGrid; z++)
+            for (int x = 0; x < DrainageGrid; x++)
             {
-                int key = cz * grid + cx;
-                if (!visited.Add(key)) break;
-                float px = cx * step, pz = cz * step;
-                path.Add(new Vector2(px, pz));
-                if (CoastDistance(px, pz) <= 0.015f) break;
+                int i = z * DrainageGrid + x;
+                if (!drainageLand[i]) continue;
+                bool outlet = x == 0 || z == 0 || x == DrainageGrid - 1 || z == DrainageGrid - 1;
+                for (int d = 0; d < 8 && !outlet; d++)
+                {
+                    int nx = x + DrainageDirections[d, 0];
+                    int nz = z + DrainageDirections[d, 1];
+                    if (!drainageLand[nz * DrainageGrid + nx]) outlet = true;
+                }
+                if (!outlet) continue;
+                visited[i] = true;
+                open.Add(new DrainageNode { height = filledHeight[i], index = i });
+            }
 
-                int bestX = cx, bestZ = cz;
-                float bestHeight = HeightAt(px, pz);
+            while (open.Count > 0)
+            {
+                DrainageNode node = open.Min;
+                open.Remove(node);
+                int current = node.index;
+                drainageOrder.Add(current);
+                int x = current % DrainageGrid, z = current / DrainageGrid;
                 for (int d = 0; d < 8; d++)
                 {
-                    int nx = cx + dirs[d, 0], nz = cz + dirs[d, 1];
-                    float nh = HeightAt(nx * step, nz * step);
-                    if (nh < bestHeight - 0.001f) { bestHeight = nh; bestX = nx; bestZ = nz; }
+                    int nx = x + DrainageDirections[d, 0];
+                    int nz = z + DrainageDirections[d, 1];
+                    if (nx < 0 || nz < 0 || nx >= DrainageGrid || nz >= DrainageGrid) continue;
+                    int next = nz * DrainageGrid + nx;
+                    if (!drainageLand[next] || visited[next]) continue;
+                    visited[next] = true;
+                    drainageParent[next] = current;
+                    filledHeight[next] = Mathf.Max(drainageHeight[next], filledHeight[current] + 0.001f);
+                    open.Add(new DrainageNode { height = filledHeight[next], index = next });
                 }
-                if (bestX == cx && bestZ == cz)
-                {
-                    // Escape shallow local pits by selecting the lowest unvisited neighbour;
-                    // this is a deterministic priority-flood approximation, not a water simulation.
-                    float lowest = float.MaxValue;
-                    for (int d = 0; d < 8; d++)
-                    {
-                        int nx = cx + dirs[d, 0], nz = cz + dirs[d, 1];
-                        if (visited.Contains(nz * grid + nx)) continue;
-                        float nh = HeightAt(nx * step, nz * step);
-                        if (nh < lowest) { lowest = nh; bestX = nx; bestZ = nz; }
-                    }
-                }
-                cx = bestX; cz = bestZ;
             }
-            if (path.Count >= 3)
+
+            // Any disconnected land pocket is safely excluded rather than assigned a false outlet.
+            for (int i = 0; i < count; i++)
+                if (!visited[i]) drainageLand[i] = false;
+
+            // Accumulate upstream contributing cells from high spill elevations toward outlets.
+            for (int i = drainageOrder.Count - 1; i >= 0; i--)
             {
-                mainRiverPath.AddRange(path);
-                CreateRiverRibbon("Terrain-following Main River", path, cellSize * 0.42f);
+                int cell = drainageOrder[i];
+                int receiver = drainageParent[cell];
+                if (receiver >= 0) flowAccumulation[receiver] += flowAccumulation[cell];
             }
+        }
+
+        private List<Vector2> TraceDrainagePath(int source, HashSet<int> stopAt)
+        {
+            var path = new List<Vector2>();
+            var visited = new HashSet<int>();
+            int current = source;
+            while (current >= 0 && visited.Add(current) && path.Count < DrainageGrid * DrainageGrid)
+            {
+                int x = current % DrainageGrid, z = current / DrainageGrid;
+                path.Add(new Vector2(x * drainageStep, z * drainageStep));
+                if (stopAt != null && stopAt.Contains(current)) break;
+                current = drainageParent[current];
+            }
+            return path;
         }
 
         private void CreateRiverRibbon(string riverName, List<Vector2> path, float halfWidth)
@@ -865,8 +948,51 @@ namespace Eldoria.WorldPrototype
 
         private void BuildTributaries()
         {
-            // Tributaries will be generated from the same drainage accumulation field as the main river.
-            // Do not draw independent Bézier streams that ignore local elevation.
+            if (drainageParent == null || mainRiverPath.Count < 3) return;
+            var mainCells = new HashSet<int>();
+            for (int i = 0; i < mainRiverPath.Count; i++)
+            {
+                int x = Mathf.Clamp(Mathf.RoundToInt(mainRiverPath[i].x / drainageStep), 0, DrainageGrid - 1);
+                int z = Mathf.Clamp(Mathf.RoundToInt(mainRiverPath[i].y / drainageStep), 0, DrainageGrid - 1);
+                mainCells.Add(z * DrainageGrid + x);
+            }
+
+            var candidates = new List<int>();
+            for (int i = 0; i < flowAccumulation.Length; i++)
+            {
+                if (!drainageLand[i] || mainCells.Contains(i) || flowAccumulation[i] < 7f) continue;
+                int x = i % DrainageGrid, z = i / DrainageGrid;
+                if (CoastDistance(x * drainageStep, z * drainageStep) < 0.10f) continue;
+                candidates.Add(i);
+            }
+            candidates.Sort((a, b) => flowAccumulation[b].CompareTo(flowAccumulation[a]));
+
+            var used = new HashSet<int>();
+            int created = 0;
+            for (int i = 0; i < candidates.Count && created < 5; i++)
+            {
+                int source = candidates[i];
+                if (used.Contains(source)) continue;
+                var branch = new List<Vector2>();
+                var branchCells = new List<int>();
+                int current = source;
+                bool joinsMain = false;
+                while (current >= 0 && branch.Count < DrainageGrid * DrainageGrid)
+                {
+                    if (mainCells.Contains(current)) { joinsMain = true; break; }
+                    if (!used.Add(current)) break;
+                    branchCells.Add(current);
+                    int x = current % DrainageGrid, z = current / DrainageGrid;
+                    branch.Add(new Vector2(x * drainageStep, z * drainageStep));
+                    current = drainageParent[current];
+                }
+                if (!joinsMain || branch.Count < 4) continue;
+                for (int p = 0; p < branchCells.Count; p++) used.Add(branchCells[p]);
+                branch.Reverse();
+                float width = cellSize * Mathf.Lerp(0.14f, 0.27f, Mathf.Clamp01(flowAccumulation[source] / 45f));
+                CreateRiverRibbon("Terrain-fed Tributary " + (created + 1), branch, width);
+                created++;
+            }
         }
 
         private void CreateTributary(string waterName, Vector2 start, Vector2 end, float halfWidth)
