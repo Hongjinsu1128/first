@@ -535,8 +535,8 @@ namespace Eldoria.WorldPrototype
         {
             if (aiNationSimulation == null || campaignArmySystem == null) return;
             aiNationSimulation.ApplyMilitaryLoss(factionId, lossRatio);
-            if (aiNationSimulation.GetMilitaryStrength(factionId) <= 0)
-                campaignArmySystem.RemoveArmy(factionId);
+            PrototypeCampaignArmyState army = campaignArmySystem.FindArmy(factionId);
+            if (army != null) army.order = PrototypeCampaignArmyOrder.Regroup;
         }
 
         public bool TryCaptureCampaignTile(string factionId, int x, int z, out string message)
