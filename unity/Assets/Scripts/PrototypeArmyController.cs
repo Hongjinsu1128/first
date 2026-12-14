@@ -26,6 +26,7 @@ namespace Eldoria.WorldPrototype
         private int routeIndex;
         private Collider terrainCollider;
         private string selectedCommand = "assault";
+        private string selectedDiplomacyTarget = string.Empty;
         private PrototypeForce playerForce = new PrototypeForce { spearman = 80, archer = 35, cavalry = 12, ram = 4, catapult = 2 };
         private readonly List<string> battleLog = new List<string>();
         private string lastBattleSummary = "No battles yet.";
@@ -383,7 +384,7 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 560, 630), "ELDORIA — FIELD COMMAND");
+            GUI.Box(new Rect(12, 12, 560, 710), "ELDORIA — FIELD COMMAND");
             GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 440, 20), "Choose an order, then select an enemy garrison.");
             if (GUI.Button(new Rect(24, 80, 105, 24), selectedCommand == "raid" ? "Raid  ✓" : "1  Raid"))
@@ -431,18 +432,51 @@ namespace Eldoria.WorldPrototype
                 }
             }
             if (worldBootstrap != null)
-                GUI.Label(new Rect(24, 472, 545, 68), worldBootstrap.GetFactionHierarchySummary() + "\n" +
-                    worldBootstrap.GetAiNationSummary() + "\n" + worldBootstrap.GetTerritoryWorldSummary());
-            GUI.Label(new Rect(24, 548, 400, 18), "WORLD TIME  " +
+            {
+                List<string> adjacent = worldBootstrap.GetPlayerAdjacentFactionIds();
+                GUI.Label(new Rect(24, 472, 530, 18), "BORDER DIPLOMACY");
+                if (adjacent.Count > 0)
+                {
+                    if (!adjacent.Contains(selectedDiplomacyTarget)) selectedDiplomacyTarget = adjacent[0];
+                    int selectedIndex = Mathf.Max(0, adjacent.IndexOf(selectedDiplomacyTarget));
+                    int visibleCount = Mathf.Min(5, adjacent.Count);
+                    var visible = new string[visibleCount];
+                    for (int i = 0; i < visibleCount; i++) visible[i] = adjacent[i];
+                    selectedIndex = Mathf.Clamp(selectedIndex, 0, visibleCount - 1);
+                    selectedIndex = GUI.SelectionGrid(new Rect(24, 490, 530, 28), selectedIndex, visible, visibleCount);
+                    selectedDiplomacyTarget = visible[selectedIndex];
+                    if (GUI.Button(new Rect(24, 522, 170, 28), "Declare Border War"))
+                    {
+                        string reason;
+                        worldBootstrap.TryPlayerDeclareWar(selectedDiplomacyTarget, out reason);
+                        status = reason;
+                    }
+                }
+                else GUI.Label(new Rect(24, 490, 530, 28), "No adjacent sovereign faction.");
+                List<string> activeWars = worldBootstrap.GetPlayerActiveWarTargets();
+                if (activeWars.Count > 0)
+                {
+                    if (GUI.Button(new Rect(204, 522, 170, 28), "Make Peace: " + activeWars[0]))
+                    {
+                        string reason;
+                        worldBootstrap.TryPlayerMakePeace(activeWars[0], out reason);
+                        status = reason;
+                    }
+                }
+                GUI.Label(new Rect(24, 556, 545, 76), worldBootstrap.GetFactionHierarchySummary() + "\n" +
+                    worldBootstrap.GetAiNationSummary() + "\n" + worldBootstrap.GetWarSystemSummary() + "\n" +
+                    worldBootstrap.GetTerritoryWorldSummary());
+            }
+            GUI.Label(new Rect(24, 636, 400, 18), "WORLD TIME  " +
                 (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
                 "   |   Space: pause / resume");
-            if (GUI.Button(new Rect(24, 572, 105, 30), "Pause"))
+            if (GUI.Button(new Rect(24, 660, 105, 30), "Pause"))
                 SetSimulationSpeed(0f);
-            if (GUI.Button(new Rect(135, 572, 105, 30), "1x"))
+            if (GUI.Button(new Rect(135, 660, 105, 30), "1x"))
                 SetSimulationSpeed(1f);
-            if (GUI.Button(new Rect(246, 572, 105, 30), "2x"))
+            if (GUI.Button(new Rect(246, 660, 105, 30), "2x"))
                 SetSimulationSpeed(2f);
-            if (GUI.Button(new Rect(357, 572, 105, 30), "3x"))
+            if (GUI.Button(new Rect(357, 660, 105, 30), "3x"))
                 SetSimulationSpeed(3f);
         }
 
