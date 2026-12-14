@@ -676,6 +676,45 @@ namespace Eldoria.WorldPrototype
             CreateHamlet("Northern Highland Borough", northernTown, 10);
             CreateTownLandmark("Western Guildhall", westernCity, new Color(0.55f, 0.48f, 0.34f));
             CreateTownLandmark("Northern Watch Keep", northernTown, new Color(0.48f, 0.50f, 0.48f));
+            CreateBoroughDefenses("Western Borough Curtain Wall", westernCity, cellSize * 3.6f, cellSize * 2.9f, false);
+            CreateBoroughDefenses("Northern Borough Timber Palisade", northernTown, cellSize * 3.0f, cellSize * 2.5f, true);
+        }
+
+        private void CreateBoroughDefenses(string defenseName, Vector2 center, float halfWidth, float halfDepth, bool timber)
+        {
+            var walls = new GameObject(defenseName);
+            walls.transform.SetParent(generatedRoot, false);
+            walls.transform.position = new Vector3(center.x, HeightAt(center.x, center.y), center.y);
+            Color material = timber ? new Color(0.34f, 0.24f, 0.15f) : new Color(0.49f, 0.47f, 0.41f);
+            float wallHeight = timber ? 1.65f : 2.1f;
+            float thickness = timber ? 0.22f : 0.42f;
+            CreatePrimitive(walls.transform, PrimitiveType.Cube, "North Wall",
+                new Vector3(0f, wallHeight * 0.5f, -halfDepth), new Vector3(halfWidth * 2f, wallHeight, thickness), material);
+            CreatePrimitive(walls.transform, PrimitiveType.Cube, "South Wall",
+                new Vector3(0f, wallHeight * 0.5f, halfDepth), new Vector3(halfWidth * 2f, wallHeight, thickness), material);
+            CreatePrimitive(walls.transform, PrimitiveType.Cube, "East Wall",
+                new Vector3(halfWidth, wallHeight * 0.5f, 0f), new Vector3(thickness, wallHeight, halfDepth * 2f), material);
+            CreatePrimitive(walls.transform, PrimitiveType.Cube, "West Wall",
+                new Vector3(-halfWidth, wallHeight * 0.5f, 0f), new Vector3(thickness, wallHeight, halfDepth * 2f), material);
+
+            // A deliberately broad opening makes the main approach legible from strategy zoom.
+            CreatePrimitive(walls.transform, PrimitiveType.Cube, "Gatehouse Left",
+                new Vector3(-0.95f, wallHeight * 0.72f, halfDepth), new Vector3(0.55f, wallHeight * 1.45f, 0.72f), material);
+            CreatePrimitive(walls.transform, PrimitiveType.Cube, "Gatehouse Right",
+                new Vector3(0.95f, wallHeight * 0.72f, halfDepth), new Vector3(0.55f, wallHeight * 1.45f, 0.72f), material);
+            CreatePrimitive(walls.transform, PrimitiveType.Cube, "Gate Lintel",
+                new Vector3(0f, wallHeight * 1.42f, halfDepth), new Vector3(2.45f, 0.35f, 0.82f), material);
+
+            for (int i = 0; i < 4; i++)
+            {
+                float x = (i % 2 == 0 ? -1f : 1f) * halfWidth;
+                float z = (i < 2 ? -1f : 1f) * halfDepth;
+                CreatePrimitive(walls.transform, PrimitiveType.Cylinder, "Wall Watchtower",
+                    new Vector3(x, wallHeight * 0.62f, z), new Vector3(0.58f, wallHeight * 0.62f, 0.58f), material);
+                if (!timber)
+                    CreateCone(walls.transform, "Tower Roof", new Vector3(x, wallHeight * 1.35f, z),
+                        new Vector3(0.88f, 0.82f, 0.88f), new Color(0.27f, 0.19f, 0.17f));
+            }
         }
 
         private void CreateTownLandmark(string landmarkName, Vector2 center, Color stone)
