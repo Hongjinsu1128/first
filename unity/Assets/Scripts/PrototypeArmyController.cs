@@ -462,26 +462,26 @@ namespace Eldoria.WorldPrototype
                 {
                     if (!adjacent.Contains(selectedDiplomacyTarget)) selectedDiplomacyTarget = adjacent[0];
                     int selectedIndex = Mathf.Max(0, adjacent.IndexOf(selectedDiplomacyTarget));
-                    int visibleCount = Mathf.Min(5, adjacent.Count);
+                    int visibleCount = Mathf.Min(8, adjacent.Count);
                     var visible = new string[visibleCount];
                     for (int i = 0; i < visibleCount; i++) visible[i] = adjacent[i];
                     selectedIndex = Mathf.Clamp(selectedIndex, 0, visibleCount - 1);
-                    selectedIndex = GUI.SelectionGrid(new Rect(24, 490, 530, 28), selectedIndex, visible, visibleCount);
+                    selectedIndex = GUI.SelectionGrid(new Rect(24, 490, 530, 44), selectedIndex, visible, Mathf.Min(4, visibleCount));
                     selectedDiplomacyTarget = visible[selectedIndex];
-                    if (GUI.Button(new Rect(24, 522, 170, 28), "Declare Border War"))
+                    if (GUI.Button(new Rect(24, 540, 170, 28), "Declare Border War"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerDeclareWar(selectedDiplomacyTarget, out reason);
                         status = reason;
                     }
-                    if (GUI.Button(new Rect(204, 522, 170, 28), "Offer Vassalage"))
+                    if (GUI.Button(new Rect(204, 540, 170, 28), "Offer Vassalage"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerOfferVassalage(selectedDiplomacyTarget, out reason);
                         status = reason;
                     }
                     if (vassals.Contains(selectedDiplomacyTarget) &&
-                        GUI.Button(new Rect(384, 522, 170, 28), "Cycle Tribute Policy"))
+                        GUI.Button(new Rect(384, 540, 170, 28), "Cycle Tribute Policy"))
                     {
                         string reason;
                         worldBootstrap.CyclePlayerVassalPolicy(selectedDiplomacyTarget, out reason);
@@ -492,13 +492,13 @@ namespace Eldoria.WorldPrototype
                 List<string> activeWars = worldBootstrap.GetPlayerActiveWarTargets();
                 if (activeWars.Count > 0)
                 {
-                    if (GUI.Button(new Rect(204, 554, 170, 28), "Make Peace"))
+                    if (GUI.Button(new Rect(204, 572, 170, 28), "Make Peace"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerMakePeace(activeWars[0], out reason);
                         status = reason;
                     }
-                    if (GUI.Button(new Rect(384, 554, 170, 28), "Peace + Border"))
+                    if (GUI.Button(new Rect(384, 572, 170, 28), "Peace + Border"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerMakePeaceWithBorderTransfer(activeWars[0], out reason);
