@@ -117,7 +117,6 @@ namespace Eldoria.WorldPrototype
             BuildArmy();
             BuildEnemyGarrison();
             InitializePrototypeEconomy();
-            BuildRegionBorders();
             BuildTerritoryBorders();
             BuildCampaignArmyMarkers();
         }
@@ -1293,20 +1292,18 @@ namespace Eldoria.WorldPrototype
 
         public string GetRegionOwnerAt(Vector3 worldPosition)
         {
-            int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
-            int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
-            return prototypeRegionOwners[z * 3 + x];
+            if (territoryWorld == null) return "Unclaimed";
+            int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.width - 1);
+            int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.height - 1);
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(x, z);
+            return tile == null || string.IsNullOrEmpty(tile.ownerFactionId) ? "Unclaimed" : tile.ownerFactionId;
         }
 
         public bool CaptureRegionAt(Vector3 worldPosition)
         {
-            int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
-            int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
-            int index = z * 3 + x;
-            bool changed = prototypeRegionOwners[index] != "Player";
-            prototypeRegionOwners[index] = "Player";
-            RefreshRegionBorders();
-            return changed;
+            // Whole-province capture is intentionally disabled. Campaign ownership
+            // changes only through validated adjacent tile transfers.
+            return false;
         }
 
         public int GetPlayerControlledRegionCount()
