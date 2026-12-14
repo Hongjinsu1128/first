@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Eldoria
 {
-    public enum PrototypeCampaignArmyOrder { Defend, March, Regroup, Occupy }
+    public enum PrototypeCampaignArmyOrder { Defend, March, Regroup, Occupy, Support }
 
     [Serializable]
     public sealed class PrototypeCampaignArmyState
@@ -23,6 +23,7 @@ namespace Eldoria
         public float attackerLoss, defenderLoss;
         public bool territoryCaptured;
         public int capturedX, capturedZ;
+        public int supportingVassals;
     }
 
     /// <summary>
@@ -36,6 +37,13 @@ namespace Eldoria
             new List<PrototypeCampaignArmyState>();
 
         public IReadOnlyList<PrototypeCampaignArmyState> Armies => armies;
+
+        private struct VassalSupport
+        {
+            public PrototypeAiNationState nation;
+            public PrototypeCampaignArmyState army;
+            public float dispatchRate;
+        }
 
         public void Initialize(PrototypeFactionHierarchy hierarchy, PrototypeTerritoryWorld territory)
         {
@@ -78,6 +86,9 @@ namespace Eldoria
         {
             var battles = new List<PrototypeCampaignBattleResult>();
             if (hierarchy == null || territory == null || nations == null || wars == null) return battles;
+            for (int i = 0; i < armies.Count; i++)
+                if (armies[i] != null && armies[i].order == PrototypeCampaignArmyOrder.Support)
+                    armies[i].order = PrototypeCampaignArmyOrder.Defend;
             for (int i = 0; i < wars.Wars.Count; i++)
             {
                 PrototypeWarRecord war = wars.Wars[i];
@@ -122,14 +133,25 @@ namespace Eldoria
                 string terrain = TerrainName(battleTile == null ? 0 : battleTile.terrainClass);
                 var attackerForce = ToForce(attacker);
                 var defenderForce = ToForce(defender);
+                List<VassalSupport> attackerSupport = CollectVassalSupport(
+                    hierarchy, territory, nations, wars, war.attackerId, war.defenderId);
+                List<VassalSupport> defenderSupport = CollectVassalSupport(
+                    hierarchy, territory, nations, wars, war.defenderId, war.attackerId);
+                AddSupportForce(attackerForce, attackerSupport);
+                AddSupportForce(defenderForce, defenderSupport);
                 PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
                     attackerForce, defenderForce, 1, 1, 100, terrain, true);
                 ApplyLoss(attacker, combat.attackerLoss);
                 ApplyLoss(defender, combat.defenderLoss);
+                ApplySupportLoss(attackerSupport, combat.attackerLoss);
+                ApplySupportLoss(defenderSupport, combat.defenderLoss);
+                int attackerSurvivors = attacker.MilitaryStrength + GetSupportStrength(attackerSupport);
+                int defenderSurvivors = defender.MilitaryStrength + GetSupportStrength(defenderSupport);
 
                 var result = new PrototypeCampaignBattleResult {
                     attackerId=war.attackerId, defenderId=war.defenderId, winner=combat.winner,
                     attackerLoss=combat.attackerLoss, defenderLoss=combat.defenderLoss,
+                    supportingVassals=attackerSupport.Count + defenderSupport.Count,
                     capturedX=-1, capturedZ=-1
                 };
                 if (combat.winner == "attacker")
@@ -137,7 +159,7 @@ namespace Eldoria
                 else if (combat.winner == "defender")
                     wars.AddWarScore(war.defenderId, war.attackerId, 10);
 
-                if (attacker.MilitaryStrength > 0 && defender.MilitaryStrength <= 0)
+                if (attackerSurvivors > 0 && defenderSurvivors <= 0)
                 {
                     if (territory.TryTransferBorderTile(war.defenderId, war.attackerId, dx, dz))
                     {
@@ -151,7 +173,7 @@ namespace Eldoria
                         UpdateTerritoryProgress(defender, territory);
                     }
                 }
-                else if (defender.MilitaryStrength > 0 && attacker.MilitaryStrength <= 0)
+                else if (defenderSurvivors > 0 && attackerSurvivors <= 0)
                 {
                     if (territory.TryTransferBorderTile(war.attackerId, war.defenderId, ax, az))
                     {
@@ -264,6 +286,71 @@ namespace Eldoria
             }
         }
 
+        private static List<VassalSupport> CollectVassalSupport(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, IReadOnlyList<PrototypeAiNationState> nations,
+            PrototypeWarSystem wars, string overlordId, string targetFactionId)
+        {
+            var support = new List<VassalSupport>();
+            List<PrototypeFaction> vassals = hierarchy.GetDirectVassals(overlordId);
+            for (int i = 0; i < vassals.Count; i++)
+            {
+                PrototypeFaction vassal = vassals[i];
+                if (vassal == null || vassal.vassalTerms == null || wars.IsFactionAtWar(vassal.factionId)) continue;
+                PrototypeAiNationState nation = FindNation(nations, vassal.factionId);
+                if (nation == null || nation.MilitaryStrength <= 0) continue;
+                float rate = PrototypeVassalRules.GetStrikeDispatchRate(vassal.vassalTerms.policy);
+                if (rate <= 0f) continue;
+                PrototypeCampaignArmyState supportArmy = null;
+                for (int a = 0; a < 1; a++) supportArmy = null;
+                for (int a = 0; a < vassals.Count; a++)
+                    if (vassals[a] != null && vassals[a].factionId == vassal.factionId)
+                    { supportArmy = null; break; }
+                support.Add(new VassalSupport { nation=nation, army=supportArmy, dispatchRate=rate });
+            }
+            return support;
+        }
+
+        private static void AddSupportForce(PrototypeForce force, List<VassalSupport> support)
+        {
+            for (int i = 0; i < support.Count; i++)
+            {
+                PrototypeAiNationState n = support[i].nation;
+                float rate = support[i].dispatchRate;
+                force.spearman += Mathf.FloorToInt(n.spearmen * rate);
+                force.archer += Mathf.FloorToInt(n.archers * rate);
+                force.cavalry += Mathf.FloorToInt(n.cavalry * rate);
+            }
+        }
+
+        private static void ApplySupportLoss(List<VassalSupport> support, float lossRatio)
+        {
+            lossRatio = Mathf.Clamp01(lossRatio);
+            for (int i = 0; i < support.Count; i++)
+            {
+                PrototypeAiNationState n = support[i].nation;
+                float rate = support[i].dispatchRate;
+                int dispatchedSpears = Mathf.FloorToInt(n.spearmen * rate);
+                int dispatchedArchers = Mathf.FloorToInt(n.archers * rate);
+                int dispatchedCavalry = Mathf.FloorToInt(n.cavalry * rate);
+                n.spearmen = Mathf.Max(0, n.spearmen - Mathf.RoundToInt(dispatchedSpears * lossRatio));
+                n.archers = Mathf.Max(0, n.archers - Mathf.RoundToInt(dispatchedArchers * lossRatio));
+                n.cavalry = Mathf.Max(0, n.cavalry - Mathf.RoundToInt(dispatchedCavalry * lossRatio));
+            }
+        }
+
+        private static int GetSupportStrength(List<VassalSupport> support)
+        {
+            int total = 0;
+            for (int i = 0; i < support.Count; i++)
+            {
+                PrototypeAiNationState n = support[i].nation;
+                float rate = support[i].dispatchRate;
+                total += Mathf.FloorToInt(n.spearmen * rate) +
+                    Mathf.FloorToInt(n.archers * rate) + Mathf.FloorToInt(n.cavalry * rate) * 2;
+            }
+            return total;
+        }
+
         private static PrototypeAiNationState FindNation(IReadOnlyList<PrototypeAiNationState> nations, string id)
         {
             for (int i = 0; i < nations.Count; i++)
@@ -363,14 +450,16 @@ namespace Eldoria
 
         public string GetSummary()
         {
-            int marching = 0, regrouping = 0;
+            int marching = 0, regrouping = 0, supporting = 0;
             for (int i = 0; i < armies.Count; i++)
             {
                 if (armies[i] == null) continue;
                 if (armies[i].order == PrototypeCampaignArmyOrder.March) marching++;
                 if (armies[i].order == PrototypeCampaignArmyOrder.Regroup) regrouping++;
+                if (armies[i].order == PrototypeCampaignArmyOrder.Support) supporting++;
             }
-            return "AI ARMIES " + armies.Count + "  |  MARCHING " + marching + "  |  REGROUPING " + regrouping;
+            return "AI ARMIES " + armies.Count + "  |  MARCHING " + marching + "  |  SUPPORTING " + supporting +
+                "  |  REGROUPING " + regrouping;
         }
     }
 }
