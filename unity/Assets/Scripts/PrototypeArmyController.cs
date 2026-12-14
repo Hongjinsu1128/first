@@ -250,7 +250,14 @@ namespace Eldoria.WorldPrototype
                 return;
             }
             if (worldBootstrap != null)
+            {
                 enemy.factionId = worldBootstrap.ResolveGarrisonFactionId(enemy.factionId);
+                if (!worldBootstrap.IsPlayerAtWarWith(enemy.factionId))
+                {
+                    status = "Declare war on " + enemy.factionId + " in Diplomacy before attacking this garrison.";
+                    return;
+                }
+            }
             string combatTerrain = worldBootstrap != null
                 ? worldBootstrap.GetCombatTerrainAt(enemy.transform.position)
                 : "plains";
