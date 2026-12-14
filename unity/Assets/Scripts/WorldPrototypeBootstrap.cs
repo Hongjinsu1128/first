@@ -193,8 +193,11 @@ namespace Eldoria.WorldPrototype
             if (!PlayerPrefs.HasKey(PrototypeSaveKey)) return false;
             PrototypeWorldSaveData save = JsonUtility.FromJson<PrototypeWorldSaveData>(PlayerPrefs.GetString(PrototypeSaveKey));
             if (save == null || save.owners == null || save.owners.Length != 9 ||
-                save.farmLevels == null || save.lumberLevels == null || save.quarryLevels == null ||
-                save.mineLevels == null || save.marketLevels == null) return false;
+                save.farmLevels == null || save.farmLevels.Length != 9 ||
+                save.lumberLevels == null || save.lumberLevels.Length != 9 ||
+                save.quarryLevels == null || save.quarryLevels.Length != 9 ||
+                save.mineLevels == null || save.mineLevels.Length != 9 ||
+                save.marketLevels == null || save.marketLevels.Length != 9) return false;
 
             for (int i = 0; i < 9; i++)
             {
