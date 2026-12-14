@@ -3132,7 +3132,15 @@ namespace Eldoria.WorldPrototype
 
         private void BuildSettlement()
         {
-            Vector2 keepSite = FindSettlementSite(new Vector2(mapSize * cellSize * 0.70f, mapSize * cellSize * 0.58f), cellSize * 4.5f);
+            PrototypeTerritoryTile capital = null;
+            if (territoryWorld != null && territoryWorld.tiles != null)
+                for (int i = 0; i < territoryWorld.tiles.Count; i++)
+                    if (territoryWorld.tiles[i] != null && territoryWorld.tiles[i].isCapital &&
+                        territoryWorld.tiles[i].ownerFactionId == "PLAYER")
+                    { capital = territoryWorld.tiles[i]; break; }
+            Vector2 keepSite = capital == null
+                ? FindSettlementSite(new Vector2(mapSize * cellSize * 0.70f, mapSize * cellSize * 0.58f), cellSize * 4.5f)
+                : new Vector2((capital.x + 0.5f) * cellSize, (capital.z + 0.5f) * cellSize);
             float x = keepSite.x;
             float z = keepSite.y;
             float y = HeightAt(x, z);
@@ -3168,9 +3176,24 @@ namespace Eldoria.WorldPrototype
                     if (territoryWorld.tiles[i] != null && territoryWorld.tiles[i].isCapital &&
                         territoryWorld.tiles[i].ownerFactionId == "PLAYER")
                     { capital = territoryWorld.tiles[i]; break; }
-            Vector2 armySite = capital == null
-                ? FindSettlementSite(new Vector2(mapSize * cellSize * 0.42f, mapSize * cellSize * 0.60f), cellSize * 2.5f)
-                : new Vector2((capital.x + 0.5f) * cellSize, (capital.z + 0.5f) * cellSize);
+            PrototypeTerritoryTile musterTile = null;
+            if (capital != null && territoryWorld != null)
+            {
+                int bestDistance = int.MaxValue;
+                for (int i = 0; i < territoryWorld.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = territoryWorld.tiles[i];
+                    if (candidate == null || candidate.ownerFactionId != "PLAYER" ||
+                        candidate.isCapital || !string.IsNullOrEmpty(candidate.settlementId)) continue;
+                    int distance = Mathf.Abs(candidate.x - capital.x) + Mathf.Abs(candidate.z - capital.z);
+                    if (distance < bestDistance) { bestDistance = distance; musterTile = candidate; }
+                }
+            }
+            Vector2 armySite = musterTile != null
+                ? new Vector2((musterTile.x + 0.5f) * cellSize, (musterTile.z + 0.5f) * cellSize)
+                : capital != null
+                    ? new Vector2((capital.x + 0.5f) * cellSize, (capital.z + 0.5f) * cellSize)
+                    : FindSettlementSite(new Vector2(mapSize * cellSize * 0.42f, mapSize * cellSize * 0.60f), cellSize * 2.5f);
             float x = armySite.x;
             float z = armySite.y;
             var army = new GameObject("Player Army Formation");
