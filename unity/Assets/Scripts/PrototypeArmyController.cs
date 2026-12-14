@@ -74,8 +74,13 @@ namespace Eldoria.WorldPrototype
         {
             if (playerForce == null) return;
             playerForce.ApplyLoss(lossRatio);
-            lastBattleSummary = (battleSummary ?? "Campaign defense resolved.") +
-                " | YOUR SURVIVORS " + playerForce.Total;
+            RecordCampaignDefenseResult((battleSummary ?? "Campaign defense resolved.") +
+                " | YOUR SURVIVORS " + playerForce.Total);
+        }
+
+        public void RecordCampaignDefenseResult(string battleSummary)
+        {
+            lastBattleSummary = battleSummary ?? "Campaign defense resolved.";
             status = lastBattleSummary;
             battleLog.Insert(0, lastBattleSummary);
             if (battleLog.Count > 5) battleLog.RemoveAt(battleLog.Count - 1);
