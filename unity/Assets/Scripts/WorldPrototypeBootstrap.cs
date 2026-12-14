@@ -22,6 +22,7 @@ namespace Eldoria.WorldPrototype
         [Range(45, 54)] public int startingFactionCount = 50;
         private PrototypeFactionHierarchy factionHierarchy = new PrototypeFactionHierarchy();
         private PrototypeAiNationSimulation aiNationSimulation = new PrototypeAiNationSimulation();
+        private PrototypeTerritoryWorld territoryWorld = new PrototypeTerritoryWorld();
 
         [Header("Visual palette")]
         public Color lowland = new Color(0.28f, 0.43f, 0.27f);
@@ -85,6 +86,7 @@ namespace Eldoria.WorldPrototype
 
             BuildOcean();
             BuildTerrain();
+            InitializeTerritoryWorld();
             BuildRiver();
             BuildLakes();
             BuildTributaries();
@@ -107,7 +109,81 @@ namespace Eldoria.WorldPrototype
             if (economyHourTimer < prototypeHourSeconds) return;
             economyHourTimer -= prototypeHourSeconds;
             TickPrototypeEconomy();
-            if (aiNationSimulation != null) aiNationSimulation.AdvanceHour();
+            if (territoryWorld != null) territoryWorld.turn++;
+            if (aiNationSimulation != null && territoryWorld != null)
+            {
+                aiNationSimulation.AdvanceHour(territoryWorld);
+                SyncAiFactionProgress();
+            }
+        }
+
+        private void InitializeTerritoryWorld()
+        {
+            if (factionHierarchy == null) return;
+            int width = Mathf.Max(8, mapSize);
+            int height = Mathf.Max(8, mapSize);
+            var ids = new List<string>();
+            for (int i = 0; i < factionHierarchy.Factions.Count; i++)
+                if (factionHierarchy.Factions[i] != null) ids.Add(factionHierarchy.Factions[i].factionId);
+            var land = new bool[width * height];
+            var terrain = new int[land.Length];
+            for (int z = 0; z < height; z++)
+            for (int x = 0; x < width; x++)
+            {
+                float worldX = (x + 0.5f) * cellSize;
+                float worldZ = (z + 0.5f) * cellSize;
+                int index = z * width + x;
+                land[index] = IsLandAt(worldX, worldZ);
+                float elevation = HeightAt(worldX, worldZ);
+                float moisture = MoistureAt(worldX, worldZ);
+                terrain[index] = elevation >= 8.5f ? 3 :
+                    elevation >= 3.6f ? 2 : moisture >= 0.57f ? 1 : 0;
+            }
+            if (territoryWorld == null) territoryWorld = new PrototypeTerritoryWorld();
+            if (!territoryWorld.Generate(width, height, seed, ids, land, terrain))
+            {
+                Debug.LogError("ELDORIA: unable to generate faction territory on the current land mask.");
+                territoryWorld = null;
+                return;
+            }
+            SyncAiFactionProgress();
+        }
+
+        private void SyncAiFactionProgress()
+        {
+            if (aiNationSimulation == null || factionHierarchy == null) return;
+            for (int i = 0; i < aiNationSimulation.Nations.Count; i++)
+            {
+                PrototypeAiNationState state = aiNationSimulation.Nations[i];
+                if (state == null) continue;
+                PrototypeFaction faction = factionHierarchy.Find(state.factionId);
+                if (faction == null) continue;
+                PrototypeRulerProfile profile = faction.profile ?? new PrototypeRulerProfile();
+                factionHierarchy.SetFactionProgress(state.factionId, state.settlements, 1,
+                    state.prestige, profile.familyHeirlooms, profile.imperialHeirlooms);
+            }
+        }
+
+        public bool TryPlayerClaimAdjacent()
+        {
+            if (territoryWorld == null) return false;
+            territoryWorld.turn++;
+            PrototypeTerritoryTile tile;
+            if (!territoryWorld.TryClaimAdjacent("PLAYER", territoryWorld.turn, out tile)) return false;
+            PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
+            if (player != null)
+            {
+                PrototypeRulerProfile profile = player.profile ?? new PrototypeRulerProfile();
+                int owned = territoryWorld.CountOwnedTiles("PLAYER");
+                factionHierarchy.SetFactionProgress("PLAYER", Mathf.Max(1, 1 + (owned - 1) / 5),
+                    1, player.prestige, profile.familyHeirlooms, profile.imperialHeirlooms);
+            }
+            return true;
+        }
+
+        public string GetTerritoryWorldSummary()
+        {
+            return territoryWorld == null ? "TERRITORY: unavailable" : territoryWorld.GetSummary();
         }
 
         private void InitializePrototypeEconomy()
@@ -188,7 +264,13 @@ namespace Eldoria.WorldPrototype
                 mineLevels = new int[9],
                 marketLevels = new int[9],
                 factions = factionHierarchy == null ? null : factionHierarchy.CreateSaveCopy(),
-                aiNations = aiNationSimulation == null ? null : aiNationSimulation.CreateSaveCopy()
+                aiNations = aiNationSimulation == null ? null : aiNationSimulation.CreateSaveCopy(),
+                territoryWidth = territoryWorld == null ? 0 : territoryWorld.width,
+                territoryHeight = territoryWorld == null ? 0 : territoryWorld.height,
+                territorySeed = territoryWorld == null ? seed : territoryWorld.seed,
+                territoryTurn = territoryWorld == null ? 0 : territoryWorld.turn,
+                territoryFactionIds = territoryWorld == null ? null : new List<string>(territoryWorld.factionIds),
+                territoryTiles = territoryWorld == null ? null : territoryWorld.CreateSaveCopy()
             };
             for (int i = 0; i < regionEconomies.Length; i++)
             {
@@ -234,11 +316,21 @@ namespace Eldoria.WorldPrototype
                 if (!factionHierarchy.Restore(save.factions)) return false;
             }
 
+            if (territoryWorld == null) territoryWorld = new PrototypeTerritoryWorld();
+            if (save.territoryTiles == null)
+                InitializeTerritoryWorld();
+            else if (!territoryWorld.Restore(save.territoryWidth, save.territoryHeight,
+                save.territorySeed, save.territoryTurn, save.territoryFactionIds, save.territoryTiles))
+                return false;
+            if (territoryWorld == null || territoryWorld.width != mapSize || territoryWorld.height != mapSize ||
+                !TerritoryRosterMatchesHierarchy()) return false;
+
             if (aiNationSimulation == null) aiNationSimulation = new PrototypeAiNationSimulation();
             if (save.aiNations == null)
                 aiNationSimulation.Initialize(factionHierarchy);
             else if (!aiNationSimulation.Restore(save.aiNations, factionHierarchy))
                 return false;
+            SyncAiFactionProgress();
 
             // Rebuild terrain-derived base yields before applying saved upgrades.
             // This makes repeated Load operations idempotent instead of stacking bonuses.
@@ -289,6 +381,18 @@ namespace Eldoria.WorldPrototype
         public string GetAiNationSummary()
         {
             return aiNationSimulation == null ? "AI NATIONS: unavailable" : aiNationSimulation.GetSummary();
+        }
+
+        private bool TerritoryRosterMatchesHierarchy()
+        {
+            if (territoryWorld == null || factionHierarchy == null ||
+                territoryWorld.factionIds.Count != factionHierarchy.Factions.Count) return false;
+            for (int i = 0; i < factionHierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = factionHierarchy.Factions[i];
+                if (faction == null || !territoryWorld.factionIds.Contains(faction.factionId)) return false;
+            }
+            return true;
         }
 
         public string GetFactionHierarchySummary()
@@ -2215,6 +2319,9 @@ namespace Eldoria.WorldPrototype
         public string[] battleLog;
         public List<PrototypeFaction> factions;
         public List<PrototypeAiNationState> aiNations;
+        public int territoryWidth, territoryHeight, territorySeed, territoryTurn;
+        public List<string> territoryFactionIds;
+        public List<PrototypeTerritoryTile> territoryTiles;
     }
 
 }
