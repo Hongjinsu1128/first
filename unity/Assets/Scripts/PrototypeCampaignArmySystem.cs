@@ -284,6 +284,8 @@ namespace Eldoria
                         result.defenderLoss = 1f;
                         result.territoryCaptured = true;
                         result.capturedX = px; result.capturedZ = pz;
+                        attackerArmy.tileX = px; attackerArmy.tileZ = pz;
+                        attackerArmy.order = PrototypeCampaignArmyOrder.Occupy;
                         if (playerEliminated)
                         {
                             hierarchy.MarkEliminated("PLAYER");
@@ -322,6 +324,8 @@ namespace Eldoria
                         {
                             result.territoryCaptured = true;
                             result.capturedX = px; result.capturedZ = pz;
+                            attackerArmy.tileX = px; attackerArmy.tileZ = pz;
+                            attackerArmy.order = PrototypeCampaignArmyOrder.Occupy;
                             if (playerEliminated)
                             {
                                 hierarchy.MarkEliminated("PLAYER");
@@ -343,6 +347,7 @@ namespace Eldoria
                                 wars.ConcludeWarsForEliminatedFaction(war.attackerId, currentTurn);
                                 RemoveArmy(war.attackerId);
                             }
+                            else MoveArmyToNearestOwnedTile(territory, attackerArmy, war.attackerId, ax, az);
                             UpdateTerritoryProgress(attacker, territory);
                         }
                     }
