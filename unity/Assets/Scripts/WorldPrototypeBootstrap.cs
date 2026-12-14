@@ -122,7 +122,8 @@ namespace Eldoria.WorldPrototype
 
         private Material CreateVertexMaterial()
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            Shader shader = Shader.Find("Eldoria/Manhwa Vertex Terrain");
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
             var material = new Material(shader) { name = "Manhwa Terrain - Vertex Color" };
             material.enableInstancing = true;
