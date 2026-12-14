@@ -108,7 +108,7 @@ namespace Eldoria
                 if (n == null || string.IsNullOrEmpty(n.factionId)) continue;
                 int beforeFood = n.food;
                 int beforeArmy = n.MilitaryStrength;
-                PrototypeResourceBundle production = Produce(n);
+                PrototypeResourceBundle production = Produce(n, territoryWorld);
                 PayUpkeep(n);
 
                 string overlordId = string.Empty;
@@ -211,9 +211,9 @@ namespace Eldoria
             }
         }
 
-        private static PrototypeResourceBundle Produce(PrototypeAiNationState n)
+        private static PrototypeResourceBundle Produce(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld)
         {
-            int land = Mathf.Max(1, n.settlements);
+            int land = Mathf.Max(1, n.settlements + n.ownedTiles / 6);
             var production = new PrototypeResourceBundle {
                 food = land * (8 + n.farms * 6),
                 wood = land * (1 + n.lumberyards * 2),
@@ -221,6 +221,7 @@ namespace Eldoria
                 iron = land * (1 + n.mines),
                 gold = land * (1 + n.markets)
             };
+            if (territoryWorld != null) production.Add(territoryWorld.GetHourlyProduction(n.factionId));
             n.food += production.food; n.wood += production.wood; n.stone += production.stone;
             n.iron += production.iron; n.gold += production.gold;
             return production;
