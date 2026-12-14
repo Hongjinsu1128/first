@@ -27,6 +27,15 @@ namespace Eldoria.WorldPrototype
 
         private Transform generatedRoot;
         private readonly string[] prototypeRegionOwners = new string[9];
+        private readonly PrototypeRegionEconomy[] regionEconomies = new PrototypeRegionEconomy[9];
+        private readonly float[] fractionalProduction = new float[5];
+        private float economyHourTimer;
+        [Min(5f)] public float prototypeHourSeconds = 60f;
+        public int woodStock = 100;
+        public int stoneStock = 80;
+        public int ironStock = 50;
+        public int foodStock = 150;
+        public int goldStock = 100;
         private readonly List<Vector2> mainRiverPath = new List<Vector2>();
         private static readonly Dictionary<Color32, Material> MaterialCache = new Dictionary<Color32, Material>();
         // Cosmetic palette variation for the canonical 3x3 region layout.
@@ -51,6 +60,8 @@ namespace Eldoria.WorldPrototype
             for (int i = 0; i < prototypeRegionOwners.Length; i++) prototypeRegionOwners[i] = "Unclaimed";
             prototypeRegionOwners[4] = "Player";
             prototypeRegionOwners[5] = "Hostile";
+            economyHourTimer = 0f;
+            for (int i = 0; i < fractionalProduction.Length; i++) fractionalProduction[i] = 0f;
             generatedRoot = new GameObject("Generated World").transform;
             generatedRoot.SetParent(transform, false);
 
@@ -68,6 +79,92 @@ namespace Eldoria.WorldPrototype
             BuildSettlement();
             BuildArmy();
             BuildEnemyGarrison();
+            InitializePrototypeEconomy();
+        }
+
+        private void Update()
+        {
+            economyHourTimer += Time.deltaTime;
+            if (economyHourTimer < prototypeHourSeconds) return;
+            economyHourTimer -= prototypeHourSeconds;
+            TickPrototypeEconomy();
+        }
+
+        private void InitializePrototypeEconomy()
+        {
+            for (int regionZ = 0; regionZ < 3; regionZ++)
+            for (int regionX = 0; regionX < 3; regionX++)
+            {
+                float food = 0f, wood = 0f, stone = 0f, iron = 0f;
+                int samples = 0;
+                float regionWidth = mapSize * cellSize / 3f;
+                for (int sz = 0; sz < 5; sz++)
+                for (int sx = 0; sx < 5; sx++)
+                {
+                    float x = (regionX + (sx + 0.5f) / 5f) * regionWidth;
+                    float z = (regionZ + (sz + 0.5f) / 5f) * regionWidth;
+                    if (!IsLandAt(x, z)) continue;
+                    float elevation = HeightAt(x, z);
+                    float moisture = MoistureAt(x, z);
+                    float fertile = 1f - Mathf.Clamp01((elevation - 0.8f) / 7f);
+                    food += 0.5f + fertile * 1.6f + moisture * 0.8f;
+                    wood += 0.25f + moisture * 2.1f;
+                    stone += 0.2f + Mathf.Clamp01(elevation / 9f) * 1.4f;
+                    iron += 0.05f + Mathf.Clamp01((elevation - 1.5f) / 8f) * 0.8f;
+                    samples++;
+                }
+                float divisor = Mathf.Max(1, samples);
+                regionEconomies[regionZ * 3 + regionX] = new PrototypeRegionEconomy
+                {
+                    foodPerHour = food / divisor,
+                    woodPerHour = wood / divisor,
+                    stonePerHour = stone / divisor,
+                    ironPerHour = iron / divisor,
+                    goldPerHour = samples > 0 ? 0.45f : 0f
+                };
+            }
+        }
+
+        private void TickPrototypeEconomy()
+        {
+            float wood = 0f, stone = 0f, iron = 0f, food = 0f, gold = 0f;
+            for (int i = 0; i < regionEconomies.Length; i++)
+            {
+                if (prototypeRegionOwners[i] != "Player" || regionEconomies[i] == null) continue;
+                wood += regionEconomies[i].woodPerHour;
+                stone += regionEconomies[i].stonePerHour;
+                iron += regionEconomies[i].ironPerHour;
+                food += regionEconomies[i].foodPerHour;
+                gold += regionEconomies[i].goldPerHour;
+            }
+            fractionalProduction[0] += wood;
+            fractionalProduction[1] += stone;
+            fractionalProduction[2] += iron;
+            fractionalProduction[3] += food;
+            fractionalProduction[4] += gold;
+            woodStock += Mathf.FloorToInt(fractionalProduction[0]); fractionalProduction[0] %= 1f;
+            stoneStock += Mathf.FloorToInt(fractionalProduction[1]); fractionalProduction[1] %= 1f;
+            ironStock += Mathf.FloorToInt(fractionalProduction[2]); fractionalProduction[2] %= 1f;
+            foodStock += Mathf.FloorToInt(fractionalProduction[3]); fractionalProduction[3] %= 1f;
+            goldStock += Mathf.FloorToInt(fractionalProduction[4]); fractionalProduction[4] %= 1f;
+        }
+
+        public string GetPrototypeEconomySummary()
+        {
+            float wood = 0f, stone = 0f, iron = 0f, food = 0f, gold = 0f;
+            for (int i = 0; i < regionEconomies.Length; i++)
+            {
+                if (prototypeRegionOwners[i] != "Player" || regionEconomies[i] == null) continue;
+                wood += regionEconomies[i].woodPerHour;
+                stone += regionEconomies[i].stonePerHour;
+                iron += regionEconomies[i].ironPerHour;
+                food += regionEconomies[i].foodPerHour;
+                gold += regionEconomies[i].goldPerHour;
+            }
+            return "STOCK W " + woodStock + " S " + stoneStock + " I " + ironStock +
+                   " F " + foodStock + " G " + goldStock +
+                   "  |  /H +" + wood.ToString("0.0") + " +" + stone.ToString("0.0") +
+                   " +" + iron.ToString("0.0") + " +" + food.ToString("0.0") + " +" + gold.ToString("0.0");
         }
 
         public string GetRegionOwnerAt(Vector3 worldPosition)
@@ -1304,4 +1401,14 @@ namespace Eldoria.WorldPrototype
             return material;
         }
     }
+    [System.Serializable]
+    public sealed class PrototypeRegionEconomy
+    {
+        public float woodPerHour;
+        public float stonePerHour;
+        public float ironPerHour;
+        public float foodPerHour;
+        public float goldPerHour;
+    }
+
 }
