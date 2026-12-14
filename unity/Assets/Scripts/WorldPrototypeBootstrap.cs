@@ -58,6 +58,7 @@ namespace Eldoria.WorldPrototype
             BuildRoadNetwork();
             BuildRiverCrossing();
             BuildRegionalCities();
+            BuildHarborSettlement();
             BuildFarmlands();
             BuildForests();
             BuildSettlement();
@@ -754,6 +755,80 @@ namespace Eldoria.WorldPrototype
                     new Vector3(0f, -0.30f, pier * deckLength * 0.27f),
                     new Vector3(deckWidth * 0.70f, 0.75f, 0.62f), stone);
             }
+        }
+
+        private void BuildHarborSettlement()
+        {
+            float size = mapSize * cellSize;
+            float coastX = size * 0.17f;
+            float coastZ = size * 0.57f;
+            float groundY = HeightAt(coastX, coastZ);
+
+            // Coastal port district, connected visually to the western borough by a trade road.
+            Vector2 port = new Vector2(coastX, coastZ);
+            Vector2 borough = new Vector2(size * 0.22f, size * 0.55f);
+            CreateRoad("Western Harbor Road", port, borough, cellSize * 0.34f);
+            CreateHamlet("Saltwind Harbor", port, 9);
+
+            var harbor = new GameObject("Saltwind Harbor Works");
+            harbor.transform.SetParent(generatedRoot, false);
+            harbor.transform.position = new Vector3(coastX, groundY, coastZ);
+            Color stone = new Color(0.47f, 0.45f, 0.39f);
+            Color timber = new Color(0.31f, 0.22f, 0.15f);
+            Color sail = new Color(0.76f, 0.69f, 0.50f);
+
+            // Quay and three timber piers extend westward toward the sea.
+            CreatePrimitive(harbor.transform, PrimitiveType.Cube, "Harbor Quay",
+                new Vector3(-cellSize * 0.55f, 0.22f, 0f),
+                new Vector3(cellSize * 1.2f, 0.44f, cellSize * 2.6f), stone);
+            for (int pier = -1; pier <= 1; pier++)
+            {
+                float z = pier * cellSize * 0.82f;
+                CreatePrimitive(harbor.transform, PrimitiveType.Cube, "Timber Pier",
+                    new Vector3(-cellSize * 2.0f, 0.16f, z),
+                    new Vector3(cellSize * 2.3f, 0.25f, cellSize * 0.20f), timber);
+                for (int post = 0; post < 4; post++)
+                {
+                    float x = -cellSize * (1.05f + post * 0.62f);
+                    CreatePrimitive(harbor.transform, PrimitiveType.Cylinder, "Mooring Post",
+                        new Vector3(x, 0.40f, z), new Vector3(0.10f, 0.40f, 0.10f), timber);
+                }
+            }
+
+            CreatePrimitive(harbor.transform, PrimitiveType.Cube, "Harbor Storehouse",
+                new Vector3(cellSize * 0.8f, 0.78f, -cellSize * 1.35f),
+                new Vector3(2.0f, 1.55f, 1.65f), new Color(0.52f, 0.43f, 0.31f));
+            CreateCone(harbor.transform, "Storehouse Roof",
+                new Vector3(cellSize * 0.8f, 1.75f, -cellSize * 1.35f),
+                new Vector3(2.5f, 0.95f, 2.0f), timber);
+
+            // A compact trading vessel gives the coast a strong recognizable landmark.
+            var ship = new GameObject("Merchant Cog");
+            ship.transform.SetParent(generatedRoot, false);
+            ship.transform.position = new Vector3(size * 0.095f, 0.30f, coastZ + cellSize * 1.25f);
+            ship.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            CreatePrimitive(ship.transform, PrimitiveType.Cube, "Wooden Hull",
+                Vector3.zero, new Vector3(1.0f, 0.65f, 3.8f), new Color(0.30f, 0.19f, 0.12f));
+            CreatePrimitive(ship.transform, PrimitiveType.Cube, "Deck",
+                new Vector3(0f, 0.34f, 0f), new Vector3(0.88f, 0.12f, 3.2f), timber);
+            CreatePrimitive(ship.transform, PrimitiveType.Cylinder, "Main Mast",
+                new Vector3(0f, 1.65f, 0f), new Vector3(0.09f, 1.65f, 0.09f), timber);
+            CreatePrimitive(ship.transform, PrimitiveType.Cube, "Main Sail",
+                new Vector3(0f, 1.75f, 0.1f), new Vector3(0.10f, 2.15f, 1.45f), sail);
+            CreatePrimitive(ship.transform, PrimitiveType.Cube, "Fore Sail",
+                new Vector3(0f, 1.15f, -1.15f), new Vector3(0.08f, 1.25f, 0.72f), sail);
+
+            // A beacon tower marks the harbor entrance from the sea.
+            var beacon = new GameObject("Harbor Beacon Tower");
+            beacon.transform.SetParent(generatedRoot, false);
+            beacon.transform.position = new Vector3(size * 0.145f, groundY, coastZ - cellSize * 2.3f);
+            CreatePrimitive(beacon.transform, PrimitiveType.Cylinder, "Beacon Stone Tower",
+                new Vector3(0f, 2.1f, 0f), new Vector3(0.82f, 2.1f, 0.82f), stone);
+            CreateCone(beacon.transform, "Beacon Roof", new Vector3(0f, 4.45f, 0f),
+                new Vector3(1.5f, 1.25f, 1.5f), new Color(0.32f, 0.20f, 0.16f));
+            CreatePrimitive(beacon.transform, PrimitiveType.Sphere, "Beacon Light",
+                new Vector3(0f, 4.0f, 0f), new Vector3(0.42f, 0.42f, 0.42f),
+                new Color(1f, 0.72f, 0.30f));
         }
 
         private void BuildFarmlands()
