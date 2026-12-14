@@ -15,6 +15,7 @@ namespace Eldoria.WorldPrototype
         [Range(24, 120)] public int pathGridResolution = 60;
         [Min(0f)] public float maxWalkableSlope = 0.82f;
         public Camera worldCamera;
+        public WorldPrototypeBootstrap worldBootstrap;
 
         private const float SeaLevel = 0.12f;
         private const float GroundClearance = 0.16f;
@@ -32,6 +33,7 @@ namespace Eldoria.WorldPrototype
         private void Start()
         {
             if (worldCamera == null) worldCamera = Camera.main;
+            if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
             FindTerrain();
         }
 
@@ -92,8 +94,11 @@ namespace Eldoria.WorldPrototype
                 status = "This outpost is already under your control.";
                 return;
             }
+            string combatTerrain = worldBootstrap != null
+                ? worldBootstrap.GetCombatTerrainAt(enemy.transform.position)
+                : "plains";
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
-                selectedCommand, playerForce, enemy.force, enemy.wallLevel, enemy.buildingLevel, enemy.loyalty);
+                selectedCommand, playerForce, enemy.force, enemy.wallLevel, enemy.buildingLevel, enemy.loyalty, combatTerrain);
             playerForce.ApplyLoss(result.attackerLoss);
             enemy.force.ApplyLoss(result.defenderLoss);
             enemy.wallLevel = Mathf.Max(0, enemy.wallLevel - result.wallReduction);
@@ -360,21 +365,24 @@ namespace Eldoria.WorldPrototype
     public static class PrototypeCombatRules
     {
         public static PrototypeCombatResult Resolve(string command, PrototypeForce atk, PrototypeForce def,
-            int wallLevel, int buildingLevel, int loyalty)
+            int wallLevel, int buildingLevel, int loyalty, string terrain = "plains")
         {
+            float cavAtkMod = terrain == "plains" ? 1.12f : terrain == "highland" ? 0.88f : 1f;
+            float archerAtkMod = terrain == "forest" ? 1.10f : 1f;
+            float terrainDefenseMod = terrain == "highland" ? 1.12f : terrain == "snow" ? 1.10f : 1f;
             float total = Mathf.Max(1, def.Total);
             float cavShare = def.cavalry / total;
             float infShare = def.spearman / total;
             float otherShare = Mathf.Max(0f, 1f - cavShare - infShare);
             float atkPower =
                 atk.spearman * 35f * (cavShare * 1.35f + (1f - cavShare)) +
-                atk.archer * 60f * (infShare * 1.30f + otherShare * 1.25f + cavShare) +
-                atk.cavalry * 95f * ((otherShare * 1.35f) + (otherShare * 1.50f) + cavShare + infShare) +
+                atk.archer * 60f * archerAtkMod * (infShare * 1.30f + otherShare * 1.25f + cavShare) +
+                atk.cavalry * 95f * cavAtkMod * ((otherShare * 1.35f) + (otherShare * 1.50f) + cavShare + infShare) +
                 atk.ram * 30f * 0.60f +
                 atk.catapult * 55f * (infShare * 1.20f + (1f - infShare));
             float defPower = (def.spearman * 58f + def.archer * 28f * 1.15f +
                 def.cavalry * 33f + def.ram * 20f + def.catapult * 10f) *
-                (1f + Mathf.Max(0, wallLevel) * 0.04f);
+                (1f + Mathf.Max(0, wallLevel) * 0.04f) * terrainDefenseMod;
             float ratio = atkPower / Mathf.Max(1f, defPower);
             float atkLoss = 0f, defLoss = 0f, siege = 0f;
             if (command == "raid")
