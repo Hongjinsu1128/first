@@ -274,6 +274,29 @@ namespace Eldoria
             return parts.Count == 0 ? "No active wars" : string.Join(", ", parts.ToArray());
         }
 
+        public List<string> EvaluateAiPeace(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, int currentTurn)
+        {
+            var concluded = new List<string>();
+            if (hierarchy == null || territory == null) return concluded;
+            var active = new List<PrototypeWarRecord>();
+            for (int i = 0; i < wars.Count; i++)
+                if (wars[i] != null && wars[i].isActive) active.Add(wars[i]);
+            for (int i = 0; i < active.Count; i++)
+            {
+                PrototypeWarRecord war = active[i];
+                PrototypeFaction a = hierarchy.Find(war.attackerId);
+                PrototypeFaction b = hierarchy.Find(war.defenderId);
+                if (a == null || b == null || a.isPlayer || b.isPlayer || Mathf.Abs(war.warScore) < 20)
+                    continue;
+                string reason;
+                if (TryConcludePeaceWithBorderTransfer(war.attackerId, war.defenderId,
+                    territory, currentTurn, out reason))
+                    concluded.Add(war.attackerId + " / " + war.defenderId + ": " + reason);
+            }
+            return concluded;
+        }
+
         public List<PrototypeWarRecord> CreateSaveCopy()
         {
             var copy = new List<PrototypeWarRecord>(wars.Count);
