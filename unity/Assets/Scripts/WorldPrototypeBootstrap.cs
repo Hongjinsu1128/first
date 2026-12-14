@@ -28,6 +28,7 @@ namespace Eldoria.WorldPrototype
         private PrototypeCampaignArmySystem campaignArmySystem = new PrototypeCampaignArmySystem();
         private PrototypeCampaignEndgameState campaignEndgame = new PrototypeCampaignEndgameState();
         private Transform campaignArmyVisualRoot;
+        private Transform campaignSettlementVisualRoot;
         private readonly Dictionary<string, Transform> campaignArmyMarkers = new Dictionary<string, Transform>();
 
         [Header("Visual palette")]
@@ -2224,6 +2225,45 @@ namespace Eldoria.WorldPrototype
                 CreateTerritoryBorderLayer("Frontier " + pair.Key, pair.Value,
                     triangles[pair.Key], borderColors[pair.Key]);
             UpdateSelectedTerritoryOutline();
+            BuildCampaignSettlementMarkers();
+        }
+
+        private void BuildCampaignSettlementMarkers()
+        {
+            if (generatedRoot == null || territoryWorld == null) return;
+            if (campaignSettlementVisualRoot != null)
+            {
+                if (Application.isPlaying) Destroy(campaignSettlementVisualRoot.gameObject);
+                else DestroyImmediate(campaignSettlementVisualRoot.gameObject);
+            }
+            campaignSettlementVisualRoot = new GameObject("Campaign Settlements").transform;
+            campaignSettlementVisualRoot.SetParent(generatedRoot, false);
+            if (territoryWorld.tiles == null) return;
+
+            for (int i = 0; i < territoryWorld.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territoryWorld.tiles[i];
+                if (tile == null || !tile.isLand || tile.isCapital ||
+                    string.IsNullOrEmpty(tile.settlementId) || string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                float x = (tile.x + 0.5f) * cellSize;
+                float z = (tile.z + 0.5f) * cellSize;
+                var settlement = new GameObject("Settlement " + tile.settlementId).transform;
+                settlement.SetParent(campaignSettlementVisualRoot, false);
+                settlement.localPosition = new Vector3(x, HeightAt(x, z) + 0.06f, z);
+                Color factionColor = GetCampaignFactionColor(tile.ownerFactionId);
+                Color timber = new Color(0.29f, 0.22f, 0.16f);
+                CreatePrimitive(settlement, PrimitiveType.Cube, "Hall", new Vector3(0f, 0.28f, 0f),
+                    new Vector3(0.72f, 0.56f, 0.62f), timber);
+                CreatePrimitive(settlement, PrimitiveType.Cube, "Roof", new Vector3(0f, 0.62f, 0f),
+                    new Vector3(0.84f, 0.16f, 0.72f), factionColor);
+                CreatePrimitive(settlement, PrimitiveType.Cube, "Storehouse", new Vector3(0.52f, 0.18f, -0.34f),
+                    new Vector3(0.38f, 0.36f, 0.38f), new Color(0.43f, 0.34f, 0.22f));
+                CreatePrimitive(settlement, PrimitiveType.Cylinder, "Settlement Banner Pole",
+                    new Vector3(-0.48f, 0.64f, 0.34f), new Vector3(0.025f, 0.58f, 0.025f),
+                    new Color(0.62f, 0.49f, 0.30f));
+                CreatePrimitive(settlement, PrimitiveType.Cube, "Settlement Banner",
+                    new Vector3(-0.35f, 0.78f, 0.34f), new Vector3(0.25f, 0.22f, 0.035f), factionColor);
+            }
         }
 
         private void AddFactionBorderSegment(PrototypeTerritoryTile a, PrototypeTerritoryTile b,
@@ -3122,7 +3162,15 @@ namespace Eldoria.WorldPrototype
 
         private void BuildArmy()
         {
-            Vector2 armySite = FindSettlementSite(new Vector2(mapSize * cellSize * 0.42f, mapSize * cellSize * 0.60f), cellSize * 2.5f);
+            PrototypeTerritoryTile capital = null;
+            if (territoryWorld != null && territoryWorld.tiles != null)
+                for (int i = 0; i < territoryWorld.tiles.Count; i++)
+                    if (territoryWorld.tiles[i] != null && territoryWorld.tiles[i].isCapital &&
+                        territoryWorld.tiles[i].ownerFactionId == "PLAYER")
+                    { capital = territoryWorld.tiles[i]; break; }
+            Vector2 armySite = capital == null
+                ? FindSettlementSite(new Vector2(mapSize * cellSize * 0.42f, mapSize * cellSize * 0.60f), cellSize * 2.5f)
+                : new Vector2((capital.x + 0.5f) * cellSize, (capital.z + 0.5f) * cellSize);
             float x = armySite.x;
             float z = armySite.y;
             var army = new GameObject("Player Army Formation");
