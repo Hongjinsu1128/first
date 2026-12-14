@@ -75,6 +75,11 @@ namespace Eldoria.WorldPrototype
 
         private void Update()
         {
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                SetSimulationSpeed(Time.timeScale > 0f ? 0f : 1f);
+                status = Time.timeScale > 0f ? "Simulation resumed." : "Simulation paused.";
+            }
             if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
             if (worldBootstrap != null && playerForce != null)
                 worldBootstrap.SetPlayerFoodUpkeep(playerForce.spearman + playerForce.archer + playerForce.cavalry * 2 + playerForce.ram * 2 + playerForce.catapult * 3);
@@ -357,7 +362,7 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 560, 500), "ELDORIA — FIELD COMMAND");
+            GUI.Box(new Rect(12, 12, 560, 550), "ELDORIA — FIELD COMMAND");
             GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 440, 20), "1 Raid   2 Skirmish   3 Full assault");
             GUI.Label(new Rect(24, 78, 440, 20), "Select a red enemy garrison to engage");
@@ -393,6 +398,22 @@ namespace Eldoria.WorldPrototype
                         : "No valid saved world found.";
                 }
             }
+            GUI.Label(new Rect(24, 474, 300, 18), "WORLD TIME  " +
+                (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
+                "   |   Space: pause / resume");
+            if (GUI.Button(new Rect(24, 496, 105, 30), "Pause"))
+                SetSimulationSpeed(0f);
+            if (GUI.Button(new Rect(135, 496, 105, 30), "1x"))
+                SetSimulationSpeed(1f);
+            if (GUI.Button(new Rect(246, 496, 105, 30), "2x"))
+                SetSimulationSpeed(2f);
+            if (GUI.Button(new Rect(357, 496, 105, 30), "3x"))
+                SetSimulationSpeed(3f);
+        }
+
+        private void SetSimulationSpeed(float scale)
+        {
+            Time.timeScale = Mathf.Clamp(scale, 0f, 3f);
         }
     }
 
