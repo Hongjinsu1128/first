@@ -143,6 +143,19 @@ namespace Eldoria.WorldPrototype
             return Mathf.Lerp(0.035f, coastalElevation, coastMask);
         }
 
+        /// <summary>
+        /// Converts the generated height/moisture fields into the CORE SPEC combat terrain classes.
+        /// Thresholds are prototype classification values, not new simulation balance rules.
+        /// </summary>
+        public string GetCombatTerrainAt(Vector3 worldPosition)
+        {
+            float elevation = HeightAt(worldPosition.x, worldPosition.z);
+            if (elevation >= 8.5f) return "snow";
+            if (elevation >= 3.6f) return "highland";
+            if (MoistureAt(worldPosition.x, worldPosition.z) >= 0.57f) return "forest";
+            return "plains";
+        }
+
         // Simplified prevailing-wind rainfall: moist air enters from the west,
         // rises on the windward mountain slope, then dries behind the ridge.
         private float MoistureAt(float x, float z)
