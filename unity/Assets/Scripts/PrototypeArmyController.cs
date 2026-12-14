@@ -584,10 +584,8 @@ namespace Eldoria.WorldPrototype
             if (supportingVassals > 0)
                 worldBootstrap.ApplyPlayerVassalStrikeLosses(vassalDispatches, result.attackerLoss);
             defenderForce.ApplyLoss(result.defenderLoss);
-            tile.garrisonSpearmen = Mathf.Max(0, defenderForce.spearman -
-                (enemyArmyForce == null ? 0 : Mathf.RoundToInt(enemyArmyForce.spearman * result.defenderLoss)));
-            tile.garrisonArchers = Mathf.Max(0, defenderForce.archer -
-                (enemyArmyForce == null ? 0 : Mathf.RoundToInt(enemyArmyForce.archer * result.defenderLoss)));
+            tile.garrisonSpearmen = Mathf.RoundToInt(tile.garrisonSpearmen * (1f - result.defenderLoss));
+            tile.garrisonArchers = Mathf.RoundToInt(tile.garrisonArchers * (1f - result.defenderLoss));
             if (enemyArmyForce != null)
                 worldBootstrap.ApplyCampaignArmyCasualties(targetFaction, result.defenderLoss);
 
