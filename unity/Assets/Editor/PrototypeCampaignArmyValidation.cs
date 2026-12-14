@@ -1,0 +1,105 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+
+namespace Eldoria.Editor
+{
+    public static class PrototypeCampaignArmyValidation
+    {
+        [MenuItem("Eldoria/Validation/Run Campaign Army Checks")]
+        public static void Run()
+        {
+            var hierarchy = new PrototypeFactionHierarchy();
+            hierarchy.CreateStartingFactions(45);
+            var ids = new List<string>();
+            for (int i = 0; i < hierarchy.Factions.Count; i++) ids.Add(hierarchy.Factions[i].factionId);
+            const int width = 64, height = 64;
+            var land = new bool[width * height];
+            var terrain = new int[land.Length];
+            for (int i = 0; i < land.Length; i++) land[i] = true;
+            var territory = new PrototypeTerritoryWorld();
+            Check(territory.Generate(width, height, 77391, ids, land, terrain),
+                "Campaign army test world generates");
+            Check(PrepareBorder(territory, "AI_001", "AI_002"),
+                "Two AI sovereigns receive a connected non-capital frontier");
+
+            var simulation = new PrototypeAiNationSimulation();
+            simulation.Initialize(hierarchy);
+            for (int i = 0; i < simulation.Nations.Count; i++)
+            {
+                PrototypeAiNationState nation = simulation.Nations[i];
+                nation.spearmen = nation.factionId == "AI_001" ? 100 : 10;
+                nation.archers = 0;
+                nation.cavalry = 0;
+            }
+            var wars = new PrototypeWarSystem();
+            string reason;
+            Check(wars.DeclareWar(hierarchy, territory, "AI_001", "AI_002", 0, out reason),
+                "Adjacent sovereigns can enter a campaign war");
+
+            var armies = new PrototypeCampaignArmySystem();
+            armies.Initialize(hierarchy, territory);
+            var battles = armies.AdvanceHour(hierarchy, territory, simulation.Nations, wars, 1);
+            Check(battles.Count == 1 && battles[0].winner == "attacker",
+                "AI armies march to the frontier and resolve a deterministic battle");
+            Check(battles.Count == 1 && battles[0].territoryCaptured &&
+                territory.GetTile(battles[0].capturedX, battles[0].capturedZ).ownerFactionId == "AI_001",
+                "A victorious army captures a connected non-capital border tile");
+            Check(wars.GetActiveWar("AI_001", "AI_002").attackerScore == 10,
+                "Campaign battle result updates war score");
+
+            var saved = armies.CreateSaveCopy();
+            var restored = new PrototypeCampaignArmySystem();
+            Check(restored.Restore(saved, hierarchy, territory) &&
+                restored.Armies.Count == hierarchy.Factions.Count - 1,
+                "AI army positions and orders survive save and restore");
+        }
+
+        private static bool PrepareBorder(PrototypeTerritoryWorld world, string attacker, string defender)
+        {
+            int ax = -1, az = -1;
+            for (int z = 1; z < world.height - 2 && ax < 0; z++)
+            for (int x = 1; x < world.width - 3 && ax < 0; x++)
+            {
+                PrototypeTerritoryTile anchor = world.GetTile(x, z);
+                if (anchor == null || !anchor.isCapital || anchor.ownerFactionId != attacker) continue;
+                bool clear = true;
+                for (int dz = 0; dz <= 1; dz++)
+                for (int dx = 0; dx <= 2; dx++)
+                {
+                    PrototypeTerritoryTile t = world.GetTile(x + dx, z + dz);
+                    if (t == null || !t.isLand ||
+                        (!string.IsNullOrEmpty(t.ownerFactionId) && t.ownerFactionId != attacker) ||
+                        !string.IsNullOrEmpty(t.familyHeirloomId) ||
+                        !string.IsNullOrEmpty(t.imperialHeirloomId)) clear = false;
+                }
+                if (clear) { ax = x; az = z; }
+            }
+            if (ax < 0) return false;
+            for (int i = 0; i < world.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile t = world.tiles[i];
+                if (t.ownerFactionId == defender && t.isCapital)
+                {
+                    t.ownerFactionId = string.Empty; t.isCapital = false;
+                    t.settlementId = string.Empty; break;
+                }
+            }
+            PrototypeTerritoryTile newCapital = world.GetTile(ax + 1, az);
+            newCapital.ownerFactionId = defender;
+            newCapital.isCapital = true;
+            newCapital.settlementId = "CAPITAL_" + defender;
+            PrototypeTerritoryTile attackerBorder = world.GetTile(ax, az + 1);
+            attackerBorder.ownerFactionId = attacker;
+            PrototypeTerritoryTile defenderBorder = world.GetTile(ax + 1, az + 1);
+            defenderBorder.ownerFactionId = defender;
+            return true;
+        }
+
+        private static void Check(bool condition, string label)
+        {
+            if (!condition) Debug.LogError("ELDORIA CAMPAIGN ARMY CHECK FAILED: " + label);
+            else Debug.Log("ELDORIA CAMPAIGN ARMY CHECK PASSED: " + label);
+        }
+    }
+}
