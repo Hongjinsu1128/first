@@ -2915,6 +2915,62 @@ namespace Eldoria.WorldPrototype
             CreateHamlet("North Hamlet", northHamlet, 6);
             CreateHamlet("East Hamlet", eastHamlet, 8);
             CreateHamlet("Southern Market", southernMarket, 11);
+            BuildCampaignTradeRoads();
+        }
+
+        // Tie the strategic road layer to the actual campaign's settlement data.
+        // The player's capital becomes the hub and connects to the nearest real
+        // sovereign/neutral settlement sites; A* still rejects water and steep slopes.
+        private void BuildCampaignTradeRoads()
+        {
+            if (territoryWorld == null || territoryWorld.tiles == null) return;
+            PrototypeTerritoryTile playerCapital = null;
+            for (int i = 0; i < territoryWorld.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territoryWorld.tiles[i];
+                if (tile != null && tile.isCapital && tile.ownerFactionId == "PLAYER")
+                {
+                    playerCapital = tile;
+                    break;
+                }
+            }
+            if (playerCapital == null) return;
+
+            Vector2 hub = new Vector2((playerCapital.x + 0.5f) * cellSize,
+                (playerCapital.z + 0.5f) * cellSize);
+            var destinations = new List<PrototypeTerritoryTile>();
+            for (int i = 0; i < territoryWorld.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territoryWorld.tiles[i];
+                if (tile == null || !tile.isLand || string.IsNullOrEmpty(tile.settlementId) ||
+                    (tile.x == playerCapital.x && tile.z == playerCapital.z)) continue;
+                destinations.Add(tile);
+            }
+            destinations.Sort((a, b) =>
+            {
+                int da = (a.x - playerCapital.x) * (a.x - playerCapital.x) +
+                         (a.z - playerCapital.z) * (a.z - playerCapital.z);
+                int db = (b.x - playerCapital.x) * (b.x - playerCapital.x) +
+                         (b.z - playerCapital.z) * (b.z - playerCapital.z);
+                int byDistance = da.CompareTo(db);
+                return byDistance != 0 ? byDistance :
+                    string.CompareOrdinal(a.settlementId, b.settlementId);
+            });
+
+            int connected = 0;
+            for (int i = 0; i < destinations.Count && connected < 5; i++)
+            {
+                PrototypeTerritoryTile target = destinations[i];
+                Vector2 destination = new Vector2((target.x + 0.5f) * cellSize,
+                    (target.z + 0.5f) * cellSize);
+                if (Vector2.Distance(hub, destination) < cellSize * 2.2f) continue;
+                string label = string.IsNullOrEmpty(target.ownerFactionId)
+                    ? "Frontier" : target.ownerFactionId;
+                string safeLabel = label.Replace("/", "_").Replace(" ", "_");
+                CreateTerrainRoad("Campaign Trade Road " + safeLabel + " " + (connected + 1),
+                    hub, destination, cellSize * (connected == 0 ? 0.38f : 0.27f));
+                connected++;
+            }
         }
 
         private bool IsRoadCellWalkable(int x, int z, int resolution, float step)
