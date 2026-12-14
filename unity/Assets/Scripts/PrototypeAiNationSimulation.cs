@@ -86,7 +86,7 @@ namespace Eldoria
         private static void Produce(PrototypeAiNationState n)
         {
             int land = Mathf.Max(1, n.settlements);
-            n.food += land * (3 + n.farms * 3);
+            n.food += land * (8 + n.farms * 6);
             n.wood += land * (1 + n.lumberyards * 2);
             n.stone += land * (1 + n.quarries);
             n.iron += land * (n.mines > 0 ? n.mines : 0);
