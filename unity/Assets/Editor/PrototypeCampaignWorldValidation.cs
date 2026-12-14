@@ -44,7 +44,8 @@ namespace Eldoria.Editor
             Check(restored.tiles.Count == 900 && restored.factionIds.Count == factionCount,
                 "Restored campaign dimensions and faction count remain intact");
             Check(restored.CountOwnedTiles("PLAYER") == 1, "Player capital ownership survives save restore");
-            Check(!restored.SetTileOwner(world.GetTile(0, 0).x, world.GetTile(0, 0).y, "UNKNOWN"),
+            PrototypeCampaignTile neutralLand = restored.tiles.Find(t => t.IsLand && !t.isCapital);
+            Check(neutralLand != null && !restored.SetTileOwner(neutralLand.x, neutralLand.y, "UNKNOWN"),
                 "Tile ownership rejects unknown faction identities");
             PrototypeCampaignTile playerCapital = restored.tiles.Find(t => t.isCapital && t.ownerFactionId == "PLAYER");
             Check(playerCapital != null && !restored.SetTileOwner(playerCapital.x, playerCapital.y, null),
