@@ -571,7 +571,7 @@ export function generateContinentalWorld(seed: string, options: WorldGenOptions 
     );
     const position = candidates.length > 0
       ? randomFreeLandPosition(candidates, random, occupied)
-      : randomFreeLandPosition(landPositions, random, occupied);
+      : randomFreeLandPosition(playableLandPositions, random, occupied);
     ruins.push({
       id: `ancient_ruin_${String(index + 1).padStart(3, "0")}`,
       position,
@@ -581,13 +581,13 @@ export function generateContinentalWorld(seed: string, options: WorldGenOptions 
 
   const factionSpawns: FactionSpawn[] = [{
     factionId: "player",
-    position: randomFreeLandPosition(landPositions, random, occupied),
+    position: randomFreeLandPosition(playableLandPositions, random, occupied),
     isPlayer: true,
   }];
   for (let index = 0; index < aiFactionCount; index += 1) {
     factionSpawns.push({
       factionId: `ai_${String(index + 1).padStart(3, "0")}`,
-      position: randomFreeLandPosition(landPositions, random, occupied),
+      position: randomFreeLandPosition(playableLandPositions, random, occupied),
       isPlayer: false,
     });
   }
