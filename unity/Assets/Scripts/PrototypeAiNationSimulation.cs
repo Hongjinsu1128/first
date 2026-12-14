@@ -40,6 +40,7 @@ namespace Eldoria
         public int foodDelta;
         public int militaryDelta;
         public bool territoryClaimed;
+        public bool settlementFounded;
         public int claimedX, claimedZ;
         public string overlordId;
         public PrototypeResourceBundle hourlyProduction;
@@ -121,6 +122,7 @@ namespace Eldoria
                 if (hierarchy != null && (activeFaction == null || activeFaction.isEliminated)) continue;
                 int beforeFood = n.food;
                 int beforeArmy = n.MilitaryStrength;
+                int beforeSettlements = n.settlements;
                 PrototypeResourceBundle production = Produce(n, territoryWorld, diplomacySystem, currentTurn);
                 PayUpkeep(n);
 
@@ -205,7 +207,8 @@ namespace Eldoria
                 results.Add(new PrototypeAiTurnResult {
                     factionId = n.factionId, goal = n.currentGoal, decision = decision,
                     foodDelta = n.food - beforeFood, militaryDelta = n.MilitaryStrength - beforeArmy,
-                    territoryClaimed = territoryClaimed, claimedX = claimedX, claimedZ = claimedZ,
+                    territoryClaimed = territoryClaimed, settlementFounded = n.settlements > beforeSettlements,
+                    claimedX = claimedX, claimedZ = claimedZ,
                     overlordId = overlordId, hourlyProduction = production, tribute = tribute,
                     vassalDiscontent = discontent, tributePaid = tributePaid,
                     strikeRefused = strikeRefused, rebelled = rebelled
