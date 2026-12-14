@@ -93,7 +93,7 @@ namespace Eldoria
 
         public List<PrototypeAiWarDecision> EvaluateAiBorderWars(PrototypeFactionHierarchy hierarchy,
             PrototypeTerritoryWorld territory, IReadOnlyList<PrototypeAiNationState> aiNations,
-            int playerMilitaryStrength, int currentTurn)
+            int playerMilitaryStrength, int currentTurn, PrototypeDiplomacySystem diplomacy = null)
         {
             var decisions = new List<PrototypeAiWarDecision>();
             if (hierarchy == null || territory == null || aiNations == null) return decisions;
@@ -113,6 +113,7 @@ namespace Eldoria
                     PrototypeFaction candidate = hierarchy.Find(neighbors[n]);
                     if (candidate == null || !candidate.IsIndependent ||
                         HasActiveWarForFaction(candidate.factionId) ||
+                        (diplomacy != null && diplomacy.BlocksWar(attacker.factionId, candidate.factionId, currentTurn)) ||
                         hierarchy.GetPoliticalRoot(candidate.factionId) == hierarchy.GetPoliticalRoot(attacker.factionId))
                         continue;
                     int strength = candidate.isPlayer ? Mathf.Max(1, playerMilitaryStrength) :
