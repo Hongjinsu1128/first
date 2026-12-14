@@ -245,6 +245,8 @@ namespace Eldoria.WorldPrototype
                 campaignWorld.Generate(rosterCount, seed);
             }
 
+            if (!CampaignRosterMatchesHierarchy()) return false;
+
             // Rebuild terrain-derived base yields before applying saved upgrades.
             // This makes repeated Load operations idempotent instead of stacking bonuses.
             InitializePrototypeEconomy();
@@ -285,6 +287,18 @@ namespace Eldoria.WorldPrototype
         public PrototypeFactionHierarchy GetFactionHierarchy() { return factionHierarchy; }
         public PrototypeCampaignWorld GetCampaignWorld() { return campaignWorld; }
         public string GetCampaignWorldSummary() { return campaignWorld == null ? "CAMPAIGN: unavailable" : campaignWorld.GetSummary(); }
+
+        private bool CampaignRosterMatchesHierarchy()
+        {
+            if (campaignWorld == null || factionHierarchy == null ||
+                campaignWorld.factionIds.Count != factionHierarchy.Factions.Count) return false;
+            for (int i = 0; i < factionHierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = factionHierarchy.Factions[i];
+                if (faction == null || !campaignWorld.factionIds.Contains(faction.factionId)) return false;
+            }
+            return true;
+        }
 
         public bool SetFactionCampaignProgress(string factionId, int settlements, int regions,
             int prestige, int familyHeirlooms, int imperialHeirlooms)
