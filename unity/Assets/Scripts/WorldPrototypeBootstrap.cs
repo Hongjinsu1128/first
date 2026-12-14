@@ -80,7 +80,12 @@ namespace Eldoria.WorldPrototype
             float nz = (z - center) / (mapSize * cellSize * 0.5f);
             float angleNoise = Mathf.PerlinNoise((x + offsetX + 419f) * 0.055f, (z + offsetZ - 307f) * 0.055f);
             float broadNoise = Mathf.PerlinNoise((x + offsetX - 173f) * 0.021f, (z + offsetZ + 91f) * 0.021f);
-            float irregularity = (angleNoise - 0.5f) * 0.20f + (broadNoise - 0.5f) * 0.12f;
+            float angle = Mathf.Atan2(nz, nx);
+            float continentalBays = Mathf.Sin(angle * 3f + 0.45f) * 0.055f +
+                                     Mathf.Sin(angle * 5f - 1.1f) * 0.032f +
+                                     Mathf.Sin(angle * 7f + 0.8f) * 0.018f;
+            float irregularity = (angleNoise - 0.5f) * 0.20f +
+                                 (broadNoise - 0.5f) * 0.12f + continentalBays;
             float ellipticalRadius = Mathf.Sqrt(nx * nx * 0.92f + nz * nz * 1.08f);
             return 1f - (ellipticalRadius + irregularity);
         }
@@ -610,9 +615,9 @@ namespace Eldoria.WorldPrototype
             {
                 // Scatter around deterministic woodland centers so forests read as groves,
                 // leaving open sightlines around the river, keep, and army.
-                int grove = i % 14;
+                int grove = i % 12;
                 float centerX = (0.12f + (grove % 4) * 0.25f) * mapSize * cellSize;
-                float centerZ = (0.14f + (grove / 4) * 0.34f) * mapSize * cellSize;
+                float centerZ = (0.16f + (grove / 4) * 0.34f) * mapSize * cellSize;
                 float x = centerX + ((float)random.NextDouble() - 0.5f) * cellSize * 7.5f;
                 float z = centerZ + ((float)random.NextDouble() - 0.5f) * cellSize * 7.5f;
                 x = Mathf.Clamp(x, cellSize * 1.5f, (mapSize - 1.5f) * cellSize);
@@ -620,6 +625,9 @@ namespace Eldoria.WorldPrototype
                 if (Mathf.Abs(x - mapSize * cellSize * 0.5f) < cellSize * 2.4f) continue;
                 if (Vector2.Distance(new Vector2(x, z), new Vector2(mapSize * cellSize * 0.70f, mapSize * cellSize * 0.58f)) < cellSize * 4.5f) continue;
                 if (Vector2.Distance(new Vector2(x, z), new Vector2(mapSize * cellSize * 0.42f, mapSize * cellSize * 0.60f)) < cellSize * 2.8f) continue;
+                if (Vector2.Distance(new Vector2(x, z), new Vector2(mapSize * cellSize * 0.22f, mapSize * cellSize * 0.55f)) < cellSize * 4.2f) continue;
+                if (Vector2.Distance(new Vector2(x, z), new Vector2(mapSize * cellSize * 0.49f, mapSize * cellSize * 0.16f)) < cellSize * 3.8f) continue;
+                if (Vector2.Distance(new Vector2(x, z), new Vector2(mapSize * cellSize * 0.55f, mapSize * cellSize * 0.86f)) < cellSize * 3.5f) continue;
                 float y = HeightAt(x, z);
                 if (y < 0.55f) continue;
                 float scale = 0.72f + (float)random.NextDouble() * 0.9f;
