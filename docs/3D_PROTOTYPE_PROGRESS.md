@@ -132,18 +132,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added Editor checks for malformed hierarchy saves and player identity validation.
 - The political summary is observational only. It does not imply the 3×3 prototype region ownership has been mapped to the 45–54 campaign factions.
 
-## Foundation 46 — canonical campaign territory layer
+## Foundation 46 — withdrawn fixed-grid experiment
 
-- Added a separate, serializable 30×30 campaign grid (900 tiles) with nine fixed 10×10 regions. The existing 60×60 Unity scene remains a presentation fixture and is not resized or repurposed as the campaign map.
-- Generates one cardinally connected playable continent; detached land fragments are excluded from the campaign land mask. Terrain classification is deterministic from the world seed.
-- Places 45–54 sovereign faction capitals on distinct land tiles using seeded farthest-point spacing. The player and AI faction IDs match the political roster; all begin independent, with ownership assigned only to each capital tile.
-- Every tile carries region, terrain, owner faction, settlement ID, and capital state. SetTileOwner changes only the requested tile and validates the faction identity; it does not absorb a faction or infer surrounding expansion.
-- `SetCampaignTileOwner` is exposed through the world bootstrap. Successful tile-owner changes recalculate the affected factions' controlled regions and settlement counts, then refresh their ruler rank while preserving prestige and heirloom progress. Only the explicitly changed tile transfers; no automatic neighboring expansion is inferred.
-- Campaign grid and faction identities are deep-copied into the prototype save and validated on restore. Legacy saves without the campaign layer receive a deterministic campaign-layer initialization while preserving the restored political roster.
-- Added Editor checks for 900 tiles, all nine regions, 45/50/54 faction counts, unique land capitals, connected landmass, save/restore, and malformed tile rejection. Run via **Eldoria > Validation > Run 30x30 Campaign World Checks**.
-- The field-command HUD now reports campaign dimensions, land-tile count, region count, sovereign count, and the separate political hierarchy summary.
-- This is the campaign data foundation, not yet a fully playable 30×30 map renderer. The Unity scene still renders its separate 60×60 art fixture; campaign tile ownership is not yet visualized on that terrain, and AI expansion/war/diplomacy scheduling still needs to operate on these campaign tiles.
-
+- The temporary fixed 30×30 / 900-tile campaign-grid experiment has been withdrawn at the user's direction.
+- Its data class, validation menu, save integration, HUD summary, and duplicate bootstrap path have been removed.
+- No 30×30 campaign map, fixed nine-region division, or duplicate map layer remains in the active Unity implementation.
+- The configurable 60×60 visual world fixture remains the current shared world foundation; it is not a final map-size lock.
 
 ## Foundation 47 — retire fixed 30x30 campaign grid
 
@@ -152,3 +146,15 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The Unity world fixture remains 60x60 by default and is the single world presentation foundation; dimensions remain configurable rather than a new permanent hard limit.
 - The 45–54 faction roster and political hierarchy are retained. This change does not yet implement faction territory simulation; that work proceeds in the campaign systems sequence.
 - CORE SPEC dimension wording is superseded: no fixed 30x30 map or nine fixed 10x10 regions.
+
+
+## Foundation 48 — autonomous AI nation administration
+
+- Added a persistent administration record for each AI sovereign; the player faction is excluded from autonomous decisions.
+- Each campaign hour, all AI nations collect prototype resource income, pay food upkeep, reassess a long-term strategic goal, and execute one deterministic action.
+- Strategic priorities include food security, territorial expansion preparation, prestige/economic development, and army strengthening.
+- AI states include treasury, production buildings, army composition, prestige, food-shortage history, turn count, current goal, and last decision.
+- AI nation states are included in local save/load; legacy saves without AI records initialize a fresh AI administration layer.
+- Added Editor validation for all-AI turn coverage, deterministic resource/upkeep behavior, food-priority response, save/restore, and player-identity rejection. Run via **Eldoria > Validation > Run AI Nation Administration Checks**.
+- Construction costs and initial AI stockpiles are explicitly prototype tuning values, not canonical balance values.
+- Territorial claims, actual settlement construction, diplomatic/war inputs, and rendered AI armies are not yet connected; those are the next ordered campaign systems.
