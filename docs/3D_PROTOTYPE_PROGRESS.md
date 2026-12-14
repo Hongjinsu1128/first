@@ -157,4 +157,17 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - AI nation states are included in local save/load; legacy saves without AI records initialize a fresh AI administration layer.
 - Added Editor validation for all-AI turn coverage, deterministic resource/upkeep behavior, food-priority response, save/restore, and player-identity rejection. Run via **Eldoria > Validation > Run AI Nation Administration Checks**.
 - Construction costs and initial AI stockpiles are explicitly prototype tuning values, not canonical balance values.
-- Territorial claims, actual settlement construction, diplomatic/war inputs, and rendered AI armies are not yet connected; those are the next ordered campaign systems.
+- Actual settlement completion, diplomatic/war inputs, and rendered AI armies remain separate campaign tasks. Adjacent territory claiming is connected in Foundation 49.
+
+
+## Foundation 49 — contiguous faction territories and frontier expansion
+
+- Added a configurable-resolution territory grid sampled directly from the generated Unity continent; it uses the current visual world dimensions rather than a second fixed-size map.
+- The largest cardinally connected landmass is retained for playable territory; detached land fragments are excluded.
+- Places one distinct capital for each of the 45–54 starting sovereign factions. The player capital is biased toward the main keep landmark; AI capitals use deterministic farthest-point spacing.
+- AI nations with an expansion goal claim one unowned cardinally adjacent land cell per campaign hour. Expansion never jumps across ocean or creates disconnected claims.
+- The player can claim an adjacent frontier using the new **Claim Frontier** field-command button.
+- A terrain-conforming combined mesh renders current faction frontier edges on the 3D world. Borders refresh after AI or player claims.
+- Territory dimensions, faction IDs, terrain classes, capital identity, ownership, and campaign turn are included in local save/load. Restore validates the contiguous landmass, unique capitals, faction identity, and connected ownership for every sovereign.
+- Added Editor validation for deterministic capital placement, detached-island exclusion, adjacent AI expansion, disconnected player-claim rejection, save/restore, and malformed capital data. Run via **Eldoria > Validation > Run Territory Expansion Checks**.
+- AI settlement counts advance after territory accumulation thresholds; these are prototype progression rules. Actual settlement buildings, siege conquest, diplomatic claims, and war settlement remain unimplemented.
