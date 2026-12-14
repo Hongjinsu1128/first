@@ -330,6 +330,15 @@ namespace Eldoria.WorldPrototype
             return territoryWorld == null ? "TERRITORY: unavailable" : territoryWorld.GetSummary();
         }
 
+        public string ResolveGarrisonFactionId(string currentFactionId)
+        {
+            List<string> activeWars = GetPlayerActiveWarTargets();
+            if (activeWars.Count > 0) return activeWars[0];
+            List<string> adjacent = GetPlayerAdjacentFactionIds();
+            if (adjacent.Contains(currentFactionId)) return currentFactionId;
+            return adjacent.Count > 0 ? adjacent[0] : currentFactionId;
+        }
+
         public string GetNearestEnemyFactionId(Vector3 worldPosition)
         {
             if (territoryWorld == null) return string.Empty;
