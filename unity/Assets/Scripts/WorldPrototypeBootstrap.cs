@@ -1193,6 +1193,11 @@ namespace Eldoria.WorldPrototype
 
         public bool TryBuildRegionalIndustry(Vector3 worldPosition, string industry, out string message)
         {
+            if (!IsCampaignRunning())
+            {
+                message = "The campaign has ended.";
+                return false;
+            }
             int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
             int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
             int index = z * 3 + x;
