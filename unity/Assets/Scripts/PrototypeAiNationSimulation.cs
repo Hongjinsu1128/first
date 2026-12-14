@@ -219,7 +219,7 @@ namespace Eldoria
                     settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry,
                     prestige=n.prestige, familyHeirlooms=n.familyHeirlooms,
                     turnsOperated=n.turnsOperated, currentGoal=n.currentGoal, lastDecision=n.lastDecision,
-                    foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions, ownedTiles=n.ownedTiles, ownedTiles=n.ownedTiles
+                    foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions, ownedTiles=n.ownedTiles
                 });
             }
             return copy;
@@ -249,7 +249,7 @@ namespace Eldoria
                     settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry,
                     prestige=n.prestige, familyHeirlooms=n.familyHeirlooms,
                     turnsOperated=n.turnsOperated, currentGoal=n.currentGoal, lastDecision=n.lastDecision,
-                    foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions
+                    foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions, ownedTiles=n.ownedTiles
                 });
             }
             for (int i = 0; i < hierarchy.Factions.Count; i++)
