@@ -306,3 +306,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - An AI invasion now fights the player's field army only when it is physically close to the attacked frontier. Otherwise, the attacker must overcome that tile's local garrison and settlement defenses; the field army is never treated as teleporting to the border.
 - Garrison casualties persist between attacks. A defeated garrison can result in a connected tile transfer or capital succession/elimination; a surviving garrison can force the attacking army to regroup.
 - The selected tile panel displays local spearmen and archer garrison strength. Editor checks cover starting garrisons, save persistence, field-army engagement, and multi-step AI conquest of the player's realm.
+
+
+## Foundation 64 — campaign save migration
+
+- Campaign saves now carry an explicit schema version. Current saves write version 2 and preserve tile garrisons, developed starting realms, AI expansion schedules, wars, treaties, vassal state, and campaign endgame.
+- Older 60×60 prototype saves migrate single-capital realms into connected holdings, add a second settlement where possible, and seed missing local garrisons without changing faction identities or existing ownership.
+- Legacy industry levels are retained; the player's starting province receives the minimum agricultural base needed to sustain the rebalanced field army.
+- Obsolete worlds below the supported minimum map resolution are rejected instead of silently recreating the removed 30×30 campaign layout.
