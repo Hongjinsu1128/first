@@ -150,9 +150,12 @@ namespace Eldoria
                     defenderArmy.tileX != dx || defenderArmy.tileZ != dz) continue;
 
                 PrototypeTerritoryTile battleTile = territory.GetTile(dx, dz);
-                string terrain = TerrainName(battleTile == null ? 0 : battleTile.terrainClass);
+                if (battleTile == null) continue;
+                string terrain = TerrainName(battleTile.terrainClass);
                 var attackerForce = ToForce(attacker);
                 var defenderForce = ToForce(defender);
+                defenderForce.spearman += battleTile.garrisonSpearmen;
+                defenderForce.archer += battleTile.garrisonArchers;
                 List<PrototypeVassalDispatchRecord> attackerDispatches, defenderDispatches;
                 PrototypeForce attackerSupport = PrepareVassalStrike(hierarchy, nations, wars,
                     war.attackerId, war.defenderId, currentTurn, territory.seed, out attackerDispatches);
@@ -161,15 +164,25 @@ namespace Eldoria
                 AddForce(attackerForce, attackerSupport);
                 AddForce(defenderForce, defenderSupport);
                 PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
-                    attackerForce, defenderForce, 1, 1, 100, terrain, true);
+                    attackerForce, defenderForce, battleTile.wallLevel, battleTile.buildingLevel,
+                    battleTile.loyalty, terrain,
+                    battleTile.garrisonSpearmen + battleTile.garrisonArchers > 0);
                 ApplyLoss(attacker, combat.attackerLoss);
                 ApplyLoss(defender, combat.defenderLoss);
                 ApplyVassalStrikeLosses(attackerDispatches, nations, combat.attackerLoss);
                 ApplyVassalStrikeLosses(defenderDispatches, nations, combat.defenderLoss);
+                battleTile.garrisonSpearmen = Mathf.RoundToInt(
+                    battleTile.garrisonSpearmen * (1f - combat.defenderLoss));
+                battleTile.garrisonArchers = Mathf.RoundToInt(
+                    battleTile.garrisonArchers * (1f - combat.defenderLoss));
+                battleTile.wallLevel = Mathf.Max(0, battleTile.wallLevel - combat.wallReduction);
+                battleTile.buildingLevel = Mathf.Max(0, battleTile.buildingLevel - combat.buildingDamage);
+                battleTile.loyalty = Mathf.Clamp(battleTile.loyalty + combat.loyaltyDelta, 0, 100);
                 int attackerSurvivors = attacker.MilitaryStrength +
                     GetDispatchSurvivorStrength(attackerDispatches, combat.attackerLoss);
                 int defenderSurvivors = defender.MilitaryStrength +
-                    GetDispatchSurvivorStrength(defenderDispatches, combat.defenderLoss);
+                    GetDispatchSurvivorStrength(defenderDispatches, combat.defenderLoss) +
+                    battleTile.garrisonSpearmen + battleTile.garrisonArchers;
 
                 var result = new PrototypeCampaignBattleResult {
                     attackerId=war.attackerId, defenderId=war.defenderId, winner=combat.winner,
@@ -182,7 +195,7 @@ namespace Eldoria
                 else if (combat.winner == "defender")
                     wars.AddWarScore(war.defenderId, war.attackerId, 10);
 
-                if (attackerSurvivors > 0 && defenderSurvivors <= 0)
+                if (combat.captured && attackerSurvivors > 0 && defenderSurvivors <= 0)
                 {
                     bool defenderEliminated;
                     if (TryCaptureTile(territory, war.defenderId, war.attackerId, dx, dz, out defenderEliminated))
