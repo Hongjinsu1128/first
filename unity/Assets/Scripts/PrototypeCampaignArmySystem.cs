@@ -52,7 +52,7 @@ namespace Eldoria
             for (int i = 0; i < hierarchy.Factions.Count; i++)
             {
                 PrototypeFaction faction = hierarchy.Factions[i];
-                if (faction == null || faction.isPlayer) continue;
+                if (faction == null || faction.isPlayer || faction.isEliminated) continue;
                 PrototypeTerritoryTile capital = FindCapital(territory, faction.factionId);
                 if (capital == null) continue;
                 armies.Add(new PrototypeCampaignArmyState {
@@ -71,6 +71,14 @@ namespace Eldoria
                 if (tile != null && tile.isCapital && tile.ownerFactionId == factionId) return tile;
             }
             return null;
+        }
+
+        public bool RemoveArmy(string factionId)
+        {
+            int index = armies.FindIndex(a => a != null && a.factionId == factionId);
+            if (index < 0) return false;
+            armies.RemoveAt(index);
+            return true;
         }
 
         public PrototypeCampaignArmyState FindArmy(string factionId)
@@ -96,7 +104,8 @@ namespace Eldoria
                 PrototypeFaction attackerFaction = hierarchy.Find(war.attackerId);
                 PrototypeFaction defenderFaction = hierarchy.Find(war.defenderId);
                 if (attackerFaction == null || defenderFaction == null ||
-                    attackerFaction.isPlayer || defenderFaction.isPlayer) continue;
+                    attackerFaction.isPlayer || defenderFaction.isPlayer ||
+                    attackerFaction.isEliminated || defenderFaction.isEliminated) continue;
                 PrototypeCampaignArmyState attackerArmy = FindArmy(war.attackerId);
                 PrototypeCampaignArmyState defenderArmy = FindArmy(war.defenderId);
                 PrototypeAiNationState attacker = FindNation(nations, war.attackerId);
@@ -164,28 +173,42 @@ namespace Eldoria
 
                 if (attackerSurvivors > 0 && defenderSurvivors <= 0)
                 {
-                    if (territory.TryTransferBorderTile(war.defenderId, war.attackerId, dx, dz))
+                    bool defenderEliminated;
+                    if (TryCaptureTile(territory, war.defenderId, war.attackerId, dx, dz, out defenderEliminated))
                     {
                         attackerArmy.tileX = dx; attackerArmy.tileZ = dz;
                         attackerArmy.order = PrototypeCampaignArmyOrder.Occupy;
-                        MoveArmyToNearestOwnedTile(territory, defenderArmy, war.defenderId, dx, dz);
                         result.territoryCaptured = true; result.capturedX = dx; result.capturedZ = dz;
                         PrototypeTerritoryTile captured = territory.GetTile(dx, dz);
                         if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) attacker.prestige += 12;
+                        if (defenderEliminated)
+                        {
+                            hierarchy.MarkEliminated(war.defenderId);
+                            wars.ConcludeWarsForEliminatedFaction(war.defenderId, currentTurn);
+                            RemoveArmy(war.defenderId);
+                        }
+                        else MoveArmyToNearestOwnedTile(territory, defenderArmy, war.defenderId, dx, dz);
                         UpdateTerritoryProgress(attacker, territory);
                         UpdateTerritoryProgress(defender, territory);
                     }
                 }
                 else if (defenderSurvivors > 0 && attackerSurvivors <= 0)
                 {
-                    if (territory.TryTransferBorderTile(war.attackerId, war.defenderId, ax, az))
+                    bool attackerEliminated;
+                    if (TryCaptureTile(territory, war.attackerId, war.defenderId, ax, az, out attackerEliminated))
                     {
                         defenderArmy.tileX = ax; defenderArmy.tileZ = az;
                         defenderArmy.order = PrototypeCampaignArmyOrder.Occupy;
-                        MoveArmyToNearestOwnedTile(territory, attackerArmy, war.attackerId, ax, az);
                         result.territoryCaptured = true; result.capturedX = ax; result.capturedZ = az;
                         PrototypeTerritoryTile captured = territory.GetTile(ax, az);
                         if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) defender.prestige += 12;
+                        if (attackerEliminated)
+                        {
+                            hierarchy.MarkEliminated(war.attackerId);
+                            wars.ConcludeWarsForEliminatedFaction(war.attackerId, currentTurn);
+                            RemoveArmy(war.attackerId);
+                        }
+                        else MoveArmyToNearestOwnedTile(territory, attackerArmy, war.attackerId, ax, az);
                         UpdateTerritoryProgress(attacker, territory);
                         UpdateTerritoryProgress(defender, territory);
                     }
@@ -215,7 +238,8 @@ namespace Eldoria
             for (int x = 0; x < territory.width; x++)
             {
                 PrototypeTerritoryTile a = territory.GetTile(x, z);
-                if (a == null || a.ownerFactionId != factionA || a.isCapital) continue;
+                if (a == null || a.ownerFactionId != factionA ||
+                    (a.isCapital && territory.CountOwnedTiles(factionA) > 1)) continue;
                 TestBorderNeighbor(territory, x - 1, z, factionB, armyA, armyB, x, z, ref best, ref ax, ref az, ref bx, ref bz);
                 TestBorderNeighbor(territory, x + 1, z, factionB, armyA, armyB, x, z, ref best, ref ax, ref az, ref bx, ref bz);
                 TestBorderNeighbor(territory, x, z - 1, factionB, armyA, armyB, x, z, ref best, ref ax, ref az, ref bx, ref bz);
@@ -229,7 +253,8 @@ namespace Eldoria
             int ownX, int ownZ, ref int best, ref int ax, ref int az, ref int bx, ref int bz)
         {
             PrototypeTerritoryTile b = territory.GetTile(x, z);
-            if (b == null || b.ownerFactionId != factionB || b.isCapital) return;
+            if (b == null || b.ownerFactionId != factionB ||
+                (b.isCapital && territory.CountOwnedTiles(factionB) > 1)) return;
             int distance = Mathf.Abs(ownX - armyA.tileX) + Mathf.Abs(ownZ - armyA.tileZ) +
                 Mathf.Abs(x - armyB.tileX) + Mathf.Abs(z - armyB.tileZ);
             if (distance >= best) return;
@@ -339,8 +364,24 @@ namespace Eldoria
             state.catapults = Mathf.Max(0, Mathf.RoundToInt(state.catapults * (1f - ratio)));
         }
 
+        private static bool TryCaptureTile(PrototypeTerritoryWorld territory, string fromFactionId,
+            string toFactionId, int x, int z, out bool eliminated)
+        {
+            PrototypeTerritoryTile tile = territory.GetTile(x, z);
+            if (tile != null && tile.isCapital)
+                return territory.TryCaptureCapital(fromFactionId, toFactionId, x, z, out eliminated);
+            eliminated = false;
+            return territory.TryTransferBorderTile(fromFactionId, toFactionId, x, z);
+        }
+
         private static void UpdateTerritoryProgress(PrototypeAiNationState state, PrototypeTerritoryWorld territory)
         {
+            if (territory.IsFactionEliminated(state.factionId))
+            {
+                state.ownedTiles = 0; state.settlements = 0; state.regions = 0;
+                state.familyHeirlooms = 0; state.imperialHeirlooms = 0;
+                return;
+            }
             state.ownedTiles = territory.CountOwnedTiles(state.factionId);
             state.settlements = Mathf.Max(1, territory.CountOwnedSettlements(state.factionId));
             state.regions = Mathf.Max(1, territory.CountOwnedRegions(state.factionId));
@@ -362,10 +403,11 @@ namespace Eldoria
         public void ReconcilePositions(PrototypeTerritoryWorld territory)
         {
             if (territory == null) return;
-            for (int i = 0; i < armies.Count; i++)
+            for (int i = armies.Count - 1; i >= 0; i--)
             {
                 PrototypeCampaignArmyState army = armies[i];
-                if (army == null) continue;
+                if (army == null) { armies.RemoveAt(i); continue; }
+                if (territory.IsFactionEliminated(army.factionId)) { armies.RemoveAt(i); continue; }
                 PrototypeTerritoryTile tile = territory.GetTile(army.tileX, army.tileZ);
                 if (tile == null || tile.ownerFactionId != army.factionId)
                     MoveArmyToNearestOwnedTile(territory, army, army.factionId, army.tileX, army.tileZ);
@@ -390,8 +432,12 @@ namespace Eldoria
         public bool Restore(List<PrototypeCampaignArmyState> saved, PrototypeFactionHierarchy hierarchy,
             PrototypeTerritoryWorld territory)
         {
-            if (saved == null || hierarchy == null || territory == null ||
-                saved.Count != hierarchy.Factions.Count - 1) return false;
+            if (saved == null || hierarchy == null || territory == null) return false;
+            int expected = 0;
+            for (int i = 0; i < hierarchy.Factions.Count; i++)
+                if (hierarchy.Factions[i] != null && !hierarchy.Factions[i].isPlayer &&
+                    !hierarchy.Factions[i].isEliminated) expected++;
+            if (saved.Count != expected) return false;
             var ids = new HashSet<string>();
             var copy = new List<PrototypeCampaignArmyState>(saved.Count);
             for (int i = 0; i < saved.Count; i++)
@@ -399,7 +445,8 @@ namespace Eldoria
                 PrototypeCampaignArmyState a = saved[i];
                 PrototypeTerritoryTile tile = a == null ? null : territory.GetTile(a.tileX, a.tileZ);
                 if (a == null || string.IsNullOrEmpty(a.factionId) || hierarchy.Find(a.factionId) == null ||
-                    hierarchy.Find(a.factionId).isPlayer || !ids.Add(a.factionId) || tile == null ||
+                    hierarchy.Find(a.factionId).isPlayer || hierarchy.Find(a.factionId).isEliminated ||
+                    !ids.Add(a.factionId) || tile == null ||
                     tile.ownerFactionId != a.factionId || a.cooldownUntilTurn < 0 || a.lastBattleTurn < -1 ||
                     !Enum.IsDefined(typeof(PrototypeCampaignArmyOrder), a.order) ||
                     (!string.IsNullOrEmpty(a.targetFactionId) && hierarchy.Find(a.targetFactionId) == null))
@@ -409,6 +456,12 @@ namespace Eldoria
                     targetFactionId=a.targetFactionId, order=a.order,
                     cooldownUntilTurn=a.cooldownUntilTurn, lastBattleTurn=a.lastBattleTurn
                 });
+            }
+            for (int i = 0; i < hierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = hierarchy.Factions[i];
+                if (faction == null || faction.isPlayer || faction.isEliminated) continue;
+                if (!ids.Contains(faction.factionId)) return false;
             }
             armies = copy;
             return true;
