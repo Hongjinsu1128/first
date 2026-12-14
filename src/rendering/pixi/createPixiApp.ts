@@ -14,7 +14,13 @@ const TILE_ART_WIDTH = 36;
 const TILE_ART_HEIGHT = 30;
 const MIN_ZOOM = 0.12;
 
-const ZONE_LABELS = { north: "북부 설원", south: "남부 해안", west: "서부 삼림·고원", east: "동부 사막·화산" } as const;
+const ZONE_LABELS = { north: "북부 설원·빙원", south: "남부 열대림·해안", west: "서부 초원·삼림·암산", east: "동부 사막·화산" } as const;
+const TERRAIN_LABELS: Record<TerrainType, string> = {
+  grassland: "초원", forest: "침엽수림", highland: "구릉", mountain: "암산",
+  snowfield: "설원", tundra: "빙원", snow_mountain: "만년설 산맥",
+  desert: "사막", desert_mountain: "사암 산맥", volcanic: "화산지대",
+  jungle: "열대림", coast: "해안",
+};
 const FACTION_COLORS = [0xd85d52, 0x5b8bd9, 0xd4a84e, 0x9a72c7, 0x4ca69a, 0xc477a0, 0x8caa58];
 
 function factionColor(factionId: string): number {
@@ -289,7 +295,7 @@ export function createPixiApp(host: HTMLElement, core: GameStore, ui: UiStore): 
           const tile = tileStateByPosition.get(tileKey(x, y)) ?? tileByPosition.get(tileKey(x, y))!;
           const territory = state.territories.find((item) => item.position.x === x && item.position.y === y);
           const zoneName = ZONE_LABELS[tile.climateZone];
-          details.text = `선택 좌표 (${x}, ${y}) · ${zoneName} · ${tile.terrain} · 통제 ${tile.ownerFactionId ?? "중립"}${territory ? ` · ${territory.id}` : " · 거점 없음"}`;
+          details.text = `선택 좌표 (${x}, ${y}) · ${zoneName} · ${TERRAIN_LABELS[tile.terrain]} · 통제 ${tile.ownerFactionId ?? "중립"}${territory ? ` · ${territory.id}` : " · 거점 없음"}`;
         } else {
           details.text = "타일을 선택하세요.";
         }
