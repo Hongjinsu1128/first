@@ -64,6 +64,7 @@ namespace Eldoria.Editor
                 PrepareBorder(supportTerritory, "AI_001", "AI_002"),
                 "Joint-attack test frontier generates");
             supportHierarchy.SetFactionProgress("AI_001", 3, 1, 300, 2, 0);
+            int score;
             var vassalTerms = new PrototypeVassalRecord {
                 vassalId="AI_003", policy=PrototypeTributePolicy.Generous, discontent=0,
                 powerRatio=10f, hasExistingOverlord=false, overlordPrestigeHigher=true,
@@ -79,6 +80,8 @@ namespace Eldoria.Editor
                 nation.spearmen = nation.factionId == "AI_001" ? 10 :
                     nation.factionId == "AI_002" ? 20 : nation.factionId == "AI_003" ? 100 : 10;
                 nation.archers = 0; nation.cavalry = 0;
+                nation.rams = nation.factionId == "AI_003" ? 30 : 0;
+                nation.catapults = nation.factionId == "AI_003" ? 20 : 0;
             }
             var supportWars = new PrototypeWarSystem();
             Check(supportWars.DeclareWar(supportHierarchy, supportTerritory,
@@ -91,8 +94,10 @@ namespace Eldoria.Editor
             Check(supportBattles.Count == 1 && supportBattles[0].winner == "attacker" &&
                 supportBattles[0].supportingVassals == 1 && vassalArmy.order == PrototypeCampaignArmyOrder.Support,
                 "Vassal dispatch joins the overlord's campaign battle");
-            Check(supportSimulation.Nations[2].spearmen < 100,
-                "Dispatched vassal troops take proportional battle casualties");
+            Check(supportSimulation.Nations[2].spearmen < 100 &&
+                supportSimulation.Nations[2].rams < 30 &&
+                supportSimulation.Nations[2].catapults < 20,
+                "Dispatched infantry and siege troops take proportional battle casualties");
         }
 
         private static bool PrepareBorder(PrototypeTerritoryWorld world, string attacker, string defender)
