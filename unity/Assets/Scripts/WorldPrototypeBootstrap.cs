@@ -977,7 +977,7 @@ namespace Eldoria.WorldPrototype
                     if (owned > bestOwned) { bestOwned = owned; bestProvince = i; }
                 }
                 if (bestProvince >= 0 && regionEconomies[bestProvince] != null)
-                    regionEconomies[bestProvince].farmLevel = 3;
+                    regionEconomies[bestProvince].farmLevel = 4;
             }
         }
 
