@@ -136,6 +136,64 @@ namespace Eldoria.Editor
                 2, supportTerritory.seed, out playerDispatches);
             Check(playerDispatches.Count == 0 && disloyalSupport.Total == 0,
                 "Disloyal vassals refuse a player joint-strike order");
+
+            var collapseHierarchy = new PrototypeFactionHierarchy();
+            collapseHierarchy.CreateStartingFactions(45);
+            var collapseTerritory = new PrototypeTerritoryWorld();
+            Check(collapseTerritory.Generate(width, height, 99173, ids, land, terrain),
+                "Faction-collapse test world generates");
+            PrototypeTerritoryTile targetCapital = FindCapital(collapseTerritory, "AI_001");
+            PrototypeTerritoryTile winnerCapital = FindCapital(collapseTerritory, "AI_002");
+            PrototypeTerritoryTile adjacentLand = null;
+            if (targetCapital != null)
+            {
+                adjacentLand = collapseTerritory.GetTile(targetCapital.x - 1, targetCapital.z);
+                if (adjacentLand == null || !adjacentLand.isLand || !string.IsNullOrEmpty(adjacentLand.ownerFactionId))
+                    adjacentLand = collapseTerritory.GetTile(targetCapital.x + 1, targetCapital.z);
+                if (adjacentLand == null || !adjacentLand.isLand || !string.IsNullOrEmpty(adjacentLand.ownerFactionId))
+                    adjacentLand = collapseTerritory.GetTile(targetCapital.x, targetCapital.z - 1);
+                if (adjacentLand == null || !adjacentLand.isLand || !string.IsNullOrEmpty(adjacentLand.ownerFactionId))
+                    adjacentLand = collapseTerritory.GetTile(targetCapital.x, targetCapital.z + 1);
+            }
+            bool setup = targetCapital != null && winnerCapital != null && adjacentLand != null &&
+                adjacentLand.isLand && string.IsNullOrEmpty(adjacentLand.ownerFactionId);
+            if (setup)
+            {
+                winnerCapital.ownerFactionId = string.Empty;
+                winnerCapital.isCapital = false;
+                winnerCapital.settlementId = string.Empty;
+                adjacentLand.ownerFactionId = "AI_002";
+                adjacentLand.isCapital = true;
+                adjacentLand.settlementId = "CAPITAL_AI_002";
+            }
+            bool eliminatedByCapture;
+            bool capitalCaptured = setup && collapseTerritory.TryCaptureCapital(
+                "AI_001", "AI_002", targetCapital.x, targetCapital.z, out eliminatedByCapture);
+            Check(capitalCaptured && eliminatedByCapture &&
+                collapseTerritory.IsFactionEliminated("AI_001") &&
+                collapseTerritory.CountOwnedTiles("AI_001") == 0,
+                "Capturing the last capital eliminates the sovereign without deleting its identity");
+            Check(collapseHierarchy.MarkEliminated("AI_001") &&
+                collapseHierarchy.Find("AI_001").isEliminated,
+                "Political roster records the defeated faction");
+            var collapseRestore = new PrototypeTerritoryWorld();
+            Check(collapseRestore.Restore(collapseTerritory.width, collapseTerritory.height,
+                collapseTerritory.seed, collapseTerritory.turn, collapseTerritory.factionIds,
+                collapseTerritory.CreateSaveCopy(), collapseTerritory.CreateEliminatedFactionSaveCopy()) &&
+                collapseRestore.IsFactionEliminated("AI_001"),
+                "Elimination state survives territory save and restore");
+            var hierarchyRestore = new PrototypeFactionHierarchy();
+            Check(hierarchyRestore.Restore(collapseHierarchy.CreateSaveCopy()) &&
+                hierarchyRestore.Find("AI_001").isEliminated,
+                "Elimination state survives political save and restore");
+        }
+
+        private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
+        {
+            for (int i = 0; i < world.tiles.Count; i++)
+                if (world.tiles[i] != null && world.tiles[i].isCapital &&
+                    world.tiles[i].ownerFactionId == factionId) return world.tiles[i];
+            return null;
         }
 
         private static bool PrepareBorder(PrototypeTerritoryWorld world, string attacker, string defender)
