@@ -27,6 +27,14 @@ namespace Eldoria.WorldPrototype
         private Collider terrainCollider;
         private string selectedCommand = "assault";
         private string selectedDiplomacyTarget = string.Empty;
+        private enum CampaignScreenTab { Overview, Economy, Military, Diplomacy, Chronicle }
+        private CampaignScreenTab activeCampaignTab = CampaignScreenTab.Overview;
+        private Vector2 campaignScrollPosition;
+        private static bool campaignStylesReady;
+        private static Texture2D campaignPanelTexture, campaignAccentTexture, campaignButtonTexture, campaignButtonHoverTexture;
+        private static GUIStyle campaignHeaderStyle, campaignSubheaderStyle, campaignSectionStyle;
+        private static GUIStyle campaignBodyStyle, campaignMutedStyle, campaignStatusStyle;
+        private static GUIStyle campaignButtonStyle, campaignTabStyle, campaignActiveTabStyle;
         private PrototypeForce playerForce = new PrototypeForce { spearman = 80, archer = 35, cavalry = 12, ram = 4, catapult = 2 };
         private readonly List<string> battleLog = new List<string>();
         private string lastBattleSummary = "No battles yet.";
@@ -126,7 +134,7 @@ namespace Eldoria.WorldPrototype
             if (Input.GetKeyDown(KeyCode.Alpha4)) { selectedCommand = "vassal_strike"; status = "Command: Vassal strike"; }
             if (worldCamera == null || !Input.GetMouseButtonDown(0)) return;
             Vector2 guiMouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
-            if (new Rect(12, 12, 560, 830).Contains(guiMouse)) return;
+            if (GetCampaignPanelRect().Contains(guiMouse)) return;
 
             Ray ray = worldCamera.ScreenPointToRay(Input.mousePosition);
             if (!Physics.Raycast(ray, out RaycastHit hit, 1000f)) return;
@@ -457,176 +465,309 @@ namespace Eldoria.WorldPrototype
             status = message;
         }
 
+        private Rect GetCampaignPanelRect()
+        {
+            float width = Mathf.Min(610f, Mathf.Max(320f, Screen.width - 24f));
+            float height = Mathf.Min(900f, Mathf.Max(420f, Screen.height - 24f));
+            return new Rect(12f, 12f, width, height);
+        }
+
+        private static Texture2D MakeCampaignTexture(Color color)
+        {
+            var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            texture.SetPixel(0, 0, color);
+            texture.Apply();
+            texture.hideFlags = HideFlags.HideAndDontSave;
+            return texture;
+        }
+
+        private static void EnsureCampaignStyles()
+        {
+            if (campaignStylesReady) return;
+            campaignPanelTexture = MakeCampaignTexture(new Color(0.035f, 0.052f, 0.068f, 0.96f));
+            campaignAccentTexture = MakeCampaignTexture(new Color(0.72f, 0.54f, 0.27f, 1f));
+            campaignButtonTexture = MakeCampaignTexture(new Color(0.105f, 0.14f, 0.16f, 1f));
+            campaignButtonHoverTexture = MakeCampaignTexture(new Color(0.19f, 0.23f, 0.22f, 1f));
+            campaignHeaderStyle = new GUIStyle(GUI.skin.label) { fontSize=23, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleLeft };
+            campaignHeaderStyle.normal.textColor = new Color(0.91f, 0.84f, 0.68f);
+            campaignSubheaderStyle = new GUIStyle(GUI.skin.label) { fontSize=10, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleLeft };
+            campaignSubheaderStyle.normal.textColor = new Color(0.55f, 0.65f, 0.66f);
+            campaignSectionStyle = new GUIStyle(GUI.skin.label) { fontSize=14, fontStyle=FontStyle.Bold, wordWrap=true, margin=new RectOffset(0,0,10,4) };
+            campaignSectionStyle.normal.textColor = new Color(0.84f, 0.72f, 0.48f);
+            campaignBodyStyle = new GUIStyle(GUI.skin.label) { fontSize=12, wordWrap=true, richText=true, margin=new RectOffset(2,2,3,4) };
+            campaignBodyStyle.normal.textColor = new Color(0.83f, 0.87f, 0.86f);
+            campaignMutedStyle = new GUIStyle(campaignBodyStyle) { fontSize=10 };
+            campaignMutedStyle.normal.textColor = new Color(0.55f, 0.65f, 0.66f);
+            campaignStatusStyle = new GUIStyle(campaignBodyStyle) { fontSize=11, wordWrap=true, padding=new RectOffset(9,9,7,7) };
+            campaignStatusStyle.normal.background = campaignButtonTexture;
+            campaignStatusStyle.normal.textColor = new Color(0.93f, 0.86f, 0.68f);
+            campaignButtonStyle = new GUIStyle(GUI.skin.button) { fontSize=11, fontStyle=FontStyle.Bold, fixedHeight=30, padding=new RectOffset(7,7,4,4) };
+            campaignButtonStyle.normal.background = campaignButtonTexture;
+            campaignButtonStyle.hover.background = campaignButtonHoverTexture;
+            campaignButtonStyle.active.background = campaignAccentTexture;
+            campaignButtonStyle.normal.textColor = new Color(0.88f, 0.90f, 0.86f);
+            campaignButtonStyle.hover.textColor = Color.white;
+            campaignTabStyle = new GUIStyle(campaignButtonStyle) { fixedHeight=34, fontSize=10 };
+            campaignActiveTabStyle = new GUIStyle(campaignTabStyle);
+            campaignActiveTabStyle.normal.background = campaignAccentTexture;
+            campaignActiveTabStyle.normal.textColor = new Color(0.08f, 0.09f, 0.08f);
+            campaignStylesReady = true;
+        }
+
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 560, 870), "ELDORIA — FIELD COMMAND");
-            GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
-            GUI.Label(new Rect(24, 58, 440, 20), "Choose an order, then select an enemy garrison.");
-            if (GUI.Button(new Rect(24, 80, 105, 24), selectedCommand == "raid" ? "Raid  ✓" : "1  Raid"))
-                SetCommand("raid");
-            if (GUI.Button(new Rect(135, 80, 125, 24), selectedCommand == "skirmish" ? "Skirmish  ✓" : "2  Skirmish"))
-                SetCommand("skirmish");
-            if (GUI.Button(new Rect(266, 80, 145, 24), selectedCommand == "assault" ? "Assault  ✓" : "3  Assault"))
-                SetCommand("assault");
+            EnsureCampaignStyles();
+            Rect panel = GetCampaignPanelRect();
+            GUI.BeginGroup(panel);
+            GUI.DrawTexture(new Rect(0, 0, panel.width, panel.height), campaignPanelTexture);
+            GUI.DrawTexture(new Rect(0, 0, 4, panel.height), campaignAccentTexture);
+            GUILayout.BeginArea(new Rect(18, 12, panel.width - 34, panel.height - 24));
+            GUILayout.BeginVertical();
+            GUILayout.Label("ELDORIA", campaignHeaderStyle, GUILayout.Height(30));
+            GUILayout.Label("THE CONTINENTAL REALM  /  GRAND STRATEGY", campaignSubheaderStyle, GUILayout.Height(17));
+            GUILayout.Space(7);
+            GUI.DrawTexture(new Rect(0, 56, panel.width - 54, 2), campaignAccentTexture);
+            GUILayout.Space(8);
+            if (worldBootstrap != null)
+                GUILayout.Label(worldBootstrap.GetFactionHierarchySummary().Replace("\n", "   •   "), campaignMutedStyle, GUILayout.MinHeight(24));
+            GUILayout.Label(status, campaignStatusStyle, GUILayout.MinHeight(34));
+            GUILayout.Space(7);
+            GUILayout.BeginHorizontal();
+            DrawCampaignTabButton("OVERVIEW", CampaignScreenTab.Overview);
+            DrawCampaignTabButton("ECONOMY", CampaignScreenTab.Economy);
+            DrawCampaignTabButton("MILITARY", CampaignScreenTab.Military);
+            DrawCampaignTabButton("DIPLOMACY", CampaignScreenTab.Diplomacy);
+            DrawCampaignTabButton("CHRONICLE", CampaignScreenTab.Chronicle);
+            GUILayout.EndHorizontal();
+            GUILayout.Space(7);
+            float scrollHeight = Mathf.Max(170f, panel.height - 230f);
+            campaignScrollPosition = GUILayout.BeginScrollView(campaignScrollPosition, false, true, GUILayout.Height(scrollHeight));
+            switch (activeCampaignTab)
+            {
+                case CampaignScreenTab.Overview: DrawOverviewTab(); break;
+                case CampaignScreenTab.Economy: DrawEconomyTab(); break;
+                case CampaignScreenTab.Military: DrawMilitaryTab(); break;
+                case CampaignScreenTab.Diplomacy: DrawDiplomacyTab(); break;
+                case CampaignScreenTab.Chronicle: DrawChronicleTab(); break;
+            }
+            GUILayout.EndScrollView();
+            GUILayout.Space(8);
+            GUI.DrawTexture(new Rect(0, 0, panel.width - 54, 1), campaignAccentTexture);
+            GUILayout.Space(5);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("WORLD  " + (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x"),
+                campaignMutedStyle, GUILayout.Width(95));
+            if (GUILayout.Button("Ⅱ", campaignButtonStyle, GUILayout.Width(42))) SetSimulationSpeed(0f);
+            if (GUILayout.Button("1x", campaignButtonStyle, GUILayout.Width(42))) SetSimulationSpeed(1f);
+            if (GUILayout.Button("2x", campaignButtonStyle, GUILayout.Width(42))) SetSimulationSpeed(2f);
+            if (GUILayout.Button("3x", campaignButtonStyle, GUILayout.Width(42))) SetSimulationSpeed(3f);
+            GUILayout.FlexibleSpace();
+            GUILayout.Label("SPACE  PAUSE", campaignMutedStyle, GUILayout.Width(92));
+            GUILayout.EndHorizontal();
+            GUILayout.EndVertical();
+            GUILayout.EndArea();
+            GUI.EndGroup();
+        }
+
+        private void DrawCampaignTabButton(string label, CampaignScreenTab tab)
+        {
+            GUIStyle style = activeCampaignTab == tab ? campaignActiveTabStyle : campaignTabStyle;
+            if (GUILayout.Button(label, style, GUILayout.ExpandWidth(true)))
+            {
+                activeCampaignTab = tab;
+                campaignScrollPosition = Vector2.zero;
+            }
+        }
+
+        private void DrawOverviewTab()
+        {
+            GUILayout.Label("REALM STATUS", campaignSectionStyle);
+            if (worldBootstrap == null) { GUILayout.Label("Campaign world is unavailable.", campaignBodyStyle); return; }
+            GUILayout.Label(worldBootstrap.GetTerritoryWorldSummary(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetFactionHierarchySummary(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetAiNationSummary(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetWarSystemSummary() + "  •  " + worldBootstrap.GetPlayerWarSummary(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetPlayerVassalSummary(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetPlayerDiplomacySummary(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
+            GUILayout.Label("YOUR FIELD FORCE", campaignSectionStyle);
+            GUILayout.Label("Spearmen " + playerForce.spearman + "   Archers " + playerForce.archer +
+                "   Cavalry " + playerForce.cavalry + "\nRams " + playerForce.ram + "   Catapults " + playerForce.catapult, campaignBodyStyle);
+            GUILayout.Label("SELECTED ORDER  " + selectedCommand.ToUpperInvariant(), campaignMutedStyle);
+        }
+
+        private void DrawEconomyTab()
+        {
+            if (worldBootstrap == null) return;
+            GUILayout.Label("TREASURY & PRODUCTION", campaignSectionStyle);
+            GUILayout.Label(worldBootstrap.GetPrototypeEconomySummary(), campaignBodyStyle);
+            GUILayout.Label("CURRENT REGION", campaignSectionStyle);
+            GUILayout.Label(worldBootstrap.GetRegionalIndustrySummaryAt(transform.position), campaignBodyStyle);
+            GUILayout.Label("DEVELOPMENT", campaignSectionStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Farm", campaignButtonStyle)) BuildIndustry("farm");
+            if (GUILayout.Button("Lumber", campaignButtonStyle)) BuildIndustry("lumber");
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Quarry", campaignButtonStyle)) BuildIndustry("quarry");
+            if (GUILayout.Button("Mine", campaignButtonStyle)) BuildIndustry("mine");
+            if (GUILayout.Button("Market", campaignButtonStyle)) BuildIndustry("market");
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Industry can only be built in a region under your control.", campaignMutedStyle);
+            GUILayout.Label("CAMPAIGN SAVE", campaignSectionStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Save World", campaignButtonStyle))
+            {
+                worldBootstrap.SavePrototypeWorld();
+                status = "World saved on this device.";
+            }
+            if (GUILayout.Button("Load World", campaignButtonStyle))
+                status = worldBootstrap.LoadPrototypeWorld() ? "Saved world loaded." : "No valid saved world found.";
+            GUILayout.EndHorizontal();
+        }
+
+        private void DrawMilitaryTab()
+        {
+            GUILayout.Label("FIELD COMMAND", campaignSectionStyle);
+            GUILayout.Label("Select your army, then click open land to move. Select an enemy garrison to resolve an encounter.", campaignMutedStyle);
+            GUILayout.Label("YOUR FORCE  S:" + playerForce.spearman + "  A:" + playerForce.archer +
+                "  C:" + playerForce.cavalry + "  R:" + playerForce.ram + "  T:" + playerForce.catapult, campaignBodyStyle);
+            GUILayout.Label("BATTLE ORDER", campaignSectionStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(selectedCommand == "raid" ? "Raid ✓" : "1 Raid", campaignButtonStyle)) SetCommand("raid");
+            if (GUILayout.Button(selectedCommand == "skirmish" ? "Skirmish ✓" : "2 Skirmish", campaignButtonStyle)) SetCommand("skirmish");
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(selectedCommand == "assault" ? "Assault ✓" : "3 Assault", campaignButtonStyle)) SetCommand("assault");
             GUI.enabled = worldBootstrap != null && worldBootstrap.CanPlayerCallVassalStrike();
-            if (GUI.Button(new Rect(416, 80, 128, 24), selectedCommand == "vassal_strike" ? "Vassals  ✓" : "4  Vassal Strike"))
+            if (GUILayout.Button(selectedCommand == "vassal_strike" ? "Vassal Strike ✓" : "4 Vassal Strike", campaignButtonStyle))
                 SetCommand("vassal_strike");
             GUI.enabled = true;
-            GUI.Label(new Rect(24, 109, 440, 34), status);
-            GUI.Label(new Rect(24, 137, 440, 20), "YOUR FORCE  S:" + playerForce.spearman +
-                " A:" + playerForce.archer + " C:" + playerForce.cavalry +
-                " R:" + playerForce.ram + " T:" + playerForce.catapult);
-            GUI.Label(new Rect(24, 158, 440, 20), "LAST BATTLE  " + lastBattleSummary);
-            GUI.Label(new Rect(24, 182, 440, 18), "BATTLE LOG");
-            for (int i = 0; i < battleLog.Count; i++)
-                GUI.Label(new Rect(24, 200 + i * 18, 440, 18), (i + 1) + ". " + battleLog[i]);
-            if (worldBootstrap != null)
-                GUI.Label(new Rect(24, 295, 520, 18), "CONTROLLED REGIONS: " + worldBootstrap.GetPlayerControlledRegionCount() + " / 9");
+            GUILayout.EndHorizontal();
             if (worldBootstrap != null)
             {
-                GUI.Label(new Rect(24, 318, 530, 36), worldBootstrap.GetPrototypeEconomySummary());
-                GUI.Label(new Rect(24, 354, 530, 18), worldBootstrap.GetRegionalIndustrySummaryAt(transform.position));
-                GUI.Label(new Rect(24, 376, 530, 18), "DEVELOP THE REGION UNDER YOUR ARMY");
-                if (GUI.Button(new Rect(24, 398, 98, 30), "Farm")) BuildIndustry("farm");
-                if (GUI.Button(new Rect(128, 398, 98, 30), "Lumber")) BuildIndustry("lumber");
-                if (GUI.Button(new Rect(232, 398, 98, 30), "Quarry")) BuildIndustry("quarry");
-                if (GUI.Button(new Rect(336, 398, 98, 30), "Mine")) BuildIndustry("mine");
-                if (GUI.Button(new Rect(440, 398, 98, 30), "Market")) BuildIndustry("market");
-                if (GUI.Button(new Rect(24, 438, 150, 30), "Save World"))
+                GUILayout.Label(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Claim Frontier", campaignButtonStyle))
+                    status = worldBootstrap.TryPlayerClaimAdjacent() ? "Adjacent frontier claimed." : "No reachable unclaimed land.";
+                if (GUILayout.Button("Save", campaignButtonStyle))
                 {
                     worldBootstrap.SavePrototypeWorld();
                     status = "World saved on this device.";
                 }
-                if (GUI.Button(new Rect(184, 438, 150, 30), "Load World"))
-                {
-                    status = worldBootstrap.LoadPrototypeWorld()
-                        ? "Saved world loaded."
-                        : "No valid saved world found.";
-                }
-                if (GUI.Button(new Rect(344, 438, 170, 30), "Claim Frontier"))
-                {
-                    status = worldBootstrap.TryPlayerClaimAdjacent()
-                        ? "Adjacent frontier claimed."
-                        : "No reachable unclaimed land.";
-                }
+                if (GUILayout.Button("Load", campaignButtonStyle))
+                    status = worldBootstrap.LoadPrototypeWorld() ? "Saved world loaded." : "No valid saved world found.";
+                GUILayout.EndHorizontal();
             }
+            GUILayout.Label("LATEST ENCOUNTER", campaignSectionStyle);
+            GUILayout.Label(lastBattleSummary, campaignBodyStyle);
+            GUILayout.Label("BATTLE LOG", campaignSectionStyle);
+            if (battleLog.Count == 0) GUILayout.Label("No battles recorded.", campaignMutedStyle);
+            for (int i = 0; i < battleLog.Count; i++) GUILayout.Label((i + 1) + ". " + battleLog[i], campaignBodyStyle);
+        }
+
+        private void DrawDiplomacyTab()
+        {
+            if (worldBootstrap == null) return;
+            List<string> adjacent = worldBootstrap.GetPlayerAdjacentFactionIds();
+            List<string> vassals = worldBootstrap.GetPlayerVassalIds();
+            for (int i = 0; i < vassals.Count; i++) if (!adjacent.Contains(vassals[i])) adjacent.Add(vassals[i]);
+            adjacent.Sort(System.StringComparer.Ordinal);
+            GUILayout.Label("SOVEREIGN RELATIONS", campaignSectionStyle);
+            if (adjacent.Count > 0)
+            {
+                if (!adjacent.Contains(selectedDiplomacyTarget)) selectedDiplomacyTarget = adjacent[0];
+                var visible = new string[Mathf.Min(12, adjacent.Count)];
+                for (int i = 0; i < visible.Length; i++) visible[i] = adjacent[i];
+                int selectedIndex = Mathf.Clamp(VisibleIndex(selectedDiplomacyTarget, visible), 0, visible.Length - 1);
+                selectedIndex = GUILayout.SelectionGrid(selectedIndex, visible, 3, campaignButtonStyle,
+                    GUILayout.Height(Mathf.Ceil(visible.Length / 3f) * 32f));
+                selectedDiplomacyTarget = visible[selectedIndex];
+                GUILayout.Label("TARGET  " + selectedDiplomacyTarget + "  •  RELATION " +
+                    worldBootstrap.GetPlayerRelationScore(selectedDiplomacyTarget) + "  •  " +
+                    worldBootstrap.GetPlayerTreaty(selectedDiplomacyTarget), campaignBodyStyle);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Declare War", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerDeclareWar(selectedDiplomacyTarget, out reason); status = reason;
+                }
+                if (GUILayout.Button("Offer Vassalage", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerOfferVassalage(selectedDiplomacyTarget, out reason); status = reason;
+                }
+                if (vassals.Contains(selectedDiplomacyTarget) && GUILayout.Button("Tribute Policy", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.CyclePlayerVassalPolicy(selectedDiplomacyTarget, out reason); status = reason;
+                }
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Non-Aggression", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.NonAggression, out reason); status = reason;
+                }
+                if (GUILayout.Button("Trade Pact", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.TradePact, out reason); status = reason;
+                }
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Alliance", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.Alliance, out reason); status = reason;
+                }
+                if (worldBootstrap.GetPlayerTreaty(selectedDiplomacyTarget) != PrototypeTreatyType.None &&
+                    GUILayout.Button("Break Treaty", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerBreakTreaty(selectedDiplomacyTarget, out reason); status = reason;
+                }
+                GUILayout.EndHorizontal();
+            }
+            else
+            {
+                selectedDiplomacyTarget = string.Empty;
+                GUILayout.Label("No neighboring sovereigns. Expand your frontier to establish contact.", campaignMutedStyle);
+            }
+            List<string> activeWars = worldBootstrap.GetPlayerActiveWarTargets();
+            GUILayout.Label("ACTIVE WARS", campaignSectionStyle);
+            if (activeWars.Count == 0) GUILayout.Label("No active wars.", campaignMutedStyle);
+            for (int i = 0; i < activeWars.Count; i++)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(activeWars[i], campaignBodyStyle);
+                if (GUILayout.Button("White Peace", campaignButtonStyle, GUILayout.Width(105)))
+                {
+                    string reason; worldBootstrap.TryPlayerMakePeace(activeWars[i], out reason); status = reason;
+                }
+                if (GUILayout.Button("Peace + Land", campaignButtonStyle, GUILayout.Width(115)))
+                {
+                    string reason; worldBootstrap.TryPlayerMakePeaceWithBorderTransfer(activeWars[i], out reason); status = reason;
+                }
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.Label(worldBootstrap.GetPlayerVassalSummary(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetPlayerDiplomacySummary(), campaignBodyStyle);
+        }
+
+        private static int VisibleIndex(string value, string[] values)
+        {
+            for (int i = 0; i < values.Length; i++) if (values[i] == value) return i;
+            return 0;
+        }
+
+        private void DrawChronicleTab()
+        {
             if (worldBootstrap != null)
             {
-                if (GUI.Button(new Rect(24, 472, 98, 28), "Spear +10"))
-                { string reason; worldBootstrap.TryRecruitPlayerUnit("spearmen", out reason); status = reason; }
-                if (GUI.Button(new Rect(128, 472, 98, 28), "Archer +8"))
-                { string reason; worldBootstrap.TryRecruitPlayerUnit("archers", out reason); status = reason; }
-                if (GUI.Button(new Rect(232, 472, 98, 28), "Cavalry +4"))
-                { string reason; worldBootstrap.TryRecruitPlayerUnit("cavalry", out reason); status = reason; }
-                if (GUI.Button(new Rect(336, 472, 98, 28), "Ram"))
-                { string reason; worldBootstrap.TryRecruitPlayerUnit("ram", out reason); status = reason; }
-                if (GUI.Button(new Rect(440, 472, 98, 28), "Catapult"))
-                { string reason; worldBootstrap.TryRecruitPlayerUnit("catapult", out reason); status = reason; }
+                GUILayout.Label("CAMPAIGN CHRONICLE", campaignSectionStyle);
+                GUILayout.Label(worldBootstrap.GetFactionHierarchySummary(), campaignBodyStyle);
+                GUILayout.Label(worldBootstrap.GetTerritoryWorldSummary(), campaignBodyStyle);
+                GUILayout.Label(worldBootstrap.GetAiNationSummary(), campaignBodyStyle);
+                GUILayout.Label(worldBootstrap.GetWarSystemSummary(), campaignBodyStyle);
+                GUILayout.Label(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
             }
-            if (worldBootstrap != null)
-            {
-                List<string> adjacent = worldBootstrap.GetPlayerAdjacentFactionIds();
-                List<string> vassals = worldBootstrap.GetPlayerVassalIds();
-                for (int v = 0; v < vassals.Count; v++)
-                    if (!adjacent.Contains(vassals[v])) adjacent.Add(vassals[v]);
-                adjacent.Sort(System.StringComparer.Ordinal);
-                GUI.Label(new Rect(24, 506, 530, 18), "BORDER DIPLOMACY / VASSAL MANAGEMENT");
-                if (adjacent.Count > 0)
-                {
-                    if (!adjacent.Contains(selectedDiplomacyTarget)) selectedDiplomacyTarget = adjacent[0];
-                    int selectedIndex = Mathf.Max(0, adjacent.IndexOf(selectedDiplomacyTarget));
-                    int visibleCount = Mathf.Min(8, adjacent.Count);
-                    var visible = new string[visibleCount];
-                    for (int i = 0; i < visibleCount; i++) visible[i] = adjacent[i];
-                    selectedIndex = Mathf.Clamp(selectedIndex, 0, visibleCount - 1);
-                    selectedIndex = GUI.SelectionGrid(new Rect(24, 524, 530, 44), selectedIndex, visible, Mathf.Min(4, visibleCount));
-                    selectedDiplomacyTarget = visible[selectedIndex];
-                    if (GUI.Button(new Rect(24, 592, 170, 28), "Declare Border War"))
-                    {
-                        string reason;
-                        worldBootstrap.TryPlayerDeclareWar(selectedDiplomacyTarget, out reason);
-                        status = reason;
-                    }
-                    if (GUI.Button(new Rect(204, 592, 170, 28), "Offer Vassalage"))
-                    {
-                        string reason;
-                        worldBootstrap.TryPlayerOfferVassalage(selectedDiplomacyTarget, out reason);
-                        status = reason;
-                    }
-                    if (vassals.Contains(selectedDiplomacyTarget) &&
-                        GUI.Button(new Rect(384, 592, 170, 28), "Cycle Tribute Policy"))
-                    {
-                        string reason;
-                        worldBootstrap.CyclePlayerVassalPolicy(selectedDiplomacyTarget, out reason);
-                        status = reason;
-                    }
-                }
-                else GUI.Label(new Rect(24, 490, 530, 28), "No adjacent sovereign faction.");
-                if (!string.IsNullOrEmpty(selectedDiplomacyTarget))
-                {
-                    if (GUI.Button(new Rect(24, 624, 170, 28), "Non-Aggression"))
-                    {
-                        string reason;
-                        worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.NonAggression, out reason);
-                        status = reason;
-                    }
-                    if (GUI.Button(new Rect(204, 624, 170, 28), "Trade Pact"))
-                    {
-                        string reason;
-                        worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.TradePact, out reason);
-                        status = reason;
-                    }
-                    if (GUI.Button(new Rect(384, 624, 170, 28), "Alliance"))
-                    {
-                        string reason;
-                        worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.Alliance, out reason);
-                        status = reason;
-                    }
-                    if (worldBootstrap.GetPlayerTreaty(selectedDiplomacyTarget) != PrototypeTreatyType.None &&
-                        GUI.Button(new Rect(24, 656, 170, 28), "Break Treaty"))
-                    {
-                        string reason;
-                        worldBootstrap.TryPlayerBreakTreaty(selectedDiplomacyTarget, out reason);
-                        status = reason;
-                    }
-                }
-                GUI.Label(new Rect(24, 570, 530, 18), string.IsNullOrEmpty(selectedDiplomacyTarget)
-                    ? "NO DIPLOMATIC TARGET" : selectedDiplomacyTarget + "  |  RELATION " +
-                    worldBootstrap.GetPlayerRelationScore(selectedDiplomacyTarget) + "  |  " +
-                    worldBootstrap.GetPlayerTreaty(selectedDiplomacyTarget));
-                List<string> activeWars = worldBootstrap.GetPlayerActiveWarTargets();
-                if (activeWars.Count > 0)
-                {
-                    if (GUI.Button(new Rect(204, 656, 170, 28), "Make Peace"))
-                    {
-                        string reason;
-                        worldBootstrap.TryPlayerMakePeace(activeWars[0], out reason);
-                        status = reason;
-                    }
-                    if (GUI.Button(new Rect(384, 656, 170, 28), "Peace + Border"))
-                    {
-                        string reason;
-                        worldBootstrap.TryPlayerMakePeaceWithBorderTransfer(activeWars[0], out reason);
-                        status = reason;
-                    }
-                }
-                GUI.Label(new Rect(24, 688, 545, 105), worldBootstrap.GetFactionHierarchySummary() + "\n" +
-                    worldBootstrap.GetAiNationSummary() + "\n" + worldBootstrap.GetWarSystemSummary() + "  |  " +
-                    worldBootstrap.GetPlayerWarSummary() + "\n" + worldBootstrap.GetTerritoryWorldSummary() +
-                    "\n" + worldBootstrap.GetPlayerVassalSummary() + "\n" + worldBootstrap.GetPlayerDiplomacySummary() +
-                    "\n" + worldBootstrap.GetCampaignArmySummary());
-            }
-            GUI.Label(new Rect(24, 797, 400, 18), "WORLD TIME  " +
-                (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
-                "   |   Space: pause / resume");
-            if (GUI.Button(new Rect(24, 821, 105, 30), "Pause"))
-                SetSimulationSpeed(0f);
-            if (GUI.Button(new Rect(135, 821, 105, 30), "1x"))
-                SetSimulationSpeed(1f);
-            if (GUI.Button(new Rect(246, 821, 105, 30), "2x"))
-                SetSimulationSpeed(2f);
-            if (GUI.Button(new Rect(357, 821, 105, 30), "3x"))
-                SetSimulationSpeed(3f);
+            GUILayout.Label("RECENT BATTLES", campaignSectionStyle);
+            if (battleLog.Count == 0) GUILayout.Label("The chronicle has no recorded battles yet.", campaignMutedStyle);
+            for (int i = 0; i < battleLog.Count; i++) GUILayout.Label((i + 1) + ". " + battleLog[i], campaignBodyStyle);
         }
 
         private void SetSimulationSpeed(float scale)
