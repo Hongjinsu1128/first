@@ -24,6 +24,7 @@ namespace Eldoria
         public int foodShortageHours;
         public int settlements = 1;
         public int regions = 1;
+        public int ownedTiles = 1;
 
         public int MilitaryStrength => spearmen + archers + cavalry * 2;
     }
@@ -35,6 +36,8 @@ namespace Eldoria
         public string decision;
         public int foodDelta;
         public int militaryDelta;
+        public bool territoryClaimed;
+        public int claimedX, claimedZ;
     }
 
     /// <summary>
@@ -62,6 +65,11 @@ namespace Eldoria
 
         public List<PrototypeAiTurnResult> AdvanceHour()
         {
+            return AdvanceHour(null);
+        }
+
+        public List<PrototypeAiTurnResult> AdvanceHour(PrototypeTerritoryWorld territoryWorld)
+        {
             var results = new List<PrototypeAiTurnResult>(nations.Count);
             for (int i = 0; i < nations.Count; i++)
             {
@@ -72,12 +80,33 @@ namespace Eldoria
                 Produce(n);
                 PayUpkeep(n);
                 ChooseGoal(n);
-                string decision = MakeDecision(n);
+                string decision;
+                bool territoryClaimed = false;
+                int claimedX = -1, claimedZ = -1;
+                if (territoryWorld != null && n.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings)
+                {
+                    PrototypeTerritoryTile tile;
+                    if (territoryWorld.TryClaimAdjacent(n.factionId, territoryWorld.turn, out tile))
+                    {
+                        territoryClaimed = true;
+                        claimedX = tile.x; claimedZ = tile.z;
+                        n.ownedTiles++;
+                        if (n.ownedTiles >= n.settlements * 5)
+                        {
+                            n.settlements++;
+                            n.prestige += 12;
+                        }
+                        decision = "Claimed adjacent land and extended the frontier.";
+                    }
+                    else decision = "No reachable unclaimed frontier; consolidating holdings.";
+                }
+                else decision = MakeDecision(n);
                 n.turnsOperated++;
                 n.lastDecision = decision;
                 results.Add(new PrototypeAiTurnResult {
                     factionId = n.factionId, goal = n.currentGoal, decision = decision,
-                    foodDelta = n.food - beforeFood, militaryDelta = n.MilitaryStrength - beforeArmy
+                    foodDelta = n.food - beforeFood, militaryDelta = n.MilitaryStrength - beforeArmy,
+                    territoryClaimed = territoryClaimed, claimedX = claimedX, claimedZ = claimedZ
                 });
             }
             return results;
@@ -176,7 +205,7 @@ namespace Eldoria
                     farms=n.farms, lumberyards=n.lumberyards, quarries=n.quarries, mines=n.mines, markets=n.markets,
                     settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry, prestige=n.prestige,
                     turnsOperated=n.turnsOperated, currentGoal=n.currentGoal, lastDecision=n.lastDecision,
-                    foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions
+                    foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions, ownedTiles=n.ownedTiles, ownedTiles=n.ownedTiles
                 });
             }
             return copy;
@@ -193,7 +222,7 @@ namespace Eldoria
                 if (n == null || string.IsNullOrEmpty(n.factionId) || hierarchy.Find(n.factionId) == null ||
                     hierarchy.Find(n.factionId).isPlayer || !ids.Add(n.factionId) ||
                     n.wood < 0 || n.stone < 0 || n.iron < 0 || n.food < 0 || n.gold < 0 ||
-                    n.spearmen < 0 || n.archers < 0 || n.cavalry < 0 || n.settlements < 1 || n.regions < 1)
+                    n.spearmen < 0 || n.archers < 0 || n.cavalry < 0 || n.settlements < 1 || n.regions < 1 || n.ownedTiles < 1)
                     return false;
                 restored.Add(new PrototypeAiNationState {
                     factionId=n.factionId, wood=n.wood, stone=n.stone, iron=n.iron, food=n.food, gold=n.gold,
