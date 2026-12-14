@@ -310,6 +310,21 @@ namespace Eldoria.WorldPrototype
         private void UpdateCampaignArmyMarkers()
         {
             if (campaignArmySystem == null || territoryWorld == null || campaignArmyVisualRoot == null) return;
+            var activeIds = new HashSet<string>();
+            for (int i = 0; i < campaignArmySystem.Armies.Count; i++)
+                if (campaignArmySystem.Armies[i] != null) activeIds.Add(campaignArmySystem.Armies[i].factionId);
+            var staleIds = new List<string>();
+            foreach (KeyValuePair<string, Transform> pair in campaignArmyMarkers)
+            {
+                if (activeIds.Contains(pair.Key)) continue;
+                if (pair.Value != null)
+                {
+                    if (Application.isPlaying) Destroy(pair.Value.gameObject);
+                    else DestroyImmediate(pair.Value.gameObject);
+                }
+                staleIds.Add(pair.Key);
+            }
+            for (int i = 0; i < staleIds.Count; i++) campaignArmyMarkers.Remove(staleIds[i]);
             for (int i = 0; i < campaignArmySystem.Armies.Count; i++)
             {
                 PrototypeCampaignArmyState army = campaignArmySystem.Armies[i];
