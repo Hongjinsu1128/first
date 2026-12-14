@@ -288,6 +288,30 @@ namespace Eldoria.WorldPrototype
         public PrototypeCampaignWorld GetCampaignWorld() { return campaignWorld; }
         public string GetCampaignWorldSummary() { return campaignWorld == null ? "CAMPAIGN: unavailable" : campaignWorld.GetSummary(); }
 
+        public bool SetCampaignTileOwner(int x, int y, string factionId)
+        {
+            if (campaignWorld == null || factionHierarchy == null) return false;
+            PrototypeCampaignTile tile = campaignWorld.GetTile(x, y);
+            if (tile == null) return false;
+            string previousOwner = tile.ownerFactionId;
+            if (!campaignWorld.SetTileOwner(x, y, factionId)) return false;
+            RefreshCampaignFactionProgress(previousOwner);
+            if (previousOwner != factionId) RefreshCampaignFactionProgress(factionId);
+            return true;
+        }
+
+        private void RefreshCampaignFactionProgress(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || campaignWorld == null || factionHierarchy == null) return;
+            PrototypeFaction faction = factionHierarchy.Find(factionId);
+            if (faction == null) return;
+            PrototypeRulerProfile profile = faction.profile ?? new PrototypeRulerProfile();
+            factionHierarchy.SetFactionProgress(factionId,
+                campaignWorld.CountOwnedSettlements(factionId),
+                campaignWorld.CountOwnedRegions(factionId),
+                faction.prestige, profile.familyHeirlooms, profile.imperialHeirlooms);
+        }
+
         private bool CampaignRosterMatchesHierarchy()
         {
             if (campaignWorld == null || factionHierarchy == null ||
