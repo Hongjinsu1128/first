@@ -33,6 +33,7 @@ namespace Eldoria
             var decisions = new List<PrototypeAiDiplomacyDecision>();
             if (hierarchy == null || proposals == null) return decisions;
 
+            hierarchy.RefreshAllRanks();
             var ordered = new List<PrototypeAiVassalProposal>();
             for (int i = 0; i < proposals.Count; i++)
                 if (proposals[i] != null && proposals[i].relationship != null)
