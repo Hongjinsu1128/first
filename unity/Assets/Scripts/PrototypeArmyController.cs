@@ -449,7 +449,7 @@ namespace Eldoria.WorldPrototype
             int goal = PursuitCell(target, size);
             if (start < 0 || goal < 0 || !land[goal]) return;
             land[start] = true;
-            if (!float.IsFinite(heights[start])) heights[start] = transform.position.y;
+            if (float.IsNaN(heights[start]) || float.IsInfinity(heights[start])) heights[start] = transform.position.y;
 
             var open = new List<int> { start };
             costs[start] = 0f;
