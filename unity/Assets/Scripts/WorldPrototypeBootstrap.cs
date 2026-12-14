@@ -29,6 +29,7 @@ namespace Eldoria.WorldPrototype
         private readonly string[] prototypeRegionOwners = new string[9];
         private readonly PrototypeRegionEconomy[] regionEconomies = new PrototypeRegionEconomy[9];
         private readonly float[] fractionalProduction = new float[5];
+        private const string PrototypeSaveKey = "ELDORIA_PROTOTYPE_SAVE_V1";
         private float economyHourTimer;
         private float fractionalFoodUpkeep;
         private int playerFoodUpkeepPerHour;
@@ -52,6 +53,7 @@ namespace Eldoria.WorldPrototype
         private void Start()
         {
             Generate();
+            LoadPrototypeWorld();
         }
 
         [ContextMenu("Generate Prototype World")]
@@ -154,6 +156,68 @@ namespace Eldoria.WorldPrototype
             fractionalFoodUpkeep %= 1f;
             foodStock = Mathf.Max(0, foodStock - foodConsumed);
             goldStock += Mathf.FloorToInt(fractionalProduction[4]); fractionalProduction[4] %= 1f;
+        }
+
+        public void SavePrototypeWorld()
+        {
+            var save = new PrototypeWorldSaveData
+            {
+                owners = (string[])prototypeRegionOwners.Clone(),
+                wood = woodStock,
+                stone = stoneStock,
+                iron = ironStock,
+                food = foodStock,
+                gold = goldStock,
+                farmLevels = new int[9],
+                lumberLevels = new int[9],
+                quarryLevels = new int[9],
+                mineLevels = new int[9],
+                marketLevels = new int[9]
+            };
+            for (int i = 0; i < regionEconomies.Length; i++)
+            {
+                PrototypeRegionEconomy economy = regionEconomies[i];
+                if (economy == null) continue;
+                save.farmLevels[i] = economy.farmLevel;
+                save.lumberLevels[i] = economy.lumberLevel;
+                save.quarryLevels[i] = economy.quarryLevel;
+                save.mineLevels[i] = economy.mineLevel;
+                save.marketLevels[i] = economy.marketLevel;
+            }
+            PlayerPrefs.SetString(PrototypeSaveKey, JsonUtility.ToJson(save));
+            PlayerPrefs.Save();
+        }
+
+        public bool LoadPrototypeWorld()
+        {
+            if (!PlayerPrefs.HasKey(PrototypeSaveKey)) return false;
+            PrototypeWorldSaveData save = JsonUtility.FromJson<PrototypeWorldSaveData>(PlayerPrefs.GetString(PrototypeSaveKey));
+            if (save == null || save.owners == null || save.owners.Length != 9 ||
+                save.farmLevels == null || save.lumberLevels == null || save.quarryLevels == null ||
+                save.mineLevels == null || save.marketLevels == null) return false;
+
+            for (int i = 0; i < 9; i++)
+            {
+                prototypeRegionOwners[i] = save.owners[i];
+                PrototypeRegionEconomy economy = regionEconomies[i];
+                if (economy == null) continue;
+                economy.farmLevel = Mathf.Max(0, save.farmLevels[i]);
+                economy.lumberLevel = Mathf.Max(0, save.lumberLevels[i]);
+                economy.quarryLevel = Mathf.Max(0, save.quarryLevels[i]);
+                economy.mineLevel = Mathf.Max(0, save.mineLevels[i]);
+                economy.marketLevel = Mathf.Max(0, save.marketLevels[i]);
+                economy.foodPerHour += economy.farmLevel * 12f;
+                economy.woodPerHour += economy.lumberLevel * 10f;
+                economy.stonePerHour += economy.quarryLevel * 8f;
+                economy.ironPerHour += economy.mineLevel * 5f;
+                economy.goldPerHour += economy.marketLevel * 4f;
+            }
+            woodStock = Mathf.Max(0, save.wood);
+            stoneStock = Mathf.Max(0, save.stone);
+            ironStock = Mathf.Max(0, save.iron);
+            foodStock = Mathf.Max(0, save.food);
+            goldStock = Mathf.Max(0, save.gold);
+            return true;
         }
 
         public bool TryBuildRegionalIndustry(Vector3 worldPosition, string industry, out string message)
@@ -1477,6 +1541,14 @@ namespace Eldoria.WorldPrototype
                 default: return 0;
             }
         }
+    }
+
+    [System.Serializable]
+    public sealed class PrototypeWorldSaveData
+    {
+        public string[] owners;
+        public int wood, stone, iron, food, gold;
+        public int[] farmLevels, lumberLevels, quarryLevels, mineLevels, marketLevels;
     }
 
 }
