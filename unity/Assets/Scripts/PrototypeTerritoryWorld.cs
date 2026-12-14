@@ -264,6 +264,31 @@ namespace Eldoria
             queue.Enqueue(index);
         }
 
+        public List<string> GetAdjacentFactionIds(string factionId)
+        {
+            var adjacent = new SortedSet<string>(StringComparer.Ordinal);
+            if (string.IsNullOrEmpty(factionId)) return new List<string>();
+            for (int z = 0; z < height; z++)
+            for (int x = 0; x < width; x++)
+            {
+                PrototypeTerritoryTile tile = GetTile(x, z);
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                PrototypeTerritoryTile neighbor;
+                neighbor = GetTile(x - 1, z); AddNeighborFaction(neighbor, factionId, adjacent);
+                neighbor = GetTile(x + 1, z); AddNeighborFaction(neighbor, factionId, adjacent);
+                neighbor = GetTile(x, z - 1); AddNeighborFaction(neighbor, factionId, adjacent);
+                neighbor = GetTile(x, z + 1); AddNeighborFaction(neighbor, factionId, adjacent);
+            }
+            return new List<string>(adjacent);
+        }
+
+        private static void AddNeighborFaction(PrototypeTerritoryTile tile, string ownFaction,
+            SortedSet<string> adjacent)
+        {
+            if (tile != null && !string.IsNullOrEmpty(tile.ownerFactionId) && tile.ownerFactionId != ownFaction)
+                adjacent.Add(tile.ownerFactionId);
+        }
+
         public bool AreFactionsAdjacent(string factionA, string factionB)
         {
             if (string.IsNullOrEmpty(factionA) || string.IsNullOrEmpty(factionB) || factionA == factionB)
