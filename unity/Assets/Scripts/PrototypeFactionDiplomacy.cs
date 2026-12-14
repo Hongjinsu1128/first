@@ -40,7 +40,7 @@ namespace Eldoria
                 PrototypeAiNationState overlordState = aiNations[i];
                 if (overlordState == null) continue;
                 PrototypeFaction overlord = hierarchy.Find(overlordState.factionId);
-                if (overlord == null || overlord.isPlayer || !overlord.IsIndependent ||
+                if (overlord == null || overlord.isPlayer || overlord.isEliminated || !overlord.IsIndependent ||
                     overlord.rank == PrototypeRulerRank.Lord ||
                     hierarchy.CountVassals(overlord.factionId) >= PrototypeVassalRules.GetMaxVassals(overlord.rank))
                     continue;
@@ -49,7 +49,7 @@ namespace Eldoria
                 for (int n = 0; n < neighbors.Count; n++)
                 {
                     PrototypeFaction candidate = hierarchy.Find(neighbors[n]);
-                    if (candidate == null || candidate.isPlayer || !candidate.IsIndependent ||
+                    if (candidate == null || candidate.isPlayer || candidate.isEliminated || !candidate.IsIndependent ||
                         (wars != null && wars.GetActiveWar(overlord.factionId, candidate.factionId) != null))
                         continue;
                     PrototypeAiNationState candidateState = FindNation(aiNations, candidate.factionId);
@@ -124,7 +124,7 @@ namespace Eldoria
                 {
                     decision.reason = "Unknown faction.";
                 }
-                else if (overlord.isPlayer || candidate.isPlayer)
+                else if (overlord.isPlayer || candidate.isPlayer || overlord.isEliminated || candidate.isEliminated)
                 {
                     decision.reason = "AI diplomacy cannot alter the player faction.";
                 }
