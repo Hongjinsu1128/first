@@ -120,5 +120,5 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The evaluator refreshes ruler ranks, orders proposals by acceptance score (descending), then stable faction IDs, and submits them through the same `TryAcceptVassal` validation used by the hierarchy.
 - Only independent AI rulers can negotiate in this pass; it cannot alter the player faction. Existing factions retain their IDs and roster entries when vassalized.
 - No arbitrary AI diplomacy bonuses, random acceptance rolls, or invented relationship values were added. The campaign simulation must supply grounded world-state inputs.
-- Added Unity Editor checks for qualifying/rejected proposals, player isolation, faction identity/count preservation, and stable tie ordering.
+- Added Unity Editor checks for qualifying/rejected proposals, player isolation, faction identity/count preservation, stable tie ordering, and persistence/release of vassal terms.
 - This is a deterministic AI diplomacy engine interface, not yet an autonomous campaign loop: the current 60×60 Unity art fixture still lacks 45–54 faction territory ownership, war/adjacency data, and an AI campaign scheduler. No claim of live autonomous diplomacy until those systems are connected.
