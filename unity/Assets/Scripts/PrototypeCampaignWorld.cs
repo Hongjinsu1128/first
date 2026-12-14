@@ -98,14 +98,12 @@ namespace Eldoria
 
         private static PrototypeCampaignTerrain ClassifyTerrain(int x, int y, int seed)
         {
-            float nx = (x + 0.5f) / Width;
             float ny = (y + 0.5f) / Height;
             float broad = Hash01(x / 5, y / 5, seed, 23) * 0.68f
                         + Hash01(x / 2, y / 2, seed, 29) * 0.32f;
             float ridge = 1f - Mathf.Abs((ny - 0.5f) - (nx - 0.48f) * 0.42f);
             float elevation = Mathf.Max(broad, Mathf.Clamp01(ridge) * 0.72f);
             float moisture = Hash01(x / 4, y / 4, seed, 31);
-            float temperature = 1f - Mathf.Abs(ny - 0.5f) * 1.45f;
             if (elevation > 0.82f) return PrototypeCampaignTerrain.Mountain;
             if (elevation > 0.66f) return PrototypeCampaignTerrain.Highland;
             if (temperature < 0.22f) return PrototypeCampaignTerrain.Tundra;
