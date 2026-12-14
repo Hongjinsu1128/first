@@ -51,6 +51,7 @@ namespace Eldoria.WorldPrototype
             BuildOcean();
             BuildTerrain();
             BuildMountainLandmarks();
+            BuildRockOutcrops();
             BuildRiver();
             BuildLakes();
             BuildTributaries();
@@ -350,6 +351,45 @@ namespace Eldoria.WorldPrototype
                 cap.transform.SetParent(peak.transform, false);
                 cap.AddComponent<MeshFilter>().sharedMesh = capMesh;
                 cap.AddComponent<MeshRenderer>().sharedMaterial = CreateSimpleMaterial(snow);
+            }
+        }
+
+        private void BuildRockOutcrops()
+        {
+            // Boulder groups make highland slopes read as rocky terrain, not smooth green hills.
+            var random = new System.Random(seed + 4409);
+            var parent = new GameObject("Highland Rock Outcrops").transform;
+            parent.SetParent(generatedRoot, false);
+            float worldSize = mapSize * cellSize;
+            Vector2 start = new Vector2(worldSize * 0.22f, worldSize * 0.78f);
+            Vector2 end = new Vector2(worldSize * 0.78f, worldSize * 0.24f);
+            Vector2 axis = end - start;
+            Vector2 side = new Vector2(-axis.y, axis.x).normalized;
+            for (int i = 0; i < 84; i++)
+            {
+                float t = (float)random.NextDouble() * 0.88f + 0.06f;
+                Vector2 spine = Vector2.Lerp(start, end, t);
+                Vector2 p = spine + side * (((float)random.NextDouble() - 0.5f) * cellSize * 10f);
+                float x = Mathf.Clamp(p.x, cellSize * 2f, worldSize - cellSize * 2f);
+                float z = Mathf.Clamp(p.y, cellSize * 2f, worldSize - cellSize * 2f);
+                float ground = HeightAt(x, z);
+                if (ground < heightScale * 0.85f || CoastDistance(x, z) < 0.08f) continue;
+                float sx = cellSize * (0.18f + (float)random.NextDouble() * 0.34f);
+                float sy = sx * (0.55f + (float)random.NextDouble() * 0.75f);
+                var boulder = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                boulder.name = "Weathered Highland Boulder";
+                boulder.transform.SetParent(parent, false);
+                boulder.transform.position = new Vector3(x, ground + sy * 0.34f, z);
+                boulder.transform.rotation = Quaternion.Euler(
+                    (float)random.NextDouble() * 24f,
+                    (float)random.NextDouble() * 360f,
+                    (float)random.NextDouble() * 24f);
+                boulder.transform.localScale = new Vector3(sx * 1.25f, sy, sx);
+                var renderer = boulder.GetComponent<Renderer>();
+                float shade = 0.34f + (float)random.NextDouble() * 0.18f;
+                renderer.sharedMaterial = CreateSimpleMaterial(new Color(shade, shade * 1.02f, shade * 1.04f));
+                var collider = boulder.GetComponent<Collider>();
+                if (collider != null) Destroy(collider);
             }
         }
 
@@ -749,7 +789,12 @@ namespace Eldoria.WorldPrototype
                 CreatePrimitive(tree.transform, PrimitiveType.Cylinder, "Trunk", new Vector3(0, 0.72f, 0), new Vector3(0.18f, 0.72f, 0.18f), new Color(0.28f, 0.19f, 0.13f));
 
                 // Three low-cost silhouettes break up repeated spherical canopies.
+                float regionalX = x / Mathf.Max(1f, mapSize * cellSize);
+                float regionalZ = z / Mathf.Max(1f, mapSize * cellSize);
                 int species = random.Next(3);
+                // Northern slopes favor conifers; the southeast favors shorter, drought-tolerant crowns.
+                if (regionalZ < 0.34f) species = random.NextDouble() < 0.72 ? 1 : 0;
+                else if (regionalX > 0.62f && regionalZ > 0.60f) species = random.NextDouble() < 0.68 ? 2 : 0;
                 if (species == 0)
                 {
                     CreatePrimitive(tree.transform, PrimitiveType.Sphere, "Broadleaf Lower", new Vector3(0, 1.75f, 0), new Vector3(1.05f, 1.25f, 0.95f) * scale, canopyDark);
