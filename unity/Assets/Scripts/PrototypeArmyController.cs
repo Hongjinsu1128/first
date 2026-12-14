@@ -1038,6 +1038,13 @@ namespace Eldoria.WorldPrototype
                 GUILayout.Label(worldBootstrap.GetAiNationSummary(), campaignBodyStyle);
                 GUILayout.Label(worldBootstrap.GetWarSystemSummary(), campaignBodyStyle);
                 GUILayout.Label(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
+                GUILayout.Label("WORLD EVENTS", campaignSectionStyle);
+                IReadOnlyList<string> events = worldBootstrap.GetCampaignChronicle();
+                if (events == null || events.Count == 0)
+                    GUILayout.Label("No campaign events have been recorded yet.", campaignMutedStyle);
+                else
+                    for (int i = 0; i < Mathf.Min(16, events.Count); i++)
+                        GUILayout.Label(events[i], campaignBodyStyle);
             }
             GUILayout.Label("RECENT BATTLES", campaignSectionStyle);
             if (battleLog.Count == 0) GUILayout.Label("The chronicle has no recorded battles yet.", campaignMutedStyle);
