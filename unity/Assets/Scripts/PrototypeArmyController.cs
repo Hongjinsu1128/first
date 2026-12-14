@@ -598,6 +598,8 @@ namespace Eldoria.WorldPrototype
         {
             GUILayout.Label("REALM STATUS", campaignSectionStyle);
             if (worldBootstrap == null) { GUILayout.Label("Campaign world is unavailable.", campaignBodyStyle); return; }
+            GUILayout.Label(worldBootstrap.GetCampaignEndgameSummary(), campaignStatusStyle);
+            GUILayout.Label(worldBootstrap.GetPlayerClimateCoverage(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetTerritoryWorldSummary(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetFactionHierarchySummary(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetAiNationSummary(), campaignBodyStyle);
@@ -803,6 +805,11 @@ namespace Eldoria.WorldPrototype
 
         private void SetSimulationSpeed(float scale)
         {
+            if (worldBootstrap != null && !worldBootstrap.IsCampaignRunning())
+            {
+                Time.timeScale = 0f;
+                return;
+            }
             Time.timeScale = Mathf.Clamp(scale, 0f, 3f);
         }
     }
