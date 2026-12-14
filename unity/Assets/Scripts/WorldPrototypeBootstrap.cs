@@ -1123,6 +1123,7 @@ namespace Eldoria.WorldPrototype
             var army = new GameObject("Player Army Formation");
             army.transform.SetParent(generatedRoot, false);
             army.transform.position = new Vector3(x, HeightAt(x, z) + 0.12f, z);
+            army.gameObject.AddComponent<PrototypeArmyController>();
             Color armor = new Color(0.55f, 0.62f, 0.68f);
             for (int row = 0; row < 3; row++)
             for (int col = 0; col < 4; col++)
