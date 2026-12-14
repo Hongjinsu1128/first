@@ -33,7 +33,7 @@ namespace Eldoria
         public void CreateStartingFactions(int count)
         {
             factions.Clear();
-            int safeCount = Mathf.Clamp(count, 2, 100);
+            int safeCount = Mathf.Clamp(count, 45, 54);
             for (int i = 0; i < safeCount; i++)
             {
                 factions.Add(new PrototypeFaction
@@ -119,14 +119,55 @@ namespace Eldoria
             return copy;
         }
 
+        public bool SetFactionProgress(string factionId, int settlements, int regions, int prestige,
+            int familyHeirlooms, int imperialHeirlooms)
+        {
+            PrototypeFaction faction = Find(factionId);
+            if (faction == null) return false;
+            faction.controlledSettlements = Mathf.Max(0, settlements);
+            faction.controlledRegions = Mathf.Max(0, regions);
+            faction.prestige = Mathf.Max(0, prestige);
+            if (faction.profile == null) faction.profile = new PrototypeRulerProfile();
+            faction.profile.settlements = faction.controlledSettlements;
+            faction.profile.regionsControlled = faction.controlledRegions;
+            faction.profile.prestige = faction.prestige;
+            faction.profile.familyHeirlooms = Mathf.Max(0, familyHeirlooms);
+            faction.profile.imperialHeirlooms = Mathf.Max(0, imperialHeirlooms);
+            faction.rank = PrototypeVassalRules.GetRulerRank(faction.profile);
+            return true;
+        }
+
         public void RefreshRank(string factionId)
         {
             PrototypeFaction faction = Find(factionId);
             if (faction == null) return;
+            if (faction.profile == null) faction.profile = new PrototypeRulerProfile();
             faction.profile.settlements = Mathf.Max(0, faction.controlledSettlements);
             faction.profile.regionsControlled = Mathf.Max(0, faction.controlledRegions);
             faction.profile.prestige = Mathf.Max(0, faction.prestige);
             faction.rank = PrototypeVassalRules.GetRulerRank(faction.profile);
+        }
+
+        public void RefreshAllRanks()
+        {
+            for (int i = 0; i < factions.Count; i++)
+                if (factions[i] != null) RefreshRank(factions[i].factionId);
+        }
+
+        public int CountIndependentFactions()
+        {
+            int count = 0;
+            for (int i = 0; i < factions.Count; i++)
+                if (factions[i] != null && factions[i].IsIndependent) count++;
+            return count;
+        }
+
+        public int CountFactionsAtRank(PrototypeRulerRank rank)
+        {
+            int count = 0;
+            for (int i = 0; i < factions.Count; i++)
+                if (factions[i] != null && factions[i].rank == rank) count++;
+            return count;
         }
 
         public bool TryAcceptVassal(string overlordId, string candidateId,
@@ -185,7 +226,7 @@ namespace Eldoria
 
         public bool Restore(List<PrototypeFaction> savedFactions)
         {
-            if (savedFactions == null || savedFactions.Count < 2 || savedFactions.Count > 100)
+            if (savedFactions == null || savedFactions.Count < 45 || savedFactions.Count > 54)
                 return false;
             var ids = new HashSet<string>();
             for (int i = 0; i < savedFactions.Count; i++)
