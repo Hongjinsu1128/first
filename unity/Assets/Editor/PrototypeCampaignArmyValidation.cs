@@ -166,9 +166,11 @@ namespace Eldoria.Editor
                 adjacentLand.isCapital = true;
                 adjacentLand.settlementId = "CAPITAL_AI_002";
             }
-            bool eliminatedByCapture;
-            bool capitalCaptured = setup && collapseTerritory.TryCaptureCapital(
-                "AI_001", "AI_002", targetCapital.x, targetCapital.z, out eliminatedByCapture);
+            bool eliminatedByCapture = false;
+            bool capitalCaptured = false;
+            if (setup)
+                capitalCaptured = collapseTerritory.TryCaptureCapital(
+                    "AI_001", "AI_002", targetCapital.x, targetCapital.z, out eliminatedByCapture);
             Check(capitalCaptured && eliminatedByCapture &&
                 collapseTerritory.IsFactionEliminated("AI_001") &&
                 collapseTerritory.CountOwnedTiles("AI_001") == 0,
