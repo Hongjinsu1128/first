@@ -190,11 +190,9 @@ namespace Eldoria.WorldPrototype
                 for (int i = 0; i < campaignBattles.Count; i++)
                 {
                     PrototypeCampaignBattleResult battle = campaignBattles[i];
-                    if (battle.territoryCaptured)
-                    {
-                        territoryChanged = true;
-                        RecordCampaignEvent(battle.attackerId + " captured territory from " + battle.defenderId + ".");
-                    }
+                    if (battle.territoryCaptured) territoryChanged = true;
+                    RecordCampaignEvent(battle.attackerId + " fought " + battle.defenderId +
+                        "; " + battle.winner + (battle.territoryCaptured ? " and captured a holding." : " at the frontier."));
                 }
                 int playerTileX = playerArmy == null ? 0 :
                     Mathf.Clamp(Mathf.FloorToInt(playerArmy.transform.position.x / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.width - 1);
@@ -217,11 +215,9 @@ namespace Eldoria.WorldPrototype
                             playerArmy.ApplyCampaignBattleLoss(battle.defenderLoss, summary);
                         else playerArmy.RecordCampaignDefenseResult(summary);
                     }
-                    if (battle.territoryCaptured)
-                    {
-                        territoryChanged = true;
-                        RecordCampaignEvent(battle.attackerId + " seized a frontier tile from PLAYER.");
-                    }
+                    RecordCampaignEvent(battle.attackerId + " attacked PLAYER's frontier; " +
+                        battle.winner + (battle.territoryCaptured ? " and seized a tile." : "."));
+                    if (battle.territoryCaptured) territoryChanged = true;
                 }
                 List<string> aiPeace = warSystem.EvaluateAiPeace(factionHierarchy, territoryWorld, territoryWorld.turn);
                 if (aiPeace.Count > 0)
@@ -1421,6 +1417,11 @@ namespace Eldoria.WorldPrototype
         public IReadOnlyList<string> GetCampaignChronicle()
         {
             return campaignChronicle;
+        }
+
+        public void RecordPlayerCampaignEvent(string message)
+        {
+            RecordCampaignEvent("PLAYER " + (message ?? string.Empty));
         }
 
         public PrototypeFactionHierarchy GetFactionHierarchy() { return factionHierarchy; }
