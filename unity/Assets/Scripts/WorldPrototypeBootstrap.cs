@@ -206,26 +206,33 @@ namespace Eldoria.WorldPrototype
 
         private PrototypeResourceBundle GetPlayerHourlyProduction()
         {
-            float wood = 0f, stone = 0f, iron = 0f, food = 0f, gold = 0f;
-            for (int i = 0; i < regionEconomies.Length; i++)
-            {
-                if (prototypeRegionOwners[i] != "Player" || regionEconomies[i] == null) continue;
-                wood += regionEconomies[i].woodPerHour;
-                stone += regionEconomies[i].stonePerHour;
-                iron += regionEconomies[i].ironPerHour;
-                food += regionEconomies[i].foodPerHour;
-                gold += regionEconomies[i].goldPerHour;
-            }
+            int wood = 0, stone = 0, iron = 0, food = 0, gold = 0;
             if (territoryWorld != null)
             {
                 PrototypeResourceBundle territoryProduction = territoryWorld.GetHourlyProduction("PLAYER");
-                wood += territoryProduction.wood; stone += territoryProduction.stone;
-                iron += territoryProduction.iron; food += territoryProduction.food;
+                wood += territoryProduction.wood;
+                stone += territoryProduction.stone;
+                iron += territoryProduction.iron;
+                food += territoryProduction.food;
                 gold += territoryProduction.gold;
+
+                // Industry belongs to land the player actually owns, not to a legacy
+                // pre-assigned 3x3 region label. Each developed province contributes
+                // only while at least one of its tiles remains under player control.
+                for (int i = 0; i < regionEconomies.Length; i++)
+                {
+                    PrototypeRegionEconomy economy = regionEconomies[i];
+                    if (economy == null || territoryWorld.CountOwnedTilesInRegion("PLAYER", i) == 0) continue;
+                    food += economy.farmLevel * 12;
+                    wood += economy.lumberLevel * 10;
+                    stone += economy.quarryLevel * 8;
+                    iron += economy.mineLevel * 5;
+                    gold += economy.marketLevel * 4;
+                }
             }
             if (diplomacySystem != null)
                 gold += diplomacySystem.GetTradeIncomeBonus("PLAYER", territoryWorld == null ? 0 : territoryWorld.turn);
-            return PrototypeResourceBundle.FromFloats(wood, stone, iron, food, gold);
+            return new PrototypeResourceBundle { wood=wood, stone=stone, iron=iron, food=food, gold=gold };
         }
 
         private PrototypeResourceBundle RemovePlayerResources(PrototypeResourceBundle requested)
@@ -963,30 +970,12 @@ namespace Eldoria.WorldPrototype
 
         private void TickPrototypeEconomy()
         {
-            float wood = 0f, stone = 0f, iron = 0f, food = 0f, gold = 0f;
-            for (int i = 0; i < regionEconomies.Length; i++)
-            {
-                if (prototypeRegionOwners[i] != "Player" || regionEconomies[i] == null) continue;
-                wood += regionEconomies[i].woodPerHour;
-                stone += regionEconomies[i].stonePerHour;
-                iron += regionEconomies[i].ironPerHour;
-                food += regionEconomies[i].foodPerHour;
-                gold += regionEconomies[i].goldPerHour;
-            }
-            if (territoryWorld != null)
-            {
-                PrototypeResourceBundle territoryProduction = territoryWorld.GetHourlyProduction("PLAYER");
-                wood += territoryProduction.wood; stone += territoryProduction.stone;
-                iron += territoryProduction.iron; food += territoryProduction.food;
-                gold += territoryProduction.gold;
-            }
-            if (diplomacySystem != null)
-                gold += diplomacySystem.GetTradeIncomeBonus("PLAYER", territoryWorld == null ? 0 : territoryWorld.turn);
-            fractionalProduction[0] += wood;
-            fractionalProduction[1] += stone;
-            fractionalProduction[2] += iron;
-            fractionalProduction[3] += food;
-            fractionalProduction[4] += gold;
+            PrototypeResourceBundle production = GetPlayerHourlyProduction();
+            fractionalProduction[0] += production.wood;
+            fractionalProduction[1] += production.stone;
+            fractionalProduction[2] += production.iron;
+            fractionalProduction[3] += production.food;
+            fractionalProduction[4] += production.gold;
             woodStock += Mathf.FloorToInt(fractionalProduction[0]); fractionalProduction[0] %= 1f;
             stoneStock += Mathf.FloorToInt(fractionalProduction[1]); fractionalProduction[1] %= 1f;
             ironStock += Mathf.FloorToInt(fractionalProduction[2]); fractionalProduction[2] %= 1f;
@@ -1220,9 +1209,13 @@ namespace Eldoria.WorldPrototype
             int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
             PrototypeRegionEconomy economy = regionEconomies[z * 3 + x];
             if (economy == null) return "REGION INDUSTRIES: unavailable";
-            return "REGION " + (z * 3 + x + 1) + "  FARM " + economy.farmLevel +
-                   "  LUMBER " + economy.lumberLevel + "  QUARRY " + economy.quarryLevel +
-                   "  MINE " + economy.mineLevel + "  MARKET " + economy.marketLevel;
+            int regionIndex = z * 3 + x;
+            int ownedTiles = territoryWorld == null ? 0 :
+                territoryWorld.CountOwnedTilesInRegion("PLAYER", regionIndex);
+            return "PROVINCE " + (regionIndex + 1) + "  OWNED TILES " + ownedTiles +
+                   "  FARM " + economy.farmLevel + "  LUMBER " + economy.lumberLevel +
+                   "  QUARRY " + economy.quarryLevel + "  MINE " + economy.mineLevel +
+                   "  MARKET " + economy.marketLevel;
         }
 
         public bool TryBuildRegionalIndustry(Vector3 worldPosition, string industry, out string message)
@@ -1235,9 +1228,9 @@ namespace Eldoria.WorldPrototype
             int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
             int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
             int index = z * 3 + x;
-            if (prototypeRegionOwners[index] != "Player")
+            if (territoryWorld == null || territoryWorld.CountOwnedTilesInRegion("PLAYER", index) <= 0)
             {
-                message = "You can only develop a region you control.";
+                message = "You can only develop a province containing land you actually control.";
                 return false;
             }
             PrototypeRegionEconomy economy = regionEconomies[index];
@@ -1289,20 +1282,12 @@ namespace Eldoria.WorldPrototype
 
         public string GetPrototypeEconomySummary()
         {
-            float wood = 0f, stone = 0f, iron = 0f, food = 0f, gold = 0f;
-            for (int i = 0; i < regionEconomies.Length; i++)
-            {
-                if (prototypeRegionOwners[i] != "Player" || regionEconomies[i] == null) continue;
-                wood += regionEconomies[i].woodPerHour;
-                stone += regionEconomies[i].stonePerHour;
-                iron += regionEconomies[i].ironPerHour;
-                food += regionEconomies[i].foodPerHour;
-                gold += regionEconomies[i].goldPerHour;
-            }
+            PrototypeResourceBundle production = GetPlayerHourlyProduction();
             return "STOCK W " + woodStock + " S " + stoneStock + " I " + ironStock +
                    " F " + foodStock + " G " + goldStock +
-                   "  |  /H +" + wood.ToString("0.0") + " +" + stone.ToString("0.0") +
-                   " +" + iron.ToString("0.0") + " +" + food.ToString("0.0") + " -" + playerFoodUpkeepPerHour + " +" + gold.ToString("0.0") +
+                   "  |  /H +" + production.wood + " +" + production.stone +
+                   " +" + production.iron + " +" + production.food +
+                   " -" + playerFoodUpkeepPerHour + " +" + production.gold +
                    (foodStock <= 0 ? "  |  FOOD SHORTAGE" : "");
         }
 
