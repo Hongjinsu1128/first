@@ -265,7 +265,7 @@ namespace Eldoria
 
                 int playerDistance = Mathf.Abs(playerPosition.tileX - px) +
                     Mathf.Abs(playerPosition.tileZ - pz);
-                if (playerDistance > 2) continue;
+                if (playerForce != null && playerForce.Total > 0 && playerDistance > 2) continue;
 
                 PrototypeTerritoryTile playerBorder = territory.GetTile(px, pz);
                 if (playerBorder == null || playerBorder.ownerFactionId != "PLAYER") continue;
