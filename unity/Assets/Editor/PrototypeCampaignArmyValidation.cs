@@ -242,10 +242,30 @@ namespace Eldoria.Editor
                 playerDefenseWars, 1, weakPlayerForce,
                 playerDefenseCapital.x, playerDefenseCapital.z);
             Check(playerDefenseBattles.Count == 1 && playerDefenseBattles[0].territoryCaptured &&
+                playerDefenseBattles[0].playerArmyEngaged &&
+                !playerDefenseTerritory.IsFactionEliminated("PLAYER"),
+                "A nearby field army personally defends the frontier and its capital can fall");
+
+            if (playerDefenseBattles.Count > 0)
+                weakPlayerForce.ApplyLoss(playerDefenseBattles[0].defenderLoss);
+            int localGarrisonBattles = 0;
+            for (int turn = 2; turn <= 30 && !playerDefenseTerritory.IsFactionEliminated("PLAYER"); turn++)
+            {
+                List<PrototypeCampaignBattleResult> siege = playerDefenseArmies.AdvancePlayerDefenseHour(
+                    playerDefenseHierarchy, playerDefenseTerritory, playerDefenseAi.Nations,
+                    playerDefenseWars, turn, weakPlayerForce,
+                    playerDefenseCapital.x, playerDefenseCapital.z);
+                for (int battle = 0; battle < siege.Count; battle++)
+                {
+                    if (!siege[battle].playerArmyEngaged) localGarrisonBattles++;
+                    else weakPlayerForce.ApplyLoss(siege[battle].defenderLoss);
+                }
+            }
+            Check(localGarrisonBattles > 0 &&
                 playerDefenseTerritory.IsFactionEliminated("PLAYER") &&
                 playerDefenseHierarchy.Find("PLAYER").isEliminated &&
                 playerDefenseWars.GetActiveWar("AI_001", "PLAYER") == null,
-                "An undefended capital falls to an AI invasion and triggers player defeat");
+                "AI armies can reduce local settlement garrisons and eventually eliminate a realm without teleporting the field army");
             var collapseRestore = new PrototypeTerritoryWorld();
             Check(collapseRestore.Restore(collapseTerritory.width, collapseTerritory.height,
                 collapseTerritory.seed, collapseTerritory.turn, collapseTerritory.factionIds,
