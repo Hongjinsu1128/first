@@ -27,6 +27,62 @@ namespace Eldoria
     /// </summary>
     public static class PrototypeFactionDiplomacy
     {
+        public static List<PrototypeAiDiplomacyDecision> EvaluateAutonomousVassalOffers(
+            PrototypeFactionHierarchy hierarchy, PrototypeTerritoryWorld territory,
+            IReadOnlyList<PrototypeAiNationState> aiNations, PrototypeWarSystem wars)
+        {
+            var proposals = new List<PrototypeAiVassalProposal>();
+            if (hierarchy == null || territory == null || aiNations == null) return new List<PrototypeAiDiplomacyDecision>();
+            hierarchy.RefreshAllRanks();
+
+            for (int i = 0; i < aiNations.Count; i++)
+            {
+                PrototypeAiNationState overlordState = aiNations[i];
+                if (overlordState == null) continue;
+                PrototypeFaction overlord = hierarchy.Find(overlordState.factionId);
+                if (overlord == null || overlord.isPlayer || !overlord.IsIndependent ||
+                    overlord.rank == PrototypeRulerRank.Lord ||
+                    hierarchy.CountVassals(overlord.factionId) >= PrototypeVassalRules.GetMaxVassals(overlord.rank))
+                    continue;
+
+                List<string> neighbors = territory.GetAdjacentFactionIds(overlord.factionId);
+                for (int n = 0; n < neighbors.Count; n++)
+                {
+                    PrototypeFaction candidate = hierarchy.Find(neighbors[n]);
+                    if (candidate == null || candidate.isPlayer || !candidate.IsIndependent ||
+                        (wars != null && wars.GetActiveWar(overlord.factionId, candidate.factionId) != null))
+                        continue;
+                    PrototypeAiNationState candidateState = FindNation(aiNations, candidate.factionId);
+                    if (candidateState == null) continue;
+                    var relationship = new PrototypeVassalRecord {
+                        vassalId = candidate.factionId,
+                        policy = PrototypeTributePolicy.Standard,
+                        discontent = 0,
+                        powerRatio = overlordState.MilitaryStrength / (float)Mathf.Max(1, candidateState.MilitaryStrength),
+                        hasExistingOverlord = false,
+                        overlordPrestigeHigher = overlord.prestige > candidate.prestige,
+                        isAdjacent = true,
+                        sharesEnemy = wars != null && wars.SharesActiveEnemy(overlord.factionId, candidate.factionId),
+                        warPressure = wars != null && wars.IsFactionAtWar(candidate.factionId) ? 25f : 0f
+                    };
+                    proposals.Add(new PrototypeAiVassalProposal {
+                        overlordId = overlord.factionId,
+                        candidateId = candidate.factionId,
+                        relationship = relationship
+                    });
+                }
+            }
+            return EvaluateVassalProposals(hierarchy, proposals);
+        }
+
+        private static PrototypeAiNationState FindNation(
+            IReadOnlyList<PrototypeAiNationState> nations, string factionId)
+        {
+            for (int i = 0; i < nations.Count; i++)
+                if (nations[i] != null && nations[i].factionId == factionId) return nations[i];
+            return null;
+        }
+
         public static List<PrototypeAiDiplomacyDecision> EvaluateVassalProposals(
             PrototypeFactionHierarchy hierarchy, IList<PrototypeAiVassalProposal> proposals)
         {
