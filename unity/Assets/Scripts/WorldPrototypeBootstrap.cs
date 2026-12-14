@@ -709,7 +709,11 @@ namespace Eldoria.WorldPrototype
         public void ApplyPlayerVassalStrikeLosses(List<PrototypeVassalDispatchRecord> dispatches, float lossRatio)
         {
             if (campaignArmySystem != null && aiNationSimulation != null)
+            {
                 campaignArmySystem.ApplyVassalStrikeLosses(dispatches, aiNationSimulation.Nations, lossRatio);
+                SyncAiFactionProgress();
+                UpdateCampaignArmyMarkers();
+            }
         }
 
         public string GetCampaignArmySummary()
