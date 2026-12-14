@@ -191,12 +191,27 @@ namespace Eldoria.Editor
                 adjacentLand.isLand && string.IsNullOrEmpty(adjacentLand.ownerFactionId);
             if (setup)
             {
-                winnerCapital.ownerFactionId = string.Empty;
-                winnerCapital.isCapital = false;
-                winnerCapital.settlementId = string.Empty;
+                for (int i = 0; i < collapseTerritory.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile tile = collapseTerritory.tiles[i];
+                    if (tile == null) continue;
+                    if (tile.ownerFactionId == "AI_001" && tile != targetCapital ||
+                        tile.ownerFactionId == "AI_002")
+                    {
+                        tile.ownerFactionId = string.Empty;
+                        tile.isCapital = false;
+                        tile.settlementId = string.Empty;
+                        tile.garrisonSpearmen = 0; tile.garrisonArchers = 0;
+                        tile.wallLevel = 0; tile.buildingLevel = 0; tile.loyalty = 100;
+                        tile.heirloomOwnerFactionId = string.Empty;
+                        tile.imperialHeirloomOwnerFactionId = string.Empty;
+                    }
+                }
                 adjacentLand.ownerFactionId = "AI_002";
                 adjacentLand.isCapital = true;
                 adjacentLand.settlementId = "CAPITAL_AI_002";
+                adjacentLand.garrisonSpearmen = 12; adjacentLand.garrisonArchers = 6;
+                adjacentLand.wallLevel = 2; adjacentLand.buildingLevel = 2; adjacentLand.loyalty = 100;
             }
             var collapseWar = new PrototypeWarSystem();
             string collapseWarReason;
