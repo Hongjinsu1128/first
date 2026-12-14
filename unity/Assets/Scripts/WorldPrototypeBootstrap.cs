@@ -28,7 +28,10 @@ namespace Eldoria.WorldPrototype
         private Transform generatedRoot;
         private static readonly Dictionary<Color32, Material> MaterialCache = new Dictionary<Color32, Material>();
 
-        private void Start()\n        {\n            Generate();\n        }
+        private void Start()
+        {
+            Generate();
+        }
 
         [ContextMenu("Generate Prototype World")]
         public void Generate()
