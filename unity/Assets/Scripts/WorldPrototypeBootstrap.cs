@@ -1048,10 +1048,21 @@ namespace Eldoria.WorldPrototype
             renderer.receiveShadows = false;
         }
 
+        private struct RoadNode : System.IComparable<RoadNode>
+        {
+            public float score;
+            public int index;
+            public int CompareTo(RoadNode other)
+            {
+                int byScore = score.CompareTo(other.score);
+                return byScore != 0 ? byScore : index.CompareTo(other.index);
+            }
+        }
+
         private void BuildRoadNetwork()
         {
-            // Presentation-only dirt roads connect the keep to three small settlements.
-            // Paths follow sampled terrain height; they do not define campaign movement costs.
+            // Settlements are authored landmarks; their connecting roads are routed over the
+            // generated landform, preferring gentle slopes and avoiding water.
             float size = mapSize * cellSize;
             Vector2 keep = new Vector2(size * 0.70f, size * 0.58f);
             Vector2 westHamlet = new Vector2(size * 0.43f, size * 0.42f);
@@ -1059,15 +1070,145 @@ namespace Eldoria.WorldPrototype
             Vector2 eastHamlet = new Vector2(size * 0.86f, size * 0.73f);
             Vector2 westernCity = new Vector2(size * 0.22f, size * 0.55f);
             Vector2 southernMarket = new Vector2(size * 0.55f, size * 0.86f);
-            CreateRoad("West Trade Road", westHamlet, keep, cellSize * 0.34f);
-            CreateRoad("North Ridge Road", northHamlet, keep, cellSize * 0.30f);
-            CreateRoad("East Village Road", keep, eastHamlet, cellSize * 0.32f);
-            CreateRoad("Western King's Road", westernCity, westHamlet, cellSize * 0.40f);
-            CreateRoad("Southern Market Road", keep, southernMarket, cellSize * 0.38f);
+            CreateTerrainRoad("West Trade Road", westHamlet, keep, cellSize * 0.34f);
+            CreateTerrainRoad("North Ridge Road", northHamlet, keep, cellSize * 0.30f);
+            CreateTerrainRoad("East Village Road", keep, eastHamlet, cellSize * 0.32f);
+            CreateTerrainRoad("Western King's Road", westernCity, westHamlet, cellSize * 0.40f);
+            CreateTerrainRoad("Southern Market Road", keep, southernMarket, cellSize * 0.38f);
             CreateHamlet("West Hamlet", westHamlet, 7);
             CreateHamlet("North Hamlet", northHamlet, 6);
             CreateHamlet("East Hamlet", eastHamlet, 8);
             CreateHamlet("Southern Market", southernMarket, 11);
+        }
+
+        private bool IsRoadCellWalkable(int x, int z, int resolution, float step)
+        {
+            if (x < 0 || z < 0 || x >= resolution || z >= resolution) return false;
+            float px = x * step, pz = z * step;
+            return CoastDistance(px, pz) > 0.015f && HeightAt(px, pz) > 0.12f;
+        }
+
+        private int SnapRoadCell(Vector2 point, int resolution, float step)
+        {
+            int sx = Mathf.Clamp(Mathf.RoundToInt(point.x / step), 0, resolution - 1);
+            int sz = Mathf.Clamp(Mathf.RoundToInt(point.y / step), 0, resolution - 1);
+            int best = -1;
+            float bestDistance = float.MaxValue;
+            for (int radius = 0; radius <= 8 && best < 0; radius++)
+            for (int z = sz - radius; z <= sz + radius; z++)
+            for (int x = sx - radius; x <= sx + radius; x++)
+            {
+                if (Mathf.Max(Mathf.Abs(x - sx), Mathf.Abs(z - sz)) != radius) continue;
+                if (!IsRoadCellWalkable(x, z, resolution, step)) continue;
+                float distance = (new Vector2(x * step, z * step) - point).sqrMagnitude;
+                if (distance < bestDistance) { bestDistance = distance; best = z * resolution + x; }
+            }
+            return best;
+        }
+
+        private void CreateTerrainRoad(string roadName, Vector2 start, Vector2 end, float halfWidth)
+        {
+            const int resolution = 64;
+            float worldSize = mapSize * cellSize;
+            float step = worldSize / (resolution - 1);
+            int startCell = SnapRoadCell(start, resolution, step);
+            int goalCell = SnapRoadCell(end, resolution, step);
+            if (startCell < 0 || goalCell < 0) return;
+
+            int count = resolution * resolution;
+            var costs = new float[count];
+            var parents = new int[count];
+            var closed = new bool[count];
+            for (int i = 0; i < count; i++) { costs[i] = float.PositiveInfinity; parents[i] = -1; }
+            var open = new SortedSet<RoadNode>();
+            costs[startCell] = 0f;
+            open.Add(new RoadNode { score = RoadHeuristic(startCell, goalCell, resolution), index = startCell });
+            int[,] dirs = { { -1,-1 }, { 0,-1 }, { 1,-1 }, { -1,0 }, { 1,0 }, { -1,1 }, { 0,1 }, { 1,1 } };
+
+            while (open.Count > 0)
+            {
+                RoadNode node = open.Min;
+                open.Remove(node);
+                int current = node.index;
+                if (closed[current]) continue;
+                if (current == goalCell) break;
+                closed[current] = true;
+                int x = current % resolution, z = current / resolution;
+                float currentHeight = HeightAt(x * step, z * step);
+                for (int d = 0; d < 8; d++)
+                {
+                    int nx = x + dirs[d, 0], nz = z + dirs[d, 1];
+                    if (!IsRoadCellWalkable(nx, nz, resolution, step)) continue;
+                    int next = nz * resolution + nx;
+                    if (closed[next]) continue;
+                    float nextHeight = HeightAt(nx * step, nz * step);
+                    float horizontal = step * (dirs[d, 0] != 0 && dirs[d, 1] != 0 ? 1.4142f : 1f);
+                    float slope = Mathf.Abs(nextHeight - currentHeight) / Mathf.Max(0.01f, horizontal);
+                    if (slope > 0.95f) continue;
+                    float forestPenalty = MoistureAt(nx * step, nz * step) > 0.62f ? 0.12f : 0f;
+                    float tentative = costs[current] + horizontal * (1f + slope * 3.2f + forestPenalty);
+                    if (tentative >= costs[next]) continue;
+                    costs[next] = tentative;
+                    parents[next] = current;
+                    open.Add(new RoadNode { score = tentative + RoadHeuristic(next, goalCell, resolution), index = next });
+                }
+            }
+            if (startCell != goalCell && parents[goalCell] < 0) return;
+            var reverse = new List<Vector2>();
+            int cursor = goalCell;
+            while (cursor >= 0 && reverse.Count <= count)
+            {
+                reverse.Add(new Vector2((cursor % resolution) * step, (cursor / resolution) * step));
+                if (cursor == startCell) break;
+                cursor = parents[cursor];
+            }
+            if (reverse.Count < 2 || cursor != startCell) return;
+            reverse.Reverse();
+            DrawTerrainRoad(roadName, reverse, halfWidth);
+        }
+
+        private static float RoadHeuristic(int a, int b, int resolution)
+        {
+            int dx = Mathf.Abs(a % resolution - b % resolution);
+            int dz = Mathf.Abs(a / resolution - b / resolution);
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        private void DrawTerrainRoad(string roadName, List<Vector2> path, float halfWidth)
+        {
+            var vertices = new Vector3[path.Count * 2];
+            var uv = new Vector2[vertices.Length];
+            var triangles = new int[(path.Count - 1) * 6];
+            float travelled = 0f;
+            for (int i = 0; i < path.Count; i++)
+            {
+                if (i > 0) travelled += Vector2.Distance(path[i - 1], path[i]);
+                Vector2 tangent = (path[Mathf.Min(i + 1, path.Count - 1)] - path[Mathf.Max(i - 1, 0)]).normalized;
+                Vector2 side = new Vector2(-tangent.y, tangent.x);
+                float width = halfWidth * Mathf.Lerp(0.82f, 1f, Mathf.Clamp01((float)i / (path.Count - 1)));
+                float y = HeightAt(path[i].x, path[i].y) + 0.075f;
+                int v = i * 2;
+                vertices[v] = new Vector3(path[i].x + side.x * width, y, path[i].y + side.y * width);
+                vertices[v + 1] = new Vector3(path[i].x - side.x * width, y, path[i].y - side.y * width);
+                uv[v] = new Vector2(0f, travelled / Mathf.Max(1f, cellSize * 2f));
+                uv[v + 1] = new Vector2(1f, uv[v].y);
+                if (i < path.Count - 1)
+                {
+                    int k = i * 6;
+                    triangles[k] = v; triangles[k + 1] = v + 2; triangles[k + 2] = v + 1;
+                    triangles[k + 3] = v + 1; triangles[k + 4] = v + 2; triangles[k + 5] = v + 3;
+                }
+            }
+            var mesh = new Mesh { name = roadName + " Mesh" };
+            mesh.vertices = vertices; mesh.triangles = triangles; mesh.uv = uv;
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            var road = new GameObject(roadName);
+            road.transform.SetParent(generatedRoot, false);
+            road.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = road.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = CreateSimpleMaterial(new Color(0.34f, 0.27f, 0.18f));
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
 
         private void CreateRoad(string roadName, Vector2 start, Vector2 end, float halfWidth)
@@ -1277,7 +1418,7 @@ namespace Eldoria.WorldPrototype
             // Coastal port district, connected visually to the western borough by a trade road.
             Vector2 port = new Vector2(coastX, coastZ);
             Vector2 borough = new Vector2(size * 0.22f, size * 0.55f);
-            CreateRoad("Western Harbor Road", port, borough, cellSize * 0.34f);
+            CreateTerrainRoad("Western Harbor Road", port, borough, cellSize * 0.34f);
             CreateHamlet("Saltwind Harbor", port, 9);
 
             var harbor = new GameObject("Saltwind Harbor Works");
