@@ -141,7 +141,7 @@ namespace Eldoria.WorldPrototype
                 for (int i = 0; i < results.Count; i++)
                 {
                     PrototypeAiTurnResult result = results[i];
-                    if (result.territoryClaimed) territoryChanged = true;
+                    if (result.territoryClaimed || result.settlementFounded) territoryChanged = true;
                     if (result.tributePaid && result.tribute != null)
                     {
                         if (result.overlordId == "PLAYER") AddPlayerResources(result.tribute);
@@ -459,6 +459,35 @@ namespace Eldoria.WorldPrototype
                 Mathf.Max(1, territoryWorld.CountOwnedRegions("PLAYER")),
                 player.prestige, territoryWorld.CountOwnedFamilyHeirlooms("PLAYER"),
                 territoryWorld.CountOwnedImperialHeirlooms("PLAYER"));
+        }
+
+        public bool TryEstablishPlayerSettlement(out string reason)
+        {
+            if (!IsCampaignRunning() || territoryWorld == null || factionHierarchy == null ||
+                factionHierarchy.Find("PLAYER") == null || factionHierarchy.Find("PLAYER").isEliminated)
+            {
+                reason = "The player realm is not available for settlement works.";
+                return false;
+            }
+            const int woodCost = 60, stoneCost = 30, goldCost = 40;
+            if (woodStock < woodCost || stoneStock < stoneCost || goldStock < goldCost)
+            {
+                reason = "Founding a settlement requires W60, S30, G40.";
+                return false;
+            }
+            PrototypeTerritoryTile founded;
+            if (!territoryWorld.TryEstablishSettlement("PLAYER", territoryWorld.turn, out founded))
+            {
+                reason = "No suitable unbuilt tile remains inside your connected realm.";
+                return false;
+            }
+            woodStock -= woodCost; stoneStock -= stoneCost; goldStock -= goldCost;
+            PrototypeFaction player = factionHierarchy.Find("PLAYER");
+            player.prestige += 12;
+            SyncPlayerFactionProgress();
+            BuildTerritoryBorders();
+            reason = "Founded " + founded.settlementId + ". Realm prestige +12.";
+            return true;
         }
 
         public bool TryPlayerClaimAdjacent()
