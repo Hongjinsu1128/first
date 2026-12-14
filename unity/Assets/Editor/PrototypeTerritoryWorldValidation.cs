@@ -52,6 +52,22 @@ namespace Eldoria.Editor
                  world.GetTile(claimed.x, claimed.z + 1) != null && world.GetTile(claimed.x, claimed.z + 1).ownerFactionId == "AI_001");
             Check(adjacent, "Expansion never creates a disconnected territorial claim");
 
+            bool nonAdjacentRejected = false;
+            for (int z = 0; z < world.height && !nonAdjacentRejected; z++)
+            for (int x = 0; x < world.width && !nonAdjacentRejected; x++)
+            {
+                PrototypeTerritoryTile t = world.GetTile(x, z);
+                if (t == null || !t.isLand || !string.IsNullOrEmpty(t.ownerFactionId)) continue;
+                bool touchesPlayer =
+                    (world.GetTile(x - 1, z) != null && world.GetTile(x - 1, z).ownerFactionId == "PLAYER") ||
+                    (world.GetTile(x + 1, z) != null && world.GetTile(x + 1, z).ownerFactionId == "PLAYER") ||
+                    (world.GetTile(x, z - 1) != null && world.GetTile(x, z - 1).ownerFactionId == "PLAYER") ||
+                    (world.GetTile(x, z + 1) != null && world.GetTile(x, z + 1).ownerFactionId == "PLAYER");
+                if (!touchesPlayer)
+                    nonAdjacentRejected = !world.TryClaimTile("PLAYER", x, z, 2);
+            }
+            Check(nonAdjacentRejected, "Player cannot claim disconnected non-adjacent land");
+
             var savedTiles = world.CreateSaveCopy();
             var restored = new PrototypeTerritoryWorld();
             Check(restored.Restore(world.width, world.height, world.seed, world.turn,
@@ -61,7 +77,9 @@ namespace Eldoria.Editor
                 "Restored ownership counts match the source world");
 
             var malformed = world.CreateSaveCopy();
-            malformed[0].isCapital = false;
+            for (int i = 0; i < malformed.Count; i++)
+                if (malformed[i].isCapital && malformed[i].ownerFactionId == "PLAYER")
+                { malformed[i].isCapital = false; break; }
             var rejected = new PrototypeTerritoryWorld();
             Check(!rejected.Restore(world.width, world.height, world.seed, world.turn,
                 new List<string>(world.factionIds), malformed),
