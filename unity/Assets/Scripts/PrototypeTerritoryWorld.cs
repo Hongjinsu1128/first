@@ -597,7 +597,7 @@ namespace Eldoria
         public bool Restore(int savedWidth, int savedHeight, int savedSeed, int savedTurn,
             List<string> savedFactionIds, List<PrototypeTerritoryTile> savedTiles)
         {
-            if (savedWidth < 8 || savedHeight < 8 || savedFactionIds == null ||
+            if (savedWidth < 16 || savedHeight < 16 || savedFactionIds == null ||
                 savedFactionIds.Count < 45 || savedFactionIds.Count > 54 ||
                 savedTiles == null || savedTiles.Count != savedWidth * savedHeight) return false;
             var ids = new HashSet<string>();
