@@ -158,6 +158,31 @@ namespace Eldoria
             return 0;
         }
 
+        public bool IsFactionAtWar(string factionId)
+        {
+            return HasActiveWarForFaction(factionId);
+        }
+
+        public bool SharesActiveEnemy(string factionA, string factionB)
+        {
+            var enemies = new HashSet<string>();
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord w = wars[i];
+                if (w == null || !w.isActive) continue;
+                if (w.attackerId == factionA) enemies.Add(w.defenderId);
+                else if (w.defenderId == factionA) enemies.Add(w.attackerId);
+            }
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord w = wars[i];
+                if (w == null || !w.isActive) continue;
+                if ((w.attackerId == factionB && enemies.Contains(w.defenderId)) ||
+                    (w.defenderId == factionB && enemies.Contains(w.attackerId))) return true;
+            }
+            return false;
+        }
+
         public bool AddWarScore(string sideId, string opponentId, int scoreDelta)
         {
             PrototypeWarRecord war = GetActiveWar(sideId, opponentId);
