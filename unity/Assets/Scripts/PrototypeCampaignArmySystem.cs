@@ -299,7 +299,8 @@ namespace Eldoria
                 PrototypeForce attackerForce = ToForce(attacker);
                 PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
                     attackerForce, defenderForce, playerBorder.wallLevel,
-                    playerBorder.buildingLevel, playerBorder.loyalty, terrain, true);
+                    playerBorder.buildingLevel, playerBorder.loyalty, terrain,
+                    playerBorder.garrisonSpearmen + playerBorder.garrisonArchers > 0);
                 ApplyLoss(attacker, combat.attackerLoss);
                 defenderForce.ApplyLoss(combat.defenderLoss);
                 result.winner = combat.winner;
