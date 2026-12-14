@@ -249,6 +249,15 @@ namespace Eldoria
             return true;
         }
 
+        public bool SetVassalPolicy(string overlordId, string vassalId, PrototypeTributePolicy policy)
+        {
+            PrototypeFaction vassal = Find(vassalId);
+            if (vassal == null || vassal.overlordId != overlordId || vassal.vassalTerms == null ||
+                !Enum.IsDefined(typeof(PrototypeTributePolicy), policy)) return false;
+            vassal.vassalTerms.policy = policy;
+            return true;
+        }
+
         public bool ReleaseVassal(string overlordId, string vassalId)
         {
             PrototypeFaction candidate = Find(vassalId);
