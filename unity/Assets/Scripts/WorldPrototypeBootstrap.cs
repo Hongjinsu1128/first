@@ -975,12 +975,13 @@ namespace Eldoria.WorldPrototype
                 if (used.Contains(source)) continue;
                 var branch = new List<Vector2>();
                 var branchCells = new List<int>();
+                var branchVisited = new HashSet<int>();
                 int current = source;
                 bool joinsMain = false;
                 while (current >= 0 && branch.Count < DrainageGrid * DrainageGrid)
                 {
                     if (mainCells.Contains(current)) { joinsMain = true; break; }
-                    if (!used.Add(current)) break;
+                    if (used.Contains(current) || !branchVisited.Add(current)) break;
                     branchCells.Add(current);
                     int x = current % DrainageGrid, z = current / DrainageGrid;
                     branch.Add(new Vector2(x * drainageStep, z * drainageStep));
