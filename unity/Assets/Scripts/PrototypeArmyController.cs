@@ -253,7 +253,6 @@ namespace Eldoria.WorldPrototype
                 enemy.SetCapturedAppearance();
                 if (worldBootstrap != null)
                 {
-                    worldBootstrap.CaptureRegionAt(enemy.transform.position);
                     worldBootstrap.TryCaptureEnemyTerritory(enemy.factionId, enemy.transform.position);
                 }
             }
