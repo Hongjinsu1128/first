@@ -143,3 +143,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added Editor checks for 900 tiles, all nine regions, 45/50/54 faction counts, unique land capitals, connected landmass, save/restore, and malformed tile rejection. Run via **Eldoria > Validation > Run 30x30 Campaign World Checks**.
 - The field-command HUD now reports campaign dimensions, land-tile count, region count, sovereign count, and the separate political hierarchy summary.
 - This is the campaign data foundation, not yet a fully playable 30×30 map renderer. The Unity scene still renders its separate 60×60 art fixture; campaign tile ownership is not yet visualized on that terrain, and AI expansion/war/diplomacy scheduling still needs to operate on these campaign tiles.
+
+
+## Foundation 47 — retire fixed 30x30 campaign grid
+
+- The fixed 30x30 / 900-tile campaign data layer has been retired by design decision.
+- Removed the duplicate campaign grid, its 30x30 validation menu, bootstrap generation/save/restore integration, and its HUD summary.
+- The Unity world fixture remains 60x60 by default and is the single world presentation foundation; dimensions remain configurable rather than a new permanent hard limit.
+- The 45–54 faction roster and political hierarchy are retained. This change does not yet implement faction territory simulation; that work proceeds in the campaign systems sequence.
+- CORE SPEC dimension wording is superseded: no fixed 30x30 map or nine fixed 10x10 regions.
