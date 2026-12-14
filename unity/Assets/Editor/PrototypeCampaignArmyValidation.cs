@@ -217,6 +217,34 @@ namespace Eldoria.Editor
                 siegeArmies.FindArmy("AI_002") == null &&
                 siegeWars.GetActiveWar("AI_001", "AI_002") == null,
                 "A victorious campaign army captures the last capital and removes the defeated realm");
+
+            var playerDefenseHierarchy = new PrototypeFactionHierarchy();
+            playerDefenseHierarchy.CreateStartingFactions(45);
+            var playerDefenseTerritory = new PrototypeTerritoryWorld();
+            Check(playerDefenseTerritory.Generate(width, height, 99175, ids, land, terrain) &&
+                PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER"),
+                "AI invasion frontier is prepared against the player's capital");
+            var playerDefenseAi = new PrototypeAiNationSimulation();
+            playerDefenseAi.Initialize(playerDefenseHierarchy);
+            playerDefenseAi.Nations[0].spearmen = 200;
+            playerDefenseAi.Nations[0].archers = 0;
+            playerDefenseAi.Nations[0].cavalry = 0;
+            var playerDefenseWars = new PrototypeWarSystem();
+            Check(playerDefenseWars.DeclareWar(playerDefenseHierarchy, playerDefenseTerritory,
+                "AI_001", "PLAYER", 0, out reason), "AI can declare a border war against the player");
+            var playerDefenseArmies = new PrototypeCampaignArmySystem();
+            playerDefenseArmies.Initialize(playerDefenseHierarchy, playerDefenseTerritory);
+            PrototypeTerritoryTile playerDefenseCapital = FindCapital(playerDefenseTerritory, "PLAYER");
+            var weakPlayerForce = new PrototypeForce { spearman=1 };
+            var playerDefenseBattles = playerDefenseArmies.AdvancePlayerDefenseHour(
+                playerDefenseHierarchy, playerDefenseTerritory, playerDefenseAi.Nations,
+                playerDefenseWars, 1, weakPlayerForce,
+                playerDefenseCapital.x, playerDefenseCapital.z);
+            Check(playerDefenseBattles.Count == 1 && playerDefenseBattles[0].territoryCaptured &&
+                playerDefenseTerritory.IsFactionEliminated("PLAYER") &&
+                playerDefenseHierarchy.Find("PLAYER").isEliminated &&
+                playerDefenseWars.GetActiveWar("AI_001", "PLAYER") == null,
+                "An undefended capital falls to an AI invasion and triggers player defeat");
             var collapseRestore = new PrototypeTerritoryWorld();
             Check(collapseRestore.Restore(collapseTerritory.width, collapseTerritory.height,
                 collapseTerritory.seed, collapseTerritory.turn, collapseTerritory.factionIds,
