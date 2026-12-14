@@ -207,3 +207,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Trade pacts add recurring gold income to both AI and player economies. Treaty state and relation scores persist in local saves.
 - Added Editor checks for treaty rejection/acceptance, war blocking, treaty breaking, trade income, and save/restore. Run via **Eldoria > Validation > Run Campaign Diplomacy Checks**.
 - Alliance military support, trade routes/caravans, resource-specific trade agreements, diplomatic envoys, and treaty negotiations with non-neighboring powers remain unimplemented.
+
+
+## Foundation 53 — AI campaign armies and frontier battles
+
+- Every AI sovereign receives a persistent campaign army positioned at its capital. Army positions, targets, orders, cooldowns, and last battle turn are saved.
+- During active AI-versus-AI wars, both armies path through their own connected territory toward the nearest non-capital frontier pair. They meet at the border and resolve a deterministic battle using the shared combat rules and terrain class.
+- Battle casualties update the participating AI nation forces. A decisive victory can transfer one connected non-capital border tile, move the victorious army into the captured tile, and update settlement/region/relic progress and war score.
+- AI armies are rendered as faction-colored banners on the 3D world and update when campaign turns advance.
+- Added Editor checks for border movement, combat resolution, territorial capture, war-score changes, and army save/restore. Run via **Eldoria > Validation > Run Campaign Army Checks**.
+- Player field combat still uses the existing player army and frontier garrison integration. AI-versus-player strategic army movement, vassal joint attacks, siege engines, multi-army formations, retreats/reinforcements, and tactical battle scenes remain unfinished.
