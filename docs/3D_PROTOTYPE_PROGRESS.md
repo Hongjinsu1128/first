@@ -213,7 +213,8 @@ This is presentation-only blockout work. It does not change campaign map size, d
 
 - Every AI sovereign receives a persistent campaign army positioned at its capital. Army positions, targets, orders, cooldowns, and last battle turn are saved.
 - During active AI-versus-AI wars, both armies path through their own connected territory toward the nearest non-capital frontier pair. They meet at the border and resolve a deterministic battle using the shared combat rules and terrain class.
-- Battle casualties update the participating AI nation forces. A decisive victory can transfer one connected non-capital border tile, move the victorious army into the captured tile, and update settlement/region/relic progress and war score.
+- Battle casualties update the participating AI nation forces. Direct vassals can dispatch policy-based troop shares to their overlord's AI war; dispatched troops take proportional casualties. A decisive victory can transfer one connected non-capital border tile, move the victorious army into the captured tile, and update settlement/region/relic progress and war score.
+- AI wars reaching a decisive score can conclude automatically with a border settlement; army positions are reconciled after the transfer.
 - AI armies are rendered as faction-colored banners on the 3D world and update when campaign turns advance.
 - Added Editor checks for border movement, combat resolution, territorial capture, war-score changes, and army save/restore. Run via **Eldoria > Validation > Run Campaign Army Checks**.
-- Player field combat still uses the existing player army and frontier garrison integration. AI-versus-player strategic army movement, vassal joint attacks, siege engines, multi-army formations, retreats/reinforcements, and tactical battle scenes remain unfinished.
+- Player field combat still uses the existing player army and frontier garrison integration. Player-side vassal dispatch, AI-versus-player strategic army movement, siege engines, multi-army formations, retreats/reinforcements, and tactical battle scenes remain unfinished.
