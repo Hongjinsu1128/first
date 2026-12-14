@@ -48,6 +48,9 @@ namespace Eldoria.WorldPrototype
             save.playerCavalry = playerForce.cavalry;
             save.playerRam = playerForce.ram;
             save.playerCatapult = playerForce.catapult;
+            save.selectedCommand = selectedCommand;
+            save.lastBattleSummary = lastBattleSummary;
+            save.battleLog = battleLog.ToArray();
         }
 
         public void ReadSaveData(PrototypeWorldSaveData save)
@@ -62,6 +65,15 @@ namespace Eldoria.WorldPrototype
                 catapult = Mathf.Max(0, save.playerCatapult)
             };
             transform.position = save.armyPosition;
+            selectedCommand = save.selectedCommand == "raid" || save.selectedCommand == "skirmish" ||
+                save.selectedCommand == "assault" ? save.selectedCommand : "assault";
+            lastBattleSummary = string.IsNullOrEmpty(save.lastBattleSummary) ? "No battles yet." : save.lastBattleSummary;
+            battleLog.Clear();
+            if (save.battleLog != null)
+            {
+                for (int i = 0; i < save.battleLog.Length && i < 5; i++)
+                    if (!string.IsNullOrEmpty(save.battleLog[i])) battleLog.Add(save.battleLog[i]);
+            }
             hasDestination = false;
             route.Clear();
             routeIndex = 0;
