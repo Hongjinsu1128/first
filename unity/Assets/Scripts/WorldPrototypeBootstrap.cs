@@ -26,6 +26,7 @@ namespace Eldoria.WorldPrototype
         private PrototypeWarSystem warSystem = new PrototypeWarSystem();
         private PrototypeDiplomacySystem diplomacySystem = new PrototypeDiplomacySystem();
         private PrototypeCampaignArmySystem campaignArmySystem = new PrototypeCampaignArmySystem();
+        private PrototypeCampaignEndgameState campaignEndgame = new PrototypeCampaignEndgameState();
         private Transform campaignArmyVisualRoot;
         private readonly Dictionary<string, Transform> campaignArmyMarkers = new Dictionary<string, Transform>();
 
@@ -83,6 +84,7 @@ namespace Eldoria.WorldPrototype
             warSystem = new PrototypeWarSystem();
             diplomacySystem = new PrototypeDiplomacySystem();
             campaignArmySystem = new PrototypeCampaignArmySystem();
+            campaignEndgame = new PrototypeCampaignEndgameState();
             mainRiverPath.Clear();
             for (int i = 0; i < prototypeRegionOwners.Length; i++) prototypeRegionOwners[i] = "Unclaimed";
             prototypeRegionOwners[4] = "Player";
@@ -168,6 +170,12 @@ namespace Eldoria.WorldPrototype
                 if (campaignBattles.Count > 0 || aiPeace.Count > 0) SyncAiFactionProgress();
                 if (territoryChanged) BuildTerritoryBorders();
                 UpdateCampaignArmyMarkers();
+            }
+            if (PrototypeCampaignEndgameRules.Evaluate(territoryWorld, factionHierarchy,
+                campaignArmySystem, campaignEndgame, territoryWorld == null ? 0 : territoryWorld.turn))
+            {
+                Time.timeScale = 0f;
+                Debug.Log(campaignEndgame.message);
             }
         }
 
@@ -873,7 +881,8 @@ namespace Eldoria.WorldPrototype
                 territoryTiles = territoryWorld == null ? null : territoryWorld.CreateSaveCopy(),
                 wars = warSystem == null ? null : warSystem.CreateSaveCopy(),
                 diplomacy = diplomacySystem == null ? null : diplomacySystem.CreateSaveCopy(),
-                campaignArmies = campaignArmySystem == null ? null : campaignArmySystem.CreateSaveCopy()
+                campaignArmies = campaignArmySystem == null ? null : campaignArmySystem.CreateSaveCopy(),
+                campaignEndgame = campaignEndgame
             };
             for (int i = 0; i < regionEconomies.Length; i++)
             {
@@ -935,6 +944,13 @@ namespace Eldoria.WorldPrototype
                 if (factionHierarchy == null) factionHierarchy = new PrototypeFactionHierarchy();
                 if (!factionHierarchy.Restore(save.factions)) return false;
             }
+            campaignEndgame = save.campaignEndgame ?? new PrototypeCampaignEndgameState();
+            if (!System.Enum.IsDefined(typeof(PrototypeCampaignOutcome), campaignEndgame.outcome) ||
+                campaignEndgame.endTurn < -1 || campaignEndgame.lastEvaluatedTurn < 0 ||
+                campaignEndgame.elapsedTurns < 0 ||
+                (campaignEndgame.outcome == PrototypeCampaignOutcome.InProgress && campaignEndgame.endTurn != -1) ||
+                (campaignEndgame.outcome != PrototypeCampaignOutcome.InProgress && campaignEndgame.endTurn < 0))
+                return false;
 
             if (territoryWorld == null) territoryWorld = new PrototypeTerritoryWorld();
             if (save.territoryTiles == null)
@@ -968,6 +984,7 @@ namespace Eldoria.WorldPrototype
             // This makes repeated Load operations idempotent instead of stacking bonuses.
             InitializePrototypeEconomy();
             economyHourTimer = 0f;
+            if (campaignEndgame.outcome != PrototypeCampaignOutcome.InProgress) Time.timeScale = 0f;
             fractionalFoodUpkeep = 0f;
             for (int i = 0; i < fractionalProduction.Length; i++) fractionalProduction[i] = 0f;
 
@@ -3046,6 +3063,7 @@ namespace Eldoria.WorldPrototype
         public List<PrototypeDiplomacyRelation> diplomacy;
         public List<PrototypeCampaignArmyState> campaignArmies;
         public List<string> territoryEliminatedFactionIds;
+        public PrototypeCampaignEndgameState campaignEndgame;
     }
 
 }
