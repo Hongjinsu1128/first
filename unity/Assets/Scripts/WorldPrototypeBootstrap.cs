@@ -19,7 +19,7 @@ namespace Eldoria.WorldPrototype
         [Min(0)] public int treeCount = 720;
 
         [Header("Campaign faction setup")]
-        [Range(2, 100)] public int startingFactionCount = 12;
+        [Range(45, 54)] public int startingFactionCount = 50;
         private PrototypeFactionHierarchy factionHierarchy = new PrototypeFactionHierarchy();
 
         [Header("Visual palette")]
