@@ -455,6 +455,14 @@ namespace Eldoria
             return regions.Count;
         }
 
+        public int CountFamilyHeirloomSites()
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && !string.IsNullOrEmpty(tiles[i].familyHeirloomId)) count++;
+            return count;
+        }
+
         public int CountOwnedFamilyHeirlooms(string factionId)
         {
             int count = 0;
