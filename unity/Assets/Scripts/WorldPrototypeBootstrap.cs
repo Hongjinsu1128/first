@@ -124,7 +124,7 @@ namespace Eldoria.WorldPrototype
                 PrototypeArmyController playerArmy = FindObjectOfType<PrototypeArmyController>();
                 int playerStrength = playerArmy == null ? 1 : playerArmy.GetStrategicMilitaryStrength();
                 List<PrototypeAiTurnResult> results = aiNationSimulation.AdvanceHour(
-                    territoryWorld, factionHierarchy, territoryWorld.turn, seed, warSystem, playerStrength);
+                    territoryWorld, factionHierarchy, territoryWorld.turn, seed, warSystem, playerStrength, diplomacySystem);
                 bool territoryChanged = false;
                 for (int i = 0; i < results.Count; i++)
                 {
