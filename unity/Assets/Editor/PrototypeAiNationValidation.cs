@@ -9,6 +9,20 @@ namespace Eldoria.Editor
         [MenuItem("Eldoria/Validation/Run AI Nation Administration Checks")]
         public static void Run()
         {
+            var lootHierarchy = new PrototypeFactionHierarchy();
+            lootHierarchy.CreateStartingFactions(45);
+            var lootSimulation = new PrototypeAiNationSimulation();
+            lootSimulation.Initialize(lootHierarchy);
+            PrototypeForce beforeLootForce = lootSimulation.GetForceSnapshot("AI_001");
+            PrototypeResourceBundle loot;
+            bool looted = lootSimulation.TryLootResources("AI_001", 0.15f, out loot);
+            bool armyLossApplied = lootSimulation.ApplyMilitaryLoss("AI_001", 0.5f);
+            Check(looted && loot != null && loot.wood > 0 && loot.gold > 0,
+                "Successful player raids transfer a share of the enemy treasury");
+            Check(armyLossApplied && beforeLootForce != null &&
+                lootSimulation.GetMilitaryStrength("AI_001") < beforeLootForce.Total,
+                "Player frontier battles can reduce the opposing sovereign's field army");
+
             var hierarchy = new PrototypeFactionHierarchy();
             hierarchy.CreateStartingFactions(50);
             var ai = new PrototypeAiNationSimulation();
