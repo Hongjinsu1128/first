@@ -947,36 +947,23 @@ namespace Eldoria.WorldPrototype
 
         private void CreateBasinLake(string lakeName, HashSet<int> waterCells, float waterLevel)
         {
-            int side = DrainageGrid + 1;
-            var vertices = new Vector3[side * side];
-            var uv = new Vector2[vertices.Length];
-            for (int z = 0; z < side; z++)
-            for (int x = 0; x < side; x++)
-            {
-                int i = z * side + x;
-                float px = x * drainageStep;
-                float pz = z * drainageStep;
-                // Shared, low-amplitude edge warping softens the otherwise square raster shoreline.
-                float warp = drainageStep * 0.10f;
-                px += (Mathf.PerlinNoise(x * 0.31f + seed * 0.001f, z * 0.27f) - 0.5f) * warp;
-                pz += (Mathf.PerlinNoise(x * 0.27f, z * 0.31f + seed * 0.001f) - 0.5f) * warp;
-                vertices[i] = new Vector3(px, waterLevel + 0.035f, pz);
-                uv[i] = new Vector2(px / Mathf.Max(1f, cellSize * 2f), pz / Mathf.Max(1f, cellSize * 2f));
-            }
+            var lookup = new Dictionary<int, int>();
+            var vertices = new List<Vector3>();
+            var uv = new List<Vector2>();
             var triangles = new List<int>(waterCells.Count * 6);
             foreach (int cell in waterCells)
             {
                 int x = cell % DrainageGrid, z = cell / DrainageGrid;
-                int a = z * side + x;
-                int b = a + 1;
-                int d = a + side;
-                int e = d + 1;
+                int a = GetLakeVertex(x, z, waterLevel, lookup, vertices, uv);
+                int b = GetLakeVertex(x + 1, z, waterLevel, lookup, vertices, uv);
+                int d = GetLakeVertex(x, z + 1, waterLevel, lookup, vertices, uv);
+                int e = GetLakeVertex(x + 1, z + 1, waterLevel, lookup, vertices, uv);
                 triangles.Add(a); triangles.Add(d); triangles.Add(b);
                 triangles.Add(b); triangles.Add(d); triangles.Add(e);
             }
             var mesh = new Mesh { name = lakeName + " Surface" };
-            mesh.vertices = vertices;
-            mesh.uv = uv;
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uv);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
@@ -987,6 +974,23 @@ namespace Eldoria.WorldPrototype
             renderer.sharedMaterial = CreateSimpleMaterial(new Color(0.13f, 0.35f, 0.45f));
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+        }
+
+        private int GetLakeVertex(int x, int z, float waterLevel, Dictionary<int, int> lookup,
+            List<Vector3> vertices, List<Vector2> uv)
+        {
+            int key = z * (DrainageGrid + 1) + x;
+            if (lookup.TryGetValue(key, out int existing)) return existing;
+            float px = x * drainageStep;
+            float pz = z * drainageStep;
+            float warp = drainageStep * 0.10f;
+            px += (Mathf.PerlinNoise(x * 0.31f + seed * 0.001f, z * 0.27f) - 0.5f) * warp;
+            pz += (Mathf.PerlinNoise(x * 0.27f, z * 0.31f + seed * 0.001f) - 0.5f) * warp;
+            int index = vertices.Count;
+            vertices.Add(new Vector3(px, waterLevel + 0.035f, pz));
+            uv.Add(new Vector2(px / Mathf.Max(1f, cellSize * 2f), pz / Mathf.Max(1f, cellSize * 2f)));
+            lookup.Add(key, index);
+            return index;
         }
 
         private void CreateLake(string lakeName, float centerX, float centerZ, float radiusX, float radiusZ)
