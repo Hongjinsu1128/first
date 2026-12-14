@@ -93,6 +93,8 @@ const TERRAIN_MAP: Readonly<Record<string, CombatTerrain>> = {
   snowfield: "snow",
   tundra: "snow",
   snow_mountain: "snow",
+  ocean: undefined as never,
+  shallow_water: undefined as never,
   coast: "plains",
   jungle: "forest",
   forest: "forest",
