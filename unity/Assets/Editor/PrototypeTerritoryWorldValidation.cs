@@ -46,6 +46,12 @@ namespace Eldoria.Editor
                     world.CountOwnedSettlements(ids[i]) == 2 &&
                     IsOwnedRealmConnected(world, ids[i]),
                     "Each sovereign begins with a connected four-tile realm and two settlements");
+                PrototypeTerritoryTile capitalTile = FindCapital(world, ids[i]);
+                PrototypeTerritoryTile townTile = FindSettlement(world, "TOWN_" + ids[i]);
+                Check(capitalTile != null && capitalTile.garrisonSpearmen == 12 &&
+                    capitalTile.garrisonArchers == 6 && townTile != null &&
+                    townTile.garrisonSpearmen == 6 && townTile.garrisonArchers == 3,
+                    "Starting capitals and towns receive persistent local garrisons");
                 int provinceTileTotal = 0;
                 for (int province = 0; province < 9; province++)
                     provinceTileTotal += world.CountOwnedTilesInRegion(ids[i], province);
@@ -102,6 +108,10 @@ namespace Eldoria.Editor
                 "Territory ownership survives save and restore");
             Check(restored.CountOwnedTiles("AI_001") == world.CountOwnedTiles("AI_001"),
                 "Restored ownership counts match the source world");
+            PrototypeTerritoryTile restoredCapital = FindCapital(restored, "AI_001");
+            Check(restoredCapital != null && restoredCapital.garrisonSpearmen == 12 &&
+                restoredCapital.garrisonArchers == 6,
+                "Local garrison strengths survive territory save and restore");
             Check(restored.CountFamilyHeirloomSites() == 20 && restored.CountImperialHeirloomSites() == 6,
                 "Family villages and imperial ruins survive save and restore");
 
@@ -128,6 +138,21 @@ namespace Eldoria.Editor
             Check(!rejected.Restore(world.width, world.height, world.seed, world.turn,
                 new List<string>(world.factionIds), malformed),
                 "Restore rejects a missing sovereign capital");
+        }
+
+        private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
+        {
+            for (int i = 0; i < world.tiles.Count; i++)
+                if (world.tiles[i] != null && world.tiles[i].isCapital &&
+                    world.tiles[i].ownerFactionId == factionId) return world.tiles[i];
+            return null;
+        }
+
+        private static PrototypeTerritoryTile FindSettlement(PrototypeTerritoryWorld world, string settlementId)
+        {
+            for (int i = 0; i < world.tiles.Count; i++)
+                if (world.tiles[i] != null && world.tiles[i].settlementId == settlementId) return world.tiles[i];
+            return null;
         }
 
         private static bool IsOwnedRealmConnected(PrototypeTerritoryWorld world, string factionId)
