@@ -278,3 +278,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Starting cores are seeded deterministically from the world seed, grow only through cardinally adjacent land, and favor productive terrain while avoiding overlap with other factions.
 - Territory validation now checks four connected owned tiles, two settlements, deterministic capital placement, and starting food/gold/material income for every sovereign.
 - The AI administration layer already operates on these holdings with treasury, industries, recruitment, expansion, diplomatic status, and war state; the next pass is to validate and deepen how those systems scale from the richer initial realm.
+
+
+## Foundation 61 — sovereign settlement markers and AI campaign pacing
+
+- Player field army now begins at the player's actual capital tile, rather than an unrelated authored point on the continent.
+- Every owned non-capital settlement is represented by a small faction-colored 3D settlement marker. Markers rebuild when ownership or settlement identity changes, so captured towns change realm color with their owner.
+- AI sovereigns make their first adjacent expansion on the opening campaign hour, then use a deterministic 4–7 hour expansion interval. The schedule is saved with each AI nation; intervening hours are used for economy, settlement works, and recruitment instead of claiming a tile every hour.
+- Territory validation checks that every starting four-tile realm is cardinally connected and has exactly two settlements.
+- AI validation checks the first expansion, the expansion cooldown, and persistence of the next scheduled expansion turn.
