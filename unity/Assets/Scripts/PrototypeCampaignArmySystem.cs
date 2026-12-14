@@ -301,7 +301,8 @@ namespace Eldoria
                 float rate = PrototypeVassalRules.GetStrikeDispatchRate(vassal.vassalTerms.policy);
                 if (rate <= 0f) continue;
                 int dispatched = Mathf.FloorToInt(nation.spearmen * rate) +
-                    Mathf.FloorToInt(nation.archers * rate) + Mathf.FloorToInt(nation.cavalry * rate);
+                    Mathf.FloorToInt(nation.archers * rate) + Mathf.FloorToInt(nation.cavalry * rate) +
+                    Mathf.FloorToInt(nation.rams * rate) + Mathf.FloorToInt(nation.catapults * rate);
                 if (dispatched <= 0) continue;
                 PrototypeCampaignArmyState supportArmy = FindArmy(vassal.factionId);
                 if (supportArmy != null)
