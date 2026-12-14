@@ -469,14 +469,40 @@ namespace Eldoria.WorldPrototype
                 warSystem.GetActiveWar("PLAYER", enemyFactionId) == null) return false;
             int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.width - 1);
             int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.height - 1);
-            PrototypeTerritoryTile transferred;
-            if (!territoryWorld.TryTransferNearestBorderTile(enemyFactionId, "PLAYER", x, z, out transferred))
-                return false;
+            PrototypeTerritoryTile transferred = null;
+            bool captured = territoryWorld.TryTransferNearestBorderTile(
+                enemyFactionId, "PLAYER", x, z, out transferred);
+            bool eliminated = false;
+            if (!captured)
+            {
+                PrototypeTerritoryTile capital = null;
+                for (int i = 0; i < territoryWorld.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = territoryWorld.tiles[i];
+                    if (candidate != null && candidate.isCapital && candidate.ownerFactionId == enemyFactionId)
+                    { capital = candidate; break; }
+                }
+                if (capital == null || !territoryWorld.TryCaptureCapital(
+                    enemyFactionId, "PLAYER", capital.x, capital.z, out eliminated)) return false;
+                transferred = capital;
+                captured = true;
+            }
+            if (!captured) return false;
             PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
-            if (player != null && !string.IsNullOrEmpty(transferred.settlementId)) player.prestige += 12;
+            if (player != null && transferred != null && !string.IsNullOrEmpty(transferred.settlementId))
+                player.prestige += 12;
+            if (eliminated)
+            {
+                if (factionHierarchy != null) factionHierarchy.MarkEliminated(enemyFactionId);
+                if (warSystem != null) warSystem.ConcludeWarsForEliminatedFaction(enemyFactionId,
+                    territoryWorld.turn);
+                if (campaignArmySystem != null) campaignArmySystem.RemoveArmy(enemyFactionId);
+            }
+            else if (campaignArmySystem != null) campaignArmySystem.ReconcilePositions(territoryWorld);
             SyncPlayerFactionProgress();
             SyncAiFactionProgress();
             BuildTerritoryBorders();
+            UpdateCampaignArmyMarkers();
             return true;
         }
 
