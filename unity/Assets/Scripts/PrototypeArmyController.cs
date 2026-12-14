@@ -184,10 +184,10 @@ namespace Eldoria.WorldPrototype
                 if (worldBootstrap != null) worldBootstrap.SelectCampaignTile(clickedGround);
                 int tileX = worldBootstrap == null ? -1 :
                     Mathf.Clamp(Mathf.FloorToInt(clickedGround.x / Mathf.Max(0.2f, worldBootstrap.cellSize)),
-                        0, worldBootstrap.GetCampaignTileWidth() - 1);
+                        0, Mathf.Max(0, worldBootstrap.GetCampaignTileWidth() - 1));
                 int tileZ = worldBootstrap == null ? -1 :
                     Mathf.Clamp(Mathf.FloorToInt(clickedGround.z / Mathf.Max(0.2f, worldBootstrap.cellSize)),
-                        0, worldBootstrap.GetCampaignTileHeight() - 1);
+                        0, Mathf.Max(0, worldBootstrap.GetCampaignTileHeight() - 1));
                 string tileOwner = worldBootstrap == null ? string.Empty :
                     worldBootstrap.GetSelectedTerritoryFactionId();
 
@@ -578,8 +578,9 @@ namespace Eldoria.WorldPrototype
             {
                 tile.wallLevel = Mathf.Max(0, tile.wallLevel - result.wallReduction);
                 tile.buildingLevel = Mathf.Max(0, tile.buildingLevel - result.buildingDamage);
-                tile.loyalty = Mathf.Clamp(tile.loyalty + result.loyaltyDelta, 0, 100);
             }
+            if (assault || selectedCommand == "skirmish")
+                tile.loyalty = Mathf.Clamp(tile.loyalty + result.loyaltyDelta, 0, 100);
 
             string lootText = string.Empty;
             if (selectedCommand == "raid" && result.winner == "attacker")
@@ -603,6 +604,7 @@ namespace Eldoria.WorldPrototype
                 }
             }
 
+            worldBootstrap.SelectCampaignTile(transform.position);
             string summary = selectedCommand.ToUpperInvariant() + " vs " + targetFaction +
                 " — " + result.winner.ToUpperInvariant() +
                 " / OUR LOSSES " + result.attackerLoss.ToString("P0") +
