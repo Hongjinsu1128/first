@@ -416,7 +416,7 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 560, 830), "ELDORIA — FIELD COMMAND");
+            GUI.Box(new Rect(12, 12, 870, 870), "ELDORIA — FIELD COMMAND");
             GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
             GUI.Label(new Rect(24, 58, 440, 20), "Choose an order, then select an enemy garrison.");
             if (GUI.Button(new Rect(24, 80, 105, 24), selectedCommand == "raid" ? "Raid  ✓" : "1  Raid"))
@@ -465,12 +465,25 @@ namespace Eldoria.WorldPrototype
             }
             if (worldBootstrap != null)
             {
+                if (GUI.Button(new Rect(24, 472, 98, 28), "Spear +10"))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("spearmen", out reason); status = reason; }
+                if (GUI.Button(new Rect(128, 472, 98, 28), "Archer +8"))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("archers", out reason); status = reason; }
+                if (GUI.Button(new Rect(232, 472, 98, 28), "Cavalry +4"))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("cavalry", out reason); status = reason; }
+                if (GUI.Button(new Rect(336, 472, 98, 28), "Ram"))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("ram", out reason); status = reason; }
+                if (GUI.Button(new Rect(440, 472, 98, 28), "Catapult"))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("catapult", out reason); status = reason; }
+            }
+            if (worldBootstrap != null)
+            {
                 List<string> adjacent = worldBootstrap.GetPlayerAdjacentFactionIds();
                 List<string> vassals = worldBootstrap.GetPlayerVassalIds();
                 for (int v = 0; v < vassals.Count; v++)
                     if (!adjacent.Contains(vassals[v])) adjacent.Add(vassals[v]);
                 adjacent.Sort(System.StringComparer.Ordinal);
-                GUI.Label(new Rect(24, 472, 530, 18), "BORDER DIPLOMACY / VASSAL MANAGEMENT");
+                GUI.Label(new Rect(24, 506, 530, 18), "BORDER DIPLOMACY / VASSAL MANAGEMENT");
                 if (adjacent.Count > 0)
                 {
                     if (!adjacent.Contains(selectedDiplomacyTarget)) selectedDiplomacyTarget = adjacent[0];
@@ -479,22 +492,22 @@ namespace Eldoria.WorldPrototype
                     var visible = new string[visibleCount];
                     for (int i = 0; i < visibleCount; i++) visible[i] = adjacent[i];
                     selectedIndex = Mathf.Clamp(selectedIndex, 0, visibleCount - 1);
-                    selectedIndex = GUI.SelectionGrid(new Rect(24, 490, 530, 44), selectedIndex, visible, Mathf.Min(4, visibleCount));
+                    selectedIndex = GUI.SelectionGrid(new Rect(24, 524, 530, 44), selectedIndex, visible, Mathf.Min(4, visibleCount));
                     selectedDiplomacyTarget = visible[selectedIndex];
-                    if (GUI.Button(new Rect(24, 558, 170, 28), "Declare Border War"))
+                    if (GUI.Button(new Rect(24, 592, 170, 28), "Declare Border War"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerDeclareWar(selectedDiplomacyTarget, out reason);
                         status = reason;
                     }
-                    if (GUI.Button(new Rect(204, 558, 170, 28), "Offer Vassalage"))
+                    if (GUI.Button(new Rect(204, 592, 170, 28), "Offer Vassalage"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerOfferVassalage(selectedDiplomacyTarget, out reason);
                         status = reason;
                     }
                     if (vassals.Contains(selectedDiplomacyTarget) &&
-                        GUI.Button(new Rect(384, 558, 170, 28), "Cycle Tribute Policy"))
+                        GUI.Button(new Rect(384, 592, 170, 28), "Cycle Tribute Policy"))
                     {
                         string reason;
                         worldBootstrap.CyclePlayerVassalPolicy(selectedDiplomacyTarget, out reason);
@@ -504,68 +517,68 @@ namespace Eldoria.WorldPrototype
                 else GUI.Label(new Rect(24, 490, 530, 28), "No adjacent sovereign faction.");
                 if (!string.IsNullOrEmpty(selectedDiplomacyTarget))
                 {
-                    if (GUI.Button(new Rect(24, 590, 170, 28), "Non-Aggression"))
+                    if (GUI.Button(new Rect(24, 624, 170, 28), "Non-Aggression"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.NonAggression, out reason);
                         status = reason;
                     }
-                    if (GUI.Button(new Rect(204, 590, 170, 28), "Trade Pact"))
+                    if (GUI.Button(new Rect(204, 624, 170, 28), "Trade Pact"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.TradePact, out reason);
                         status = reason;
                     }
-                    if (GUI.Button(new Rect(384, 590, 170, 28), "Alliance"))
+                    if (GUI.Button(new Rect(384, 624, 170, 28), "Alliance"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.Alliance, out reason);
                         status = reason;
                     }
                     if (worldBootstrap.GetPlayerTreaty(selectedDiplomacyTarget) != PrototypeTreatyType.None &&
-                        GUI.Button(new Rect(24, 622, 170, 28), "Break Treaty"))
+                        GUI.Button(new Rect(24, 656, 170, 28), "Break Treaty"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerBreakTreaty(selectedDiplomacyTarget, out reason);
                         status = reason;
                     }
                 }
-                GUI.Label(new Rect(24, 536, 530, 18), string.IsNullOrEmpty(selectedDiplomacyTarget)
+                GUI.Label(new Rect(24, 570, 530, 18), string.IsNullOrEmpty(selectedDiplomacyTarget)
                     ? "NO DIPLOMATIC TARGET" : selectedDiplomacyTarget + "  |  RELATION " +
                     worldBootstrap.GetPlayerRelationScore(selectedDiplomacyTarget) + "  |  " +
                     worldBootstrap.GetPlayerTreaty(selectedDiplomacyTarget));
                 List<string> activeWars = worldBootstrap.GetPlayerActiveWarTargets();
                 if (activeWars.Count > 0)
                 {
-                    if (GUI.Button(new Rect(204, 622, 170, 28), "Make Peace"))
+                    if (GUI.Button(new Rect(204, 656, 170, 28), "Make Peace"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerMakePeace(activeWars[0], out reason);
                         status = reason;
                     }
-                    if (GUI.Button(new Rect(384, 622, 170, 28), "Peace + Border"))
+                    if (GUI.Button(new Rect(384, 656, 170, 28), "Peace + Border"))
                     {
                         string reason;
                         worldBootstrap.TryPlayerMakePeaceWithBorderTransfer(activeWars[0], out reason);
                         status = reason;
                     }
                 }
-                GUI.Label(new Rect(24, 654, 545, 105), worldBootstrap.GetFactionHierarchySummary() + "\n" +
+                GUI.Label(new Rect(24, 688, 545, 105), worldBootstrap.GetFactionHierarchySummary() + "\n" +
                     worldBootstrap.GetAiNationSummary() + "\n" + worldBootstrap.GetWarSystemSummary() + "  |  " +
                     worldBootstrap.GetPlayerWarSummary() + "\n" + worldBootstrap.GetTerritoryWorldSummary() +
                     "\n" + worldBootstrap.GetPlayerVassalSummary() + "\n" + worldBootstrap.GetPlayerDiplomacySummary() +
                     "\n" + worldBootstrap.GetCampaignArmySummary());
             }
-            GUI.Label(new Rect(24, 763, 400, 18), "WORLD TIME  " +
+            GUI.Label(new Rect(24, 797, 400, 18), "WORLD TIME  " +
                 (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x") +
                 "   |   Space: pause / resume");
-            if (GUI.Button(new Rect(24, 787, 105, 30), "Pause"))
+            if (GUI.Button(new Rect(24, 821, 105, 30), "Pause"))
                 SetSimulationSpeed(0f);
-            if (GUI.Button(new Rect(135, 787, 105, 30), "1x"))
+            if (GUI.Button(new Rect(135, 821, 105, 30), "1x"))
                 SetSimulationSpeed(1f);
-            if (GUI.Button(new Rect(246, 787, 105, 30), "2x"))
+            if (GUI.Button(new Rect(246, 821, 105, 30), "2x"))
                 SetSimulationSpeed(2f);
-            if (GUI.Button(new Rect(357, 787, 105, 30), "3x"))
+            if (GUI.Button(new Rect(357, 821, 105, 30), "3x"))
                 SetSimulationSpeed(3f);
         }
 
