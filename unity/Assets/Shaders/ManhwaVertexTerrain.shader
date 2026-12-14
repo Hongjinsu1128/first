@@ -62,10 +62,11 @@ Shader "Eldoria/Manhwa Vertex Terrain"
                 Light mainLight = GetMainLight(input.shadowCoord);
                 half3 normalWS = normalize(input.normalWS);
                 half ndotl = saturate(dot(normalWS, mainLight.direction));
-                half ramp = smoothstep(0.18h - _RampSoftness, 0.18h + _RampSoftness, ndotl);
-                half shadow = lerp(_ShadowTint.rgb, 1.0h.xxx, ramp * mainLight.shadowAttenuation);
-                half3 ambient = SampleSH(normalWS);
-                half3 color = input.color.rgb * (ambient + mainLight.color * shadow);
+                half ramp = smoothstep(0.12h - _RampSoftness, 0.72h + _RampSoftness, ndotl);
+                half3 ambient = SampleSH(normalWS) * 0.72h;
+                half3 stylizedDiffuse = lerp(_ShadowTint.rgb, mainLight.color, ramp);
+                stylizedDiffuse *= mainLight.shadowAttenuation * (0.28h + ndotl * 0.72h);
+                half3 color = input.color.rgb * (ambient + stylizedDiffuse * 0.82h);
                 color = MixFog(color, input.fogFactor);
                 return half4(color, input.color.a);
             }
