@@ -286,9 +286,10 @@ namespace Eldoria.WorldPrototype
             int kings = factionHierarchy.CountFactionsAtRank(PrototypeRulerRank.King);
             PrototypeFaction player = factionHierarchy.Find("PLAYER");
             string playerRank = player == null ? "UNKNOWN" : player.rank.ToString().ToUpperInvariant();
-            return "FACTIONS " + factionHierarchy.Factions.Count +
-                "  INDEPENDENT " + independent + "  VASSALS " + vassals +
-                "  |  PLAYER " + playerRank + "  GRAND LORDS " + grandLords + "  KINGS " + kings;
+            int playerVassals = player == null ? 0 : factionHierarchy.CountVassals(player.factionId);
+            return "POLITICS  " + factionHierarchy.Factions.Count + " FACTIONS  |  FREE " + independent +
+                "  VASSALS " + vassals + "  |  YOU " + playerRank + " (" + playerVassals + " VASSALS)" +
+                "  |  AI GL " + grandLords + " / K " + kings;
         }
 
         public string GetRegionalIndustrySummaryAt(Vector3 worldPosition)
