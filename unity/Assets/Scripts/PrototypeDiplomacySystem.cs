@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Eldoria
+{
+    public enum PrototypeTreatyType { None, NonAggression, TradePact, Alliance }
+
+    [Serializable]
+    public sealed class PrototypeDiplomacyRelation
+    {
+        public string factionA;
+        public string factionB;
+        public int relationScore;
+        public PrototypeTreatyType treaty;
+        public int startTurn;
+        public int endTurn;
+        public int lastInteractionTurn;
+    }
+
+    [Serializable]
+    public sealed class PrototypeDiplomacySystem
+    {
+        [SerializeField] private List<PrototypeDiplomacyRelation> relations =
+            new List<PrototypeDiplomacyRelation>();
+
+        public IReadOnlyList<PrototypeDiplomacyRelation> Relations => relations;
+
+        private static string PairKey(string a, string b)
+        {
+            return string.CompareOrdinal(a, b) <= 0 ? a + "|" + b : b + "|" + a;
+        }
+
+        private PrototypeDiplomacyRelation FindRelation(string a, string b)
+        {
+            string key = PairKey(a, b);
+            for (int i = 0; i < relations.Count; i++)
+            {
+                PrototypeDiplomacyRelation r = relations[i];
+                if (r != null && PairKey(r.factionA, r.factionB) == key) return r;
+            }
+            return null;
+        }
+
+        private PrototypeDiplomacyRelation GetOrCreate(string a, string b)
+        {
+            PrototypeDiplomacyRelation relation = FindRelation(a, b);
+            if (relation != null) return relation;
+            string first = string.CompareOrdinal(a, b) <= 0 ? a : b;
+            string second = first == a ? b : a;
+            relation = new PrototypeDiplomacyRelation {
+                factionA=first, factionB=second, relationScore=0,
+                treaty=PrototypeTreatyType.None, startTurn=-1, endTurn=-1, lastInteractionTurn=-1
+            };
+            relations.Add(relation);
+            return relation;
+        }
+
+        public int GetRelationScore(string factionA, string factionB)
+        {
+            PrototypeDiplomacyRelation relation = FindRelation(factionA, factionB);
+            return relation == null ? 0 : relation.relationScore;
+        }
+
+        public PrototypeTreatyType GetTreaty(string factionA, string factionB, int currentTurn)
+        {
+            PrototypeDiplomacyRelation relation = FindRelation(factionA, factionB);
+            if (relation == null || relation.treaty == PrototypeTreatyType.None ||
+                relation.endTurn < currentTurn) return PrototypeTreatyType.None;
+            return relation.treaty;
+        }
+
+        public bool BlocksWar(string factionA, string factionB, int currentTurn)
+        {
+            return GetTreaty(factionA, factionB, currentTurn) != PrototypeTreatyType.None;
+        }
+
+        public bool TryOfferTreaty(PrototypeFactionHierarchy hierarchy, PrototypeTerritoryWorld territory,
+            PrototypeWarSystem wars, string proposerId, string targetId, PrototypeTreatyType treaty,
+            int currentTurn, out int acceptanceScore, out string reason)
+        {
+            acceptanceScore = 0;
+            PrototypeFaction proposer = hierarchy == null ? null : hierarchy.Find(proposerId);
+            PrototypeFaction target = hierarchy == null ? null : hierarchy.Find(targetId);
+            if (proposer == null || target == null || proposer == target ||
+                treaty == PrototypeTreatyType.None || !Enum.IsDefined(typeof(PrototypeTreatyType), treaty))
+            {
+                reason = "Invalid diplomatic target or treaty.";
+                return false;
+            }
+            if (hierarchy.GetPoliticalRoot(proposerId) == hierarchy.GetPoliticalRoot(targetId))
+            {
+                reason = "Factions under the same political root do not negotiate sovereign treaties.";
+                return false;
+            }
+            if (wars != null && wars.GetActiveWar(proposerId, targetId) != null)
+            {
+                reason = "A peace treaty must end the active war before diplomatic treaties can be formed.";
+                return false;
+            }
+            bool adjacent = territory != null && territory.AreFactionsAdjacent(proposerId, targetId);
+            if (!adjacent)
+            {
+                reason = "This prototype treaty requires a shared land frontier.";
+                return false;
+            }
+
+            PrototypeDiplomacyRelation relation = GetOrCreate(proposerId, targetId);
+            bool sharedEnemy = wars != null && wars.SharesActiveEnemy(proposerId, targetId);
+            int powerBonus = Mathf.Clamp(Mathf.RoundToInt(
+                (proposer.prestige - target.prestige) / 20f), -10, 10);
+            acceptanceScore = relation.relationScore + 20 + powerBonus + (sharedEnemy ? 20 : 0);
+            int threshold = treaty == PrototypeTreatyType.NonAggression ? 30 :
+                treaty == PrototypeTreatyType.TradePact ? 45 : 65;
+            if (acceptanceScore < threshold)
+            {
+                relation.relationScore = Mathf.Clamp(relation.relationScore - 3, -100, 100);
+                relation.lastInteractionTurn = Mathf.Max(0, currentTurn);
+                reason = "Treaty rejected. Acceptance score " + acceptanceScore + " / " + threshold + ".";
+                return false;
+            }
+
+            relation.treaty = treaty;
+            relation.startTurn = Mathf.Max(0, currentTurn);
+            relation.endTurn = relation.startTurn + (treaty == PrototypeTreatyType.Alliance ? 36 : 24);
+            relation.lastInteractionTurn = relation.startTurn;
+            relation.relationScore = Mathf.Clamp(relation.relationScore + 10, -100, 100);
+            reason = treaty + " formed until campaign turn " + relation.endTurn + ".";
+            return true;
+        }
+
+        public bool BreakTreaty(string factionA, string factionB, int currentTurn, out string reason)
+        {
+            PrototypeDiplomacyRelation relation = FindRelation(factionA, factionB);
+            if (relation == null || GetTreaty(factionA, factionB, currentTurn) == PrototypeTreatyType.None)
+            {
+                reason = "No active treaty exists.";
+                return false;
+            }
+            relation.treaty = PrototypeTreatyType.None;
+            relation.endTurn = Mathf.Max(0, currentTurn);
+            relation.lastInteractionTurn = Mathf.Max(0, currentTurn);
+            relation.relationScore = Mathf.Clamp(relation.relationScore - 30, -100, 100);
+            reason = "Treaty broken. Relations deteriorated.";
+            return true;
+        }
+
+        public void AdvanceHour(int currentTurn, PrototypeTerritoryWorld territory,
+            PrototypeWarSystem wars, PrototypeFactionHierarchy hierarchy)
+        {
+            for (int i = 0; i < relations.Count; i++)
+            {
+                PrototypeDiplomacyRelation relation = relations[i];
+                if (relation == null) continue;
+                if (relation.treaty != PrototypeTreatyType.None && relation.endTurn < currentTurn)
+                {
+                    relation.treaty = PrototypeTreatyType.None;
+                    relation.relationScore = Mathf.Clamp(relation.relationScore - 5, -100, 100);
+                }
+                if (territory != null && territory.AreFactionsAdjacent(relation.factionA, relation.factionB) &&
+                    (wars == null || wars.GetActiveWar(relation.factionA, relation.factionB) == null))
+                    relation.relationScore = Mathf.Clamp(relation.relationScore + 1, -100, 100);
+            }
+            EvaluateAiTreaties(currentTurn, territory, wars, hierarchy);
+        }
+
+        private void EvaluateAiTreaties(int currentTurn, PrototypeTerritoryWorld territory,
+            PrototypeWarSystem wars, PrototypeFactionHierarchy hierarchy)
+        {
+            if (territory == null || hierarchy == null) return;
+            for (int i = 0; i < hierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction a = hierarchy.Factions[i];
+                if (a == null || a.isPlayer || !a.IsIndependent) continue;
+                List<string> neighbors = territory.GetAdjacentFactionIds(a.factionId);
+                for (int n = 0; n < neighbors.Count; n++)
+                {
+                    PrototypeFaction b = hierarchy.Find(neighbors[n]);
+                    if (b == null || b.isPlayer || !b.IsIndependent ||
+                        (wars != null && wars.GetActiveWar(a.factionId, b.factionId) != null)) continue;
+                    PrototypeDiplomacyRelation relation = GetOrCreate(a.factionId, b.factionId);
+                    if (relation.treaty != PrototypeTreatyType.None && relation.endTurn >= currentTurn) continue;
+                    bool sharedEnemy = wars != null && wars.SharesActiveEnemy(a.factionId, b.factionId);
+                    PrototypeTreatyType desired = sharedEnemy && relation.relationScore >= 40
+                        ? PrototypeTreatyType.Alliance
+                        : relation.relationScore >= 25 ? PrototypeTreatyType.TradePact
+                        : relation.relationScore >= 15 ? PrototypeTreatyType.NonAggression
+                        : PrototypeTreatyType.None;
+                    if (desired == PrototypeTreatyType.None) continue;
+                    relation.treaty = desired;
+                    relation.startTurn = Mathf.Max(0, currentTurn);
+                    relation.endTurn = relation.startTurn + (desired == PrototypeTreatyType.Alliance ? 36 : 24);
+                    relation.lastInteractionTurn = relation.startTurn;
+                }
+            }
+        }
+
+        public int GetTradeIncomeBonus(string factionId, int currentTurn)
+        {
+            int bonus = 0;
+            for (int i = 0; i < relations.Count; i++)
+            {
+                PrototypeDiplomacyRelation relation = relations[i];
+                if (relation == null || (relation.factionA != factionId && relation.factionB != factionId) ||
+                    GetTreaty(relation.factionA, relation.factionB, currentTurn) != PrototypeTreatyType.TradePact)
+                    continue;
+                bonus += 2;
+            }
+            return bonus;
+        }
+
+        public string GetSummaryForFaction(string factionId, int currentTurn)
+        {
+            int nap = 0, trade = 0, alliances = 0;
+            for (int i = 0; i < relations.Count; i++)
+            {
+                PrototypeDiplomacyRelation relation = relations[i];
+                if (relation == null || (relation.factionA != factionId && relation.factionB != factionId)) continue;
+                switch (GetTreaty(relation.factionA, relation.factionB, currentTurn))
+                {
+                    case PrototypeTreatyType.NonAggression: nap++; break;
+                    case PrototypeTreatyType.TradePact: trade++; break;
+                    case PrototypeTreatyType.Alliance: alliances++; break;
+                }
+            }
+            return "TREATIES  NAP " + nap + "  |  TRADE " + trade + "  |  ALLIANCE " + alliances;
+        }
+
+        public List<PrototypeDiplomacyRelation> CreateSaveCopy()
+        {
+            var copy = new List<PrototypeDiplomacyRelation>(relations.Count);
+            for (int i = 0; i < relations.Count; i++)
+            {
+                PrototypeDiplomacyRelation r = relations[i];
+                copy.Add(r == null ? null : new PrototypeDiplomacyRelation {
+                    factionA=r.factionA, factionB=r.factionB, relationScore=r.relationScore,
+                    treaty=r.treaty, startTurn=r.startTurn, endTurn=r.endTurn,
+                    lastInteractionTurn=r.lastInteractionTurn
+                });
+            }
+            return copy;
+        }
+
+        public bool Restore(List<PrototypeDiplomacyRelation> saved, PrototypeFactionHierarchy hierarchy)
+        {
+            if (saved == null || hierarchy == null) return false;
+            var keys = new HashSet<string>();
+            var copy = new List<PrototypeDiplomacyRelation>(saved.Count);
+            for (int i = 0; i < saved.Count; i++)
+            {
+                PrototypeDiplomacyRelation r = saved[i];
+                if (r == null || string.IsNullOrEmpty(r.factionA) || string.IsNullOrEmpty(r.factionB) ||
+                    r.factionA == r.factionB || hierarchy.Find(r.factionA) == null ||
+                    hierarchy.Find(r.factionB) == null || r.relationScore < -100 || r.relationScore > 100 ||
+                    !Enum.IsDefined(typeof(PrototypeTreatyType), r.treaty) ||
+                    r.startTurn < -1 || r.endTurn < -1 || r.lastInteractionTurn < -1 ||
+                    (r.treaty != PrototypeTreatyType.None && r.endTurn < r.startTurn) ||
+                    !keys.Add(PairKey(r.factionA, r.factionB))) return false;
+                copy.Add(new PrototypeDiplomacyRelation {
+                    factionA=r.factionA, factionB=r.factionB, relationScore=r.relationScore,
+                    treaty=r.treaty, startTurn=r.startTurn, endTurn=r.endTurn,
+                    lastInteractionTurn=r.lastInteractionTurn
+                });
+            }
+            relations = copy;
+            return true;
+        }
+    }
+}
