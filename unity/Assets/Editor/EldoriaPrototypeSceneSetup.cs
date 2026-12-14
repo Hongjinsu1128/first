@@ -45,6 +45,9 @@ namespace Eldoria.Editor
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = new GameObject("ELDORIA — World Prototype");
             var world = root.AddComponent<WorldPrototypeBootstrap>();
+            // Explicit fixture values ensure regenerated scenes use the expanded continent view.
+            world.mapSize = 60;
+            world.treeCount = 720;
 
             var target = new GameObject("Camera Target");
             target.transform.position = new Vector3(world.mapSize * world.cellSize * 0.5f, 0, world.mapSize * world.cellSize * 0.5f);
@@ -56,6 +59,9 @@ namespace Eldoria.Editor
             cameraObject.AddComponent<AudioListener>();
             var controller = cameraObject.AddComponent<StrategyCameraController>();
             controller.target = target.transform;
+            controller.distance = 145f;
+            controller.maxDistance = 280f;
+            controller.pitch = 54f;
 
             var lightObject = new GameObject("Fantasy Key Light");
             var light = lightObject.AddComponent<Light>();
