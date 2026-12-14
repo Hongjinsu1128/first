@@ -26,6 +26,8 @@ namespace Eldoria.WorldPrototype
         private Collider terrainCollider;
         private string selectedCommand = "assault";
         private PrototypeForce playerForce = new PrototypeForce { spearman = 80, archer = 35, cavalry = 12, ram = 4, catapult = 2 };
+        private readonly List<string> battleLog = new List<string>();
+        private string lastBattleSummary = "No battles yet.";
 
         private void Start()
         {
@@ -85,6 +87,11 @@ namespace Eldoria.WorldPrototype
         private void ResolveEncounter(PrototypeEnemyGarrison enemy)
         {
             if (enemy == null) return;
+            if (enemy.captured)
+            {
+                status = "This outpost is already under your control.";
+                return;
+            }
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
                 selectedCommand, playerForce, enemy.force, enemy.wallLevel, enemy.buildingLevel, enemy.loyalty);
             playerForce.ApplyLoss(result.attackerLoss);
@@ -93,11 +100,25 @@ namespace Eldoria.WorldPrototype
             enemy.buildingLevel = Mathf.Max(0, enemy.buildingLevel - result.buildingDamage);
             enemy.loyalty = Mathf.Clamp(enemy.loyalty + result.loyaltyDelta, 0, 100);
             enemy.defeated = enemy.force.Total <= 0;
+            if (result.captured)
+            {
+                enemy.captured = true;
+                enemy.name = "Captured Outpost";
+                enemy.SetCapturedAppearance();
+            }
+
+            string captureText = result.captured ? " | OUTPOST CAPTURED" : "";
             status = selectedCommand.ToUpperInvariant() + ": " + result.winner +
                      " | Our losses " + result.attackerLoss.ToString("P0") +
-                     " | Enemy losses " + result.defenderLoss.ToString("P0") +
-                     (result.captured ? " | OUTPOST CAPTURED" : "");
+                     " | Enemy losses " + result.defenderLoss.ToString("P0") + captureText;
             if (enemy.defeated) status += " | Garrison defeated";
+
+            lastBattleSummary = (result.captured ? "OUTPOST CAPTURED" : "Encounter resolved") +
+                " — " + selectedCommand.ToUpperInvariant() + " / " + result.winner +
+                " | Losses " + result.attackerLoss.ToString("P0") + " : " + result.defenderLoss.ToString("P0") +
+                " | Loyalty " + enemy.loyalty + " | Wall " + enemy.wallLevel + " | Building " + enemy.buildingLevel;
+            battleLog.Insert(0, lastBattleSummary);
+            if (battleLog.Count > 5) battleLog.RemoveAt(battleLog.Count - 1);
         }
 
         private bool BuildRoute(Vector3 destination)
@@ -267,11 +288,18 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, 390, 142), "ELDORIA — FIELD COMMAND");
-            GUI.Label(new Rect(24, 38, 365, 20), "Click ground near army: select | Click land: move");
-            GUI.Label(new Rect(24, 58, 365, 20), "1 Raid   2 Skirmish   3 Full assault");
-            GUI.Label(new Rect(24, 78, 365, 20), "Select a red enemy garrison to engage");
-            GUI.Label(new Rect(24, 104, 365, 38), status);
+            GUI.Box(new Rect(12, 12, 470, 238), "ELDORIA — FIELD COMMAND");
+            GUI.Label(new Rect(24, 38, 440, 20), "Click ground near army: select | Click land: move");
+            GUI.Label(new Rect(24, 58, 440, 20), "1 Raid   2 Skirmish   3 Full assault");
+            GUI.Label(new Rect(24, 78, 440, 20), "Select a red enemy garrison to engage");
+            GUI.Label(new Rect(24, 102, 440, 34), status);
+            GUI.Label(new Rect(24, 137, 440, 20), "YOUR FORCE  S:" + playerForce.spearman +
+                " A:" + playerForce.archer + " C:" + playerForce.cavalry +
+                " R:" + playerForce.ram + " T:" + playerForce.catapult);
+            GUI.Label(new Rect(24, 158, 440, 20), "LAST BATTLE  " + lastBattleSummary);
+            GUI.Label(new Rect(24, 182, 440, 18), "BATTLE LOG");
+            for (int i = 0; i < battleLog.Count; i++)
+                GUI.Label(new Rect(24, 200 + i * 18, 440, 18), (i + 1) + ". " + battleLog[i]);
         }
     }
 
@@ -298,6 +326,26 @@ namespace Eldoria.WorldPrototype
         public int buildingLevel = 2;
         [Range(0, 100)] public int loyalty = 55;
         public bool defeated;
+        public bool captured;
+
+        public void SetCapturedAppearance()
+        {
+            Renderer[] renderers = GetComponentsInChildren<Renderer>();
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Material material = renderers[i].material;
+                if (material == null) continue;
+                Color capturedColor = material.HasProperty("_BaseColor")
+                    ? material.GetColor("_BaseColor")
+                    : material.color;
+                if (renderers[i].name.Contains("Standard"))
+                    capturedColor = new Color(0.18f, 0.38f, 0.68f);
+                else if (renderers[i].name.Contains("Crimson Armor"))
+                    capturedColor = new Color(0.30f, 0.43f, 0.58f);
+                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", capturedColor);
+                if (material.HasProperty("_Color")) material.SetColor("_Color", capturedColor);
+            }
+        }
     }
 
     public struct PrototypeCombatResult
