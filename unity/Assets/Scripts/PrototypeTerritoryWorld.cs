@@ -46,6 +46,9 @@ namespace Eldoria
             int landCount = 0;
             for (int i = 0; i < connectedLand.Length; i++) if (connectedLand[i]) landCount++;
             if (landCount < ids.Count) return false;
+            var uniqueIds = new HashSet<string>();
+            for (int i = 0; i < ids.Count; i++)
+                if (string.IsNullOrEmpty(ids[i]) || !uniqueIds.Add(ids[i])) return false;
 
             width = mapWidth; height = mapHeight; seed = worldSeed; turn = 0;
             factionIds = new List<string>(ids);
