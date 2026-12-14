@@ -11,6 +11,12 @@ namespace Eldoria.Editor
             var hierarchy = new PrototypeFactionHierarchy();
             hierarchy.CreateStartingFactions(50);
             Check(hierarchy.Factions.Count == 50, "Core faction count within 45–54 range");
+            var minimumRoster = new PrototypeFactionHierarchy();
+            minimumRoster.CreateStartingFactions(1);
+            Check(minimumRoster.Factions.Count == 45, "Faction count clamps to canonical minimum");
+            var maximumRoster = new PrototypeFactionHierarchy();
+            maximumRoster.CreateStartingFactions(99);
+            Check(maximumRoster.Factions.Count == 54, "Faction count clamps to canonical maximum");
             Check(hierarchy.Factions[0].isPlayer && hierarchy.Factions[0].IsIndependent, "Player starts independent");
             Check(hierarchy.Factions[1].IsIndependent && hierarchy.Factions[49].IsIndependent, "AI factions start independent");
             Check(hierarchy.CountVassals("PLAYER") == 0, "No preassigned vassals");
