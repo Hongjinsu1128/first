@@ -1212,6 +1212,11 @@ namespace Eldoria.WorldPrototype
                         string.IsNullOrEmpty(tile.settlementId) ? 2 : 6;
                     tile.garrisonArchers = tile.isCapital ? 6 :
                         string.IsNullOrEmpty(tile.settlementId) ? 1 : 3;
+                    tile.wallLevel = tile.isCapital ? 2 :
+                        string.IsNullOrEmpty(tile.settlementId) ? 0 : 1;
+                    tile.buildingLevel = tile.isCapital ? 2 :
+                        string.IsNullOrEmpty(tile.settlementId) ? 0 : 1;
+                    tile.loyalty = 100;
                 }
 
                 if (territoryWorld.CountOwnedSettlements(factionId) < 2)
@@ -2226,7 +2231,8 @@ namespace Eldoria.WorldPrototype
             selectedTerritorySummary = "TILE " + (x + 1) + "," + (z + 1) +
                 "  /  " + terrain + "  /  " + owner + rank + "\n" +
                 settlement + relic + "  /  Garrison S" + tile.garrisonSpearmen +
-                " A" + tile.garrisonArchers + "  /  Claimed turn " + tile.claimedTurn;
+                " A" + tile.garrisonArchers + "  /  Walls " + tile.wallLevel +
+                "  /  Loyalty " + tile.loyalty + "  /  Claimed turn " + tile.claimedTurn;
             UpdateSelectedTerritoryOutline();
         }
 
