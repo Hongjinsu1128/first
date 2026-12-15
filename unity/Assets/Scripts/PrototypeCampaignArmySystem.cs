@@ -511,7 +511,10 @@ namespace Eldoria
                 Mathf.Clamp(b.settlementDevelopmentLevel, 0, 5) * 2;
             int defensiveCost = (b.garrisonSpearmen + b.garrisonArchers) * 2 +
                 b.wallLevel * 7 + b.buildingLevel * 4 + Mathf.Clamp(b.loyalty, 0, 100) / 20;
-            int score = distance * 12 + defensiveCost - strategicValue;
+            // Prefer a practical lowland approach when two frontier targets are otherwise comparable.
+            // This is a local approach modifier; owned-territory connectivity remains enforced by pathfinding.
+            int approachCost = GetMovementTerrainCost(b.terrainClass) * 3;
+            int score = distance * 12 + defensiveCost + approachCost - strategicValue;
             if (score >= best) return;
             best = score; ax = ownX; az = ownZ; bx = x; bz = z;
         }
