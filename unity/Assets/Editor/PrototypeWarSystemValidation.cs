@@ -9,6 +9,23 @@ namespace Eldoria.Editor
         [MenuItem("Eldoria/Validation/Run Campaign War Checks")]
         public static void Run()
         {
+            var economySaveProbe = new PrototypeWorldSaveData
+            {
+                saveVersion = 3,
+                fractionalProduction = new[] { 0.125f, 0.25f, 0.375f, 0.5f, 0.625f },
+                fractionalFoodUpkeep = 0.75f
+            };
+            string economySaveJson = JsonUtility.ToJson(economySaveProbe);
+            PrototypeWorldSaveData restoredEconomySave =
+                JsonUtility.FromJson<PrototypeWorldSaveData>(economySaveJson);
+            Check(restoredEconomySave != null && restoredEconomySave.saveVersion == 3 &&
+                restoredEconomySave.fractionalProduction != null &&
+                restoredEconomySave.fractionalProduction.Length == 5 &&
+                Mathf.Approximately(restoredEconomySave.fractionalProduction[0], 0.125f) &&
+                Mathf.Approximately(restoredEconomySave.fractionalProduction[4], 0.625f) &&
+                Mathf.Approximately(restoredEconomySave.fractionalFoodUpkeep, 0.75f),
+                "Version 3 campaign JSON preserves fractional resource production and food upkeep");
+
             var hierarchy = new PrototypeFactionHierarchy();
             hierarchy.CreateStartingFactions(45);
             var ids = new List<string>();
