@@ -472,6 +472,13 @@ namespace Eldoria
             return false;
         }
 
+        private static int GetElapsedTurns(int currentTurn, int startTurn)
+        {
+            long elapsed = (long)currentTurn - startTurn;
+            if (elapsed <= 0L) return 0;
+            return elapsed > int.MaxValue ? int.MaxValue : (int)elapsed;
+        }
+
         private static void ApplyWarScoreDelta(PrototypeWarRecord war, string sideId, int scoreDelta)
         {
             long signedDelta = sideId == war.attackerId ? (long)scoreDelta : -(long)scoreDelta;
@@ -692,7 +699,7 @@ namespace Eldoria
                 if (a == null || b == null || a.isPlayer || b.isPlayer ||
                     a.isEliminated || b.isEliminated) continue;
 
-                int warDuration = Mathf.Max(0, currentTurn - war.declaredTurn);
+                int warDuration = GetElapsedTurns(currentTurn, war.declaredTurn);
                 string reason;
                 if (Mathf.Abs(war.warScore) >= 20)
                 {
@@ -788,7 +795,7 @@ namespace Eldoria
                     if (!hierarchy.IsSovereign(rootId) || !seen.Add(rootId)) continue;
                     List<PrototypeWarRecord> queued = GetQueuedWarsForFaction(hierarchy, rootId);
                     for (int q = 0; q < queued.Count; q++)
-                        oldest = Mathf.Max(oldest, Mathf.Max(0, currentTurn - queued[q].declaredTurn));
+                        oldest = Mathf.Max(oldest, GetElapsedTurns(currentTurn, queued[q].declaredTurn));
                 }
             }
             return oldest;
