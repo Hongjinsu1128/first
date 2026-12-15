@@ -572,7 +572,6 @@ namespace Eldoria
                     return false;
             }
             int playerCount = 0;
-            var directVassalCounts = new Dictionary<string, int>();
             for (int i = 0; i < savedFactions.Count; i++)
             {
                 PrototypeFaction faction = savedFactions[i];
@@ -591,8 +590,6 @@ namespace Eldoria
                         faction.vassalTerms == null ||
                         (!string.IsNullOrEmpty(faction.vassalTerms.vassalId) &&
                          faction.vassalTerms.vassalId != faction.factionId)) return false;
-                    if (!directVassalCounts.ContainsKey(parent)) directVassalCounts[parent] = 0;
-                    directVassalCounts[parent]++;
                     string cursor = parent;
                     var visited = new HashSet<string> { faction.factionId };
                     while (!string.IsNullOrEmpty(cursor))
@@ -606,13 +603,8 @@ namespace Eldoria
                 else if (faction.vassalTerms != null) return false;
             }
             if (playerCount != 1) return false;
-            foreach (KeyValuePair<string, int> pair in directVassalCounts)
-            {
-                PrototypeFaction overlord = savedFactions.Find(x => x != null && x.factionId == pair.Key);
-                PrototypeRulerProfile profile = overlord.profile ?? new PrototypeRulerProfile();
-                PrototypeRulerRank rank = PrototypeVassalRules.GetRulerRank(profile);
-                if (pair.Value > PrototypeVassalRules.GetMaxVassals(rank)) return false;
-            }
+            // Existing vassals remain valid after an overlord loses rank; capacity only
+            // limits new submissions and must not invalidate an established save.
             factions = new List<PrototypeFaction>();
             for (int i = 0; i < savedFactions.Count; i++)
             {
