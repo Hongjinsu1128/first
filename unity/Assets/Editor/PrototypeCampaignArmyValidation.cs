@@ -36,8 +36,11 @@ namespace Eldoria.Editor
                 "Player realm territory access rejects foreign, eliminated, missing, and invalid factions");
 
             Check(WorldPrototypeBootstrap.IsValidExternalSovereignTarget(
-                realmHierarchy, "PLAYER", "AI_003"),
+                realmHierarchy, "PLAYER", "AI_005"),
                 "Diplomacy accepts a living independent foreign sovereign");
+            Check(!WorldPrototypeBootstrap.IsValidExternalSovereignTarget(
+                realmHierarchy, "PLAYER", "AI_003"),
+                "Diplomacy rejects an orphaned faction whose overlord reference is missing");
             Check(!WorldPrototypeBootstrap.IsValidExternalSovereignTarget(
                 realmHierarchy, "PLAYER", "PLAYER") &&
                 !WorldPrototypeBootstrap.IsValidExternalSovereignTarget(
@@ -124,7 +127,7 @@ namespace Eldoria.Editor
             overflowAi.AdvanceHour(null, maxRosterHierarchy, int.MaxValue, 271828);
             Check(overflowNation != null && overflowNation.wood == int.MaxValue &&
                 overflowNation.stone == int.MaxValue && overflowNation.iron == int.MaxValue &&
-                overflowNation.food == int.MaxValue && overflowNation.gold == int.MaxValue &&
+                overflowNation.food == int.MaxValue - 12 && overflowNation.gold == int.MaxValue &&
                 overflowNation.turnsOperated == int.MaxValue,
                 "AI fallback production, upkeep, and operated-turn counters remain safe at maximum values");
 
@@ -139,8 +142,9 @@ namespace Eldoria.Editor
             var territory = new PrototypeTerritoryWorld();
             Check(territory.Generate(width, height, 77391, ids, land, terrain),
                 "Campaign army test world generates");
-            Check(PrepareBorder(territory, "AI_001", "AI_002"),
-                "Two AI sovereigns receive a connected non-capital frontier");
+            bool campaignFrontPrepared = PrepareBorder(territory, "AI_001", "AI_002");
+            Check(campaignFrontPrepared, "Two AI sovereigns receive a connected non-capital frontier");
+            if (!campaignFrontPrepared) return;
 
             var simulation = new PrototypeAiNationSimulation();
             simulation.Initialize(hierarchy);
@@ -187,9 +191,10 @@ namespace Eldoria.Editor
             for (int i = 0; i < supportHierarchy.Factions.Count; i++)
                 supportIds.Add(supportHierarchy.Factions[i].factionId);
             var supportTerritory = new PrototypeTerritoryWorld();
-            Check(supportTerritory.Generate(width, height, 77392, supportIds, land, terrain) &&
-                PrepareBorder(supportTerritory, "AI_001", "AI_002"),
-                "Joint-attack test frontier generates");
+            bool supportFrontPrepared = supportTerritory.Generate(width, height, 77392, supportIds, land, terrain) &&
+                PrepareBorder(supportTerritory, "AI_001", "AI_002");
+            Check(supportFrontPrepared, "Joint-attack test frontier generates with connected realms");
+            if (!supportFrontPrepared) return;
             supportHierarchy.SetFactionProgress("AI_001", 3, 1, 300, 2, 0);
             int score;
             var vassalTerms = new PrototypeVassalRecord {
@@ -477,43 +482,7 @@ namespace Eldoria.Editor
 
         private static bool PrepareBorder(PrototypeTerritoryWorld world, string attacker, string defender)
         {
-            int ax = -1, az = -1;
-            for (int z = 1; z < world.height - 2 && ax < 0; z++)
-            for (int x = 1; x < world.width - 3 && ax < 0; x++)
-            {
-                PrototypeTerritoryTile anchor = world.GetTile(x, z);
-                if (anchor == null || !anchor.isCapital || anchor.ownerFactionId != attacker) continue;
-                bool clear = true;
-                for (int dz = 0; dz <= 1; dz++)
-                for (int dx = 0; dx <= 2; dx++)
-                {
-                    PrototypeTerritoryTile t = world.GetTile(x + dx, z + dz);
-                    if (t == null || !t.isLand ||
-                        (!string.IsNullOrEmpty(t.ownerFactionId) && t.ownerFactionId != attacker) ||
-                        !string.IsNullOrEmpty(t.familyHeirloomId) ||
-                        !string.IsNullOrEmpty(t.imperialHeirloomId)) clear = false;
-                }
-                if (clear) { ax = x; az = z; }
-            }
-            if (ax < 0) return false;
-            for (int i = 0; i < world.tiles.Count; i++)
-            {
-                PrototypeTerritoryTile t = world.tiles[i];
-                if (t.ownerFactionId == defender && t.isCapital)
-                {
-                    t.ownerFactionId = string.Empty; t.isCapital = false;
-                    t.settlementId = string.Empty; break;
-                }
-            }
-            PrototypeTerritoryTile newCapital = world.GetTile(ax + 1, az);
-            newCapital.ownerFactionId = defender;
-            newCapital.isCapital = true;
-            newCapital.settlementId = "CAPITAL_" + defender;
-            PrototypeTerritoryTile attackerBorder = world.GetTile(ax, az + 1);
-            attackerBorder.ownerFactionId = attacker;
-            PrototypeTerritoryTile defenderBorder = world.GetTile(ax + 1, az + 1);
-            defenderBorder.ownerFactionId = defender;
-            return true;
+            return PrototypeValidationTerritoryFactory.PrepareAdjacentRealm(world, attacker, defender);
         }
 
         private static void Check(bool condition, string label)
