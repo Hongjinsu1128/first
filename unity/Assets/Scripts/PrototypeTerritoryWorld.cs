@@ -504,6 +504,41 @@ namespace Eldoria
             queue.Enqueue(index);
         }
 
+        public bool HasValidFactionTerritory(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || factionIds == null ||
+                !factionIds.Contains(factionId) || tiles == null) return false;
+
+            int ownedTiles = 0;
+            int capitalCount = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                if (!tile.isLand) return false;
+                ownedTiles++;
+                if (tile.isCapital) capitalCount++;
+            }
+
+            if (IsFactionEliminated(factionId))
+                return ownedTiles == 0 && capitalCount == 0;
+            return ownedTiles > 0 && capitalCount == 1 && HasConnectedOwnership(factionId);
+        }
+
+        public bool HasValidTerritoryOwnership()
+        {
+            if (factionIds == null || tiles == null) return false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                if (!tile.isLand || !factionIds.Contains(tile.ownerFactionId)) return false;
+            }
+            for (int i = 0; i < factionIds.Count; i++)
+                if (!HasValidFactionTerritory(factionIds[i])) return false;
+            return true;
+        }
+
         private bool HasConnectedOwnership(string factionId)
         {
             int start = -1, owned = CountOwnedTiles(factionId);
