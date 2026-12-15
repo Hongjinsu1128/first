@@ -996,7 +996,7 @@ namespace Eldoria
             recruited = foodCost = ironCost = goldCost = 0;
             if (string.IsNullOrEmpty(factionId) || tiles == null || IsFactionEliminated(factionId)) return false;
             int company = archers ? 3 : 4;
-            int bestPriority = int.MinValue;
+            long bestPriority = long.MinValue;
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
@@ -1005,7 +1005,7 @@ namespace Eldoria
                 long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
                 if (total + company > capacity) continue;
                 int exposedEdges = CountHostileAdjacentEdges(tile, factionId);
-                int priority = exposedEdges * 100 - total * 4 +
+                long priority = exposedEdges * 100L - total * 4L +
                     (tile.isCapital ? 12 : 0) + Mathf.Clamp(tile.settlementTier, 1, 4) * 2;
                 if (priority <= bestPriority) continue;
                 recruitedAt = tile;
