@@ -199,7 +199,9 @@ namespace Eldoria.WorldPrototype
                     PrototypeCampaignBattleResult battle = campaignBattles[i];
                     if (battle.territoryCaptured) territoryChanged = true;
                     RecordCampaignEvent(battle.attackerId + " fought " + battle.defenderId +
-                        "; " + battle.winner + (battle.territoryCaptured ? " and captured a holding." : " at the frontier."));
+                        "; " + battle.winner + " / LOCAL GARRISON -" + battle.garrisonCasualties +
+                        " (" + battle.garrisonSurvivors + " remain)" +
+                        (battle.territoryCaptured ? " and captured a holding." : " at the frontier."));
                 }
                 int playerTileX = playerArmy == null ? 0 :
                     Mathf.Clamp(Mathf.FloorToInt(playerArmy.transform.position.x / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.width - 1);
@@ -217,13 +219,17 @@ namespace Eldoria.WorldPrototype
                         string summary = "BORDER DEFENSE vs " + battle.attackerId + " — " +
                             battle.winner.ToUpperInvariant() +
                             (battle.playerArmyEngaged ? " / FIELD ARMY" : " / LOCAL GARRISON") +
+                            " / GARRISON -" + battle.garrisonCasualties +
+                            " (" + battle.garrisonSurvivors + " REMAIN)" +
                             (battle.territoryCaptured ? " / TILE LOST" : string.Empty);
                         if (battle.playerArmyEngaged)
                             playerArmy.ApplyCampaignBattleLoss(battle.defenderLoss, summary);
                         else playerArmy.RecordCampaignDefenseResult(summary);
                     }
                     RecordCampaignEvent(battle.attackerId + " attacked PLAYER's frontier; " +
-                        battle.winner + (battle.territoryCaptured ? " and seized a tile." : "."));
+                        battle.winner + " / GARRISON -" + battle.garrisonCasualties +
+                        " (" + battle.garrisonSurvivors + " remain)" +
+                        (battle.territoryCaptured ? " and seized a tile." : "."));
                     if (battle.territoryCaptured) territoryChanged = true;
                 }
                 List<string> aiPeace = warSystem.EvaluateAiPeace(factionHierarchy, territoryWorld, territoryWorld.turn);
