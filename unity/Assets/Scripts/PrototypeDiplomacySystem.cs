@@ -223,22 +223,27 @@ namespace Eldoria
         public string RecordWarConclusion(string factionA, string factionB, int battleCount,
             bool whitePeace, int currentTurn)
         {
+            if (string.IsNullOrEmpty(factionA) || string.IsNullOrEmpty(factionB) ||
+                factionA == factionB)
+                return "Invalid signatories for war conclusion diplomacy.";
+            int safeTurn = Mathf.Max(0, currentTurn);
+            int safeBattleCount = Mathf.Max(0, battleCount);
             PrototypeDiplomacyRelation relation = GetOrCreate(factionA, factionB);
-            if (relation.lastWarConclusionTurn == currentTurn)
+            if (relation.lastWarConclusionTurn == safeTurn)
                 return factionA + " and " + factionB + " already recorded a peace outcome this turn.";
             if (relation.treaty != PrototypeTreatyType.None)
             {
                 relation.treaty = PrototypeTreatyType.None;
-                relation.endTurn = Mathf.Max(0, currentTurn);
+                relation.endTurn = safeTurn;
             }
-            int impact = whitePeace ? 8 : Mathf.Clamp(18 + battleCount * 2, 18, 40);
+            int impact = whitePeace ? 8 : Mathf.Clamp(18 + safeBattleCount * 2, 18, 40);
             relation.relationScore = Mathf.Clamp(relation.relationScore - impact, -100, 100);
-            relation.lastInteractionTurn = Mathf.Max(0, currentTurn);
-            relation.lastWarConclusionTurn = Mathf.Max(0, currentTurn);
+            relation.lastInteractionTurn = safeTurn;
+            relation.lastWarConclusionTurn = safeTurn;
             return whitePeace
                 ? factionA + " and " + factionB + " ended their war with a cold peace (relations " +
                     relation.relationScore + ")."
-                : factionA + " and " + factionB + " signed a costly peace after " + battleCount +
+                : factionA + " and " + factionB + " signed a costly peace after " + safeBattleCount +
                     " battles (relations " + relation.relationScore + ").";
         }
 
