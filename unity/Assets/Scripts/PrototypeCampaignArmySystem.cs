@@ -1049,8 +1049,15 @@ namespace Eldoria
             if (saved == null || hierarchy == null || territory == null) return false;
             int expected = 0;
             for (int i = 0; i < hierarchy.Factions.Count; i++)
-                if (hierarchy.Factions[i] != null && !hierarchy.Factions[i].isPlayer &&
-                    !hierarchy.Factions[i].isEliminated) expected++;
+            {
+                PrototypeFaction faction = hierarchy.Factions[i];
+                if (faction == null || faction.isPlayer || faction.isEliminated ||
+                    !faction.IsIndependent) continue;
+                for (int t = 0; t < territory.tiles.Count; t++)
+                    if (territory.tiles[t] != null &&
+                        territory.tiles[t].ownerFactionId == faction.factionId)
+                    { expected++; break; }
+            }
             if (saved.Count != expected) return false;
             var ids = new HashSet<string>();
             var copy = new List<PrototypeCampaignArmyState>(saved.Count);
@@ -1060,6 +1067,7 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = a == null ? null : territory.GetTile(a.tileX, a.tileZ);
                 if (a == null || string.IsNullOrEmpty(a.factionId) || hierarchy.Find(a.factionId) == null ||
                     hierarchy.Find(a.factionId).isPlayer || hierarchy.Find(a.factionId).isEliminated ||
+                    !hierarchy.Find(a.factionId).IsIndependent ||
                     !ids.Add(a.factionId) || tile == null ||
                     tile.ownerFactionId != a.factionId || a.cooldownUntilTurn < 0 || a.lastBattleTurn < -1 ||
                     !Enum.IsDefined(typeof(PrototypeCampaignArmyOrder), a.order) ||
@@ -1074,8 +1082,14 @@ namespace Eldoria
             for (int i = 0; i < hierarchy.Factions.Count; i++)
             {
                 PrototypeFaction faction = hierarchy.Factions[i];
-                if (faction == null || faction.isPlayer || faction.isEliminated) continue;
-                if (!ids.Contains(faction.factionId)) return false;
+                if (faction == null || faction.isPlayer || faction.isEliminated ||
+                    !faction.IsIndependent) continue;
+                bool ownsTerritory = false;
+                for (int t = 0; t < territory.tiles.Count; t++)
+                    if (territory.tiles[t] != null &&
+                        territory.tiles[t].ownerFactionId == faction.factionId)
+                    { ownsTerritory = true; break; }
+                if (ownsTerritory && !ids.Contains(faction.factionId)) return false;
             }
             armies = copy;
             return true;
