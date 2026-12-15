@@ -864,8 +864,9 @@ namespace Eldoria
                 if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
                 int level = upgradeWalls ? tile.wallLevel : tile.buildingLevel;
                 if (level >= 10) continue;
-                int score = (tile.isCapital ? 100 : 0) + tile.settlementTier * 12 +
-                    tile.settlementProsperity / 5 - level * 18;
+                int exposedEdges = CountHostileAdjacentEdges(tile, factionId);
+                int score = exposedEdges * 80 + (tile.isCapital ? 60 : 0) +
+                    tile.settlementTier * 12 + tile.settlementProsperity / 5 - level * 18;
                 if (score > bestScore) { bestScore = score; upgraded = tile; }
             }
             if (upgraded == null) return false;
