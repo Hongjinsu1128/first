@@ -1190,6 +1190,21 @@ namespace Eldoria.WorldPrototype
             }
         }
 
+        private PrototypeWarRecord FindPlayerEndedWar(string targetFactionId)
+        {
+            if (warSystem == null || territoryWorld == null || string.IsNullOrEmpty(targetFactionId))
+                return null;
+            for (int i = warSystem.Wars.Count - 1; i >= 0; i--)
+            {
+                PrototypeWarRecord war = warSystem.Wars[i];
+                if (war == null || war.isActive || war.endedTurn != territoryWorld.turn) continue;
+                if ((war.attackerId == "PLAYER" && war.defenderId == targetFactionId) ||
+                    (war.attackerId == targetFactionId && war.defenderId == "PLAYER"))
+                    return war;
+            }
+            return null;
+        }
+
         public bool TryPlayerMakePeace(string targetFactionId, out string reason)
         {
             if (!IsCampaignRunning())
@@ -1206,12 +1221,7 @@ namespace Eldoria.WorldPrototype
                 -1, -1, territoryWorld.turn, out reason);
             if (concluded)
             {
-                PrototypeWarRecord endedWar = null;
-                for (int i = warSystem.Wars.Count - 1; i >= 0; i--)
-                    if (warSystem.Wars[i] != null && !warSystem.Wars[i].isActive &&
-                        ((warSystem.Wars[i].attackerId == "PLAYER" && warSystem.Wars[i].defenderId == targetFactionId) ||
-                         (warSystem.Wars[i].attackerId == targetFactionId && warSystem.Wars[i].defenderId == "PLAYER")))
-                    { endedWar = warSystem.Wars[i]; break; }
+                PrototypeWarRecord endedWar = FindPlayerEndedWar(targetFactionId);
                 TryApplyPlayerVictorySubmission(targetFactionId, endedWar);
                 if (diplomacySystem != null && endedWar != null)
                     RecordCampaignEvent(diplomacySystem.RecordWarConclusion("PLAYER", targetFactionId,
@@ -1244,12 +1254,7 @@ namespace Eldoria.WorldPrototype
                 SyncPlayerFactionProgress();
                 SyncAiFactionProgress();
                 BuildTerritoryBorders();
-                PrototypeWarRecord endedWar = null;
-                for (int i = warSystem.Wars.Count - 1; i >= 0; i--)
-                    if (warSystem.Wars[i] != null && !warSystem.Wars[i].isActive &&
-                        ((warSystem.Wars[i].attackerId == "PLAYER" && warSystem.Wars[i].defenderId == targetFactionId) ||
-                         (warSystem.Wars[i].attackerId == targetFactionId && warSystem.Wars[i].defenderId == "PLAYER")))
-                    { endedWar = warSystem.Wars[i]; break; }
+                PrototypeWarRecord endedWar = FindPlayerEndedWar(targetFactionId);
                 TryApplyPlayerVictorySubmission(targetFactionId, endedWar);
                 if (diplomacySystem != null && endedWar != null)
                     RecordCampaignEvent(diplomacySystem.RecordWarConclusion("PLAYER", targetFactionId,
