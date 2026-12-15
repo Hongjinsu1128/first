@@ -2507,7 +2507,10 @@ namespace Eldoria.WorldPrototype
             string settlementDetails = string.IsNullOrEmpty(tile.settlementId) ? string.Empty :
                 "  /  Tier " + tile.settlementTier + "  /  Pop. " + tile.settlementPopulation +
                 "  /  " + specialization + "  /  Development " + tile.settlementDevelopmentLevel +
-                "  /  Prosperity " + tile.settlementProsperity;
+                "  /  Prosperity " + tile.settlementProsperity +
+                "\nFacilities F" + tile.farmLevel + " L" + tile.lumberyardLevel +
+                " Q" + tile.quarryLevel + " M" + tile.mineLevel +
+                " Market" + tile.marketLevel + " Pasture" + tile.pastureLevel;
             string relic = !string.IsNullOrEmpty(tile.imperialHeirloomId) ? "  /  Imperial relic" :
                 !string.IsNullOrEmpty(tile.familyHeirloomId) ? "  /  Family relic" : string.Empty;
             selectedTerritorySummary = "TILE " + (x + 1) + "," + (z + 1) +
@@ -2710,6 +2713,31 @@ namespace Eldoria.WorldPrototype
                     }
                 }
                 // Developed towns gain a few surrounding homes, making population scale legible.
+                // Dedicated facility silhouettes make economic upgrades readable at map zoom.
+                int[] facilityLevels = { tile.farmLevel, tile.lumberyardLevel, tile.quarryLevel,
+                    tile.mineLevel, tile.marketLevel, tile.pastureLevel };
+                string[] facilityNames = { "Farmstead", "Lumber Yard", "Quarry", "Mine", "Market Hall", "Pasture Barn" };
+                Color[] facilityColors = {
+                    new Color(0.42f, 0.50f, 0.27f), new Color(0.34f, 0.23f, 0.14f),
+                    new Color(0.48f, 0.49f, 0.50f), new Color(0.28f, 0.30f, 0.33f),
+                    new Color(0.57f, 0.39f, 0.21f), new Color(0.47f, 0.39f, 0.25f)
+                };
+                int visibleFacilities = 0;
+                for (int facility = 0; facility < facilityLevels.Length; facility++)
+                {
+                    if (facilityLevels[facility] <= 0) continue;
+                    int visualLevel = Mathf.Clamp(facilityLevels[facility], 1, 5);
+                    float side = visibleFacilities % 2 == 0 ? 1f : -1f;
+                    float row = visibleFacilities / 2;
+                    Vector3 facilityPosition = new Vector3(
+                        side * footprint * (0.90f + row * 0.24f), 0.12f,
+                        footprint * (0.72f + row * 0.22f));
+                    CreatePrimitive(settlement, PrimitiveType.Cube, facilityNames[facility],
+                        facilityPosition, new Vector3(0.18f + visualLevel * 0.035f,
+                            0.16f + visualLevel * 0.045f, 0.18f + visualLevel * 0.035f),
+                        facilityColors[facility]);
+                    visibleFacilities++;
+                }
                 int homes = Mathf.Clamp(development + tier - 2, 0, 6);
                 for (int home = 0; home < homes; home++)
                 {
