@@ -30,7 +30,16 @@ namespace Eldoria
         public int regions = 1;
         public int ownedTiles = 1;
 
-        public int MilitaryStrength => spearmen + archers + cavalry * 2 + rams * 2 + catapults * 3;
+        public int MilitaryStrength
+        {
+            get
+            {
+                long strength = (long)Math.Max(0, spearmen) + Math.Max(0, archers) +
+                    (long)Math.Max(0, cavalry) * 2L + (long)Math.Max(0, rams) * 2L +
+                    (long)Math.Max(0, catapults) * 3L;
+                return strength > int.MaxValue ? int.MaxValue : (int)strength;
+            }
+        }
     }
 
     public struct PrototypeAiTurnResult
@@ -760,7 +769,8 @@ namespace Eldoria
 
         public string GetSummary()
         {
-            int lowFood = 0, totalArmy = 0, active = 0;
+            int lowFood = 0, active = 0;
+            long totalArmy = 0;
             for (int i = 0; i < nations.Count; i++)
             {
                 if (nations[i] == null) continue;
@@ -774,7 +784,8 @@ namespace Eldoria
 
         public string GetSummary(PrototypeFactionHierarchy hierarchy)
         {
-            int active = 0, lowFood = 0, totalArmy = 0, eliminated = 0;
+            int active = 0, lowFood = 0, eliminated = 0;
+            long totalArmy = 0;
             for (int i = 0; i < nations.Count; i++)
             {
                 PrototypeAiNationState nation = nations[i];
