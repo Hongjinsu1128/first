@@ -462,6 +462,11 @@ namespace Eldoria
                 n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
             else if (n.prestige < 300)
                 n.currentGoal = PrototypeAiStrategicGoal.BuildPrestige;
+            else if (n.settlements >= 8 && n.regions >= 2 &&
+                n.familyHeirlooms >= 5 && n.imperialHeirlooms >= 2 &&
+                n.prestige >= 1200 &&
+                (n.food < 220 || n.wood < 150 || n.stone < 120 || n.iron < 90 || n.gold < 150))
+                n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
             else if (n.MilitaryStrength < militaryTarget)
                 n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
             else if (n.settlements < 8 || n.regions < 2 ||
