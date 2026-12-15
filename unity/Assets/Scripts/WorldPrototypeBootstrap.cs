@@ -1522,7 +1522,7 @@ namespace Eldoria.WorldPrototype
             }
             var save = new PrototypeWorldSaveData
             {
-                saveVersion = 4,
+                saveVersion = 5,
                 fractionalProduction = (float[])fractionalProduction.Clone(),
                 fractionalFoodUpkeep = fractionalFoodUpkeep,
                 campaignChronicle = campaignChronicle.ToArray(),
@@ -1645,7 +1645,7 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
 
-            if (save == null || save.saveVersion > 4 || save.owners == null || save.owners.Length != 9 ||
+            if (save == null || save.saveVersion > 5 || save.owners == null || save.owners.Length != 9 ||
                 save.farmLevels == null || save.farmLevels.Length != 9 ||
                 save.lumberLevels == null || save.lumberLevels.Length != 9 ||
                 save.quarryLevels == null || save.quarryLevels.Length != 9 ||
@@ -1660,6 +1660,15 @@ namespace Eldoria.WorldPrototype
                 (save.pendingCampaignAttackX < 0 || save.pendingCampaignAttackZ < 0 ||
                  save.pendingCampaignAttackX >= save.territoryWidth ||
                  save.pendingCampaignAttackZ >= save.territoryHeight || !save.hasArmyDestination))
+                return false;
+            if (save.saveVersion >= 5 && save.hasGarrisonState &&
+                (float.IsNaN(save.garrisonPosition.x) || float.IsNaN(save.garrisonPosition.y) ||
+                 float.IsNaN(save.garrisonPosition.z) || float.IsInfinity(save.garrisonPosition.x) ||
+                 float.IsInfinity(save.garrisonPosition.y) || float.IsInfinity(save.garrisonPosition.z) ||
+                 (save.enemyHasRetreatDestination &&
+                  (float.IsNaN(save.retreatDestination.x) || float.IsNaN(save.retreatDestination.y) ||
+                   float.IsNaN(save.retreatDestination.z) || float.IsInfinity(save.retreatDestination.x) ||
+                   float.IsInfinity(save.retreatDestination.y) || float.IsInfinity(save.retreatDestination.z)))))
                 return false;
 
             if (save.saveVersion >= 3)
