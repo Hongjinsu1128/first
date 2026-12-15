@@ -514,3 +514,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - When pursuing the existing economy goal, each doctrine gets a distinct first investment: farms for agrarian realms, markets for mercantile realms, and iron mines for industrial and martial realms. Existing balanced investment rules remain as fallbacks when the preferred investment is unavailable or its reserve threshold is not met.
 - The doctrine layer does not bypass food security, territory ownership, facility upgrade costs, or active-war field-army recovery from Foundation 83. Doctrine is derived from the persistent faction ID, so save format and faction hierarchy remain unchanged.
 - Unity compilation and runtime verification remain pending. Compare multiple AI factions over extended campaigns and confirm doctrine consistency across reloads, facility costs/resource deductions, food-shortage priority, and wartime recovery precedence.
+
+## Foundation 85 — faction-specific field armies and siege investment
+
+- Extended the stable faction doctrine into military recruitment without adding serialized personality fields: agrarian factions maintain dependable spear levies, mercantile factions invest in stronger archer support, industrial factions build battering rams and catapults, and martial factions raise larger cavalry patrols.
+- Doctrine-specific mobile-force investment runs after the existing wartime field-army recovery check and before additional static garrison/fortification investment. Food and material affordability checks remain in place, and each branch uses the existing unit costs and upkeep rules.
+- Industrial siege equipment uses the existing `PrototypeForce` ram/catapult fields, so it participates in campaign combat snapshots, casualties, weighted military strength, upkeep, and existing save-copy/restore data rather than introducing a disconnected siege inventory.
+- Recruitment is bounded by settlement-scaled siege limits, cavalry limits, and doctrine-specific composition thresholds. Existing generic recruitment and defensive investment remain available when the preferred doctrine investment is unavailable.
+- No new save fields or campaign data migration were introduced.
+- Unity compilation and runtime verification remain pending. Compare the four doctrine compositions over several campaign years, confirm industrial siege units affect battle outcomes, verify cavalry and archers persist through save/load and casualties, and check that food shortages and wartime recovery still take precedence.
