@@ -1071,7 +1071,11 @@ namespace Eldoria
                     !ids.Add(a.factionId) || tile == null ||
                     tile.ownerFactionId != a.factionId || a.cooldownUntilTurn < 0 || a.lastBattleTurn < -1 ||
                     !Enum.IsDefined(typeof(PrototypeCampaignArmyOrder), a.order) ||
-                    (!string.IsNullOrEmpty(a.targetFactionId) && hierarchy.Find(a.targetFactionId) == null))
+                    (!string.IsNullOrEmpty(a.targetFactionId) &&
+                     (hierarchy.Find(a.targetFactionId) == null ||
+                      hierarchy.Find(a.targetFactionId).isEliminated ||
+                      !hierarchy.Find(a.targetFactionId).IsIndependent ||
+                      a.targetFactionId == a.factionId)))
                     return false;
                 copy.Add(new PrototypeCampaignArmyState {
                     factionId=a.factionId, tileX=a.tileX, tileZ=a.tileZ,
