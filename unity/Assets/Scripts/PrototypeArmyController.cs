@@ -33,6 +33,10 @@ namespace Eldoria.WorldPrototype
         private enum CampaignScreenTab { Overview, Economy, Military, Diplomacy, Chronicle }
         private CampaignScreenTab activeCampaignTab = CampaignScreenTab.Overview;
         private Vector2 campaignScrollPosition;
+        private float nextRealmRosterRefreshTime;
+        private readonly Dictionary<string, int> realmRosterLand = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> realmRosterSettlements = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> realmRosterCapitals = new Dictionary<string, int>();
         private static bool campaignStylesReady;
         private static Texture2D campaignPanelTexture, campaignAccentTexture, campaignButtonTexture, campaignButtonHoverTexture;
         private static GUIStyle campaignHeaderStyle, campaignSubheaderStyle, campaignSectionStyle;
@@ -842,30 +846,34 @@ namespace Eldoria.WorldPrototype
             PrototypeFactionHierarchy hierarchy = worldBootstrap.GetFactionHierarchy();
             if (hierarchy == null) return;
 
-            int width = worldBootstrap.GetCampaignTileWidth();
-            int height = worldBootstrap.GetCampaignTileHeight();
-            var landByFaction = new Dictionary<string, int>();
-            var settlementsByFaction = new Dictionary<string, int>();
-            var capitalsByFaction = new Dictionary<string, int>();
-            for (int z = 0; z < height; z++)
-            for (int x = 0; x < width; x++)
+            if (Time.unscaledTime >= nextRealmRosterRefreshTime)
             {
-                PrototypeTerritoryTile tile = worldBootstrap.GetCampaignTile(x, z);
-                if (tile == null || string.IsNullOrEmpty(tile.ownerFactionId)) continue;
-                string owner = tile.ownerFactionId;
-                int count;
-                landByFaction.TryGetValue(owner, out count);
-                landByFaction[owner] = count + 1;
-                if (!string.IsNullOrEmpty(tile.settlementId))
+                realmRosterLand.Clear();
+                realmRosterSettlements.Clear();
+                realmRosterCapitals.Clear();
+                int width = worldBootstrap.GetCampaignTileWidth();
+                int height = worldBootstrap.GetCampaignTileHeight();
+                for (int z = 0; z < height; z++)
+                for (int x = 0; x < width; x++)
                 {
-                    settlementsByFaction.TryGetValue(owner, out count);
-                    settlementsByFaction[owner] = count + 1;
+                    PrototypeTerritoryTile tile = worldBootstrap.GetCampaignTile(x, z);
+                    if (tile == null || string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                    string owner = tile.ownerFactionId;
+                    int count;
+                    realmRosterLand.TryGetValue(owner, out count);
+                    realmRosterLand[owner] = count + 1;
+                    if (!string.IsNullOrEmpty(tile.settlementId))
+                    {
+                        realmRosterSettlements.TryGetValue(owner, out count);
+                        realmRosterSettlements[owner] = count + 1;
+                    }
+                    if (tile.isCapital)
+                    {
+                        realmRosterCapitals.TryGetValue(owner, out count);
+                        realmRosterCapitals[owner] = count + 1;
+                    }
                 }
-                if (tile.isCapital)
-                {
-                    capitalsByFaction.TryGetValue(owner, out count);
-                    capitalsByFaction[owner] = count + 1;
-                }
+                nextRealmRosterRefreshTime = Time.unscaledTime + 0.5f;
             }
 
             GUILayout.Space(5);
@@ -884,9 +892,9 @@ namespace Eldoria.WorldPrototype
                 PrototypeFaction faction = factions[i];
                 if (faction == null) continue;
                 int land, settlements, capitals;
-                landByFaction.TryGetValue(faction.factionId, out land);
-                settlementsByFaction.TryGetValue(faction.factionId, out settlements);
-                capitalsByFaction.TryGetValue(faction.factionId, out capitals);
+                realmRosterLand.TryGetValue(faction.factionId, out land);
+                realmRosterSettlements.TryGetValue(faction.factionId, out settlements);
+                realmRosterCapitals.TryGetValue(faction.factionId, out capitals);
                 string politicalStatus = faction.isEliminated ? "ELIMINATED" :
                     string.IsNullOrEmpty(faction.overlordId) ? "INDEPENDENT" : "VASSAL OF " + faction.overlordId;
                 string identity = faction.isPlayer ? "★ PLAYER" : faction.factionId;
