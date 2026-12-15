@@ -865,6 +865,17 @@ namespace Eldoria
             capital.loyalty = 100;
             if (replacement != null)
             {
+                // A captured capital must leave the defeated realm with a fully
+                // functional seat of government, even when the replacement was
+                // previously only a hamlet or an ordinary claimed tile.
+                if (string.IsNullOrEmpty(replacement.settlementId))
+                    replacement.settlementId = "CAPITAL_" + fromFactionId;
+                replacement.settlementTier = 4;
+                replacement.settlementPopulation = Mathf.Max(replacement.settlementPopulation, 15000);
+                replacement.settlementProsperity = Mathf.Max(replacement.settlementProsperity, 72);
+                replacement.settlementDevelopmentLevel = Mathf.Max(replacement.settlementDevelopmentLevel, 4);
+                if (replacement.settlementSpecialization < 0 || replacement.settlementSpecialization > 4)
+                    replacement.settlementSpecialization = DetermineSettlementSpecialization(replacement);
                 replacement.garrisonSpearmen = Mathf.Max(replacement.garrisonSpearmen, 12);
                 replacement.garrisonArchers = Mathf.Max(replacement.garrisonArchers, 6);
                 replacement.wallLevel = Mathf.Max(replacement.wallLevel, 2);
