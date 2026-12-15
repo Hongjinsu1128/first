@@ -525,18 +525,31 @@ namespace Eldoria
                 MoveArmyToNearestOwnedTile(territory, army, factionId, targetX, targetZ);
             int start = army.tileZ * territory.width + army.tileX;
             int target = targetZ * territory.width + targetX;
-            var previous = new int[territory.width * territory.height];
-            for (int i = 0; i < previous.Length; i++) previous[i] = -1;
+            int nodeCount = territory.width * territory.height;
+            if (start < 0 || target < 0 || start >= nodeCount || target >= nodeCount) return false;
+            var previous = new int[nodeCount];
+            var steps = new int[nodeCount];
+            var terrainCost = new int[nodeCount];
+            for (int i = 0; i < nodeCount; i++)
+            {
+                previous[i] = -1;
+                steps[i] = int.MaxValue;
+                terrainCost[i] = int.MaxValue;
+            }
             var queue = new Queue<int>();
-            previous[start] = start; queue.Enqueue(start);
-            while (queue.Count > 0 && previous[target] < 0)
+            previous[start] = start;
+            steps[start] = 0;
+            terrainCost[start] = 0;
+            queue.Enqueue(start);
+            while (queue.Count > 0)
             {
                 int current = queue.Dequeue();
+                if (current == target) continue;
                 int x = current % territory.width, z = current / territory.width;
-                EnqueueOwned(territory, factionId, x - 1, z, current, previous, queue);
-                EnqueueOwned(territory, factionId, x + 1, z, current, previous, queue);
-                EnqueueOwned(territory, factionId, x, z - 1, current, previous, queue);
-                EnqueueOwned(territory, factionId, x, z + 1, current, previous, queue);
+                EnqueueOwned(territory, factionId, x - 1, z, current, previous, steps, terrainCost, queue);
+                EnqueueOwned(territory, factionId, x + 1, z, current, previous, steps, terrainCost, queue);
+                EnqueueOwned(territory, factionId, x, z - 1, current, previous, steps, terrainCost, queue);
+                EnqueueOwned(territory, factionId, x, z + 1, current, previous, steps, terrainCost, queue);
             }
             if (previous[target] < 0) return false;
             int step = target;
@@ -546,13 +559,30 @@ namespace Eldoria
         }
 
         private static void EnqueueOwned(PrototypeTerritoryWorld territory, string factionId,
-            int x, int z, int from, int[] previous, Queue<int> queue)
+            int x, int z, int from, int[] previous, int[] steps, int[] terrainCost, Queue<int> queue)
         {
             PrototypeTerritoryTile tile = territory.GetTile(x, z);
             if (tile == null || tile.ownerFactionId != factionId) return;
             int index = z * territory.width + x;
-            if (previous[index] >= 0) return;
-            previous[index] = from; queue.Enqueue(index);
+            int nextSteps = steps[from] + 1;
+            int nextTerrainCost = terrainCost[from] + GetMovementTerrainCost(tile.terrainClass);
+            if (nextSteps > steps[index] ||
+                (nextSteps == steps[index] && nextTerrainCost >= terrainCost[index])) return;
+            previous[index] = from;
+            steps[index] = nextSteps;
+            terrainCost[index] = nextTerrainCost;
+            queue.Enqueue(index);
+        }
+
+        private static int GetMovementTerrainCost(int terrainClass)
+        {
+            switch (terrainClass)
+            {
+                case 1: return 2; // Forest
+                case 2: return 4; // Highland
+                case 3: return 5; // Snow
+                default: return 1; // Plains and ordinary lowland
+            }
         }
 
         private static void MoveArmyToNearestOwnedTile(PrototypeTerritoryWorld territory,
