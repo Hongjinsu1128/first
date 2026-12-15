@@ -198,7 +198,7 @@ namespace Eldoria
                 {
                     PrototypeFaction target = hierarchy.Find(army.targetFactionId);
                     if (target == null || target.isEliminated || !target.IsIndependent ||
-                        target.factionId == army.factionId)
+                        hierarchy.AreInSameRealm(army.factionId, target.factionId))
                         issues.Add(army.factionId + " has an invalid campaign army target.");
                 }
                 PrototypeTerritoryTile tile = territory.GetTile(army.tileX, army.tileZ);
@@ -1110,7 +1110,7 @@ namespace Eldoria
                      (hierarchy.Find(a.targetFactionId) == null ||
                       hierarchy.Find(a.targetFactionId).isEliminated ||
                       !hierarchy.Find(a.targetFactionId).IsIndependent ||
-                      a.targetFactionId == a.factionId)))
+                      hierarchy.AreInSameRealm(a.factionId, a.targetFactionId)))
                     return false;
                 copy.Add(new PrototypeCampaignArmyState {
                     factionId=a.factionId, tileX=a.tileX, tileZ=a.tileZ,
