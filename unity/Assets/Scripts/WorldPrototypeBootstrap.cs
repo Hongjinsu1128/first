@@ -3198,8 +3198,9 @@ namespace Eldoria.WorldPrototype
                 Color factionColor = GetCampaignFactionColor(tile.ownerFactionId);
                 Color timber = tier >= 3 ? new Color(0.36f, 0.34f, 0.30f) :
                     tier == 2 ? new Color(0.31f, 0.25f, 0.18f) : new Color(0.27f, 0.21f, 0.16f);
-                float footprint = tier == 4 ? 1.18f : tier == 3 ? 1.0f : tier == 2 ? 0.82f : 0.62f;
-                float height = tier == 4 ? 1.05f : tier == 3 ? 0.82f : tier == 2 ? 0.62f : 0.46f;
+                // A capital remains visually dominant even when its settlement tier is still low.
+                float footprint = capital ? 1.42f : tier == 3 ? 1.0f : tier == 2 ? 0.82f : 0.62f;
+                float height = capital ? 1.28f : tier == 3 ? 0.82f : tier == 2 ? 0.62f : 0.46f;
                 Vector3 hallSize = new Vector3(footprint, height, footprint * 0.90f);
                 CreatePrimitive(settlement, PrimitiveType.Cube, capital ? "Keep" :
                     tier == 3 ? "Stone Hall" : tier == 2 ? "Town Hall" : "Hearth Hall",
@@ -3210,6 +3211,19 @@ namespace Eldoria.WorldPrototype
                 var detailsRoot = new GameObject("Zoom Detail").transform;
                 detailsRoot.SetParent(settlement, false);
                 campaignSettlementDetailRoots.Add(detailsRoot);
+                if (capital)
+                {
+                    // Paired keep towers make sovereign capitals recognizable at a glance.
+                    for (int tower = -1; tower <= 1; tower += 2)
+                    {
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Capital Keep Tower",
+                            new Vector3(tower * footprint * 0.42f, height + 0.28f, 0f),
+                            new Vector3(0.20f, 0.58f, 0.20f), timber);
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cone, "Capital Tower Crown",
+                            new Vector3(tower * footprint * 0.42f, height + 0.70f, 0f),
+                            new Vector3(0.28f, 0.30f, 0.28f), factionColor);
+                    }
+                }
                 if (tier >= 2)
                     CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Storehouse",
                         new Vector3(footprint * 0.68f, 0.18f, -footprint * 0.52f),
