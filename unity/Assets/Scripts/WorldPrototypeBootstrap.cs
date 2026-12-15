@@ -1655,13 +1655,6 @@ namespace Eldoria.WorldPrototype
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
             return territoryWorld == null ? 0 : territoryWorld.GetSettlementGarrisonCapacity(tile);
         }
-        public int GetSelectedSettlementGarrisonCapacity()
-        {
-            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
-            if (tile == null) return 0;
-            int tier = Mathf.Clamp(tile.settlementTier, 1, 4);
-            return tier == 1 ? 12 : tier == 2 ? 30 : tier == 3 ? 60 : 100;
-        }
 
         public int GetPlayerGarrisonMilitaryStrength()
         {
