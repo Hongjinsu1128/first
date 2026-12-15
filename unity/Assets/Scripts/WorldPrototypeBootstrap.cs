@@ -2011,7 +2011,7 @@ namespace Eldoria.WorldPrototype
                     return false;
             if (save.saveVersion >= 3)
             {
-                if (save.fractionalProduction == null) return false;
+                if (fractionalProduction == null || save.fractionalProduction == null) return false;
                 if (save.fractionalProduction.Length != fractionalProduction.Length) return false;
                 if (float.IsNaN(save.fractionalFoodUpkeep)) return false;
                 if (float.IsInfinity(save.fractionalFoodUpkeep)) return false;
