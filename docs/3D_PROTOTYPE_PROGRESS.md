@@ -730,3 +730,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 134. Added realm-aware peace negotiation routing. A request originating from a subordinate resolves to the two sovereign signatories before using the existing safe territorial settlement rules.
 - 135. The player war-status summary now reports the political realm's active wars. Existing exact-faction methods remain available for compatibility; no new serialized fields were introduced.
 - Static source checks only. Unity compilation, nested-vassal peace authorization, duplicate score prevention, player UI verification, and save/load regression remain pending.
+
+
+## Foundations 136–140 — vassal levy dispatch and battle losses
+
+- 136. Implemented the missing AI vassal dispatch and casualty-resolution routines used by the campaign battle loop.
+- 137. Eligible AI vassals in the active sovereign war contribute a bounded share of their existing army to the realm battle. Nested vassals are included; independent factions, eliminated factions, and player-controlled factions are excluded from this AI dispatch path.
+- 138. Contribution size responds to vassal discontent: content vassals commit a larger levy, while highly discontent vassals limit their contribution.
+- 139. Dispatch losses are deducted from the contributing vassal's persistent military roster, while survivors remain with that vassal. No duplicate army inventory or new save fields are created.
+- 140. Vassal siege equipment and troop strength are included in the assault readiness and fortified-target checks, preventing the sovereign army from withdrawing when its realm levy makes the assault viable.
+- Static source checks only. Unity compilation, nested vassal support, repeated-battle depletion, and save/load verification remain pending.
