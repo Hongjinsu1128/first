@@ -506,9 +506,9 @@ namespace Eldoria
                 if (a == null || a.ownerFactionId != factionA ||
                     (a.isCapital && territory.CountOwnedTiles(factionA) > 1)) continue;
                 TestBorderNeighbor(territory, x - 1, z, factionB, armyA, armyB, attackerState, x, z, ref best, ref ax, ref az, ref bx, ref bz);
-                TestBorderNeighbor(territory, x + 1, z, factionB, armyA, armyB, x, z, ref best, ref ax, ref az, ref bx, ref bz);
-                TestBorderNeighbor(territory, x, z - 1, factionB, armyA, armyB, x, z, ref best, ref ax, ref az, ref bx, ref bz);
-                TestBorderNeighbor(territory, x, z + 1, factionB, armyA, armyB, x, z, ref best, ref ax, ref az, ref bx, ref bz);
+                TestBorderNeighbor(territory, x + 1, z, factionB, armyA, armyB, attackerState, x, z, ref best, ref ax, ref az, ref bx, ref bz);
+                TestBorderNeighbor(territory, x, z - 1, factionB, armyA, armyB, attackerState, x, z, ref best, ref ax, ref az, ref bx, ref bz);
+                TestBorderNeighbor(territory, x, z + 1, factionB, armyA, armyB, attackerState, x, z, ref best, ref ax, ref az, ref bx, ref bz);
             }
             return best != int.MaxValue;
         }
