@@ -373,18 +373,10 @@ namespace Eldoria
                 result.attackerLoss = combat.attackerLoss;
                 result.defenderLoss = combat.defenderLoss;
 
-                if (fieldArmyEngaged)
-                {
-                    playerBorder.garrisonSpearmen = Mathf.RoundToInt(
-                        playerBorder.garrisonSpearmen * (1f - combat.defenderLoss));
-                    playerBorder.garrisonArchers = Mathf.RoundToInt(
-                        playerBorder.garrisonArchers * (1f - combat.defenderLoss));
-                }
-                else
-                {
-                    playerBorder.garrisonSpearmen = defenderForce.spearman;
-                    playerBorder.garrisonArchers = defenderForce.archer;
-                }
+                playerBorder.garrisonSpearmen = Mathf.RoundToInt(
+                    playerBorder.garrisonSpearmen * (1f - combat.defenderLoss));
+                playerBorder.garrisonArchers = Mathf.RoundToInt(
+                    playerBorder.garrisonArchers * (1f - combat.defenderLoss));
                 int siegeWallDamage = GetSiegeWallDamage(attacker);
                 int siegeBuildingDamage = GetSiegeBuildingDamage(attacker);
                 playerBorder.wallLevel = Mathf.Max(0, playerBorder.wallLevel -
