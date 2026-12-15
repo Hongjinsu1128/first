@@ -24,6 +24,7 @@ namespace Eldoria
         public string factionId;
         public int spearmen, archers, cavalry, rams, catapults;
         public int foodCost;
+        public int casualties;
     }
 
     public struct PrototypeCampaignBattleResult
@@ -35,6 +36,7 @@ namespace Eldoria
         public int capturedX, capturedZ;
         public int supportingVassals;
         public int vassalFoodSpent;
+        public int vassalCasualties;
         public string supportingVassalIds;
         public int garrisonCasualties, garrisonSurvivors;
         public int siegeWallDamage, siegeBuildingDamage;
@@ -200,8 +202,10 @@ namespace Eldoria
                     battleTile.garrisonSpearmen + battleTile.garrisonArchers > 0);
                 ApplyLoss(attacker, combat.attackerLoss);
                 ApplyLoss(defender, combat.defenderLoss);
-                ApplyVassalStrikeLosses(attackerDispatches, nations, combat.attackerLoss);
-                ApplyVassalStrikeLosses(defenderDispatches, nations, combat.defenderLoss);
+                int attackerVassalCasualties = ApplyVassalStrikeLosses(attackerDispatches, nations,
+                    hierarchy, combat.attackerLoss);
+                int defenderVassalCasualties = ApplyVassalStrikeLosses(defenderDispatches, nations,
+                    hierarchy, combat.defenderLoss);
                 int garrisonBefore = battleTile.garrisonSpearmen + battleTile.garrisonArchers;
                 battleTile.garrisonSpearmen = Mathf.RoundToInt(
                     battleTile.garrisonSpearmen * (1f - combat.defenderLoss));
@@ -225,6 +229,7 @@ namespace Eldoria
                     attackerLoss=combat.attackerLoss, defenderLoss=combat.defenderLoss,
                     supportingVassals=attackerDispatches.Count + defenderDispatches.Count,
                     vassalFoodSpent=GetDispatchFoodCost(attackerDispatches) + GetDispatchFoodCost(defenderDispatches),
+                    vassalCasualties=attackerVassalCasualties + defenderVassalCasualties,
                     supportingVassalIds=GetDispatchFactionIds(attackerDispatches) +
                         (attackerDispatches.Count > 0 && defenderDispatches.Count > 0 ? ", " : string.Empty) +
                         GetDispatchFactionIds(defenderDispatches),
@@ -381,8 +386,10 @@ namespace Eldoria
                     playerBorder.buildingLevel, playerBorder.loyalty, terrain,
                     playerBorder.garrisonSpearmen + playerBorder.garrisonArchers > 0);
                 ApplyLoss(attacker, combat.attackerLoss);
-                ApplyVassalStrikeLosses(attackerDispatches, nations, combat.attackerLoss);
-                ApplyVassalStrikeLosses(playerDispatches, nations, combat.defenderLoss);
+                result.vassalCasualties = ApplyVassalStrikeLosses(attackerDispatches, nations,
+                    hierarchy, combat.attackerLoss);
+                result.vassalCasualties += ApplyVassalStrikeLosses(playerDispatches, nations,
+                    hierarchy, combat.defenderLoss);
                 defenderForce.ApplyLoss(combat.defenderLoss);
                 result.winner = combat.winner;
                 result.attackerLoss = combat.attackerLoss;
@@ -665,8 +672,14 @@ namespace Eldoria
                 if (nation == null || nation.MilitaryStrength < 18) continue;
 
                 int discontent = member.vassalTerms == null ? 0 : member.vassalTerms.discontent;
-                float share = discontent >= 70 ? 0.18f :
-                    discontent >= 45 ? 0.24f : discontent <= 20 ? 0.32f : 0.28f;
+                if (PrototypeVassalRules.GetVassalState(discontent) == PrototypeVassalState.Rebellion)
+                    continue;
+                PrototypeTributePolicy policy = member.vassalTerms == null
+                    ? PrototypeTributePolicy.Standard : member.vassalTerms.policy;
+                float policyShare = Mathf.Min(0.32f, PrototypeVassalRules.GetStrikeDispatchRate(policy));
+                float loyaltyFactor = discontent >= 70 ? 0.5f :
+                    discontent >= 45 ? 0.75f : discontent <= 20 ? 1f : 0.9f;
+                float share = policyShare * loyaltyFactor;
                 var record = new PrototypeVassalDispatchRecord {
                     factionId = member.factionId,
                     spearmen = Mathf.Clamp(Mathf.FloorToInt(nation.spearmen * share), 0, nation.spearmen),
@@ -703,17 +716,27 @@ namespace Eldoria
             return support;
         }
 
-        public void ApplyVassalStrikeLosses(List<PrototypeVassalDispatchRecord> dispatches,
-            IReadOnlyList<PrototypeAiNationState> nations, float lossRatio)
+        public int ApplyVassalStrikeLosses(List<PrototypeVassalDispatchRecord> dispatches,
+            IReadOnlyList<PrototypeAiNationState> nations, PrototypeFactionHierarchy hierarchy,
+            float lossRatio)
         {
-            if (dispatches == null || nations == null) return;
+            if (dispatches == null || nations == null) return 0;
             lossRatio = Mathf.Clamp01(lossRatio);
+            int totalCasualties = 0;
             for (int i = 0; i < dispatches.Count; i++)
             {
                 PrototypeVassalDispatchRecord record = dispatches[i];
+                if (record == null) continue;
                 PrototypeAiNationState nation = FindNation(nations, record.factionId);
                 if (nation == null) continue;
                 nation.food = Mathf.Max(0, nation.food - Mathf.Max(0, record.foodCost));
+                record.casualties =
+                    Mathf.RoundToInt(record.spearmen * lossRatio) +
+                    Mathf.RoundToInt(record.archers * lossRatio) +
+                    Mathf.RoundToInt(record.cavalry * lossRatio) +
+                    Mathf.RoundToInt(record.rams * lossRatio) +
+                    Mathf.RoundToInt(record.catapults * lossRatio);
+                totalCasualties += record.casualties;
                 nation.spearmen = Mathf.Max(0, nation.spearmen -
                     Mathf.RoundToInt(record.spearmen * lossRatio));
                 nation.archers = Mathf.Max(0, nation.archers -
@@ -724,7 +747,12 @@ namespace Eldoria
                     Mathf.RoundToInt(record.rams * lossRatio));
                 nation.catapults = Mathf.Max(0, nation.catapults -
                     Mathf.RoundToInt(record.catapults * lossRatio));
+                PrototypeFaction vassal = hierarchy == null ? null : hierarchy.Find(record.factionId);
+                if (vassal != null && vassal.vassalTerms != null && record.casualties > 0)
+                    vassal.vassalTerms.discontent = Mathf.Clamp(vassal.vassalTerms.discontent +
+                        Mathf.Max(1, Mathf.CeilToInt(record.casualties / 12f)), 0, 100);
             }
+            return totalCasualties;
         }
 
         private static int GetForceStrength(PrototypeForce force)
