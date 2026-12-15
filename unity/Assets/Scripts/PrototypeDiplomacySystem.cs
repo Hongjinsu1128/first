@@ -325,6 +325,42 @@ namespace Eldoria
             return "TREATIES  NAP " + nap + "  |  TRADE " + trade + "  |  ALLIANCE " + alliances;
         }
 
+        public List<string> GetIntegrityIssues(PrototypeFactionHierarchy hierarchy)
+        {
+            var issues = new List<string>();
+            var keys = new HashSet<string>();
+            if (hierarchy == null)
+            {
+                issues.Add("Diplomacy validation requires faction hierarchy.");
+                return issues;
+            }
+            for (int i = 0; i < relations.Count; i++)
+            {
+                PrototypeDiplomacyRelation relation = relations[i];
+                if (relation == null)
+                {
+                    issues.Add("Diplomacy relation " + i + " is null.");
+                    continue;
+                }
+                if (string.IsNullOrEmpty(relation.factionA) ||
+                    string.IsNullOrEmpty(relation.factionB) ||
+                    relation.factionA == relation.factionB ||
+                    hierarchy.Find(relation.factionA) == null ||
+                    hierarchy.Find(relation.factionB) == null ||
+                    !keys.Add(PairKey(relation.factionA, relation.factionB)))
+                    issues.Add("Diplomacy relation " + i + " has invalid or duplicate signatories.");
+                if (relation.relationScore < -100 || relation.relationScore > 100 ||
+                    !Enum.IsDefined(typeof(PrototypeTreatyType), relation.treaty) ||
+                    relation.startTurn < -1 || relation.endTurn < -1 ||
+                    relation.lastInteractionTurn < -1 || relation.lastWarConclusionTurn < -1 ||
+                    relation.lastWarConclusionTurn > relation.lastInteractionTurn ||
+                    (relation.treaty != PrototypeTreatyType.None &&
+                     relation.endTurn < relation.startTurn))
+                    issues.Add("Diplomacy relation " + i + " has invalid timeline or score values.");
+            }
+            return issues;
+        }
+
         public List<PrototypeDiplomacyRelation> CreateSaveCopy()
         {
             var copy = new List<PrototypeDiplomacyRelation>(relations.Count);
