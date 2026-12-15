@@ -1706,6 +1706,34 @@ namespace Eldoria.WorldPrototype
                 "\nYOU  " + playerRank + "  |  DIRECT VASSALS " + playerVassals;
         }
 
+        public string GetCampaignDiagnosticsSummary()
+        {
+            if (factionHierarchy == null) return "CAMPAIGN DIAGNOSTICS: hierarchy unavailable";
+            List<string> issues = factionHierarchy.GetIntegrityIssues();
+            bool territoryMatches = TerritoryRosterMatchesHierarchy();
+            int activeWars = 0, invalidWars = 0;
+            if (warSystem != null)
+            {
+                for (int i = 0; i < warSystem.Wars.Count; i++)
+                {
+                    PrototypeWarRecord war = warSystem.Wars[i];
+                    if (war == null || !war.isActive) continue;
+                    activeWars++;
+                    if (!factionHierarchy.IsSovereign(war.attackerId) ||
+                        !factionHierarchy.IsSovereign(war.defenderId) ||
+                        factionHierarchy.AreInSameRealm(war.attackerId, war.defenderId))
+                        invalidWars++;
+                }
+            }
+            string hierarchyStatus = issues.Count == 0 ? "OK" :
+                "ISSUES " + issues.Count + ": " + string.Join(" | ", issues.ToArray());
+            return "CAMPAIGN CHECK  |  HIERARCHY " + hierarchyStatus +
+                "  |  TERRITORY " + (territoryMatches ? "OK" : "MISMATCH") +
+                "  |  ACTIVE WARS " + activeWars + " / INVALID " + invalidWars +
+                "  |  CAMPAIGN ARMIES " +
+                (campaignArmySystem == null ? 0 : campaignArmySystem.Armies.Count);
+        }
+
         public string GetRegionalIndustrySummaryAt(Vector3 worldPosition)
         {
             int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.01f, mapSize * cellSize) * 3f), 0, 2);
