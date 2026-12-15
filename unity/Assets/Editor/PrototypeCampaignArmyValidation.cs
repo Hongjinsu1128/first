@@ -140,8 +140,9 @@ namespace Eldoria.Editor
             var terrain = new int[land.Length];
             for (int i = 0; i < land.Length; i++) land[i] = true;
             var territory = new PrototypeTerritoryWorld();
-            Check(territory.Generate(width, height, 77391, ids, land, terrain),
-                "Campaign army test world generates");
+            bool campaignWorldGenerated = territory.Generate(width, height, 77391, ids, land, terrain);
+            Check(campaignWorldGenerated, "Campaign army test world generates");
+            if (!campaignWorldGenerated) return;
             bool campaignFrontPrepared = PrepareBorder(territory, "AI_001", "AI_002");
             Check(campaignFrontPrepared, "Two AI sovereigns receive a connected non-capital frontier");
             if (!campaignFrontPrepared) return;
@@ -153,9 +154,11 @@ namespace Eldoria.Editor
                 if (simulation.Nations[i] != null && simulation.Nations[i].factionId == "AI_001")
                     resourceProbe = simulation.Nations[i];
             if (resourceProbe != null) resourceProbe.wood = int.MaxValue - 2;
-            Check(resourceProbe != null && simulation.AddResources("AI_001",
-                new PrototypeResourceBundle { wood = 10 }) && resourceProbe.wood == int.MaxValue,
+            bool treasurySaturates = resourceProbe != null && simulation.AddResources("AI_001",
+                new PrototypeResourceBundle { wood = 10 }) && resourceProbe.wood == int.MaxValue;
+            Check(treasurySaturates,
                 "AI treasury transfers saturate at the resource limit without wrapping negative");
+            if (!treasurySaturates) return;
             for (int i = 0; i < simulation.Nations.Count; i++)
             {
                 PrototypeAiNationState nation = simulation.Nations[i];
@@ -165,19 +168,25 @@ namespace Eldoria.Editor
             }
             var wars = new PrototypeWarSystem();
             string reason;
-            Check(wars.DeclareWar(hierarchy, territory, "AI_001", "AI_002", 0, out reason),
-                "Adjacent sovereigns can enter a campaign war");
+            bool campaignWarDeclared = wars.DeclareWar(
+                hierarchy, territory, "AI_001", "AI_002", 0, out reason);
+            Check(campaignWarDeclared, "Adjacent sovereigns can enter a campaign war");
+            if (!campaignWarDeclared) return;
 
             var armies = new PrototypeCampaignArmySystem();
             armies.Initialize(hierarchy, territory);
             var battles = armies.AdvanceHour(hierarchy, territory, simulation.Nations, wars, 1);
-            Check(battles.Count == 1 && battles[0].winner == "attacker",
-                "AI armies march to the frontier and resolve a deterministic battle");
-            Check(battles.Count == 1 && battles[0].territoryCaptured &&
-                territory.GetTile(battles[0].capturedX, battles[0].capturedZ).ownerFactionId == "AI_001",
+            bool battleResolved = battles.Count == 1 && battles[0].winner == "attacker";
+            Check(battleResolved, "AI armies march to the frontier and resolve a deterministic battle");
+            if (!battleResolved) return;
+            PrototypeTerritoryTile capturedTile = territory.GetTile(battles[0].capturedX, battles[0].capturedZ);
+            Check(battles[0].territoryCaptured && capturedTile != null &&
+                capturedTile.ownerFactionId == "AI_001",
                 "A victorious army captures a connected non-capital border tile");
-            Check(wars.GetActiveWar("AI_001", "AI_002").warScore == 10,
+            PrototypeWarRecord campaignWar = wars.GetActiveWar("AI_001", "AI_002");
+            Check(campaignWar != null && campaignWar.warScore == 10,
                 "Campaign battle result updates war score");
+            if (campaignWar == null) return;
 
             var saved = armies.CreateSaveCopy();
             var restored = new PrototypeCampaignArmySystem();
@@ -202,8 +211,10 @@ namespace Eldoria.Editor
                 powerRatio=10f, hasExistingOverlord=false, overlordPrestigeHigher=true,
                 isAdjacent=true, sharesEnemy=false, warPressure=0f
             };
-            Check(supportHierarchy.TryAcceptVassal("AI_001", "AI_003", vassalTerms,
-                out score, out reason), "Grand Lord accepts a direct vassal for joint operations");
+            bool supportVassalAccepted = supportHierarchy.TryAcceptVassal(
+                "AI_001", "AI_003", vassalTerms, out score, out reason);
+            Check(supportVassalAccepted, "Grand Lord accepts a direct vassal for joint operations");
+            if (!supportVassalAccepted) return;
             var supportSimulation = new PrototypeAiNationSimulation();
             supportSimulation.Initialize(supportHierarchy);
             for (int i = 0; i < supportSimulation.Nations.Count; i++)
@@ -216,16 +227,21 @@ namespace Eldoria.Editor
                 nation.catapults = nation.factionId == "AI_003" ? 20 : 0;
             }
             var supportWars = new PrototypeWarSystem();
-            Check(supportWars.DeclareWar(supportHierarchy, supportTerritory,
-                "AI_001", "AI_002", 0, out reason), "Overlord can open a border war");
+            bool supportWarDeclared = supportWars.DeclareWar(supportHierarchy, supportTerritory,
+                "AI_001", "AI_002", 0, out reason);
+            Check(supportWarDeclared, "Overlord can open a border war");
+            if (!supportWarDeclared) return;
             var supportArmies = new PrototypeCampaignArmySystem();
             supportArmies.Initialize(supportHierarchy, supportTerritory);
             var supportBattles = supportArmies.AdvanceHour(supportHierarchy, supportTerritory,
                 supportSimulation.Nations, supportWars, 1);
             PrototypeCampaignArmyState vassalArmy = supportArmies.FindArmy("AI_003");
-            Check(supportBattles.Count == 1 && supportBattles[0].winner == "attacker" &&
-                supportBattles[0].supportingVassals == 1 && vassalArmy.order == PrototypeCampaignArmyOrder.Support,
-                "Vassal dispatch joins the overlord's campaign battle");
+            bool vassalDispatched = supportBattles.Count == 1 &&
+                supportBattles[0].winner == "attacker" &&
+                supportBattles[0].supportingVassals == 1 && vassalArmy != null &&
+                vassalArmy.order == PrototypeCampaignArmyOrder.Support;
+            Check(vassalDispatched, "Vassal dispatch joins the overlord's campaign battle");
+            if (!vassalDispatched) return;
             Check(supportSimulation.Nations[2].spearmen < 100 &&
                 supportSimulation.Nations[2].rams < 30 &&
                 supportSimulation.Nations[2].catapults < 20,
@@ -239,8 +255,10 @@ namespace Eldoria.Editor
                 powerRatio=10f, isAdjacent=true, overlordPrestigeHigher=true
             };
             int playerAcceptance;
-            Check(playerHierarchy.TryAcceptVassal("PLAYER", "AI_001", playerTerms,
-                out playerAcceptance, out reason), "Player Grand Lord can bind an AI sovereign as vassal");
+            bool playerVassalAccepted = playerHierarchy.TryAcceptVassal(
+                "PLAYER", "AI_001", playerTerms, out playerAcceptance, out reason);
+            Check(playerVassalAccepted, "Player Grand Lord can bind an AI sovereign as vassal");
+            if (!playerVassalAccepted) return;
             var playerAi = new PrototypeAiNationSimulation();
             playerAi.Initialize(playerHierarchy);
             playerAi.Nations[0].spearmen = 100;
@@ -272,76 +290,61 @@ namespace Eldoria.Editor
             var collapseHierarchy = new PrototypeFactionHierarchy();
             collapseHierarchy.CreateStartingFactions(45);
             var collapseTerritory = new PrototypeTerritoryWorld();
-            Check(collapseTerritory.Generate(width, height, 99173, ids, land, terrain),
-                "Faction-collapse test world generates");
+            bool collapseWorldReady = collapseTerritory.Generate(width, height, 99173, ids, land, terrain) &&
+                PrototypeValidationTerritoryFactory.PrepareAdjacentRealm(
+                    collapseTerritory, "AI_002", "AI_001");
+            Check(collapseWorldReady,
+                "Faction-collapse fixture starts from a canonical world with adjacent connected realms");
+            if (!collapseWorldReady) return;
             PrototypeTerritoryTile targetCapital = FindCapital(collapseTerritory, "AI_001");
-            PrototypeTerritoryTile winnerCapital = FindCapital(collapseTerritory, "AI_002");
-            PrototypeTerritoryTile adjacentLand = null;
-            if (targetCapital != null)
+            for (int i = 0; i < collapseTerritory.tiles.Count; i++)
             {
-                adjacentLand = collapseTerritory.GetTile(targetCapital.x - 1, targetCapital.z);
-                if (adjacentLand == null || !adjacentLand.isLand || !string.IsNullOrEmpty(adjacentLand.ownerFactionId) ||
-                    !string.IsNullOrEmpty(adjacentLand.familyHeirloomId) ||
-                    !string.IsNullOrEmpty(adjacentLand.imperialHeirloomId))
-                    adjacentLand = collapseTerritory.GetTile(targetCapital.x + 1, targetCapital.z);
-                if (adjacentLand == null || !adjacentLand.isLand || !string.IsNullOrEmpty(adjacentLand.ownerFactionId))
-                    adjacentLand = collapseTerritory.GetTile(targetCapital.x, targetCapital.z - 1);
-                if (adjacentLand == null || !adjacentLand.isLand || !string.IsNullOrEmpty(adjacentLand.ownerFactionId))
-                    adjacentLand = collapseTerritory.GetTile(targetCapital.x, targetCapital.z + 1);
+                PrototypeTerritoryTile tile = collapseTerritory.tiles[i];
+                if (tile == null || tile.ownerFactionId != "AI_001" || tile == targetCapital) continue;
+                tile.ownerFactionId = string.Empty;
+                tile.isCapital = false;
+                tile.settlementId = string.Empty;
+                tile.settlementTier = tile.settlementPopulation = 0;
+                tile.garrisonSpearmen = tile.garrisonArchers = 0;
+                tile.wallLevel = tile.buildingLevel = 0;
+                tile.heirloomOwnerFactionId = string.Empty;
+                tile.imperialHeirloomOwnerFactionId = string.Empty;
             }
-            bool setup = targetCapital != null && winnerCapital != null && adjacentLand != null &&
-                adjacentLand.isLand && string.IsNullOrEmpty(adjacentLand.ownerFactionId);
-            if (setup)
-            {
-                for (int i = 0; i < collapseTerritory.tiles.Count; i++)
-                {
-                    PrototypeTerritoryTile tile = collapseTerritory.tiles[i];
-                    if (tile == null) continue;
-                    if (tile.ownerFactionId == "AI_001" && tile != targetCapital ||
-                        tile.ownerFactionId == "AI_002")
-                    {
-                        tile.ownerFactionId = string.Empty;
-                        tile.isCapital = false;
-                        tile.settlementId = string.Empty;
-                        tile.garrisonSpearmen = 0; tile.garrisonArchers = 0;
-                        tile.wallLevel = 0; tile.buildingLevel = 0; tile.loyalty = 100;
-                        tile.heirloomOwnerFactionId = string.Empty;
-                        tile.imperialHeirloomOwnerFactionId = string.Empty;
-                    }
-                }
-                adjacentLand.ownerFactionId = "AI_002";
-                adjacentLand.isCapital = true;
-                adjacentLand.settlementId = "CAPITAL_AI_002";
-                adjacentLand.garrisonSpearmen = 12; adjacentLand.garrisonArchers = 6;
-                adjacentLand.wallLevel = 2; adjacentLand.buildingLevel = 2; adjacentLand.loyalty = 100;
-            }
+            bool collapseSetup = targetCapital != null && collapseTerritory.HasValidTerritoryOwnership();
+            Check(collapseSetup, "Defeated realm is reduced to one connected final capital");
+            if (!collapseSetup) return;
             var collapseWar = new PrototypeWarSystem();
             string collapseWarReason;
-            bool collapseWarDeclared = setup && collapseWar.DeclareWar(
+            bool collapseWarDeclared = collapseWar.DeclareWar(
                 collapseHierarchy, collapseTerritory, "AI_002", "AI_001", 5, out collapseWarReason);
+            Check(collapseWarDeclared, "Final-capital war is declared along the connected frontier");
+            if (!collapseWarDeclared) return;
             bool eliminatedByCapture = false;
             bool capitalCaptured = false;
-            if (setup)
-                capitalCaptured = collapseTerritory.TryCaptureCapital(
-                    "AI_001", "AI_002", targetCapital.x, targetCapital.z, out eliminatedByCapture);
+            capitalCaptured = collapseTerritory.TryCaptureCapital(
+                "AI_001", "AI_002", targetCapital.x, targetCapital.z, out eliminatedByCapture);
             Check(capitalCaptured && eliminatedByCapture &&
                 collapseTerritory.IsFactionEliminated("AI_001") &&
                 collapseTerritory.CountOwnedTiles("AI_001") == 0,
                 "Capturing the last capital eliminates the sovereign without deleting its identity");
-            Check(collapseHierarchy.MarkEliminated("AI_001") &&
-                collapseHierarchy.Find("AI_001").isEliminated,
-                "Political roster records the defeated faction");
+            if (!capitalCaptured || !eliminatedByCapture) return;
+            bool politicalElimination = collapseHierarchy.MarkEliminated("AI_001") &&
+                collapseHierarchy.Find("AI_001").isEliminated;
+            Check(politicalElimination, "Political roster records the defeated faction");
+            if (!politicalElimination) return;
             collapseWar.ConcludeWarsForEliminatedFaction("AI_001", 6);
-            Check(collapseWarDeclared && collapseWar.GetActiveWar("AI_002", "AI_001") == null &&
+            Check(collapseWar.GetActiveWar("AI_002", "AI_001") == null &&
+                collapseWar.Wars.Count == 1 &&
                 collapseWar.Wars[0].outcome == PrototypeWarOutcome.AttackerVictory,
                 "Faction collapse automatically ends its active wars");
 
             var siegeHierarchy = new PrototypeFactionHierarchy();
             siegeHierarchy.CreateStartingFactions(45);
             var siegeTerritory = new PrototypeTerritoryWorld();
-            Check(siegeTerritory.Generate(width, height, 99174, ids, land, terrain) &&
-                PrepareCapitalFrontier(siegeTerritory, "AI_001", "AI_002"),
-                "Capital siege frontier is prepared with adjacent sovereign capitals");
+            bool siegeFrontPrepared = siegeTerritory.Generate(width, height, 99174, ids, land, terrain) &&
+                PrepareCapitalFrontier(siegeTerritory, "AI_001", "AI_002");
+            Check(siegeFrontPrepared, "Capital siege frontier is prepared with adjacent sovereign capitals");
+            if (!siegeFrontPrepared) return;
             var siegeSimulation = new PrototypeAiNationSimulation();
             siegeSimulation.Initialize(siegeHierarchy);
             for (int i = 0; i < siegeSimulation.Nations.Count; i++)
@@ -352,8 +355,10 @@ namespace Eldoria.Editor
                 siegeSimulation.Nations[i].cavalry = 0;
             }
             var siegeWars = new PrototypeWarSystem();
-            Check(siegeWars.DeclareWar(siegeHierarchy, siegeTerritory,
-                "AI_001", "AI_002", 0, out reason), "AI can declare a capital-frontier war");
+            bool siegeWarDeclared = siegeWars.DeclareWar(
+                siegeHierarchy, siegeTerritory, "AI_001", "AI_002", 0, out reason);
+            Check(siegeWarDeclared, "AI can declare a capital-frontier war");
+            if (!siegeWarDeclared) return;
             var siegeArmies = new PrototypeCampaignArmySystem();
             siegeArmies.Initialize(siegeHierarchy, siegeTerritory);
             int siegeCaptures = 0;
@@ -373,9 +378,11 @@ namespace Eldoria.Editor
             var playerDefenseHierarchy = new PrototypeFactionHierarchy();
             playerDefenseHierarchy.CreateStartingFactions(45);
             var playerDefenseTerritory = new PrototypeTerritoryWorld();
-            Check(playerDefenseTerritory.Generate(width, height, 99175, ids, land, terrain) &&
-                PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER"),
-                "AI invasion frontier is prepared against the player's capital");
+            bool playerDefenseFrontPrepared = playerDefenseTerritory.Generate(
+                width, height, 99175, ids, land, terrain) &&
+                PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER");
+            Check(playerDefenseFrontPrepared, "AI invasion frontier is prepared against the player's capital");
+            if (!playerDefenseFrontPrepared) return;
             var playerDefenseAi = new PrototypeAiNationSimulation();
             playerDefenseAi.Initialize(playerDefenseHierarchy);
             playerDefenseAi.Nations[0].spearmen = 200;
@@ -387,18 +394,20 @@ namespace Eldoria.Editor
             var playerDefenseArmies = new PrototypeCampaignArmySystem();
             playerDefenseArmies.Initialize(playerDefenseHierarchy, playerDefenseTerritory);
             PrototypeTerritoryTile playerDefenseCapital = FindCapital(playerDefenseTerritory, "PLAYER");
+            if (playerDefenseCapital == null) { Check(false, "Player capital exists after frontier preparation"); return; }
             var weakPlayerForce = new PrototypeForce { spearman=1 };
             var playerDefenseBattles = playerDefenseArmies.AdvancePlayerDefenseHour(
                 playerDefenseHierarchy, playerDefenseTerritory, playerDefenseAi.Nations,
                 playerDefenseWars, 1, weakPlayerForce,
                 playerDefenseCapital.x, playerDefenseCapital.z);
-            Check(playerDefenseBattles.Count == 1 &&
+            bool firstDefenseBattleValid = playerDefenseBattles.Count == 1 &&
                 playerDefenseBattles[0].playerArmyEngaged &&
                 !playerDefenseBattles[0].territoryCaptured &&
                 playerDefenseCapital.loyalty < 100 &&
                 playerDefenseCapital.garrisonSpearmen == 0 &&
                 !playerDefenseTerritory.IsFactionEliminated("PLAYER"),
                 "A nearby field army and local garrison fight together while the capital's loyalty falls");
+            if (!firstDefenseBattleValid) return;
 
             if (playerDefenseBattles.Count > 0)
                 weakPlayerForce.ApplyLoss(playerDefenseBattles[0].defenderLoss);
@@ -435,41 +444,13 @@ namespace Eldoria.Editor
         private static bool PrepareCapitalFrontier(PrototypeTerritoryWorld world,
             string attacker, string defender)
         {
-            PrototypeTerritoryTile defenderCapital = FindCapital(world, defender);
+            if (!PrototypeValidationTerritoryFactory.PrepareAdjacentRealm(world, defender, attacker))
+                return false;
             PrototypeTerritoryTile attackerCapital = FindCapital(world, attacker);
-            if (defenderCapital == null || attackerCapital == null) return false;
-            PrototypeTerritoryTile[] candidates = {
-                world.GetTile(defenderCapital.x - 1, defenderCapital.z),
-                world.GetTile(defenderCapital.x + 1, defenderCapital.z),
-                world.GetTile(defenderCapital.x, defenderCapital.z - 1),
-                world.GetTile(defenderCapital.x, defenderCapital.z + 1)
-            };
-            PrototypeTerritoryTile adjacent = null;
-            for (int i = 0; i < candidates.Length; i++)
-                if (candidates[i] != null && candidates[i].isLand &&
-                    string.IsNullOrEmpty(candidates[i].ownerFactionId) &&
-                    string.IsNullOrEmpty(candidates[i].familyHeirloomId) &&
-                    string.IsNullOrEmpty(candidates[i].imperialHeirloomId))
-                { adjacent = candidates[i]; break; }
-            if (adjacent == null) return false;
-            for (int i = 0; i < world.tiles.Count; i++)
-            {
-                PrototypeTerritoryTile tile = world.tiles[i];
-                if (tile == null || tile.ownerFactionId != attacker) continue;
-                tile.ownerFactionId = string.Empty;
-                tile.isCapital = false;
-                tile.settlementId = string.Empty;
-                tile.garrisonSpearmen = 0; tile.garrisonArchers = 0;
-                tile.wallLevel = 0; tile.buildingLevel = 0; tile.loyalty = 100;
-                tile.heirloomOwnerFactionId = string.Empty;
-                tile.imperialHeirloomOwnerFactionId = string.Empty;
-            }
-            adjacent.ownerFactionId = attacker;
-            adjacent.isCapital = true;
-            adjacent.settlementId = "CAPITAL_" + attacker;
-            adjacent.garrisonSpearmen = 12; adjacent.garrisonArchers = 6;
-            adjacent.wallLevel = 2; adjacent.buildingLevel = 2; adjacent.loyalty = 100;
-            return true;
+            PrototypeTerritoryTile defenderCapital = FindCapital(world, defender);
+            return attackerCapital != null && defenderCapital != null &&
+                Mathf.Abs(attackerCapital.x - defenderCapital.x) +
+                Mathf.Abs(attackerCapital.z - defenderCapital.z) == 1;
         }
 
         private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
