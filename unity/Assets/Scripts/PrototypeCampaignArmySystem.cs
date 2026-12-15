@@ -224,6 +224,7 @@ namespace Eldoria
                     attackerId=war.attackerId, defenderId=war.defenderId, winner=combat.winner,
                     attackerLoss=combat.attackerLoss, defenderLoss=combat.defenderLoss,
                     supportingVassals=attackerDispatches.Count + defenderDispatches.Count,
+                    vassalFoodSpent=GetDispatchFoodCost(attackerDispatches) + GetDispatchFoodCost(defenderDispatches),
                     supportingVassalIds=GetDispatchFactionIds(attackerDispatches) +
                         (attackerDispatches.Count > 0 && defenderDispatches.Count > 0 ? ", " : string.Empty) +
                         GetDispatchFactionIds(defenderDispatches),
@@ -361,6 +362,7 @@ namespace Eldoria
                     "PLAYER", war.attackerId, currentTurn, territory.seed, out playerDispatches);
                 AddForce(defenderForce, playerVassalSupport);
                 result.supportingVassals = playerDispatches.Count;
+                result.vassalFoodSpent = GetDispatchFoodCost(playerDispatches);
                 result.supportingVassalIds = GetDispatchFactionIds(playerDispatches);
                 string terrain = TerrainName(playerBorder.terrainClass);
                 PrototypeForce attackerForce = ToForce(attacker);
@@ -369,6 +371,7 @@ namespace Eldoria
                     war.attackerId, "PLAYER", currentTurn, territory.seed, out attackerDispatches);
                 AddForce(attackerForce, attackerVassalSupport);
                 result.supportingVassals += attackerDispatches.Count;
+                result.vassalFoodSpent += GetDispatchFoodCost(attackerDispatches);
                 string attackerVassalIds = GetDispatchFactionIds(attackerDispatches);
                 if (!string.IsNullOrEmpty(attackerVassalIds))
                     result.supportingVassalIds = string.IsNullOrEmpty(result.supportingVassalIds)
@@ -736,6 +739,15 @@ namespace Eldoria
             if (target == null || extra == null) return;
             target.spearman += extra.spearman; target.archer += extra.archer;
             target.cavalry += extra.cavalry; target.ram += extra.ram; target.catapult += extra.catapult;
+        }
+
+        private static int GetDispatchFoodCost(List<PrototypeVassalDispatchRecord> dispatches)
+        {
+            int total = 0;
+            if (dispatches == null) return total;
+            for (int i = 0; i < dispatches.Count; i++)
+                if (dispatches[i] != null) total += Mathf.Max(0, dispatches[i].foodCost);
+            return total;
         }
 
         private static string GetDispatchFactionIds(List<PrototypeVassalDispatchRecord> dispatches)
