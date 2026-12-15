@@ -651,3 +651,30 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Campaign history now records AI vassal strike tribute refusals with the current discontent value.
 - Decisive AI peace entries include whether the defeated realm submitted as a vassal and the resulting acceptance score. Final-territory losses are recorded as sovereign extinction events.
 - Unity compilation, multi-year AI diplomacy balance, rank-capacity transitions, elimination timing, and save/load regression checks remain pending in the Unity Editor.
+
+## Foundation 106 — sovereign treaty authority
+
+- External non-aggression, trade, and alliance treaties now require both signatories to be independent rulers. Vassals remain part of their overlord's political realm and cannot independently bind that realm through a sovereign treaty.
+- Existing same-root protection remains as a second validation layer.
+
+## Foundation 107 — paced diplomatic relationship drift
+
+- Passive border goodwill now changes at a controlled interval instead of every simulated hour: adjacent peaceful neighbors gain one relation point per six turns.
+- Active enemies lose two points per six turns. Remote, treaty-free rivals gradually lose one point per 24 turns.
+- Every drift updates the existing interaction timestamp, preventing rapid repeated drift and avoiding new save fields.
+
+## Foundation 108 — political integration of treaty networks
+
+- When two formerly independent signatories enter the same political realm through vassalization, their sovereign treaty is retired and its relation score receives a small integration bonus.
+- The change is chronicle-visible and uses the existing political-root hierarchy.
+
+## Foundation 109 — postwar diplomatic consequences
+
+- Concluding peace now records a diplomatic relationship consequence. Costly wars cause stronger relation damage based on battle count; white peace causes a smaller diplomatic chill.
+- Existing treaties between former belligerents end when peace is concluded. Both AI peace and player peace paths are connected.
+
+## Foundation 110 — campaign diplomacy chronicle
+
+- The campaign chronicle records political treaty integration and peace-related diplomatic outcomes.
+- All changes reuse existing serialized relation fields; no new save schema fields were introduced.
+- Unity Editor compilation, long-run diplomatic balance, save/load regression, and AI-vs-player treaty tests remain pending.
