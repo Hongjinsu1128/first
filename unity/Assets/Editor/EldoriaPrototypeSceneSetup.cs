@@ -69,6 +69,7 @@ namespace Eldoria.Editor
             target.transform.position = new Vector3(world.mapSize * world.cellSize * 0.5f, 0, world.mapSize * world.cellSize * 0.5f);
             var cameraObject = new GameObject("Strategy Camera");
             var camera = cameraObject.AddComponent<Camera>();
+            camera.tag = "MainCamera";
             camera.fieldOfView = 42f;
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 500f;
