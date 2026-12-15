@@ -69,44 +69,25 @@ namespace Eldoria.Editor
                 "Every living starting faction has exactly one capital and connected land ownership");
             // Capital-loss probe: the defeated realm must inherit a complete capital,
             // not merely an isCapital flag on an undeveloped tile.
-            var captureProbe = new PrototypeTerritoryWorld {
-                width=16, height=16, seed=seed, turn=12,
-                factionIds=new List<string> { "PLAYER", "AI_001" },
-                eliminatedFactionIds=new List<string>(),
-                tiles=new List<PrototypeTerritoryTile>(16 * 16)
-            };
-            for (int z = 0; z < 16; z++)
-            for (int x = 0; x < 16; x++)
-                captureProbe.tiles.Add(new PrototypeTerritoryTile {
-                    x=x, z=z, isLand=true, terrainClass=0,
-                    ownerFactionId=string.Empty, loyalty=100
-                });
-            PrototypeTerritoryTile playerCapitalProbe = captureProbe.GetTile(4, 4);
-            playerCapitalProbe.ownerFactionId = "PLAYER";
-            playerCapitalProbe.isCapital = true;
-            playerCapitalProbe.settlementId = "CAPITAL_PLAYER";
-            playerCapitalProbe.settlementTier = 4;
-            captureProbe.GetTile(4, 5).ownerFactionId = "PLAYER";
-            captureProbe.GetTile(4, 6).ownerFactionId = "PLAYER";
-            captureProbe.GetTile(5, 4).ownerFactionId = "PLAYER";
-            PrototypeTerritoryTile defeatedCapitalProbe = captureProbe.GetTile(6, 4);
-            defeatedCapitalProbe.ownerFactionId = "AI_001";
-            defeatedCapitalProbe.isCapital = true;
-            defeatedCapitalProbe.settlementId = "CAPITAL_AI_001";
-            defeatedCapitalProbe.settlementTier = 4;
-            PrototypeTerritoryTile replacementCapitalProbe = captureProbe.GetTile(7, 4);
-            replacementCapitalProbe.ownerFactionId = "AI_001";
-            replacementCapitalProbe.settlementId = "TOWN_AI_001";
-            replacementCapitalProbe.settlementTier = 2;
-            replacementCapitalProbe.settlementPopulation = 2800;
-            replacementCapitalProbe.settlementProsperity = 58;
-            captureProbe.GetTile(7, 5).ownerFactionId = "AI_001";
-            captureProbe.GetTile(7, 6).ownerFactionId = "AI_001";
+            var captureProbe = new PrototypeTerritoryWorld();
+            bool captureWorldGenerated = captureProbe.Generate(width, height, seed, ids, land, terrain);
+            Check(captureWorldGenerated,
+                "Capital succession uses a canonical 45-faction territory world");
+            if (!captureWorldGenerated) return;
+            bool captureFrontPrepared = PrototypeValidationTerritoryFactory.PrepareAdjacentRealm(
+                captureProbe, "PLAYER", "AI_001");
+            Check(captureFrontPrepared,
+                "Capital succession fixture preserves connected realms and a legal shared frontier");
+            if (!captureFrontPrepared) return;
+            PrototypeTerritoryTile defeatedCapitalProbe = FindCapital(captureProbe, "AI_001");
+            PrototypeTerritoryTile replacementCapitalProbe = FindSettlement(captureProbe, "TOWN_AI_001");
             bool captureProbeEliminated;
-            bool replacementCaptureSucceeded = captureProbe.TryCaptureCapital(
-                "AI_001", "PLAYER", 6, 4, out captureProbeEliminated);
+            bool replacementCaptureSucceeded = defeatedCapitalProbe != null &&
+                captureProbe.TryCaptureCapital("AI_001", "PLAYER",
+                    defeatedCapitalProbe.x, defeatedCapitalProbe.z, out captureProbeEliminated);
             Check(replacementCaptureSucceeded && !captureProbeEliminated &&
-                replacementCapitalProbe.isCapital && replacementCapitalProbe.settlementTier == 4 &&
+                replacementCapitalProbe != null && replacementCapitalProbe.isCapital &&
+                replacementCapitalProbe.settlementTier == 4 &&
                 replacementCapitalProbe.settlementPopulation >= 15000 &&
                 replacementCapitalProbe.settlementProsperity >= 72 &&
                 replacementCapitalProbe.settlementDevelopmentLevel >= 4 &&
@@ -117,12 +98,13 @@ namespace Eldoria.Editor
             Check(captureProbe.HasValidTerritoryOwnership(),
                 "Capital succession preserves connected ownership and exactly one capital per living realm");
             var restoredCaptureProbe = new PrototypeTerritoryWorld();
-            Check(restoredCaptureProbe.Restore(captureProbe.width, captureProbe.height,
+            bool restoredCapture = restoredCaptureProbe.Restore(captureProbe.width, captureProbe.height,
                 captureProbe.seed, captureProbe.turn, new List<string>(captureProbe.factionIds),
-                captureProbe.CreateSaveCopy()),
+                captureProbe.CreateSaveCopy());
+            Check(restoredCapture,
                 "Capital succession world can be restored from its saved territory snapshot");
-            PrototypeTerritoryTile restoredReplacementCapital =
-                restoredCaptureProbe.GetTile(replacementCapitalProbe.x, replacementCapitalProbe.z);
+            PrototypeTerritoryTile restoredReplacementCapital = restoredCapture
+                ? restoredCaptureProbe.GetTile(replacementCapitalProbe.x, replacementCapitalProbe.z) : null;
             Check(restoredReplacementCapital != null && restoredReplacementCapital.isCapital &&
                 restoredReplacementCapital.ownerFactionId == "AI_001" &&
                 restoredReplacementCapital.settlementTier == 4 &&
