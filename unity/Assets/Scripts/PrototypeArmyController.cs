@@ -106,6 +106,8 @@ namespace Eldoria.WorldPrototype
             if (save == null || playerForce == null) return;
             save.hasArmyState = true;
             save.armyPosition = transform.position;
+            save.hasArmyDestination = hasDestination && route.Count > 0 && routeIndex < route.Count;
+            save.armyDestination = save.hasArmyDestination ? route[route.Count - 1] : transform.position;
             save.playerSpearman = playerForce.spearman;
             save.playerArcher = playerForce.archer;
             save.playerCavalry = playerForce.cavalry;
@@ -141,6 +143,14 @@ namespace Eldoria.WorldPrototype
             hasDestination = false;
             route.Clear();
             routeIndex = 0;
+            if (save.hasArmyDestination)
+            {
+                if (terrainCollider == null) FindTerrain();
+                if (BuildRoute(save.armyDestination))
+                    status = "Saved army order restored. Resuming march.";
+                else
+                    status = "Saved army destination is no longer reachable; issue a new order.";
+            }
         }
 
         private void FindTerrain()
