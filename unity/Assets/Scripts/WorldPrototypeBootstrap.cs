@@ -227,7 +227,8 @@ namespace Eldoria.WorldPrototype
                     {
                         RecordCampaignEvent(battle.attackerId + " fought " + battle.defenderId +
                             "; " + battle.winner +
-                            (battle.supportingVassals > 0 ? " / VASSAL LEVIES " + battle.supportingVassalIds : string.Empty) +
+                            (battle.supportingVassals > 0 ? " / VASSAL LEVIES " + battle.supportingVassalIds +
+                                " / LEVY RATIONS -" + battle.vassalFoodSpent : string.Empty) +
                             " / LOCAL GARRISON -" + battle.garrisonCasualties +
                             " (" + battle.garrisonSurvivors + " remain)" +
                             (battle.siegeWallDamage > 0 || battle.siegeBuildingDamage > 0
@@ -261,7 +262,8 @@ namespace Eldoria.WorldPrototype
                     }
                     RecordCampaignEvent(battle.attackerId + " attacked PLAYER's frontier; " +
                         battle.winner +
-                        (battle.supportingVassals > 0 ? " / PLAYER VASSAL LEVIES " + battle.supportingVassalIds : string.Empty) +
+                        (battle.supportingVassals > 0 ? " / VASSAL LEVIES " + battle.supportingVassalIds +
+                            " / LEVY RATIONS -" + battle.vassalFoodSpent : string.Empty) +
                         " / GARRISON -" + battle.garrisonCasualties +
                         " (" + battle.garrisonSurvivors + " remain)" +
                         (battle.siegeWallDamage > 0 || battle.siegeBuildingDamage > 0
