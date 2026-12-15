@@ -1172,10 +1172,19 @@ namespace Eldoria.WorldPrototype
         private void TryApplyPlayerVictorySubmission(string targetFactionId,
             PrototypeWarRecord endedWar)
         {
-            if (factionHierarchy == null || endedWar == null ||
-                string.IsNullOrEmpty(targetFactionId)) return;
-            int playerScore = endedWar.attackerId == "PLAYER"
-                ? endedWar.warScore : -endedWar.warScore;
+            if (factionHierarchy == null || territoryWorld == null || endedWar == null ||
+                string.IsNullOrEmpty(targetFactionId) || endedWar.isActive ||
+                endedWar.endedTurn != territoryWorld.turn) return;
+            bool playerWasAttacker = endedWar.attackerId == "PLAYER" &&
+                endedWar.defenderId == targetFactionId;
+            bool playerWasDefender = endedWar.defenderId == "PLAYER" &&
+                endedWar.attackerId == targetFactionId;
+            if (!playerWasAttacker && !playerWasDefender) return;
+            bool playerWon = playerWasAttacker
+                ? endedWar.outcome == PrototypeWarOutcome.AttackerVictory
+                : endedWar.outcome == PrototypeWarOutcome.DefenderVictory;
+            if (!playerWon) return;
+            int playerScore = playerWasAttacker ? endedWar.warScore : -endedWar.warScore;
             if (playerScore < 35) return;
             int acceptanceScore;
             string submissionReason;
