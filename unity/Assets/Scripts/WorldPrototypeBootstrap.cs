@@ -1730,7 +1730,7 @@ namespace Eldoria.WorldPrototype
             if (campaignArmySystem != null && territoryWorld != null)
                 issues.AddRange(campaignArmySystem.GetArmyIntegrityIssues(factionHierarchy, territoryWorld));
             bool territoryMatches = TerritoryRosterMatchesHierarchy();
-            int activeWars = 0, invalidWars = 0, overloadedAiFronts = 0;
+            int activeWars = 0, invalidWars = 0, overloadedAiFronts = 0, queuedWars = 0;
             var aiWarCounts = new Dictionary<string, int>();
             if (warSystem != null)
             {
@@ -1749,6 +1749,11 @@ namespace Eldoria.WorldPrototype
                     if (war.defenderId != "PLAYER")
                         aiWarCounts[war.defenderId] = aiWarCounts.ContainsKey(war.defenderId)
                             ? aiWarCounts[war.defenderId] + 1 : 1;
+                    bool queuedAttacker = war.attackerId != "PLAYER" &&
+                        warSystem.GetActiveWarForFaction(factionHierarchy, war.attackerId) != war;
+                    bool queuedDefender = war.defenderId != "PLAYER" &&
+                        warSystem.GetActiveWarForFaction(factionHierarchy, war.defenderId) != war;
+                    if (queuedAttacker || queuedDefender) queuedWars++;
                 }
                 foreach (KeyValuePair<string, int> entry in aiWarCounts)
                     if (entry.Value > 1) overloadedAiFronts += entry.Value - 1;
@@ -1758,7 +1763,7 @@ namespace Eldoria.WorldPrototype
             return "CAMPAIGN CHECK  |  HIERARCHY " + hierarchyStatus +
                 "  |  TERRITORY " + (territoryMatches ? "OK" : "MISMATCH") +
                 "  |  ACTIVE WARS " + activeWars + " / INVALID " + invalidWars +
-                " / AI OVERLOAD " + overloadedAiFronts +
+                " / AI OVERLOAD " + overloadedAiFronts + " / QUEUED WARS " + queuedWars +
                 "  |  CAMPAIGN ARMIES " +
                 (campaignArmySystem == null ? 0 : campaignArmySystem.Armies.Count);
         }
