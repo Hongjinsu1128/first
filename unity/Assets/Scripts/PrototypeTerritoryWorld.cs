@@ -130,11 +130,21 @@ namespace Eldoria
                     double nearest = nearestCapitalDistance[index];
                     if (capitals.Count == 0)
                     {
-                        double centerX = (width - 1) * 0.70, centerZ = (height - 1) * 0.58;
+                        // Anchor the first realm near the geographic center of the usable
+                        // map instead of biasing it toward one quadrant. Subsequent realms
+                        // use farthest-point sampling, distributing starts across the landmass.
+                        double centerX = (width - 1) * 0.50;
+                        double centerZ = (height - 1) * 0.50;
                         nearest = -((candidate.x - centerX) * (candidate.x - centerX) +
                                     (candidate.z - centerZ) * (candidate.z - centerZ));
                     }
-                    double terrainBias = candidate.terrainClass == 0 ? 0.35 : 0.0;
+
+                    // Keep separation as the dominant criterion. Terrain quality only
+                    // breaks near-equal choices so the distribution does not collapse onto
+                    // one biome or resource class.
+                    double terrainBias = candidate.terrainClass == 0 ? 0.45 :
+                        candidate.terrainClass == 1 ? 0.25 :
+                        candidate.terrainClass == 2 ? 0.10 : 0.0;
                     double tie = random.NextDouble() * 0.001;
                     double score = nearest + terrainBias + tie;
                     if (score > bestScore) { bestScore = score; best = index; }
