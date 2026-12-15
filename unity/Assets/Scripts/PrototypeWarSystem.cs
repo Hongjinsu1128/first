@@ -62,7 +62,12 @@ namespace Eldoria
                 reason = "Unknown faction or invalid target.";
                 return false;
             }
-            if (hierarchySameRoot(hierarchy, attackerId, defenderId))
+            if (!hierarchy.IsSovereign(attackerId) || !hierarchy.IsSovereign(defenderId))
+            {
+                reason = "Only independent sovereign rulers may declare external wars; vassals act through their political realm.";
+                return false;
+            }
+            if (hierarchy.AreInSameRealm(attackerId, defenderId))
             {
                 reason = "Factions under the same political root cannot declare war on each other.";
                 return false;
@@ -87,9 +92,8 @@ namespace Eldoria
 
         private static bool hierarchySameRoot(PrototypeFactionHierarchy hierarchy, string a, string b)
         {
-            string rootA = hierarchy.GetPoliticalRoot(a);
-            string rootB = hierarchy.GetPoliticalRoot(b);
-            return string.IsNullOrEmpty(rootA) || string.IsNullOrEmpty(rootB) || rootA == rootB;
+            return !hierarchy.IsSovereign(a) || !hierarchy.IsSovereign(b) ||
+                hierarchy.AreInSameRealm(a, b);
         }
 
         public List<PrototypeAiWarDecision> EvaluateAiBorderWars(PrototypeFactionHierarchy hierarchy,
