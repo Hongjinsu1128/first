@@ -1306,6 +1306,11 @@ namespace Eldoria.WorldPrototype
                 (primary.attackerId == rootId ? primary.defenderId : primary.attackerId) +
                 " (TURN " + primary.declaredTurn + ")";
             summary += "  |  QUEUED " + queued.Count;
+            PrototypeWarRecord nextQueued = warSystem.GetNextQueuedWarForFaction(
+                factionHierarchy, rootId);
+            if (nextQueued != null)
+                summary += "  |  NEXT " + (nextQueued.attackerId == rootId
+                    ? nextQueued.defenderId : nextQueued.attackerId);
             for (int i = 0; i < queued.Count; i++)
             {
                 PrototypeWarRecord war = queued[i];
