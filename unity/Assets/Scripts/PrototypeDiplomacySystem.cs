@@ -43,6 +43,20 @@ namespace Eldoria
             return null;
         }
 
+        private static int GetElapsedTurns(int currentTurn, int previousTurn)
+        {
+            long elapsed = (long)currentTurn - previousTurn;
+            if (elapsed <= 0L) return 0;
+            return elapsed > int.MaxValue ? int.MaxValue : (int)elapsed;
+        }
+
+        private static int GetRemainingTurns(int endTurn, int currentTurn)
+        {
+            long remaining = (long)endTurn - currentTurn;
+            if (remaining <= 0L) return 0;
+            return remaining > int.MaxValue ? int.MaxValue : (int)remaining;
+        }
+
         private static int GetTreatyEndTurn(int startTurn, PrototypeTreatyType treaty)
         {
             int duration = treaty == PrototypeTreatyType.Alliance ? 36 : 24;
@@ -177,7 +191,7 @@ namespace Eldoria
                 bool adjacent = territory != null &&
                     territory.AreFactionsAdjacent(relation.factionA, relation.factionB);
                 int driftInterval = atWar ? 6 : (adjacent ? 6 : 24);
-                if (currentTurn - relation.lastInteractionTurn >= driftInterval)
+                if (GetElapsedTurns(currentTurn, relation.lastInteractionTurn) >= driftInterval)
                 {
                     if (atWar)
                         relation.relationScore = Mathf.Clamp(relation.relationScore - 2, -100, 100);
@@ -351,7 +365,7 @@ namespace Eldoria
                 if (activeTreaty == PrototypeTreatyType.None) continue;
                 string partner = relation.factionA == factionId
                     ? relation.factionB : relation.factionA;
-                int remaining = Mathf.Max(0, relation.endTurn - currentTurn);
+                int remaining = GetRemainingTurns(relation.endTurn, currentTurn);
                 entries.Add(partner + " " + activeTreaty.ToString().ToUpperInvariant() +
                     " (REL " + relation.relationScore +
                     ", " + remaining + "H LEFT)");
