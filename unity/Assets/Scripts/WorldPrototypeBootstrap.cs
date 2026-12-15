@@ -3998,6 +3998,39 @@ namespace Eldoria.WorldPrototype
                         break;
                 }
             }
+
+            Transform oldDefense = keep.Find("Capital Defensive District");
+            if (oldDefense != null)
+            {
+                if (Application.isPlaying) Destroy(oldDefense.gameObject);
+                else DestroyImmediate(oldDefense.gameObject);
+            }
+            Transform defense = new GameObject("Capital Defensive District").transform;
+            defense.SetParent(keep, false);
+            int wallLevel = Mathf.Clamp(capital.wallLevel, 0, 10);
+            int worksLevel = Mathf.Clamp(capital.buildingLevel, 0, 10);
+            Color fortStone = new Color(0.52f, 0.50f, 0.44f);
+            for (int i = 0; i < Mathf.CeilToInt(wallLevel / 2f); i++)
+            {
+                float towerHeight = 0.65f + wallLevel * 0.08f;
+                float x = (i % 2 == 0 ? -1f : 1f) * (3.5f + i * 0.16f);
+                float z = (i < 2 ? -1f : 1f) * (3.0f + i * 0.16f);
+                CreatePrimitive(defense, PrimitiveType.Cylinder, "Reinforced Wall Tower",
+                    new Vector3(x, towerHeight, z),
+                    new Vector3(0.24f + wallLevel * 0.018f, towerHeight, 0.24f + wallLevel * 0.018f), fortStone);
+            }
+            if (worksLevel > 0)
+            {
+                CreatePrimitive(defense, PrimitiveType.Cube, "Capital Barracks",
+                    new Vector3(5.1f, 0.28f + worksLevel * 0.025f, 0f),
+                    new Vector3(0.72f + worksLevel * 0.04f, 0.56f + worksLevel * 0.05f,
+                        0.62f + worksLevel * 0.04f), timber);
+                if (worksLevel >= 3)
+                    CreatePrimitive(defense, PrimitiveType.Cylinder, "Capital Drill Yard",
+                        new Vector3(-5.1f, 0.06f, 0f),
+                        new Vector3(0.42f + worksLevel * 0.035f, 0.06f, 0.42f + worksLevel * 0.035f),
+                        new Color(0.43f, 0.39f, 0.29f));
+            }
         }
 
         private static string FacilityVisualName(int facility)
