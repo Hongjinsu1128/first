@@ -3192,7 +3192,7 @@ namespace Eldoria.WorldPrototype
                 CreatePrimitive(detailsRoot, PrimitiveType.Cube, capital ? "Keep" :
                     tier == 3 ? "Stone Hall" : tier == 2 ? "Town Hall" : "Hearth Hall",
                     new Vector3(0f, hallSize.y * 0.5f, 0f), hallSize, timber);
-                CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Roof",
+                CreatePrimitive(settlement, PrimitiveType.Cube, "Roof",
                     new Vector3(0f, hallSize.y + 0.08f, 0f),
                     new Vector3(footprint * 1.18f, 0.16f, footprint * 1.04f), factionColor);
                 var detailsRoot = new GameObject("Zoom Detail").transform;
@@ -3338,11 +3338,11 @@ namespace Eldoria.WorldPrototype
                         new Color(0.43f, 0.39f, 0.32f));
                 float bannerHeight = tier == 4 ? 1.42f : tier == 3 ? 1.12f :
                     tier == 2 ? 0.90f : 0.72f;
-                CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Settlement Banner Pole",
+                CreatePrimitive(settlement, PrimitiveType.Cylinder, "Settlement Banner Pole",
                     new Vector3(-footprint * 0.48f, bannerHeight * 0.72f, footprint * 0.34f),
                     new Vector3(0.025f, bannerHeight * 0.62f, 0.025f),
                     new Color(0.62f, 0.49f, 0.30f));
-                CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Settlement Banner",
+                CreatePrimitive(settlement, PrimitiveType.Cube, "Settlement Banner",
                     new Vector3(-footprint * 0.35f, bannerHeight, footprint * 0.34f),
                     new Vector3(0.25f, 0.22f, 0.035f), factionColor);
             }
