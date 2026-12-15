@@ -283,8 +283,10 @@ namespace Eldoria
 
                 attackerArmy.lastBattleTurn = currentTurn;
                 defenderArmy.lastBattleTurn = currentTurn;
-                attackerArmy.cooldownUntilTurn = currentTurn + 2;
-                defenderArmy.cooldownUntilTurn = currentTurn + 2;
+                attackerArmy.cooldownUntilTurn = currentTurn +
+                    GetPostBattleRecoveryCooldown(combat.attackerLoss, siegeWallDamage + siegeBuildingDamage);
+                defenderArmy.cooldownUntilTurn = currentTurn +
+                    GetPostBattleRecoveryCooldown(combat.defenderLoss, 0);
                 battles.Add(result);
             }
             return battles;
@@ -468,6 +470,13 @@ namespace Eldoria
             army.tileX = best.x;
             army.tileZ = best.z;
             return true;
+        }
+
+        private static int GetPostBattleRecoveryCooldown(float lossRatio, int siegeDamage)
+        {
+            int casualtyRecovery = Mathf.CeilToInt(Mathf.Clamp01(lossRatio) * 4f);
+            int siegeRecovery = siegeDamage > 0 ? 1 : 0;
+            return Mathf.Clamp(2 + casualtyRecovery + siegeRecovery, 2, 7);
         }
 
         private static int GetSiegeWallDamage(PrototypeAiNationState attacker)
