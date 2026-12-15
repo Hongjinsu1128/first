@@ -5,8 +5,8 @@ namespace Eldoria.Editor
     /// <summary>
     /// Builds deterministic, legal adjacent-realm fixtures for campaign system checks.
     /// One non-capital tile from the attacker's connected starting core becomes the
-    /// defender's new capital; its three neutral neighbors form a connected four-tile
-    /// realm. This keeps both sovereigns connected and creates transferable border land.
+    /// defender's new capital. Neutral frontier tiles and two diagonal connectors form
+    /// a connected realm that remains connected even if the new capital is captured.
     /// </summary>
     public static class PrototypeValidationTerritoryFactory
     {
@@ -25,10 +25,12 @@ namespace Eldoria.Editor
 
             PrototypeTerritoryTile chosenCapital = null;
             PrototypeTerritoryTile[] chosenNeighbors = null;
+            PrototypeTerritoryTile[] chosenConnectors = null;
             List<PrototypeTerritoryTile> chosenFrontier = null;
             PrototypeTerritoryTile chosenTownRelocation = null;
             PrototypeTerritoryTile fallbackCapital = null;
             PrototypeTerritoryTile[] fallbackNeighbors = null;
+            PrototypeTerritoryTile[] fallbackConnectors = null;
             List<PrototypeTerritoryTile> fallbackFrontier = null;
             PrototypeTerritoryTile fallbackTownRelocation = null;
 
@@ -47,6 +49,7 @@ namespace Eldoria.Editor
                     world.GetTile(candidate.x, candidate.z + 1)
                 };
                 bool touchesCapital = false;
+                int capitalNeighborIndex = -1;
                 bool available = true;
                 var frontier = new List<PrototypeTerritoryTile>(3);
                 for (int n = 0; n < neighbors.Length; n++)
@@ -55,6 +58,7 @@ namespace Eldoria.Editor
                     if (neighbor == attackerCapital)
                     {
                         touchesCapital = true;
+                        capitalNeighborIndex = n;
                         continue;
                     }
                     if (neighbor == null || !neighbor.isLand ||
@@ -70,6 +74,9 @@ namespace Eldoria.Editor
                         frontier.Add(neighbor);
                 }
                 if (!available || !touchesCapital || frontier.Count < 2) continue;
+                PrototypeTerritoryTile[] connectors = GetCapitalSuccessorConnectors(
+                    world, candidate, capitalNeighborIndex);
+                if (connectors == null) continue;
 
                 PrototypeTerritoryTile townRelocation = null;
                 if (!string.IsNullOrEmpty(candidate.settlementId))
@@ -92,6 +99,7 @@ namespace Eldoria.Editor
                 {
                     chosenCapital = candidate;
                     chosenNeighbors = neighbors;
+                    chosenConnectors = connectors;
                     chosenFrontier = frontier;
                     break;
                 }
@@ -99,6 +107,7 @@ namespace Eldoria.Editor
                 {
                     fallbackCapital = candidate;
                     fallbackNeighbors = neighbors;
+                    fallbackConnectors = connectors;
                     fallbackFrontier = frontier;
                     fallbackTownRelocation = townRelocation;
                 }
@@ -108,10 +117,11 @@ namespace Eldoria.Editor
             {
                 chosenCapital = fallbackCapital;
                 chosenNeighbors = fallbackNeighbors;
+                chosenConnectors = fallbackConnectors;
                 chosenFrontier = fallbackFrontier;
                 chosenTownRelocation = fallbackTownRelocation;
             }
-            if (chosenCapital == null || chosenNeighbors == null ||
+            if (chosenCapital == null || chosenNeighbors == null || chosenConnectors == null ||
                 chosenFrontier == null || chosenFrontier.Count < 2)
                 return false;
 
@@ -176,6 +186,19 @@ namespace Eldoria.Editor
                 tile.garrisonArchers = 1;
             }
 
+            // The two diagonal links keep the defender's remaining land connected
+            // after its capital tile is transferred. The capital is therefore not
+            // an articulation point in the realm's ownership graph.
+            for (int i = 0; i < chosenConnectors.Length; i++)
+            {
+                PrototypeTerritoryTile connector = chosenConnectors[i];
+                connector.ownerFactionId = defenderId;
+                connector.claimedTurn = world.turn;
+                connector.loyalty = 100;
+                connector.garrisonSpearmen = 2;
+                connector.garrisonArchers = 1;
+            }
+
             // Put the second settlement on a genuine shared-border tile so both
             // capital succession and non-capital peace transfers have legal targets.
             PrototypeTerritoryTile town = chosenFrontier[0];
@@ -193,6 +216,33 @@ namespace Eldoria.Editor
 
             return world.AreFactionsAdjacent(attackerId, defenderId) &&
                 world.HasValidTerritoryOwnership();
+        }
+
+        private static PrototypeTerritoryTile[] GetCapitalSuccessorConnectors(
+            PrototypeTerritoryWorld world, PrototypeTerritoryTile capital, int attackerDirection)
+        {
+            int firstX = 0, firstZ = 0, secondX = 0, secondZ = 0;
+            switch (attackerDirection)
+            {
+                case 0: firstX = 1; firstZ = -1; secondX = 1; secondZ = 1; break; // Attacker west.
+                case 1: firstX = -1; firstZ = -1; secondX = -1; secondZ = 1; break; // Attacker east.
+                case 2: firstX = 1; firstZ = 1; secondX = -1; secondZ = 1; break; // Attacker north.
+                case 3: firstX = 1; firstZ = -1; secondX = -1; secondZ = -1; break; // Attacker south.
+                default: return null;
+            }
+
+            PrototypeTerritoryTile first = world.GetTile(capital.x + firstX, capital.z + firstZ);
+            PrototypeTerritoryTile second = world.GetTile(capital.x + secondX, capital.z + secondZ);
+            if (!IsAvailableConnector(first) || !IsAvailableConnector(second)) return null;
+            return new[] { first, second };
+        }
+
+        private static bool IsAvailableConnector(PrototypeTerritoryTile tile)
+        {
+            return tile != null && tile.isLand && string.IsNullOrEmpty(tile.ownerFactionId) &&
+                string.IsNullOrEmpty(tile.settlementId) &&
+                string.IsNullOrEmpty(tile.familyHeirloomId) &&
+                string.IsNullOrEmpty(tile.imperialHeirloomId);
         }
 
         private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
