@@ -141,7 +141,9 @@ namespace Eldoria
                     {
                         int overlordPower = overlordFaction.isPlayer ? Mathf.Max(1, playerMilitaryStrength) :
                             Mathf.Max(1, FindAiStrength(nations, overlordId));
-                        faction.vassalTerms.powerRatio = overlordPower / (float)Mathf.Max(1, n.MilitaryStrength);
+                        int vassalPower = n.MilitaryStrength + (territoryWorld == null ? 0 :
+                            territoryWorld.GetFactionGarrisonMilitaryStrength(n.factionId));
+                        faction.vassalTerms.powerRatio = overlordPower / (float)Mathf.Max(1, vassalPower);
                         faction.vassalTerms.overlordPrestigeHigher = overlordFaction.prestige > faction.prestige;
                         faction.vassalTerms.isAdjacent = territoryWorld != null &&
                             territoryWorld.AreFactionsAdjacent(overlordId, n.factionId);
@@ -317,6 +319,13 @@ namespace Eldoria
         public int GetMilitaryStrength(string factionId)
         {
             return FindAiStrength(nations, factionId);
+        }
+
+        public int GetMilitaryStrength(string factionId, PrototypeTerritoryWorld territoryWorld)
+        {
+            int fieldStrength = FindAiStrength(nations, factionId);
+            return fieldStrength + (territoryWorld == null ? 0 :
+                territoryWorld.GetFactionGarrisonMilitaryStrength(factionId));
         }
 
         public bool TryLootResources(string factionId, float share, out PrototypeResourceBundle loot)
