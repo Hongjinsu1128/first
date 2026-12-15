@@ -1703,16 +1703,6 @@ namespace Eldoria.WorldPrototype
                 save.territoryEliminatedFactionIds))
                 return false;
             if (save.saveVersion < 2) MigrateLegacyCampaignTerritory();
-            if (save.saveVersion >= 3)
-            {
-                Array.Copy(save.fractionalProduction, fractionalProduction, fractionalProduction.Length);
-                fractionalFoodUpkeep = save.fractionalFoodUpkeep;
-            }
-            else
-            {
-                fractionalFoodUpkeep = 0f;
-                for (int i = 0; i < fractionalProduction.Length; i++) fractionalProduction[i] = 0f;
-            }
             campaignChronicle.Clear();
             if (save.campaignChronicle != null)
                 for (int i = 0; i < Mathf.Min(24, save.campaignChronicle.Length); i++)
@@ -1746,6 +1736,11 @@ namespace Eldoria.WorldPrototype
             if (campaignEndgame.outcome != PrototypeCampaignOutcome.InProgress) Time.timeScale = 0f;
             fractionalFoodUpkeep = 0f;
             for (int i = 0; i < fractionalProduction.Length; i++) fractionalProduction[i] = 0f;
+            if (save.saveVersion >= 3)
+            {
+                Array.Copy(save.fractionalProduction, fractionalProduction, fractionalProduction.Length);
+                fractionalFoodUpkeep = save.fractionalFoodUpkeep;
+            }
 
             for (int i = 0; i < 9; i++)
             {
