@@ -283,9 +283,17 @@ namespace Eldoria
 
         private static int SaturatingScaledYield(int land, int baseYield, int level, int perLevel)
         {
-            long unitYield = (long)Math.Max(0, baseYield) + (long)Math.Max(0, level) * Math.Max(0, perLevel);
-            long total = (long)Math.Max(0, land) * unitYield;
-            return total > int.MaxValue ? int.MaxValue : (int)total;
+            long safeLand = Math.Max(0, land);
+            long unitYield = (long)Math.Max(0, baseYield) +
+                (long)Math.Max(0, level) * Math.Max(0, perLevel);
+            if (safeLand == 0 || unitYield == 0) return 0;
+
+            // The result is capped to Int32, so compare before multiplying.
+            // Multiplying first can overflow Int64 when both saved land and
+            // facility levels contain adversarial or legacy maximum values.
+            if (unitYield >= int.MaxValue || safeLand > int.MaxValue / unitYield)
+                return int.MaxValue;
+            return (int)(safeLand * unitYield);
         }
 
         private static int SaturatingResourceAdd(int current, int amount)
