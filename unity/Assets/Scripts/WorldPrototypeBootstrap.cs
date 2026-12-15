@@ -1522,7 +1522,7 @@ namespace Eldoria.WorldPrototype
             }
             var save = new PrototypeWorldSaveData
             {
-                saveVersion = 3,
+                saveVersion = 4,
                 fractionalProduction = (float[])fractionalProduction.Clone(),
                 fractionalFoodUpkeep = fractionalFoodUpkeep,
                 campaignChronicle = campaignChronicle.ToArray(),
@@ -1645,7 +1645,7 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
 
-            if (save == null || save.saveVersion > 3 || save.owners == null || save.owners.Length != 9 ||
+            if (save == null || save.saveVersion > 4 || save.owners == null || save.owners.Length != 9 ||
                 save.farmLevels == null || save.farmLevels.Length != 9 ||
                 save.lumberLevels == null || save.lumberLevels.Length != 9 ||
                 save.quarryLevels == null || save.quarryLevels.Length != 9 ||
@@ -4873,8 +4873,8 @@ namespace Eldoria.WorldPrototype
         public string[] owners;
         public int wood, stone, iron, food, gold;
         public int[] farmLevels, lumberLevels, quarryLevels, mineLevels, marketLevels;
-        public bool hasArmyState, hasGarrisonState;
-        public Vector3 armyPosition, garrisonPosition, retreatDestination;
+        public bool hasArmyState, hasGarrisonState, hasArmyDestination;
+        public Vector3 armyPosition, armyDestination, garrisonPosition, retreatDestination;
         public int playerSpearman, playerArcher, playerCavalry, playerRam, playerCatapult;
         public int enemySpearman, enemyArcher, enemyCavalry, enemyRam, enemyCatapult;
         public int enemyWallLevel, enemyBuildingLevel, enemyLoyalty, enemyInitialForceTotal;
