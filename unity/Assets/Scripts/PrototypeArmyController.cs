@@ -869,6 +869,7 @@ namespace Eldoria.WorldPrototype
                     "  |  GARRISON " + worldBootstrap.GetPlayerGarrisonMilitaryStrength() +
                     "  |  FORTIFICATIONS " + worldBootstrap.GetPlayerFortificationRating(), campaignBodyStyle);
                 GUILayout.Label("Garrisons defend their own settlements; only the field army marches and campaigns.", campaignMutedStyle);
+                GUILayout.Label(worldBootstrap.GetFactionMilitaryComparisonSummary(12), campaignBodyStyle);
             }
             GUILayout.Label("BATTLE ORDER", campaignSectionStyle);
             GUILayout.BeginHorizontal();
