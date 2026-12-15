@@ -1716,6 +1716,8 @@ namespace Eldoria.WorldPrototype
         {
             if (factionHierarchy == null) return "CAMPAIGN DIAGNOSTICS: hierarchy unavailable";
             List<string> issues = factionHierarchy.GetIntegrityIssues();
+            if (campaignArmySystem != null && territoryWorld != null)
+                issues.AddRange(campaignArmySystem.GetArmyIntegrityIssues(factionHierarchy, territoryWorld));
             bool territoryMatches = TerritoryRosterMatchesHierarchy();
             int activeWars = 0, invalidWars = 0;
             if (warSystem != null)
