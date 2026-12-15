@@ -503,7 +503,7 @@ namespace Eldoria.WorldPrototype
                     new Vector3(0f, 0.92f, 0f), new Vector3(0.035f, 0.72f, 0.035f),
                     new Color(0.62f, 0.49f, 0.30f));
                 CreatePrimitive(marker, PrimitiveType.Cube, "Faction Banner",
-                    new Vector3(0.22f, 1.18f, 0f), new Vector3(0.42f, 0.46f, 0.07f),
+                    new Vector3(0.22f, 1.18f, 0f), new Vector3(0.34f, 0.40f, 0.055f),
                     factionColor);
                 campaignArmyMarkers[army.factionId] = marker;
             }
@@ -545,8 +545,9 @@ namespace Eldoria.WorldPrototype
 
         private static Color GetCampaignFactionColor(string factionId)
         {
+            // Political colors are heraldic accents, not full-strength neon paint.
             if (string.Equals(factionId, "PLAYER", StringComparison.Ordinal))
-                return Color.HSVToRGB(0.12f, 0.82f, 0.98f);
+                return new Color(0.66f, 0.48f, 0.20f);
 
             unchecked
             {
@@ -559,10 +560,12 @@ namespace Eldoria.WorldPrototype
                 if (separator >= 0 && int.TryParse(factionId.Substring(separator + 1), out ordinal))
                     hash = (uint)Mathf.Max(0, ordinal);
 
-                // Golden-angle spacing distributes neighboring faction IDs across the hue wheel.
+                // Golden-angle spacing keeps factions distinguishable while the muted
+                // saturation/value range stays compatible with parchment, timber and stone.
                 float hue = (hash * 0.61803398875f + 0.08f) % 1f;
-                float saturation = 0.70f + ((hash >> 3) % 3u) * 0.06f;
-                return Color.HSVToRGB(hue, saturation, 0.92f);
+                float saturation = 0.34f + ((hash >> 3) % 4u) * 0.045f;
+                float value = 0.58f + ((hash >> 7) % 4u) * 0.045f;
+                return Color.HSVToRGB(hue, saturation, value);
             }
         }
 
@@ -3208,9 +3211,16 @@ namespace Eldoria.WorldPrototype
                 CreatePrimitive(settlement, PrimitiveType.Cube, capital ? "Keep" :
                     tier == 3 ? "Stone Hall" : tier == 2 ? "Town Hall" : "Hearth Hall",
                     new Vector3(0f, hallSize.y * 0.5f, 0f), hallSize, timber);
+                // Timber roofs carry the settlement silhouette; faction identity is
+                // restricted to a narrow ridge strip so dozens of towns do not become neon dots.
+                Color roofColor = capital ? new Color(0.29f, 0.22f, 0.17f) :
+                    tier >= 3 ? new Color(0.34f, 0.27f, 0.21f) : new Color(0.31f, 0.23f, 0.17f);
                 CreatePrimitive(settlement, PrimitiveType.Cube, "Roof",
                     new Vector3(0f, hallSize.y + 0.08f, 0f),
-                    new Vector3(footprint * 1.18f, 0.16f, footprint * 1.04f), factionColor);
+                    new Vector3(footprint * 1.18f, 0.16f, footprint * 1.04f), roofColor);
+                CreatePrimitive(settlement, PrimitiveType.Cube, "Heraldic Roof Ridge",
+                    new Vector3(0f, hallSize.y + 0.17f, 0f),
+                    new Vector3(footprint * 0.78f, 0.035f, 0.10f), factionColor);
                 var detailsRoot = new GameObject("Zoom Detail").transform;
                 detailsRoot.SetParent(settlement, false);
                 campaignSettlementDetailRoots.Add(detailsRoot);
