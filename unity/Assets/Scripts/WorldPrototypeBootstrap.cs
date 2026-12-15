@@ -70,6 +70,7 @@ namespace Eldoria.WorldPrototype
         private readonly List<int> regionBorderOwnerA = new List<int>();
         private readonly List<int> regionBorderOwnerB = new List<int>();
         private static readonly Dictionary<Color32, Material> MaterialCache = new Dictionary<Color32, Material>();
+        private static Mesh SharedConeMesh;
         // Cosmetic palette variation for the canonical 3x3 region layout.
         // These colors never feed simulation or combat terrain calculations.
         private static readonly Color[] RegionPalette =
@@ -3221,9 +3222,9 @@ namespace Eldoria.WorldPrototype
                         CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Capital Keep Tower",
                             new Vector3(tower * footprint * 0.42f, height + 0.28f, 0f),
                             new Vector3(0.20f, 0.58f, 0.20f), timber);
-                        CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Capital Tower Crown",
+                        CreateCone(detailsRoot, "Capital Tower Crown",
                             new Vector3(tower * footprint * 0.42f, height + 0.70f, 0f),
-                            new Vector3(0.28f, 0.30f, 0.28f), factionColor);
+                            new Vector3(0.28f, 0.42f, 0.28f), factionColor);
                     }
                 }
                 if (tier >= 2)
@@ -3275,9 +3276,16 @@ namespace Eldoria.WorldPrototype
                 if (tier >= 3)
                 {
                     for (int tower = -1; tower <= 1; tower += 2)
+                    {
+                        Vector3 watchTowerPosition = new Vector3(
+                            tower * footprint * 0.62f, 0.58f, footprint * 0.42f);
+                        Color watchTowerColor = new Color(0.40f, 0.41f, 0.42f);
                         CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Watch Tower",
-                            new Vector3(tower * footprint * 0.62f, 0.58f, footprint * 0.42f),
-                            new Vector3(0.16f, 0.72f, 0.16f), new Color(0.40f, 0.41f, 0.42f));
+                            watchTowerPosition, new Vector3(0.16f, 0.72f, 0.16f), watchTowerColor);
+                        CreateCone(detailsRoot, "Watch Tower Roof",
+                            watchTowerPosition + new Vector3(0f, 0.78f, 0f),
+                            new Vector3(0.22f, 0.24f, 0.22f), factionColor);
+                    }
                 }
                 // Small district props communicate the settlement's economic identity.
                 // Their count follows the persistent development level, not a random visual roll.
@@ -4593,41 +4601,43 @@ namespace Eldoria.WorldPrototype
 
         private static void CreateCone(Transform parent, string objectName, Vector3 localPosition, Vector3 localScale, Color color)
         {
-            const int segments = 16;
-            var vertices = new Vector3[segments + 1];
-            var triangles = new int[segments * 6];
-
-            vertices[0] = new Vector3(0f, 1f, 0f);
-            for (int i = 0; i < segments; i++)
+            if (SharedConeMesh == null)
             {
-                float angle = i * Mathf.PI * 2f / segments;
-                vertices[i + 1] = new Vector3(Mathf.Cos(angle) * 0.5f, 0f, Mathf.Sin(angle) * 0.5f);
-            }
+                const int segments = 16;
+                var vertices = new Vector3[segments + 1];
+                var triangles = new int[segments * 6];
+                vertices[0] = new Vector3(0f, 1f, 0f);
+                for (int i = 0; i < segments; i++)
+                {
+                    float angle = i * Mathf.PI * 2f / segments;
+                    vertices[i + 1] = new Vector3(Mathf.Cos(angle) * 0.5f, 0f, Mathf.Sin(angle) * 0.5f);
+                }
 
-            int t = 0;
-            for (int i = 0; i < segments; i++)
-            {
-                int current = i + 1;
-                int next = (i + 1) % segments + 1;
-                triangles[t++] = 0;
-                triangles[t++] = current;
-                triangles[t++] = next;
-                triangles[t++] = 0;
-                triangles[t++] = next;
-                triangles[t++] = current;
-            }
+                int t = 0;
+                for (int i = 0; i < segments; i++)
+                {
+                    int current = i + 1;
+                    int next = (i + 1) % segments + 1;
+                    triangles[t++] = 0;
+                    triangles[t++] = current;
+                    triangles[t++] = next;
+                    triangles[t++] = 0;
+                    triangles[t++] = next;
+                    triangles[t++] = current;
+                }
 
-            var mesh = new Mesh { name = objectName + " Mesh" };
-            mesh.vertices = vertices;
-            mesh.triangles = triangles;
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
+                SharedConeMesh = new Mesh { name = "Eldoria Shared Cone Mesh" };
+                SharedConeMesh.vertices = vertices;
+                SharedConeMesh.triangles = triangles;
+                SharedConeMesh.RecalculateNormals();
+                SharedConeMesh.RecalculateBounds();
+            }
 
             var go = new GameObject(objectName);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPosition;
             go.transform.localScale = localScale;
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshFilter>().sharedMesh = SharedConeMesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = CreateSimpleMaterial(color);
         }
 
