@@ -417,12 +417,18 @@ namespace Eldoria
                         concluded.Add(war.attackerId + " / " + war.defenderId +
                             ": prolonged war ended without a safe border transfer.");
                 }
-                else if (warDuration >= 48 &&
-                    TryConcludePeace(war.attackerId, war.defenderId, territory,
-                        -1, -1, currentTurn, out reason))
+                else
                 {
-                    concluded.Add(war.attackerId + " / " + war.defenderId +
-                        ": stalemate peace after " + warDuration + " campaign hours.");
+                    int stalemateLimit = war.battleCount >= 6 ? 32 :
+                        war.battleCount >= 3 ? 40 : 48;
+                    if (warDuration >= stalemateLimit &&
+                        TryConcludePeace(war.attackerId, war.defenderId, territory,
+                            -1, -1, currentTurn, out reason))
+                    {
+                        concluded.Add(war.attackerId + " / " + war.defenderId +
+                            ": war exhaustion peace after " + warDuration +
+                            " campaign hours and " + war.battleCount + " battles.");
+                    }
                 }
             }
             return concluded;
