@@ -152,6 +152,15 @@ namespace Eldoria.WorldPrototype
                 SetSimulationSpeed(Time.timeScale > 0f ? 0f : 1f);
                 status = Time.timeScale > 0f ? "Simulation resumed." : "Simulation paused.";
             }
+            if (Input.GetKeyDown(KeyCode.F5) ||
+                (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) &&
+                Input.GetKeyDown(KeyCode.S))
+            {
+                if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
+                status = worldBootstrap != null && worldBootstrap.SavePrototypeWorld()
+                    ? "Quick save completed."
+                    : "Quick save failed; previous save preserved.";
+            }
             if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
             if (worldBootstrap != null && playerForce != null)
                 worldBootstrap.SetPlayerFoodUpkeep(playerForce.spearman + playerForce.archer + playerForce.cavalry * 2 + playerForce.ram * 2 + playerForce.catapult * 3);
@@ -788,7 +797,7 @@ namespace Eldoria.WorldPrototype
             if (GUILayout.Button("2x", campaignButtonStyle, GUILayout.Width(42))) SetSimulationSpeed(2f);
             if (GUILayout.Button("3x", campaignButtonStyle, GUILayout.Width(42))) SetSimulationSpeed(3f);
             GUILayout.FlexibleSpace();
-            GUILayout.Label("SPACE  PAUSE", campaignMutedStyle, GUILayout.Width(92));
+            GUILayout.Label("SPACE  PAUSE   /   F5  QUICK SAVE", campaignMutedStyle, GUILayout.Width(190));
             GUILayout.EndHorizontal();
             GUILayout.EndVertical();
             GUILayout.EndArea();
