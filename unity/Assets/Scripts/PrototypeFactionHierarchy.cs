@@ -337,6 +337,10 @@ namespace Eldoria
                         int discontentX = x.vassalTerms == null ? 0 : x.vassalTerms.discontent;
                         int discontentY = y.vassalTerms == null ? 0 : y.vassalTerms.discontent;
                         int compare = discontentY.CompareTo(discontentX);
+                        if (compare != 0) return compare;
+                        int influenceX = GetPoliticalInfluence(x.factionId);
+                        int influenceY = GetPoliticalInfluence(y.factionId);
+                        compare = influenceX.CompareTo(influenceY);
                         return compare != 0 ? compare : string.CompareOrdinal(y.factionId, x.factionId);
                     });
                     string releasedId = vassals[0].factionId;
