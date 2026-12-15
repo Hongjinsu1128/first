@@ -447,6 +447,8 @@ This is presentation-only blockout work. It does not change campaign map size, d
 
 ## Foundation 78 — settlement garrison recruitment
 
+- AI nations now recruit local garrison companies at their least-defended eligible settlements when pursuing military strength. The same settlement-tier capacity and resource costs apply, and AI food upkeep includes both field forces and all local garrisons.
+
 - Player-owned settlements now recruit local spearmen and archers directly from the selected settlement panel. A recruitment action adds a company of four spearmen or three archers.
 - Recruitment consumes food, iron, and gold and is restricted by settlement tier capacity (hamlet 12, town 30, city 60, capital 100 total garrison units).
 - Local garrisons remain stored on their territory tiles, so their composition and casualties persist through the existing campaign save/load data and participate in local defense.
