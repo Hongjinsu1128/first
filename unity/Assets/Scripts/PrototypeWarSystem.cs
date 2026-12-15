@@ -720,6 +720,49 @@ namespace Eldoria
             return concluded;
         }
 
+        public List<string> GetWarQueueIntegrityIssues(PrototypeFactionHierarchy hierarchy)
+        {
+            var issues = new List<string>();
+            if (hierarchy == null)
+            {
+                issues.Add("War queue validation requires faction hierarchy.");
+                return issues;
+            }
+            var checkedRoots = new HashSet<string>();
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord war = wars[i];
+                if (war == null || !war.isActive) continue;
+                string[] roots = { war.attackerId, war.defenderId };
+                for (int r = 0; r < roots.Length; r++)
+                {
+                    string rootId = roots[r];
+                    if (!hierarchy.IsSovereign(rootId) || !checkedRoots.Add(rootId)) continue;
+                    PrototypeWarRecord primary = GetActiveWarForFaction(hierarchy, rootId);
+                    List<PrototypeWarRecord> queued = GetQueuedWarsForFaction(hierarchy, rootId);
+                    if (primary == null)
+                    {
+                        issues.Add(rootId + " has active wars but no valid primary front.");
+                        continue;
+                    }
+                    int previousTurn = primary.declaredTurn;
+                    string previousKey = primary.attackerId + "|" + primary.defenderId;
+                    for (int q = 0; q < queued.Count; q++)
+                    {
+                        PrototypeWarRecord next = queued[q];
+                        string nextKey = next.attackerId + "|" + next.defenderId;
+                        if (next.declaredTurn < previousTurn ||
+                            (next.declaredTurn == previousTurn &&
+                             string.CompareOrdinal(nextKey, previousKey) < 0))
+                            issues.Add(rootId + " has a non-deterministic queued war order.");
+                        previousTurn = next.declaredTurn;
+                        previousKey = nextKey;
+                    }
+                }
+            }
+            return issues;
+        }
+
         public List<string> GetRecordIntegrityIssues()
         {
             var issues = new List<string>();
