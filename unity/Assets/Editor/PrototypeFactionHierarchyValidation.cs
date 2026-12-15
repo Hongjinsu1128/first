@@ -36,6 +36,7 @@ namespace Eldoria.Editor
             string reason;
             bool accepted = hierarchy.TryAcceptVassal("PLAYER", "AI_001", relation, out score, out reason);
             Check(accepted && score >= 100, "Existing AI faction becomes vassal without deletion");
+            if (!accepted) return;
             Check(hierarchy.Find("AI_001").overlordId == "PLAYER", "Political parent link assigned");
             Check(hierarchy.Find("AI_001").vassalTerms != null &&
                 hierarchy.Find("AI_001").vassalTerms.policy == PrototypeTributePolicy.Standard,
