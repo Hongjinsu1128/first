@@ -790,3 +790,23 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 164. Relations involving eliminated or missing signatories are removed from the active diplomacy collection, preventing stale treaty records from surviving faction removal.
 - 165. Treaty termination updates the relation interaction turn and applies the existing reconciliation adjustment. No new persistent treaty fields were introduced.
 - Static source checks only. Unity compilation, treaty expiry ordering, vassalization during active treaties, and diplomacy save/load regression remain pending.
+
+
+## Foundations 166–170 — sovereign war lifecycle reconciliation
+
+- 166. Added a campaign-level reconciliation pass for active wars whose original signatories no longer exist or are no longer independent sovereigns.
+- 167. A war is closed as a white peace if a signatory is eliminated, becomes a vassal, or otherwise loses sovereign status; a subordinate cannot remain an independent war party.
+- 168. Active wars between factions that enter the same political realm are also closed, preventing a realm from remaining at war with itself.
+- 169. The campaign hour loop runs this check after hierarchy capacity and realm-stability reconciliation, so political changes are applied before subsequent diplomacy and battle processing.
+- 170. Reconciliation produces chronicle messages and uses existing war outcome fields; no new serialized war state was added.
+- Static source checks only. Unity compilation, mid-war vassalization, elimination, and campaign save/load regression remain pending.
+
+
+## Foundations 171–175 — nested realm overview
+
+- 171. The player realm summary now enumerates every living member returned by the political-root hierarchy, not only direct vassals.
+- 172. Nested vassals display indentation based on their overlord chain, preserving the visible political structure.
+- 173. Each listed vassal reports its current loyalty state, discontent, tribute policy, military strength, and owned land.
+- 174. Direct-vassal capacity remains separately displayed against the player's current ruler-rank limit; nested vassals do not incorrectly consume direct-vassal slots.
+- 175. The summary reads existing hierarchy and faction rosters without introducing duplicate realm membership or save data.
+- Static source checks only. Unity UI layout, long hierarchy readability, and nested realm display remain pending.
