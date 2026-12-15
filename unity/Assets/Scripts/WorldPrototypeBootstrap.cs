@@ -185,6 +185,13 @@ namespace Eldoria.WorldPrototype
                     List<string> realmStability = factionHierarchy.ReconcileAiRealmStability();
                     for (int i = 0; i < realmStability.Count; i++)
                         RecordCampaignEvent(realmStability[i]);
+                    if (warSystem != null)
+                    {
+                        List<string> realmWarChanges = warSystem.ReconcileSovereignWars(
+                            factionHierarchy, territoryWorld.turn);
+                        for (int i = 0; i < realmWarChanges.Count; i++)
+                            RecordCampaignEvent(realmWarChanges[i]);
+                    }
                 }
                 if (diplomacySystem != null)
                     diplomacySystem.AdvanceHour(territoryWorld.turn, territoryWorld, warSystem, factionHierarchy);
