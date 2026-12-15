@@ -926,3 +926,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 233. The player's own sovereign may still face multiple independent AI attackers in the same campaign period because each attacker has its own field army.
 - 234. Once an earlier AI war concludes, the queued player-frontier war becomes eligible automatically through the existing ordered active-war lookup.
 - 235. AI-vs-AI battles, AI peace decisions, and AI attacks on the player now share the same primary-front scheduling rule. Static source checks only; Unity compilation and multi-front transition playtests remain pending.
+
+
+## Foundations 236–240 — queued-front diagnostics
+
+- 236. Campaign diagnostics now count active wars that are waiting because one or both AI sovereigns are assigned to an earlier primary front.
+- 237. Queued wars are reported separately from invalid sovereign wars and from the excess active-front count on AI factions.
+- 238. Player participation is excluded from the AI queue test on the player side, preserving legitimate multiple independent AI attacks against the player.
+- 239. The diagnostics summary now exposes active wars, invalid wars, AI front overload, and queued war count in one compact report.
+- 240. Queue diagnostics are read-only and do not change war order, war score, or peace state. Static source checks only; Unity UI readability and multi-front diagnostics remain pending.
