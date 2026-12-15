@@ -452,7 +452,7 @@ namespace Eldoria
 
                 int ax, az, px, pz;
                 if (!FindNearestBorderPair(territory, war.attackerId, "PLAYER",
-                    attackerArmy, playerPosition, out ax, out az, out px, out pz)) continue;
+                    attackerArmy, playerPosition, attacker, out ax, out az, out px, out pz)) continue;
                 attackerArmy.targetFactionId = "PLAYER";
                 attackerArmy.order = PrototypeCampaignArmyOrder.March;
                 if (attackerArmy.tileX != ax || attackerArmy.tileZ != az)
