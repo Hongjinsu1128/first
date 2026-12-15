@@ -1289,7 +1289,11 @@ namespace Eldoria.WorldPrototype
         {
             if (campaignArmySystem != null && aiNationSimulation != null)
             {
-                campaignArmySystem.ApplyVassalStrikeLosses(dispatches, aiNationSimulation.Nations, lossRatio);
+                int casualties = campaignArmySystem.ApplyVassalStrikeLosses(dispatches,
+                    aiNationSimulation.Nations, factionHierarchy, lossRatio);
+                if (casualties > 0)
+                    RecordCampaignEvent("PLAYER vassal levies suffered " + casualties +
+                        " casualties; affected vassals' discontent increased.");
                 SyncAiFactionProgress();
                 UpdateCampaignArmyMarkers();
             }
