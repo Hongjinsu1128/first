@@ -856,8 +856,9 @@ namespace Eldoria.WorldPrototype
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Save World", campaignButtonStyle))
             {
-                worldBootstrap.SavePrototypeWorld();
-                status = "World saved on this device.";
+                status = worldBootstrap.SavePrototypeWorld()
+                    ? "Campaign saved to this device."
+                    : "Save failed. The previous campaign file was preserved.";
             }
             if (GUILayout.Button("Load World", campaignButtonStyle))
                 status = worldBootstrap.LoadPrototypeWorld() ? "Saved world loaded." : "No valid saved world found.";
@@ -914,8 +915,9 @@ namespace Eldoria.WorldPrototype
                     status = worldBootstrap.TryPlayerClaimAdjacent() ? "Adjacent frontier claimed." : "Need W10 F5 G5 and a reachable unclaimed tile.";
                 if (GUILayout.Button("Save", campaignButtonStyle))
                 {
-                    worldBootstrap.SavePrototypeWorld();
-                    status = "World saved on this device.";
+                    status = worldBootstrap.SavePrototypeWorld()
+                        ? "Campaign saved to this device."
+                        : "Save failed. The previous campaign file was preserved.";
                 }
                 if (GUILayout.Button("Load", campaignButtonStyle))
                     status = worldBootstrap.LoadPrototypeWorld() ? "Saved world loaded." : "No valid saved world found.";
