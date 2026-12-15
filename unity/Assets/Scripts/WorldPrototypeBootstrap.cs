@@ -1515,9 +1515,11 @@ namespace Eldoria.WorldPrototype
 
         public bool SavePrototypeWorld()
         {
-            if (territoryWorld == null || factionHierarchy == null)
+            if (territoryWorld == null || factionHierarchy == null ||
+                aiNationSimulation == null || warSystem == null || diplomacySystem == null ||
+                campaignArmySystem == null || !TerritoryRosterMatchesHierarchy())
             {
-                Debug.LogWarning("ELDORIA: campaign save skipped because the world is not initialized.");
+                Debug.LogWarning("ELDORIA: campaign save skipped because the world state is incomplete or inconsistent.");
                 return false;
             }
             var save = new PrototypeWorldSaveData
@@ -1903,8 +1905,19 @@ namespace Eldoria.WorldPrototype
             else return false;
 
             if (candidateTerritory.width != candidateTerritory.height ||
-                (save.worldMapSize >= 45 && candidateTerritory.width != save.worldMapSize))
+                (save.worldMapSize >= 45 && candidateTerritory.width != save.worldMapSize) ||
+                candidateTerritory.factionIds == null ||
+                candidateTerritory.factionIds.Count != candidateHierarchy.Factions.Count)
                 return false;
+            for (int i = 0; i < candidateHierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = candidateHierarchy.Factions[i];
+                if (faction == null || !candidateTerritory.factionIds.Contains(faction.factionId) ||
+                    faction.isEliminated != candidateTerritory.IsFactionEliminated(faction.factionId) ||
+                    !candidateTerritory.HasValidFactionTerritory(faction.factionId))
+                    return false;
+            }
+            if (!candidateTerritory.HasValidTerritoryOwnership()) return false;
             if (save.aiNations != null)
             {
                 PrototypeAiNationSimulation candidateAi = new PrototypeAiNationSimulation();
