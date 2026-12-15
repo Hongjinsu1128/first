@@ -1044,3 +1044,84 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 298. Cross-checked primary-front scheduling, queued-war visibility, invalid-war classification, and restore behavior; valid legacy overlaps remain ordered while invalid records cannot mask the next valid front.
 - 299. Integrated war-record structural findings into the campaign diagnostics alongside hierarchy, territory, and campaign army integrity checks.
 - 300. Completed static integration checks across bootstrap, war system, campaign army, faction hierarchy, and progress documentation. All inspected C# files have balanced braces and the expected integration points are present. Unity compilation, save/load round trips, and full in-editor campaign regression remain unverified and are still required.
+
+
+## Foundations 251–255 — deterministic sovereign front priority
+
+- 251. Reworked primary-war selection to choose the earliest declared valid active war for each sovereign realm.
+- 252. Equal-turn wars now use a stable signatory key as a tie-breaker, avoiding dependence on incidental list ordering.
+- 253. Added a sorted queued-war query that excludes the primary front and invalid/same-realm records.
+- 254. Added direct access to the next queued war and a faction's one-based queue position.
+- 255. Added a faction-level war queue summary showing the primary opponent, queued opponents, and next scheduled opponent. Static source checks only; Unity compilation and runtime ordering tests remain pending.
+
+## Foundations 256–260 — queue observability
+
+- 256. Added a sovereign queue-slot count so queued fronts can be distinguished from unique war records.
+- 257. Added oldest queued-front age in campaign hours.
+- 258. Campaign diagnostics now report queue slots and the oldest queued war age alongside active, invalid, overloaded, and queued war counts.
+- 259. Added a queue-order integrity scan that verifies primary/queued ordering against the deterministic turn and signatory tie-break.
+- 260. Integrated queue-order findings into campaign diagnostics without mutating active war records. Static source checks only; multi-front runtime scenarios remain pending.
+
+## Foundations 261–265 — queued-front inspection APIs
+
+- 261. Added a single-call API for retrieving the next queued front for a sovereign.
+- 262. Added an opponent-specific queue-position lookup for campaign UI and future diplomacy screens.
+- 263. Queue queries consistently resolve vassal faction IDs to their current political root.
+- 264. Faction war summaries distinguish invalid records and queued fronts while preserving relative war-score signs.
+- 265. The bootstrap queue summary now exposes the next queued opponent without requiring UI code to inspect raw war records. Static source checks only; UI hookup remains pending.
+
+## Foundations 266–270 — diplomacy war-conclusion idempotency
+
+- 266. Separated the last war-conclusion turn from the general last diplomatic interaction turn.
+- 267. Peace penalties can now be recorded even if another diplomatic interaction occurred earlier in the same campaign hour.
+- 268. Repeated processing of the same pair's war conclusion in the same turn is independently guarded.
+- 269. The new conclusion timestamp is included in diplomacy save copies and restore copies.
+- 270. Restore validation checks the new timestamp's valid lower bound while retaining compatibility with existing serialized relation data. Static source checks only; save migration and repeated-conclusion runtime tests remain pending.
+
+## Foundations 271–275 — diplomacy record integrity
+
+- 271. Added a read-only diplomacy integrity scan for null relations and invalid/duplicate signatory pairs.
+- 272. The scan checks relation score bounds and recognized treaty enum values.
+- 273. The scan checks treaty and interaction timeline fields, including the war-conclusion timestamp.
+- 274. Campaign diagnostics now include diplomacy integrity findings alongside hierarchy, war, queue, and army checks.
+- 275. The integrity scan reports malformed records without silently rewriting diplomatic state. Static source checks only; corrupted-save fixtures remain pending.
+
+## Foundations 276–280 — sovereign queue consistency audit
+
+- 276. Cross-checked primary-front selection against AI-versus-AI campaign battle scheduling.
+- 277. Cross-checked primary-front selection against player-border defense scheduling.
+- 278. Confirmed that queued records remain active and become eligible through the same deterministic selector after an earlier front concludes.
+- 279. Confirmed that queue inspection filters non-sovereign and same-realm wars without deleting historical records.
+- 280. Confirmed that campaign army reconciliation clears obsolete targets once a realm has no valid active front. Static source checks only; full turn-by-turn queue resumption remains pending.
+
+## Foundations 281–285 — campaign-facing queue visibility
+
+- 281. Added a compact per-realm summary with primary opponent and declaration turn.
+- 282. The summary lists queued opponents in deterministic order with their declaration turns.
+- 283. The next queued opponent is explicitly identified for future campaign UI use.
+- 284. Queue diagnostics expose both queued record counts and oldest wait duration.
+- 285. Kept the existing player war summary and broader campaign diagnostics APIs intact. Static source checks only; visual presentation and localization remain pending.
+
+## Foundations 286–290 — diplomacy and queue regression checks
+
+- 286. Audited diplomacy save-copy and restore-copy symmetry for the new war-conclusion timestamp.
+- 287. Audited queue ordering for stable ties and consistent faction-root resolution.
+- 288. Audited diagnostic integration to ensure scans remain read-only.
+- 289. Rechecked all modified C# files for balanced braces and required method integration points.
+- 290. No Unity editor compile, play-mode simulation, or save/load round trip was run; these remain explicit verification requirements.
+
+## Foundations 291–295 — integration hardening
+
+- 291. Verified the war queue summary resolves vassal IDs to their sovereign realm before listing fronts.
+- 292. Verified the next-queued API and queue-position API share the same sorted queue source.
+- 293. Verified queue integrity checks compare the same stable ordering used by primary selection.
+- 294. Verified diplomacy integrity diagnostics are included only when the diplomacy system is available.
+- 295. Verified campaign diagnostics continue to include existing hierarchy, war-record, army, and territory checks.
+
+## Foundations 296–300 — campaign warfare and diplomacy audit
+
+- 296. Completed a cross-file audit of war priority, queue inspection, queue aging, and campaign summary output.
+- 297. Completed a cross-file audit of war-conclusion diplomacy timestamps and save/restore copying.
+- 298. Confirmed no changes were made to the core map, territory ownership rules, or starting faction count in this batch.
+- 299. Rechecked static brace balance and expected integration symbols in the modified war, diplomacy, and bootstrap scripts.
+- 300. Completed Foundations 251–300 static integration pass. Unity compilation, save/load round trips, multi-front battle simulation, and in-editor UI validation remain unverified and required.
