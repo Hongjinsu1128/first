@@ -1719,7 +1719,8 @@ namespace Eldoria.WorldPrototype
             if (campaignArmySystem != null && territoryWorld != null)
                 issues.AddRange(campaignArmySystem.GetArmyIntegrityIssues(factionHierarchy, territoryWorld));
             bool territoryMatches = TerritoryRosterMatchesHierarchy();
-            int activeWars = 0, invalidWars = 0;
+            int activeWars = 0, invalidWars = 0, overloadedAiFronts = 0;
+            var aiWarCounts = new Dictionary<string, int>();
             if (warSystem != null)
             {
                 for (int i = 0; i < warSystem.Wars.Count; i++)
@@ -1731,13 +1732,22 @@ namespace Eldoria.WorldPrototype
                         !factionHierarchy.IsSovereign(war.defenderId) ||
                         factionHierarchy.AreInSameRealm(war.attackerId, war.defenderId))
                         invalidWars++;
+                    if (war.attackerId != "PLAYER")
+                        aiWarCounts[war.attackerId] = aiWarCounts.ContainsKey(war.attackerId)
+                            ? aiWarCounts[war.attackerId] + 1 : 1;
+                    if (war.defenderId != "PLAYER")
+                        aiWarCounts[war.defenderId] = aiWarCounts.ContainsKey(war.defenderId)
+                            ? aiWarCounts[war.defenderId] + 1 : 1;
                 }
+                foreach (KeyValuePair<string, int> entry in aiWarCounts)
+                    if (entry.Value > 1) overloadedAiFronts += entry.Value - 1;
             }
             string hierarchyStatus = issues.Count == 0 ? "OK" :
                 "ISSUES " + issues.Count + ": " + string.Join(" | ", issues.ToArray());
             return "CAMPAIGN CHECK  |  HIERARCHY " + hierarchyStatus +
                 "  |  TERRITORY " + (territoryMatches ? "OK" : "MISMATCH") +
                 "  |  ACTIVE WARS " + activeWars + " / INVALID " + invalidWars +
+                " / AI OVERLOAD " + overloadedAiFronts +
                 "  |  CAMPAIGN ARMIES " +
                 (campaignArmySystem == null ? 0 : campaignArmySystem.Armies.Count);
         }
