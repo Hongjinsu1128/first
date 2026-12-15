@@ -34,6 +34,7 @@ namespace Eldoria.WorldPrototype
         [Min(1f)] public float settlementDetailMaxOrthographicSize = 28f;
         [Min(5f)] public float settlementDetailMaxCameraDistance = 65f;
         private float settlementDetailRefreshTimer;
+        private bool settlementDetailsVisible;
         private readonly Dictionary<string, Transform> campaignArmyMarkers = new Dictionary<string, Transform>();
 
         [Header("Visual palette")]
@@ -3362,15 +3363,19 @@ namespace Eldoria.WorldPrototype
                         new Vector3(0f, 0.24f, footprint * 0.72f),
                         new Vector3(footprint * 0.62f, 0.48f, 0.18f),
                         new Color(0.43f, 0.39f, 0.32f));
-                float bannerHeight = tier == 4 ? 1.42f : tier == 3 ? 1.12f :
+                float bannerHeight = capital ? 1.78f : tier == 3 ? 1.12f :
                     tier == 2 ? 0.90f : 0.72f;
-                CreatePrimitive(settlement, PrimitiveType.Cylinder, "Settlement Banner Pole",
+                CreatePrimitive(settlement, PrimitiveType.Cylinder, capital ? "Capital Standard Pole" : "Settlement Banner Pole",
                     new Vector3(-footprint * 0.48f, bannerHeight * 0.72f, footprint * 0.34f),
-                    new Vector3(0.025f, bannerHeight * 0.62f, 0.025f),
+                    new Vector3(capital ? 0.038f : 0.025f, bannerHeight * 0.62f, 0.025f),
                     new Color(0.62f, 0.49f, 0.30f));
-                CreatePrimitive(settlement, PrimitiveType.Cube, "Settlement Banner",
+                CreatePrimitive(settlement, PrimitiveType.Cube, capital ? "Capital Standard" : "Settlement Banner",
                     new Vector3(-footprint * 0.35f, bannerHeight, footprint * 0.34f),
-                    new Vector3(0.25f, 0.22f, 0.035f), factionColor);
+                    new Vector3(capital ? 0.38f : 0.25f, capital ? 0.30f : 0.22f, 0.035f), factionColor);
+                if (capital)
+                    CreatePrimitive(settlement, PrimitiveType.Cube, "Capital Standard Emblem",
+                        new Vector3(-footprint * 0.35f, bannerHeight, footprint * 0.34f + 0.021f),
+                        new Vector3(0.10f, 0.10f, 0.012f), new Color(0.96f, 0.82f, 0.48f));
             }
         }
 
@@ -3379,11 +3384,14 @@ namespace Eldoria.WorldPrototype
             if (campaignSettlementDetailRoots.Count == 0) return;
             Camera viewCamera = Camera.main;
             if (viewCamera == null) return;
+            // Separate enter/exit thresholds prevent rapid toggling at the LOD boundary.
+            float threshold = settlementDetailsVisible ? 1.12f : 0.88f;
             bool showDetails;
             if (viewCamera.orthographic)
-                showDetails = viewCamera.orthographicSize <= settlementDetailMaxOrthographicSize;
+                showDetails = viewCamera.orthographicSize <= settlementDetailMaxOrthographicSize * threshold;
             else
-                showDetails = viewCamera.transform.position.y <= settlementDetailMaxCameraDistance;
+                showDetails = viewCamera.transform.position.y <= settlementDetailMaxCameraDistance * threshold;
+            settlementDetailsVisible = showDetails;
             for (int i = campaignSettlementDetailRoots.Count - 1; i >= 0; i--)
             {
                 Transform detailRoot = campaignSettlementDetailRoots[i];
