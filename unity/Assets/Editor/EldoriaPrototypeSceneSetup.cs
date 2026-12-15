@@ -9,9 +9,24 @@ using UnityEngine.Rendering.Universal;
 
 namespace Eldoria.Editor
 {
+    [InitializeOnLoad]
     public static class EldoriaPrototypeSceneSetup
     {
         private const string ScenePath = "Assets/Scenes/EldoriaWorldPrototype.unity";
+
+        static EldoriaPrototypeSceneSetup()
+        {
+            // A fresh checkout has no serialized scene yet. Build the playable
+            // prototype scene after the editor finishes importing and compiling.
+            EditorApplication.delayCall += EnsurePrototypeSceneExists;
+        }
+
+        private static void EnsurePrototypeSceneExists()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null) return;
+            CreatePrototypeScene();
+        }
 
         [MenuItem("ELDORIA/Setup World Prototype Scene")]
         public static void CreatePrototypeScene()
@@ -24,20 +39,21 @@ namespace Eldoria.Editor
             const string pipelinePath = "Assets/Settings/Eldoria_URP.asset";
             const string rendererPath = "Assets/Settings/Eldoria_ForwardRenderer.asset";
 
-            // Rebuild both assets together. Creating a URP asset without renderer data
-            // leaves the pipeline with no default renderer in some Unity 6 versions.
-            GraphicsSettings.defaultRenderPipeline = null;
-            QualitySettings.renderPipeline = null;
-            AssetDatabase.DeleteAsset(pipelinePath);
-            AssetDatabase.DeleteAsset(rendererPath);
+            var rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
+            if (rendererData == null)
+            {
+                rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
+                rendererData.name = "Eldoria Forward Renderer";
+                AssetDatabase.CreateAsset(rendererData, rendererPath);
+            }
 
-            var rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
-            rendererData.name = "Eldoria Forward Renderer";
-            AssetDatabase.CreateAsset(rendererData, rendererPath);
-
-            var pipeline = UniversalRenderPipelineAsset.Create(rendererData);
-            pipeline.name = "Eldoria URP";
-            AssetDatabase.CreateAsset(pipeline, pipelinePath);
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pipelinePath);
+            if (pipeline == null)
+            {
+                pipeline = UniversalRenderPipelineAsset.Create(rendererData);
+                pipeline.name = "Eldoria URP";
+                AssetDatabase.CreateAsset(pipeline, pipelinePath);
+            }
 
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
