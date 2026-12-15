@@ -981,3 +981,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 263. The summary checks both the displayed realm sovereign and its opponent, so an AI realm's own queued war is identified as well as a queued AI opponent facing the player.
 - 264. Player sovereigns remain exempt from the AI single-front queue label, preserving visibility of multiple independent AI attacks against the player's realm.
 - 265. War scores and opponent identities remain unchanged; this is a read-only presentation annotation and does not alter scheduling or war records. Static source checks only; Unity compilation and long multi-war UI readability remain pending.
+
+
+## Foundations 266–270 — consistent AI postwar submission
+
+- 266. Extracted AI defeated-vassal submission into one shared postwar helper that validates the concluded war and its victorious side.
+- 267. AI victories resolved through a safe border transfer continue to use the same 35-point decisive-victory threshold and hierarchy acceptance rules.
+- 268. AI victories that conclude after a prolonged war without a transferable border tile now also attempt submission when their score is decisive.
+- 269. The helper derives winner and loser from the attacker's signed war score, then verifies the stored attacker/defender victory outcome before changing hierarchy.
+- 270. Campaign chronicle summaries now include both successful AI submissions and explicit reasons a defeated faction remained independent. Static source checks only; Unity compilation and AI peace/submission gameplay tests remain pending.
