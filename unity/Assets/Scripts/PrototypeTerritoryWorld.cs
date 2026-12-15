@@ -17,6 +17,11 @@ namespace Eldoria
         public int wallLevel, buildingLevel;
         [Range(0, 100)] public int loyalty = 100;
         public string settlementId;
+        // Settlement scale is campaign data, not inferred from its visual marker.
+        // Tiers: 1 hamlet, 2 town, 3 city, 4 capital.
+        [Range(0, 4)] public int settlementTier;
+        public int settlementPopulation;
+        [Range(0, 100)] public int settlementProsperity = 50;
         public string familyHeirloomId;
         public string heirloomOwnerFactionId;
         public string imperialHeirloomId;
@@ -118,6 +123,9 @@ namespace Eldoria
                 capital.buildingLevel = 2;
                 capital.loyalty = 100;
                 capital.settlementId = "CAPITAL_" + factionIds[factionIndex];
+                capital.settlementTier = 4;
+                capital.settlementPopulation = 15000;
+                capital.settlementProsperity = 72;
                 capitals.Add(best);
             }
             return SeedInitialRealms() && PlaceFamilyHeirloomSites() && PlaceImperialHeirloomSites();
@@ -169,6 +177,9 @@ namespace Eldoria
 
                 PrototypeTerritoryTile town = holdings[1];
                 town.settlementId = "TOWN_" + factionId;
+                town.settlementTier = 2;
+                town.settlementPopulation = 2800;
+                town.settlementProsperity = 58;
                 town.garrisonSpearmen = 6;
                 town.garrisonArchers = 3;
                 town.wallLevel = 1;
@@ -180,6 +191,51 @@ namespace Eldoria
                 }
             }
             return true;
+        }
+
+        /// <summary>
+        /// Advances settlement population and prosperity once per campaign day.
+        /// Growth is bounded by settlement scale and supported by adjacent owned land.
+        /// </summary>
+        public bool AdvanceSettlementGrowth()
+        {
+            if (tiles == null || tiles.Count != width * height) return false;
+            bool changed = false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || !tile.isLand || string.IsNullOrEmpty(tile.settlementId)) continue;
+                if (tile.settlementTier <= 0) tile.settlementTier = tile.isCapital ? 4 : 1;
+                if (tile.settlementPopulation <= 0)
+                    tile.settlementPopulation = tile.isCapital ? 15000 : tile.settlementTier == 2 ? 2800 : 420;
+
+                int support = 0;
+                PrototypeTerritoryTile neighbor;
+                neighbor = GetTile(tile.x - 1, tile.z); if (neighbor != null && neighbor.ownerFactionId == tile.ownerFactionId) support++;
+                neighbor = GetTile(tile.x + 1, tile.z); if (neighbor != null && neighbor.ownerFactionId == tile.ownerFactionId) support++;
+                neighbor = GetTile(tile.x, tile.z - 1); if (neighbor != null && neighbor.ownerFactionId == tile.ownerFactionId) support++;
+                neighbor = GetTile(tile.x, tile.z + 1); if (neighbor != null && neighbor.ownerFactionId == tile.ownerFactionId) support++;
+
+                int terrainBonus = tile.terrainClass == 0 ? 3 : tile.terrainClass == 1 ? 2 :
+                    tile.terrainClass == 2 ? 1 : 0;
+                int growth = Mathf.Max(1, tile.settlementTier * 2 + support * 3 + terrainBonus);
+                if (tile.settlementProsperity < 25) growth = Mathf.Max(1, growth / 2);
+                tile.settlementPopulation += growth;
+                tile.settlementProsperity = Mathf.Clamp(tile.settlementProsperity +
+                    (support >= 2 ? 1 : support == 0 ? -1 : 0), 0, 100);
+
+                int nextTier = tile.settlementTier;
+                if (tile.settlementTier == 1 && tile.settlementPopulation >= 900) nextTier = 2;
+                else if (tile.settlementTier == 2 && tile.settlementPopulation >= 4500) nextTier = 3;
+                else if (tile.isCapital && tile.settlementTier == 3 &&
+                    tile.settlementPopulation >= 18000) nextTier = 4;
+                if (nextTier != tile.settlementTier)
+                {
+                    tile.settlementTier = nextTier;
+                    changed = true;
+                }
+            }
+            return changed;
         }
 
         private bool PlaceImperialHeirloomSites()
@@ -265,6 +321,9 @@ namespace Eldoria
                 if (best < 0) return false;
                 PrototypeTerritoryTile site = tiles[best];
                 site.settlementId = "NEUTRAL_VILLAGE_" + relic.ToString("D3");
+                site.settlementTier = 1;
+                site.settlementPopulation = 420;
+                site.settlementProsperity = 46;
                 site.familyHeirloomId = "FAMILY_" + relic.ToString("D3");
                 sites.Add(best);
             }
