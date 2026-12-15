@@ -107,12 +107,60 @@ namespace Eldoria
             return null;
         }
 
+        private void ReconcileArmyRoster(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, PrototypeWarSystem wars, int currentTurn)
+        {
+            for (int i = armies.Count - 1; i >= 0; i--)
+            {
+                PrototypeCampaignArmyState army = armies[i];
+                PrototypeFaction faction = army == null ? null : hierarchy.Find(army.factionId);
+                if (faction == null || faction.isPlayer || faction.isEliminated || !faction.IsIndependent)
+                {
+                    armies.RemoveAt(i);
+                    continue;
+                }
+                if (wars == null || wars.GetActiveWarForFaction(hierarchy,
+                    army.factionId) == null)
+                {
+                    army.targetFactionId = string.Empty;
+                    army.order = PrototypeCampaignArmyOrder.Defend;
+                    army.cooldownUntilTurn = Mathf.Min(army.cooldownUntilTurn, currentTurn);
+                    PrototypeTerritoryTile currentTile = territory.GetTile(army.tileX, army.tileZ);
+                    if (currentTile == null || currentTile.ownerFactionId != army.factionId)
+                        MoveArmyToNearestOwnedTile(territory, army, army.factionId, army.tileX, army.tileZ);
+                }
+            }
+            for (int i = 0; i < hierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = hierarchy.Factions[i];
+                if (faction == null || faction.isPlayer || faction.isEliminated ||
+                    !faction.IsIndependent || FindArmy(faction.factionId) != null) continue;
+                PrototypeTerritoryTile anchor = FindCapital(territory, faction.factionId);
+                if (anchor == null)
+                {
+                    for (int t = 0; t < territory.tiles.Count; t++)
+                    {
+                        PrototypeTerritoryTile tile = territory.tiles[t];
+                        if (tile != null && tile.ownerFactionId == faction.factionId)
+                        { anchor = tile; break; }
+                    }
+                }
+                if (anchor == null) continue;
+                armies.Add(new PrototypeCampaignArmyState {
+                    factionId=faction.factionId, tileX=anchor.x, tileZ=anchor.z,
+                    targetFactionId=string.Empty, order=PrototypeCampaignArmyOrder.Defend,
+                    cooldownUntilTurn=currentTurn, lastBattleTurn=-1
+                });
+            }
+        }
+
         public List<PrototypeCampaignBattleResult> AdvanceHour(PrototypeFactionHierarchy hierarchy,
             PrototypeTerritoryWorld territory, IReadOnlyList<PrototypeAiNationState> nations,
             PrototypeWarSystem wars, int currentTurn)
         {
             var battles = new List<PrototypeCampaignBattleResult>();
             if (hierarchy == null || territory == null || nations == null || wars == null) return battles;
+            ReconcileArmyRoster(hierarchy, territory, wars, currentTurn);
             for (int i = 0; i < armies.Count; i++)
                 if (armies[i] != null && armies[i].order == PrototypeCampaignArmyOrder.Support)
                     armies[i].order = PrototypeCampaignArmyOrder.Defend;
