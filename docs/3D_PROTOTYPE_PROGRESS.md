@@ -1206,3 +1206,84 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 348. Treaty entries are sorted by partner/treaty text for stable display ordering.
 - 349. The player diplomacy summary now combines treaty counts with the detailed active treaty list.
 - 350. Completed Foundations 301–350 static integration pass. Modified C# files have balanced braces and required integration symbols; Unity compilation, gameplay, and save/load verification remain unrun.
+
+
+## Foundations 351–355 — treaty expiry boundary and duration safety
+
+- 351. Treaty expiry now uses an exclusive end turn: a treaty is inactive as soon as the campaign reaches its recorded end turn.
+- 352. Hourly expiry processing uses the same boundary as treaty queries, war blocking, and summary output.
+- 353. AI treaty renewal checks now agree with the shared expiry boundary and cannot treat an end-turn treaty as still active.
+- 354. Treaty end-turn calculation uses a 64-bit intermediate and saturates at the integer maximum instead of overflowing.
+- 355. Integrity checks and restore reject active treaties with zero or negative duration; Unity runtime verification remains pending.
+
+## Foundations 356–360 — ruler profile restore consistency
+
+- 356. Faction restore now cross-checks a saved ruler profile against the faction's settlement progress.
+- 357. Region progress and prestige must also match the faction-level values when a profile is present.
+- 358. The restored rank must agree with the rank derived from the saved ruler profile.
+- 359. Legacy records with a null profile remain accepted and continue through the existing profile normalization path.
+- 360. This aligns restore-time acceptance with the hierarchy integrity diagnostics without rejecting valid legacy null-profile records.
+
+## Foundations 361–365 — campaign army recovery chronology
+
+- 361. Army integrity diagnostics now compare the last battle turn with the recovery cooldown end.
+- 362. A recorded battle cannot occur after the army's saved recovery window has already ended.
+- 363. Restore applies the same chronology check before replacing the live army roster.
+- 364. The initial no-battle sentinel remains valid and is not treated as a real campaign turn.
+- 365. Save validation and runtime diagnostics now share the same battle/recovery invariant.
+
+## Foundations 366–370 — overflow-safe war duration and queue age
+
+- 366. Added a shared elapsed-turn calculation using a 64-bit intermediate.
+- 367. AI peace evaluation now uses the safe elapsed duration when considering how long a war has lasted.
+- 368. Oldest queued-war age uses the same safe calculation.
+- 369. Negative or reversed time differences resolve to zero, while extreme positive durations saturate safely.
+- 370. War duration and queue-age summaries can no longer wrap around at integer boundaries.
+
+## Foundations 371–375 — diplomacy clock arithmetic
+
+- 371. Added safe elapsed-turn calculation for diplomatic interaction drift.
+- 372. Relation drift intervals no longer rely on potentially overflowing integer subtraction.
+- 373. Detailed treaty summaries now calculate remaining hours with a 64-bit intermediate.
+- 374. Extremely distant treaty end turns saturate safely in display calculations.
+- 375. Diplomacy timing queries and campaign summary output now share overflow-safe arithmetic.
+
+## Foundations 376–380 — established vassal restore compatibility
+
+- 376. Removed restore-time rejection based solely on an overlord's current vassal-capacity limit.
+- 377. Existing direct vassals remain valid when an overlord loses rank and therefore has a lower capacity for new submissions.
+- 378. New vassal acceptance limits remain enforced by the hierarchy's submission rules.
+- 379. This aligns restore behavior with the existing integrity policy that does not classify inherited capacity overages as corruption.
+- 380. Hierarchy restore no longer invalidates an otherwise valid save because of a legitimate rank decrease.
+
+## Foundations 381–385 — campaign army recovery overflow protection
+
+- 381. Added a shared safe campaign-turn addition helper for army recovery windows.
+- 382. Retreat recovery after an unsuccessful siege now uses the helper.
+- 383. Post-battle attacker and defender recovery windows use the same saturating calculation.
+- 384. The short recovery window after player-border combat is also protected.
+- 385. Recovery deadlines can no longer wrap to negative campaign turns at integer limits.
+
+## Foundations 386–390 — diplomacy and warfare integration audit
+
+- 386. Rechecked treaty end-turn semantics across treaty lookup, war blocking, treaty breaking, AI renewal, and detailed summaries.
+- 387. Rechecked that campaign player war declaration consults the diplomacy treaty guard before creating a war.
+- 388. Rechecked that war conclusion timestamps and diplomacy relation timestamps remain independent and idempotent.
+- 389. Rechecked deterministic queued-war selection after the elapsed-turn calculation changes.
+- 390. No changes were made to faction count, territory ownership, map generation, or the campaign's sovereign/vassal rules in this audit pass.
+
+## Foundations 391–395 — save and restore regression audit
+
+- 391. Rechecked diplomacy save-copy and restore-copy symmetry for all relation timeline fields.
+- 392. Rechecked war save-copy and restore-copy symmetry for war lifecycle and outcome fields.
+- 393. Rechecked campaign army save-copy and restore-copy symmetry for position, order, target, and recovery timing.
+- 394. Rechecked faction hierarchy restore for player identity, political links, ruler progress, and established vassal compatibility.
+- 395. Static review only; Unity editor compilation, runtime campaign simulation, and save/load round trips remain pending.
+
+## Foundations 396–400 — cross-system static verification
+
+- 396. Re-fetched the latest diplomacy, war, hierarchy, campaign army, bootstrap, and progress files from the development branch.
+- 397. Verified balanced brace counts in all six inspected files.
+- 398. Verified treaty summary integration, diplomacy expiry arithmetic, war duration/queue-age arithmetic, hierarchy profile checks, and army recovery chronology are present in their intended scripts.
+- 399. Verified the campaign bootstrap still exposes the player diplomacy summary and includes diplomacy integrity findings in campaign diagnostics.
+- 400. Completed Foundations 351–400 static integration review. No Unity editor compile, play-mode test, or save/load round trip was executed; those remain required before treating runtime behavior as verified.
