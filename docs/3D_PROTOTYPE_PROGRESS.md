@@ -944,3 +944,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 243. The same acceptance, rank, direct-vassal capacity, adjacency, and autonomy terms are used for both player peace routes.
 - 244. Successful submission continues to record the political change and synchronize AI faction progress; unsuccessful submission leaves the defeated faction independent.
 - 245. This closes the behavior gap between the two player peace actions. Static source checks only; Unity compilation and both peace-route gameplay tests remain pending.
+
+
+## Foundations 246–250 — player peace record consistency
+
+- 246. Replaced duplicated ended-war lookup loops in ordinary and border-transfer player peace with one shared helper.
+- 247. The helper requires the war to be inactive and its ended turn to match the current campaign turn, preventing an older peace record against the same target from being mistaken for the newly concluded war.
+- 248. Both peace routes now use the exact same record selection before applying submission, diplomacy conclusion, and chronicle updates.
+- 249. The lookup supports either war direction, so player victory and player defeat resolve the correct relative war score.
+- 250. Foundations 201–250 are documented. Static source checks only; Unity compilation, player peace routes, queued AI wars, and full campaign save/load regression remain pending.
