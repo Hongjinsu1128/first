@@ -29,7 +29,6 @@ namespace Eldoria.WorldPrototype
         private PrototypeCampaignEndgameState campaignEndgame = new PrototypeCampaignEndgameState();
         private Transform campaignArmyVisualRoot;
         private Transform campaignSettlementVisualRoot;
-        private Transform playerCapitalFacilityRoot;
         private readonly Dictionary<string, Transform> campaignArmyMarkers = new Dictionary<string, Transform>();
 
         [Header("Visual palette")]
