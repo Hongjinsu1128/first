@@ -844,6 +844,19 @@ namespace Eldoria
             return true;
         }
 
+        public bool TryUpgradeSettlementFacility(string factionId, int x, int z, int facility)
+        {
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId) ||
+                facility < 0 || facility > 5) return false;
+            int level = GetFacilityLevel(tile, facility);
+            if (level >= 5) return false;
+            SetFacilityLevel(tile, facility, level + 1);
+            tile.settlementDevelopmentLevel = Mathf.Clamp(tile.settlementDevelopmentLevel + 1, 1, 5);
+            tile.settlementProsperity = Mathf.Clamp(tile.settlementProsperity + 1, 0, 100);
+            return true;
+        }
+
         private static int GetFacilityLevel(PrototypeTerritoryTile tile, int facility)
         {
             switch (facility)
