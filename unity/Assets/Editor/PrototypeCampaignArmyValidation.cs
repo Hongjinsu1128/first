@@ -124,10 +124,11 @@ namespace Eldoria.Editor
                 overflowNation.turnsOperated = int.MaxValue;
                 overflowNation.nextExpansionTurn = int.MaxValue;
             }
+            int expectedFoodUpkeep = overflowNation == null ? -1 : overflowNation.MilitaryStrength;
             overflowAi.AdvanceHour(null, maxRosterHierarchy, int.MaxValue, 271828);
             Check(overflowNation != null && overflowNation.wood == int.MaxValue &&
                 overflowNation.stone == int.MaxValue && overflowNation.iron == int.MaxValue &&
-                overflowNation.food == int.MaxValue - 12 && overflowNation.gold == int.MaxValue &&
+                overflowNation.food == int.MaxValue - expectedFoodUpkeep && overflowNation.gold == int.MaxValue &&
                 overflowNation.turnsOperated == int.MaxValue,
                 "AI fallback production, upkeep, and operated-turn counters remain safe at maximum values");
 
