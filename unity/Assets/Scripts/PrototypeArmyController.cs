@@ -21,6 +21,9 @@ namespace Eldoria.WorldPrototype
         private const float GroundClearance = 0.16f;
         private bool selected;
         private bool hasDestination;
+        private bool hasPendingCampaignAttack;
+        private int pendingCampaignAttackX;
+        private int pendingCampaignAttackZ;
         private string status = "Select the army to begin.";
         private readonly List<Vector3> route = new List<Vector3>();
         private int routeIndex;
@@ -652,7 +655,7 @@ namespace Eldoria.WorldPrototype
                 route.Clear();
                 routeIndex = 0;
                 Vector3 retreat = worldBootstrap.GetNearestPlayerOwnedWorldPosition(transform.position);
-                if (Vector3.Distance(retreat, transform.position) > cellSize * 0.5f && BuildRoute(retreat))
+                if (Vector3.Distance(retreat, transform.position) > worldBootstrap.cellSize * 0.5f && BuildRoute(retreat))
                     status += " / WITHDRAWING TO FRIENDLY LAND";
             }
         }
