@@ -1017,3 +1017,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 283. A stale invalid record can therefore no longer mask a later valid queued war before the normal campaign reconciliation pass runs.
 - 284. The lookup still preserves saved war-list order among valid wars, keeping deterministic queue priority intact.
 - 285. This hardens post-load and mid-turn scheduling without deleting or mutating invalid records; the existing reconciliation pass remains responsible for formally concluding them. Static source checks only; Unity compilation and stale-save queue transition tests remain pending.
+
+
+## Foundations 286–290 — distinguish invalid and queued realm wars
+
+- 286. Realm war summaries now classify stale active wars with invalid signatories separately from legitimate queued fronts.
+- 287. Wars involving a non-sovereign signatory or two factions already in the same realm display INVALID / PENDING CLEANUP instead of QUEUED.
+- 288. Only valid sovereign conflicts use the primary-front lookup to determine the QUEUED annotation.
+- 289. The summary continues to display the recorded opponent and relative score, preserving useful context while reconciliation is pending.
+- 290. This keeps the political overview consistent with campaign diagnostics and primary-front scheduling without changing war state. Static source checks only; Unity compilation and in-game summary readability remain pending.
