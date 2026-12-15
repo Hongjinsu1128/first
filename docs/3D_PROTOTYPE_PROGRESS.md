@@ -497,3 +497,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added a separate territorial war-score operation so conquest rewards do not incorrectly increment the war's battle count a second time. Battle count continues to represent resolved battles only.
 - Existing connected-territory capture rules, capital protection, garrison combat, cooldowns, and army retreat/reconciliation remain authoritative.
 - Unity compilation and runtime verification remain pending. Validate AI target choices against weak and heavily fortified border settlements, confirm score changes for ordinary tiles/towns/capitals, and ensure each resolved battle increments battle count exactly once.
+
+## Foundation 83 — wartime field-army recovery
+
+- AI strategic goal selection now detects active wars and compares the mobile field army against a settlement-scaled recovery target (36–120 weighted strength). When food reserves are adequate, a damaged army moves back to the military-strengthening priority even if its total realm power remains high from local garrisons.
+- The StrengthenArmy decision now rebuilds the mobile field force before adding more static garrisons or fortifications when it is below that recovery target. It recruits an archer company when the infantry ratio needs support, otherwise a spear company, using the existing AI iron/gold recruitment costs.
+- Once the field force reaches its recovery target, the existing AI priorities resume: settlement garrisons, defensive works, siege equipment, and broader economic/territorial development remain available.
+- Food security remains higher priority: a nation with an active food shortage is not forced to spend scarce reserves on recruitment. Existing field-army and local-garrison upkeep continues to apply each campaign hour.
+- This pass uses existing serialized nation force and war state; no new save fields or transient random decisions were introduced.
+- Unity compilation and runtime verification remain pending. Test AI armies after severe and minor losses, confirm recovery is faster during active wars, ensure garrison troops do not mask mobile army losses, and verify food-shortage nations prioritize food before recruitment.
