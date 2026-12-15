@@ -927,6 +927,44 @@ namespace Eldoria
             return true;
         }
 
+        public bool TryRecruitFactionGarrison(string factionId, bool archers,
+            int availableFood, int availableIron, int availableGold,
+            out PrototypeTerritoryTile recruitedAt, out int recruited,
+            out int foodCost, out int ironCost, out int goldCost)
+        {
+            recruitedAt = null;
+            recruited = foodCost = ironCost = goldCost = 0;
+            if (string.IsNullOrEmpty(factionId) || tiles == null || IsFactionEliminated(factionId)) return false;
+            int company = archers ? 3 : 4;
+            int maxCapacity = 0;
+            int bestTotal = int.MaxValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
+                int tier = Mathf.Clamp(tile.settlementTier, 1, 4);
+                int capacity = tier == 1 ? 12 : tier == 2 ? 30 : tier == 3 ? 60 : 100;
+                int total = Mathf.Max(0, tile.garrisonSpearmen) + Mathf.Max(0, tile.garrisonArchers);
+                if (total + company > capacity || total >= bestTotal) continue;
+                recruitedAt = tile;
+                bestTotal = total;
+                maxCapacity = capacity;
+            }
+            if (recruitedAt == null) return false;
+            foodCost = archers ? 24 : 20;
+            ironCost = archers ? 9 : 6;
+            goldCost = archers ? 18 : 14;
+            if (availableFood < foodCost || availableIron < ironCost || availableGold < goldCost)
+            {
+                recruitedAt = null;
+                return false;
+            }
+            if (archers) recruitedAt.garrisonArchers += company;
+            else recruitedAt.garrisonSpearmen += company;
+            recruited = company;
+            return true;
+        }
+
         public bool TryUpgradeSettlementFacility(string factionId, int x, int z, int facility)
         {
             PrototypeTerritoryTile tile = GetTile(x, z);
