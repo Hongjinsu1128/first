@@ -472,13 +472,24 @@ namespace Eldoria
             return false;
         }
 
+        private static void ApplyWarScoreDelta(PrototypeWarRecord war, string sideId, int scoreDelta)
+        {
+            long signedDelta = sideId == war.attackerId ? (long)scoreDelta : -(long)scoreDelta;
+            long updated = (long)war.warScore + signedDelta;
+            war.warScore = (int)Math.Max(-100L, Math.Min(100L, updated));
+        }
+
+        private static void IncrementBattleCount(PrototypeWarRecord war)
+        {
+            if (war.battleCount < int.MaxValue) war.battleCount++;
+        }
+
         public bool AddWarScore(string sideId, string opponentId, int scoreDelta)
         {
             PrototypeWarRecord war = GetActiveWar(sideId, opponentId);
             if (war == null) return false;
-            if (sideId == war.attackerId) war.warScore = Mathf.Clamp(war.warScore + scoreDelta, -100, 100);
-            else war.warScore = Mathf.Clamp(war.warScore - scoreDelta, -100, 100);
-            war.battleCount++;
+            ApplyWarScoreDelta(war, sideId, scoreDelta);
+            IncrementBattleCount(war);
             return true;
         }
 
@@ -506,8 +517,7 @@ namespace Eldoria
         {
             PrototypeWarRecord war = GetActiveWar(sideId, opponentId);
             if (war == null) return false;
-            if (sideId == war.attackerId) war.warScore = Mathf.Clamp(war.warScore + scoreDelta, -100, 100);
-            else war.warScore = Mathf.Clamp(war.warScore - scoreDelta, -100, 100);
+            ApplyWarScoreDelta(war, sideId, scoreDelta);
             return true;
         }
 
