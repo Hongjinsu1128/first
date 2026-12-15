@@ -1827,6 +1827,10 @@ namespace Eldoria.WorldPrototype
                 "  |  TERRITORY " + (territoryMatches ? "OK" : "MISMATCH") +
                 "  |  ACTIVE WARS " + activeWars + " / INVALID " + invalidWars +
                 " / AI OVERLOAD " + overloadedAiFronts + " / QUEUED WARS " + queuedWars +
+                " (QUEUE SLOTS " + (warSystem == null ? 0 :
+                    warSystem.GetQueuedWarCount(factionHierarchy)) + ", OLDEST " +
+                    (warSystem == null || territoryWorld == null ? 0 :
+                    warSystem.GetOldestQueuedWarAge(factionHierarchy, territoryWorld.turn)) + "H)" +
                 "  |  CAMPAIGN ARMIES " +
                 (campaignArmySystem == null ? 0 : campaignArmySystem.Armies.Count);
         }
