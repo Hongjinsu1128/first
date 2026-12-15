@@ -720,3 +720,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 129. Strategic target value and shared-border width now include all holdings within the target political realm, rather than only the sovereign's personally owned tiles.
 - 130. AI war declarations and postponement reasons report combined realm power and realm frontier values. The existing war record remains one sovereign-versus-sovereign record; no duplicate vassal wars or new serialized fields were introduced.
 - Static source checks only. Unity compilation, nested-vassal border scenarios, combined reserve tuning, campaign battle dispatch, and save/load regression tests remain pending.
+
+
+## Foundations 131–135 — realm-level war access and reporting
+
+- 131. Added a hierarchy-aware active-war lookup that resolves any living faction to its sovereign political root and finds that realm's single active war record.
+- 132. Added opponent resolution for vassal members, so subordinate-state systems can identify the realm-level enemy without creating duplicate wars.
+- 133. Added realm-aware battle and territorial war-score entry points. Events attributed to a vassal can be credited to the correct sovereign war record.
+- 134. Added realm-aware peace negotiation routing. A request originating from a subordinate resolves to the two sovereign signatories before using the existing safe territorial settlement rules.
+- 135. The player war-status summary now reports the political realm's active wars. Existing exact-faction methods remain available for compatibility; no new serialized fields were introduced.
+- Static source checks only. Unity compilation, nested-vassal peace authorization, duplicate score prevention, player UI verification, and save/load regression remain pending.
