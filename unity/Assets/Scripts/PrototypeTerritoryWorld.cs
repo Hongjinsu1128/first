@@ -832,8 +832,11 @@ namespace Eldoria
                 if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
                 int level = GetFacilityLevel(tile, preferredFacility);
                 if (level >= 5) continue;
-                int affinity = tile.settlementSpecialization == preferredFacility ||
-                    (preferredFacility == 5 && tile.settlementSpecialization == 4) ? 100 : 0;
+                int matchingSpecialization = preferredFacility == 0 ? 0 :
+                    preferredFacility == 1 ? 1 :
+                    (preferredFacility == 2 || preferredFacility == 3) ? 2 :
+                    preferredFacility == 4 ? 3 : 4;
+                int affinity = tile.settlementSpecialization == matchingSpecialization ? 100 : 0;
                 int score = affinity + tile.settlementTier * 5 + tile.settlementProsperity - level * 12;
                 if (score > bestScore) { bestScore = score; upgraded = tile; }
             }
