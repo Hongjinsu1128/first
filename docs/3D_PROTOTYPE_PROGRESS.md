@@ -1125,3 +1125,84 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 298. Confirmed no changes were made to the core map, territory ownership rules, or starting faction count in this batch.
 - 299. Rechecked static brace balance and expected integration symbols in the modified war, diplomacy, and bootstrap scripts.
 - 300. Completed Foundations 251–300 static integration pass. Unity compilation, save/load round trips, multi-front battle simulation, and in-editor UI validation remain unverified and required.
+
+
+## Foundations 301–305 — faction hierarchy data validation
+
+- 301. Expanded hierarchy diagnostics to validate ruler rank enums and non-negative prestige, settlement, and region progress.
+- 302. Added player identity checks so the player faction must retain the reserved PLAYER identity and cannot be marked eliminated.
+- 303. Added ruler-profile validation for settlement, region, prestige, and heirloom values.
+- 304. Added vassal-term validation for tribute policy, discontent bounds, finite power ratio, and war-pressure bounds.
+- 305. Restore now rejects invalid campaign progress, rank, player identity, and malformed vassal terms before replacing live hierarchy state. Static source checks only; save compatibility tests remain pending.
+
+## Foundations 306–310 — war record lifecycle invariants
+
+- 306. War diagnostics now detect active records that retain an ended-turn value.
+- 307. War diagnostics detect concluded records that still claim an ongoing outcome.
+- 308. Restore rejects active records with concluded outcomes or stale end timestamps.
+- 309. Restore rejects concluded records with ongoing outcomes or end turns before declaration.
+- 310. War lifecycle checks preserve the existing historical record list and do not rewrite malformed records during diagnostics. Static source checks only; save fixtures remain pending.
+
+## Foundations 311–315 — hierarchy consistency diagnostics
+
+- 311. Added an exact-one-living-player check to faction hierarchy diagnostics.
+- 312. Added cross-checks between faction progress fields and ruler-profile progress.
+- 313. Added a rank consistency check against the ruler profile's calculated rank.
+- 314. Kept vassal capacity as an acceptance limit rather than treating existing vassals after a ruler's rank loss as corruption.
+- 315. Hierarchy diagnostics now report player, progress, and rank inconsistencies without changing political relationships.
+
+## Foundations 316–320 — campaign army save/restore roster parity
+
+- 316. Fixed army restore's expected roster count to include only non-player, living sovereign factions.
+- 317. Restore now expects an army only when that sovereign actually owns territory.
+- 318. Restore rejects campaign army records assigned to vassals.
+- 319. The final roster check now mirrors runtime reconciliation for sovereign factions that own at least one tile.
+- 320. This resolves a save/load rejection case where a legitimate AI vassal had correctly lost its field army. Static source checks only; Unity save/load round trip remains pending.
+
+## Foundations 321–325 — campaign army state validation
+
+- 321. Army integrity diagnostics now validate order enum and campaign timing values.
+- 322. Army target validation rejects missing, eliminated, non-sovereign, or self targets.
+- 323. Restore applies the same sovereign-target restrictions to saved army orders.
+- 324. Army integrity diagnostics continue to verify that each army is stationed on territory owned by its faction.
+- 325. Validation remains read-only and does not move armies or rewrite orders during diagnostics.
+
+## Foundations 326–330 — missing army detection
+
+- 326. Army integrity checks now scan sovereign factions after validating existing army records.
+- 327. A living non-player sovereign that owns territory but has no campaign army is reported.
+- 328. Vassals and eliminated factions are excluded from the missing-army scan.
+- 329. Sovereigns without owned territory are excluded because runtime reconciliation does not create an army for them.
+- 330. Army diagnostics now cover duplicate, invalid, misplaced, malformed, and missing army records.
+
+## Foundations 331–335 — war conclusion diplomacy input safety
+
+- 331. War conclusion diplomacy now rejects empty or identical signatory IDs before creating a relation.
+- 332. Current campaign turn is normalized before checking the duplicate-conclusion guard.
+- 333. This prevents a negative turn value from colliding with the default -1 conclusion timestamp.
+- 334. Battle count is normalized before calculating the relation penalty.
+- 335. Peace outcome timestamps, relation interaction timestamps, and treaty end timestamps now use the same normalized turn value.
+
+## Foundations 336–340 — overflow-safe war scoring
+
+- 336. Added a shared signed war-score delta helper using 64-bit intermediate arithmetic.
+- 337. Both battle score and territorial score updates now use the shared overflow-safe helper.
+- 338. Score results remain clamped to the existing -100 to +100 range.
+- 339. Battle count increment now saturates at the integer maximum instead of overflowing.
+- 340. Extreme score inputs can no longer wrap an integer and reverse the intended war-score direction.
+
+## Foundations 341–345 — war conclusion chronology
+
+- 341. Sovereign reconciliation now ends wars no earlier than their declaration turn.
+- 342. Negotiated peace now uses the same declaration-bounded end-turn rule.
+- 343. This keeps lifecycle invariants valid even if a caller supplies a stale campaign turn.
+- 344. Eliminated-faction conclusion already used the declaration-bounded rule and remains unchanged.
+- 345. The war restore and integrity rules now align with all three conclusion paths.
+
+## Foundations 346–350 — treaty visibility and integration
+
+- 346. Added a detailed faction diplomacy summary listing active treaty partners.
+- 347. Each active treaty entry includes treaty type, relation score, and remaining campaign hours.
+- 348. Treaty entries are sorted by partner/treaty text for stable display ordering.
+- 349. The player diplomacy summary now combines treaty counts with the detailed active treaty list.
+- 350. Completed Foundations 301–350 static integration pass. Modified C# files have balanced braces and required integration symbols; Unity compilation, gameplay, and save/load verification remain unrun.
