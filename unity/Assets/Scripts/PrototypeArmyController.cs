@@ -231,6 +231,8 @@ namespace Eldoria.WorldPrototype
             if (worldCamera == null || !Input.GetMouseButtonDown(0)) return;
             Vector2 guiMouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
             if (GetCampaignPanelRect().Contains(guiMouse)) return;
+            PrototypeSettlementHud settlementHud = FindObjectOfType<PrototypeSettlementHud>();
+            if (settlementHud != null && settlementHud.IsPointerOverHud(guiMouse)) return;
 
             Ray ray = worldCamera.ScreenPointToRay(Input.mousePosition);
             if (!Physics.Raycast(ray, out RaycastHit hit, 1000f)) return;
