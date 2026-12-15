@@ -133,6 +133,9 @@ namespace Eldoria.WorldPrototype
             PrototypeResourceBundle playerProduction = GetPlayerHourlyProduction();
             TickPrototypeEconomy();
             if (territoryWorld != null) territoryWorld.turn++;
+            if (territoryWorld != null && territoryWorld.turn % 24 == 0 &&
+                territoryWorld.AdvanceSettlementGrowth())
+                BuildCampaignSettlementMarkers();
             ProcessPlayerVassalHour(playerProduction);
             if (aiNationSimulation != null && territoryWorld != null)
             {
@@ -2624,38 +2627,49 @@ namespace Eldoria.WorldPrototype
                     (tile.isCapital && tile.ownerFactionId == "PLAYER")) continue;
                 float x = (tile.x + 0.5f) * cellSize;
                 float z = (tile.z + 0.5f) * cellSize;
-                bool capital = tile.isCapital;
-                var settlement = new GameObject((capital ? "Capital " : "Settlement ") + tile.settlementId).transform;
+                int tier = Mathf.Clamp(tile.settlementTier, 1, 4);
+                bool capital = tier == 4 || tile.isCapital;
+                var settlement = new GameObject((capital ? "Capital " : tier == 3 ? "City " :
+                    tier == 2 ? "Town " : "Hamlet ") + tile.settlementId).transform;
                 settlement.SetParent(campaignSettlementVisualRoot, false);
                 settlement.localPosition = new Vector3(x, HeightAt(x, z) + 0.06f, z);
                 Color factionColor = GetCampaignFactionColor(tile.ownerFactionId);
-                Color timber = capital ? new Color(0.34f, 0.34f, 0.32f) : new Color(0.29f, 0.22f, 0.16f);
-                Vector3 hallSize = capital ? new Vector3(1.05f, 0.88f, 0.96f) : new Vector3(0.72f, 0.56f, 0.62f);
-                CreatePrimitive(settlement, PrimitiveType.Cube, capital ? "Keep" : "Hall",
+                Color timber = tier >= 3 ? new Color(0.36f, 0.34f, 0.30f) :
+                    tier == 2 ? new Color(0.31f, 0.25f, 0.18f) : new Color(0.27f, 0.21f, 0.16f);
+                float footprint = tier == 4 ? 1.18f : tier == 3 ? 1.0f : tier == 2 ? 0.82f : 0.62f;
+                float height = tier == 4 ? 1.05f : tier == 3 ? 0.82f : tier == 2 ? 0.62f : 0.46f;
+                Vector3 hallSize = new Vector3(footprint, height, footprint * 0.90f);
+                CreatePrimitive(settlement, PrimitiveType.Cube, capital ? "Keep" :
+                    tier == 3 ? "Stone Hall" : tier == 2 ? "Town Hall" : "Hearth Hall",
                     new Vector3(0f, hallSize.y * 0.5f, 0f), hallSize, timber);
                 CreatePrimitive(settlement, PrimitiveType.Cube, "Roof",
                     new Vector3(0f, hallSize.y + 0.08f, 0f),
-                    capital ? new Vector3(1.22f, 0.18f, 1.12f) : new Vector3(0.84f, 0.16f, 0.72f),
-                    factionColor);
-                CreatePrimitive(settlement, PrimitiveType.Cube, "Storehouse",
-                    capital ? new Vector3(0.72f, 0.22f, -0.52f) : new Vector3(0.52f, 0.18f, -0.34f),
-                    capital ? new Vector3(0.48f, 0.44f, 0.48f) : new Vector3(0.38f, 0.36f, 0.38f),
-                    new Color(0.43f, 0.34f, 0.22f));
-                if (capital)
+                    new Vector3(footprint * 1.18f, 0.16f, footprint * 1.04f), factionColor);
+                if (tier >= 2)
+                    CreatePrimitive(settlement, PrimitiveType.Cube, "Storehouse",
+                        new Vector3(footprint * 0.68f, 0.18f, -footprint * 0.52f),
+                        new Vector3(footprint * 0.42f, 0.36f, footprint * 0.42f),
+                        new Color(0.43f, 0.34f, 0.22f));
+                if (tier >= 3)
                 {
-                    CreatePrimitive(settlement, PrimitiveType.Cylinder, "West Tower",
-                        new Vector3(-0.56f, 0.66f, 0.42f), new Vector3(0.20f, 1.30f, 0.20f),
-                        new Color(0.40f, 0.41f, 0.42f));
-                    CreatePrimitive(settlement, PrimitiveType.Cylinder, "East Tower",
-                        new Vector3(0.56f, 0.66f, 0.42f), new Vector3(0.20f, 1.30f, 0.20f),
-                        new Color(0.40f, 0.41f, 0.42f));
+                    for (int tower = -1; tower <= 1; tower += 2)
+                        CreatePrimitive(settlement, PrimitiveType.Cylinder, "Watch Tower",
+                            new Vector3(tower * footprint * 0.62f, 0.58f, footprint * 0.42f),
+                            new Vector3(0.16f, 0.72f, 0.16f), new Color(0.40f, 0.41f, 0.42f));
                 }
+                if (capital)
+                    CreatePrimitive(settlement, PrimitiveType.Cube, "Keep Gate",
+                        new Vector3(0f, 0.24f, footprint * 0.72f),
+                        new Vector3(footprint * 0.62f, 0.48f, 0.18f),
+                        new Color(0.43f, 0.39f, 0.32f));
+                float bannerHeight = tier == 4 ? 1.42f : tier == 3 ? 1.12f :
+                    tier == 2 ? 0.90f : 0.72f;
                 CreatePrimitive(settlement, PrimitiveType.Cylinder, "Settlement Banner Pole",
-                    new Vector3(-0.48f, capital ? 1.12f : 0.64f, 0.34f),
-                    new Vector3(0.025f, capital ? 0.86f : 0.58f, 0.025f),
+                    new Vector3(-footprint * 0.48f, bannerHeight * 0.72f, footprint * 0.34f),
+                    new Vector3(0.025f, bannerHeight * 0.62f, 0.025f),
                     new Color(0.62f, 0.49f, 0.30f));
                 CreatePrimitive(settlement, PrimitiveType.Cube, "Settlement Banner",
-                    new Vector3(-0.35f, capital ? 1.42f : 0.78f, 0.34f),
+                    new Vector3(-footprint * 0.35f, bannerHeight, footprint * 0.34f),
                     new Vector3(0.25f, 0.22f, 0.035f), factionColor);
             }
         }
