@@ -592,11 +592,16 @@ namespace Eldoria
                     (war.attackerId != rootId && war.defenderId != rootId)) continue;
                 string opponent = war.attackerId == rootId ? war.defenderId : war.attackerId;
                 int relativeScore = war.attackerId == rootId ? war.warScore : -war.warScore;
+                bool invalidSignatory = !hierarchy.IsSovereign(war.attackerId) ||
+                    !hierarchy.IsSovereign(war.defenderId) ||
+                    hierarchy.AreInSameRealm(war.attackerId, war.defenderId);
                 bool queuedRoot = rootId != "PLAYER" &&
                     GetActiveWarForFaction(hierarchy, rootId) != war;
                 bool queuedOpponent = opponent != "PLAYER" &&
                     GetActiveWarForFaction(hierarchy, opponent) != war;
-                string queueLabel = queuedRoot || queuedOpponent ? " — QUEUED" : string.Empty;
+                string queueLabel = invalidSignatory
+                    ? " — INVALID / PENDING CLEANUP"
+                    : queuedRoot || queuedOpponent ? " — QUEUED" : string.Empty;
                 parts.Add(opponent + " (" + (relativeScore >= 0 ? "+" : "") +
                     relativeScore + ")" + queueLabel);
             }
