@@ -362,11 +362,21 @@ namespace Eldoria
                 result.supportingVassalIds = GetDispatchFactionIds(playerDispatches);
                 string terrain = TerrainName(playerBorder.terrainClass);
                 PrototypeForce attackerForce = ToForce(attacker);
+                List<PrototypeVassalDispatchRecord> attackerDispatches;
+                PrototypeForce attackerVassalSupport = PrepareVassalStrike(hierarchy, nations, wars,
+                    war.attackerId, "PLAYER", currentTurn, territory.seed, out attackerDispatches);
+                AddForce(attackerForce, attackerVassalSupport);
+                result.supportingVassals += attackerDispatches.Count;
+                string attackerVassalIds = GetDispatchFactionIds(attackerDispatches);
+                if (!string.IsNullOrEmpty(attackerVassalIds))
+                    result.supportingVassalIds = string.IsNullOrEmpty(result.supportingVassalIds)
+                        ? attackerVassalIds : result.supportingVassalIds + ", " + attackerVassalIds;
                 PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
                     attackerForce, defenderForce, playerBorder.wallLevel,
                     playerBorder.buildingLevel, playerBorder.loyalty, terrain,
                     playerBorder.garrisonSpearmen + playerBorder.garrisonArchers > 0);
                 ApplyLoss(attacker, combat.attackerLoss);
+                ApplyVassalStrikeLosses(attackerDispatches, nations, combat.attackerLoss);
                 ApplyVassalStrikeLosses(playerDispatches, nations, combat.defenderLoss);
                 defenderForce.ApplyLoss(combat.defenderLoss);
                 result.winner = combat.winner;
