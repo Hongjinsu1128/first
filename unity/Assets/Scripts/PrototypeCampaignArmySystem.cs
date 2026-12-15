@@ -44,7 +44,9 @@ namespace Eldoria
     }
 
     /// <summary>
-    /// Deterministic strategic movement and border battles for AI sovereign armies.
+    /// Deterministic strategic movement and border battles for AI faction armies.
+    /// Independent sovereigns conduct campaign fronts; subordinate armies retain
+    /// their own identity and can be temporarily dispatched as vassal support.
     /// Player field movement remains controlled by PrototypeArmyController.
     /// </summary>
     [Serializable]
