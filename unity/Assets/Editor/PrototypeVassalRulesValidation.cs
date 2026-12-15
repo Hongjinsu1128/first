@@ -37,17 +37,22 @@ namespace Eldoria.Editor
             var tick = PrototypeVassalRules.TickHour(generous, production);
             Check(tick.nextDiscontent == 8 && tick.state == PrototypeVassalState.Loyal,
                 "Generous discontent tick"); checks++;
-            Check(tick.tribute.wood == 10 && tick.tribute.stone == 5 &&
+            Check(tick.tribute != null && tick.tribute.wood == 10 && tick.tribute.stone == 5 &&
                 tick.tribute.iron == 2 && tick.tribute.food == 20 && tick.tribute.gold == 4,
-                "Generous tribute floors each resource"); checks++;
+                "Generous tribute floors each resource (actual " +
+                (tick.tribute == null ? "null" : tick.tribute.wood + "/" + tick.tribute.stone + "/" +
+                tick.tribute.iron + "/" + tick.tribute.food + "/" + tick.tribute.gold) + ")"); checks++;
 
             var restless = new PrototypeVassalRecord {
                 policy = PrototypeTributePolicy.Standard, discontent = 40, powerRatio = 2f
             };
             var restlessTick = PrototypeVassalRules.TickHour(restless, production);
             Check(restlessTick.state == PrototypeVassalState.Restless &&
-                restlessTick.tribute.wood == 15 && Mathf.Approximately(restlessTick.strikeRefusalChance, 0.30f),
-                "Restless tribute multiplier and refusal chance"); checks++;
+                restlessTick.tribute != null && restlessTick.tribute.wood == 15 &&
+                Mathf.Approximately(restlessTick.strikeRefusalChance, 0.30f),
+                "Restless tribute multiplier and refusal chance (state " + restlessTick.state +
+                ", wood " + (restlessTick.tribute == null ? -1 : restlessTick.tribute.wood) +
+                ", refusal " + restlessTick.strikeRefusalChance + ")"); checks++;
 
             var weak = new PrototypeVassalRecord {
                 policy = PrototypeTributePolicy.Standard, discontent = 0, powerRatio = 1f
