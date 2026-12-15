@@ -935,3 +935,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 238. Player participation is excluded from the AI queue test on the player side, preserving legitimate multiple independent AI attacks against the player.
 - 239. The diagnostics summary now exposes active wars, invalid wars, AI front overload, and queued war count in one compact report.
 - 240. Queue diagnostics are read-only and do not change war order, war score, or peace state. Static source checks only; Unity UI readability and multi-front diagnostics remain pending.
+
+
+## Foundations 241–245 — player border-peace submission parity
+
+- 241. Fixed a missing integration path: player peace without a territorial transfer already attempted defeated-vassal submission, but player peace with a border transfer did not.
+- 242. Border-transfer peace now passes the concluded war record through the same relative-score submission check as ordinary peace.
+- 243. The same acceptance, rank, direct-vassal capacity, adjacency, and autonomy terms are used for both player peace routes.
+- 244. Successful submission continues to record the political change and synchronize AI faction progress; unsuccessful submission leaves the defeated faction independent.
+- 245. This closes the behavior gap between the two player peace actions. Static source checks only; Unity compilation and both peace-route gameplay tests remain pending.
