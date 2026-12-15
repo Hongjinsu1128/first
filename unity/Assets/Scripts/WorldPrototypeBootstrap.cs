@@ -2563,6 +2563,26 @@ namespace Eldoria.WorldPrototype
             return true;
         }
 
+        public bool CanUpgradeSelectedSettlementFacility(int facility)
+        {
+            if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0 ||
+                facility < 0 || facility > 5) return false;
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
+            if (tile == null || tile.ownerFactionId != "PLAYER" || string.IsNullOrEmpty(tile.settlementId))
+                return false;
+            int level = facility == 0 ? tile.farmLevel : facility == 1 ? tile.lumberyardLevel :
+                facility == 2 ? tile.quarryLevel : facility == 3 ? tile.mineLevel :
+                facility == 4 ? tile.marketLevel : tile.pastureLevel;
+            if (level < 0 || level >= 5) return false;
+            int wood = 12 + level * 10;
+            int stone = (facility == 2 || facility == 3 || facility == 4) ? 8 + level * 7 : level * 3;
+            int iron = facility == 3 ? 4 + level * 3 : level;
+            int gold = 10 + level * 12;
+            int food = 5 + level * 4;
+            return woodStock >= wood && stoneStock >= stone && ironStock >= iron &&
+                goldStock >= gold && foodStock >= food;
+        }
+
         public int GetSelectedFacilityLevel(int facility)
         {
             if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0 || facility < 0 || facility > 5) return -1;
