@@ -110,11 +110,23 @@ namespace Eldoria
         private void ReconcileArmyRoster(PrototypeFactionHierarchy hierarchy,
             PrototypeTerritoryWorld territory, PrototypeWarSystem wars, int currentTurn)
         {
+            var seenFactionIds = new HashSet<string>();
             for (int i = armies.Count - 1; i >= 0; i--)
             {
                 PrototypeCampaignArmyState army = armies[i];
                 PrototypeFaction faction = army == null ? null : hierarchy.Find(army.factionId);
-                if (faction == null || faction.isPlayer || faction.isEliminated || !faction.IsIndependent)
+                if (faction == null || faction.isPlayer || faction.isEliminated || !faction.IsIndependent ||
+                    !seenFactionIds.Add(army.factionId))
+                {
+                    armies.RemoveAt(i);
+                    continue;
+                }
+                bool ownsTerritory = false;
+                for (int tileIndex = 0; tileIndex < territory.tiles.Count; tileIndex++)
+                    if (territory.tiles[tileIndex] != null &&
+                        territory.tiles[tileIndex].ownerFactionId == army.factionId)
+                    { ownsTerritory = true; break; }
+                if (!ownsTerritory)
                 {
                     armies.RemoveAt(i);
                     continue;
@@ -152,6 +164,37 @@ namespace Eldoria
                     cooldownUntilTurn=currentTurn, lastBattleTurn=-1
                 });
             }
+        }
+
+        public List<string> GetArmyIntegrityIssues(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory)
+        {
+            var issues = new List<string>();
+            if (hierarchy == null || territory == null)
+            {
+                issues.Add("Campaign army validation requires hierarchy and territory.");
+                return issues;
+            }
+            var seen = new HashSet<string>();
+            for (int i = 0; i < armies.Count; i++)
+            {
+                PrototypeCampaignArmyState army = armies[i];
+                if (army == null)
+                {
+                    issues.Add("Campaign army entry " + i + " is null.");
+                    continue;
+                }
+                if (string.IsNullOrEmpty(army.factionId) || !seen.Add(army.factionId))
+                    issues.Add("Campaign army faction ID is empty or duplicated: " +
+                        (army.factionId ?? "<null>") + ".");
+                PrototypeFaction faction = hierarchy.Find(army.factionId);
+                if (faction == null || faction.isPlayer || faction.isEliminated || !faction.IsIndependent)
+                    issues.Add(army.factionId + " has a campaign army without sovereign status.");
+                PrototypeTerritoryTile tile = territory.GetTile(army.tileX, army.tileZ);
+                if (tile == null || tile.ownerFactionId != army.factionId)
+                    issues.Add(army.factionId + " campaign army is not stationed on owned territory.");
+            }
+            return issues;
         }
 
         public List<PrototypeCampaignBattleResult> AdvanceHour(PrototypeFactionHierarchy hierarchy,
