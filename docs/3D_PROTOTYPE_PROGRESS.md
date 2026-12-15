@@ -445,3 +445,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - AI defense investment runs through the existing StrengthenArmy decision, preserving its recruitment logic when no affordable defense upgrade is available.
 - Unity compilation, multi-faction campaign pacing, resource accounting, combat impact, and save/load checks remain pending in the Editor.
 
+## Foundation 78 — settlement garrison recruitment
+
+- Player-owned settlements now recruit local spearmen and archers directly from the selected settlement panel. A recruitment action adds a company of four spearmen or three archers.
+- Recruitment consumes food, iron, and gold and is restricted by settlement tier capacity (hamlet 12, town 30, city 60, capital 100 total garrison units).
+- Local garrisons remain stored on their territory tiles, so their composition and casualties persist through the existing campaign save/load data and participate in local defense.
+- The player food upkeep calculation now includes every spearman and archer stationed across player-owned territory, in addition to the existing field-army upkeep. The HUD shows the selected settlement's garrison and local upkeep.
+- AI garrison recruitment and starvation policy are not yet connected; this pass establishes the shared territory recruitment and player economy path first.
+- Unity compilation, recruitment UI interaction, upkeep over multiple campaign hours, garrison combat, capacity limits, and save/load checks remain pending in the Editor.
