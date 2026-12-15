@@ -820,3 +820,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 179. A realm with no vassals still displays its current war status, so military diplomacy is not hidden by an empty hierarchy.
 - 180. War visibility is sourced from the existing hierarchy-aware war summary API and does not create a second war list or save state.
 - Static source checks only. Unity UI layout, long war-summary clipping, and in-game readability remain pending.
+
+
+## Foundations 181–185 — dynamic sovereign campaign armies
+
+- 181. Campaign army records are reconciled against the live political hierarchy at the start of each campaign battle hour.
+- 182. Armies belonging to eliminated factions, player-controlled factions, or factions that have become vassals are removed from the sovereign field-army roster; their national troop inventories remain intact.
+- 183. A faction that regains independence receives a new campaign army anchored at its capital or first remaining owned tile, allowing it to participate in later sovereign wars.
+- 184. Armies without an active realm war clear stale targets, return to a defensive order, and relocate to owned territory if their previous tile changed hands.
+- 185. The roster is reconciled before active war movement, so new sovereigns and political changes are reflected in the same campaign-hour battle phase. No duplicate troop inventory or new save fields were introduced.
+- Static source checks only. Unity compilation, independence restoration, captured-capital fallback, and army movement regression remain pending.
