@@ -1515,6 +1515,11 @@ namespace Eldoria.WorldPrototype
 
         public bool SavePrototypeWorld()
         {
+            if (territoryWorld == null || factionHierarchy == null)
+            {
+                Debug.LogWarning("ELDORIA: campaign save skipped because the world is not initialized.");
+                return false;
+            }
             var save = new PrototypeWorldSaveData
             {
                 saveVersion = 2,
@@ -1592,6 +1597,18 @@ namespace Eldoria.WorldPrototype
         private static string GetPrototypeSavePath()
         {
             return System.IO.Path.Combine(Application.persistentDataPath, "eldoria-campaign.json");
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused && territoryWorld != null && factionHierarchy != null)
+                SavePrototypeWorld();
+        }
+
+        private void OnApplicationQuit()
+        {
+            if (territoryWorld != null && factionHierarchy != null)
+                SavePrototypeWorld();
         }
 
         public bool LoadPrototypeWorld()
