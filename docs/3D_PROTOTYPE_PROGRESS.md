@@ -880,3 +880,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 209. The campaign diagnostics summary now includes army integrity findings alongside political hierarchy and territory consistency checks.
 - 210. Army cleanup remains separate from national troop inventories: removing an invalid field-army record does not delete the faction's persistent soldiers or change its political status.
 - Static source checks only. Unity compilation, duplicate-save fixtures, landless faction recovery, and campaign army save/load regression remain pending.
+
+
+## Foundations 211–215 — AI war-front capacity
+
+- 211. War declarations now check whether an AI sovereign already has an active campaign war before accepting another front.
+- 212. The same restriction applies to an AI defender, preventing two unrelated sovereigns from assigning incompatible simultaneous fronts to its single campaign army.
+- 213. Player sovereigns remain exempt from the AI single-front restriction because player defense is resolved through the player frontier and garrison flow rather than a single AI field-army record.
+- 214. Campaign diagnostics now count legacy saves where an AI faction is already committed to multiple active wars and report the excess as AI front overload.
+- 215. Existing wars are not silently deleted or rewritten by the diagnostic; only new unsupported AI war declarations are blocked. Static source checks only; Unity compilation and multi-front campaign regression remain pending.
