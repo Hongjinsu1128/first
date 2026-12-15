@@ -39,7 +39,8 @@ namespace Eldoria.Editor
                 PrototypeTerritoryTile candidate = world.tiles[i];
                 if (candidate == null || candidate.ownerFactionId != attackerId || candidate.isCapital ||
                     !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
-                    !string.IsNullOrEmpty(candidate.imperialHeirloomId))
+                    !string.IsNullOrEmpty(candidate.imperialHeirloomId) ||
+                    !IsConnectedWithoutTile(world, attackerId, candidate))
                     continue;
 
                 PrototypeTerritoryTile[] neighbors = {
@@ -216,6 +217,49 @@ namespace Eldoria.Editor
 
             return world.AreFactionsAdjacent(attackerId, defenderId) &&
                 world.HasValidTerritoryOwnership();
+        }
+
+        private static bool IsConnectedWithoutTile(PrototypeTerritoryWorld world,
+            string factionId, PrototypeTerritoryTile excluded)
+        {
+            int expected = 0;
+            int start = -1;
+            for (int i = 0; i < world.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = world.tiles[i];
+                if (tile == null || tile == excluded || tile.ownerFactionId != factionId) continue;
+                expected++;
+                if (start < 0) start = i;
+            }
+            if (expected <= 1) return true;
+
+            var visited = new bool[world.tiles.Count];
+            var queue = new Queue<int>();
+            visited[start] = true;
+            queue.Enqueue(start);
+            int reached = 0;
+            while (queue.Count > 0)
+            {
+                int index = queue.Dequeue();
+                reached++;
+                PrototypeTerritoryTile current = world.tiles[index];
+                EnqueueOwnedNeighbor(world, factionId, excluded, current.x - 1, current.z, visited, queue);
+                EnqueueOwnedNeighbor(world, factionId, excluded, current.x + 1, current.z, visited, queue);
+                EnqueueOwnedNeighbor(world, factionId, excluded, current.x, current.z - 1, visited, queue);
+                EnqueueOwnedNeighbor(world, factionId, excluded, current.x, current.z + 1, visited, queue);
+            }
+            return reached == expected;
+        }
+
+        private static void EnqueueOwnedNeighbor(PrototypeTerritoryWorld world, string factionId,
+            PrototypeTerritoryTile excluded, int x, int z, bool[] visited, Queue<int> queue)
+        {
+            PrototypeTerritoryTile neighbor = world.GetTile(x, z);
+            if (neighbor == null || neighbor == excluded || neighbor.ownerFactionId != factionId) return;
+            int index = neighbor.z * world.width + neighbor.x;
+            if (index < 0 || index >= visited.Length || visited[index]) return;
+            visited[index] = true;
+            queue.Enqueue(index);
         }
 
         private static PrototypeTerritoryTile[] GetCapitalSuccessorConnectors(
