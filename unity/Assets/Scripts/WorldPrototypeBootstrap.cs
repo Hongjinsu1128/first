@@ -1193,7 +1193,7 @@ namespace Eldoria.WorldPrototype
 
         public string GetPlayerWarSummary()
         {
-            return warSystem == null ? "No active wars" : warSystem.GetFactionWarSummary("PLAYER");
+            return warSystem == null ? "No active wars" : warSystem.GetFactionWarSummary(factionHierarchy, "PLAYER");
         }
 
         public bool AddFactionWarScore(string sideId, string opponentId, int scoreDelta)
