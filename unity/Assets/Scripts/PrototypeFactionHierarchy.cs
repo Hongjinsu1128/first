@@ -555,6 +555,12 @@ namespace Eldoria
                      faction.profile.prestige < 0 || faction.profile.familyHeirlooms < 0 ||
                      faction.profile.imperialHeirlooms < 0))
                     return false;
+                if (faction.profile != null &&
+                    (faction.profile.settlements != faction.controlledSettlements ||
+                     faction.profile.regionsControlled != faction.controlledRegions ||
+                     faction.profile.prestige != faction.prestige ||
+                     PrototypeVassalRules.GetRulerRank(faction.profile) != faction.rank))
+                    return false;
                 if (faction.vassalTerms != null &&
                     (!Enum.IsDefined(typeof(PrototypeTributePolicy), faction.vassalTerms.policy) ||
                      faction.vassalTerms.discontent < 0 || faction.vassalTerms.discontent > 100 ||
