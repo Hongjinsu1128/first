@@ -1008,3 +1008,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 278. Multiple independent AI wars against the player can now also survive restore; the player is not incorrectly treated as a single-front AI army.
 - 279. Duplicate active war pairs, missing signatories, invalid score ranges, invalid outcomes, and impossible concluded-war end turns remain rejected.
 - 280. War list order is preserved during restore, retaining the deterministic primary-front ordering used by campaign movement and peace evaluation. Static source checks only; Unity save/load round trips and legacy multi-front fixtures remain pending.
+
+
+## Foundations 281–285 — resilient primary-front selection
+
+- 281. Primary-war lookup now ignores active records whose attacker or defender is no longer an independent sovereign.
+- 282. Wars between signatories that have entered the same political realm are also skipped during primary-front selection.
+- 283. A stale invalid record can therefore no longer mask a later valid queued war before the normal campaign reconciliation pass runs.
+- 284. The lookup still preserves saved war-list order among valid wars, keeping deterministic queue priority intact.
+- 285. This hardens post-load and mid-turn scheduling without deleting or mutating invalid records; the existing reconciliation pass remains responsible for formally concluding them. Static source checks only; Unity compilation and stale-save queue transition tests remain pending.
