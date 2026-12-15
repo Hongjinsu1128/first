@@ -760,3 +760,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 149. Campaign chronicle entries identify which vassals supplied levies in both AI wars and attacks against the player.
 - 150. Player garrison casualties are calculated only from the actual tile garrison, preventing surviving vassal troops from being accidentally duplicated into the garrison roster. Vassal survivors remain in their own faction armies.
 - Static source checks only. Unity compilation, player/AI battle tests, nested vassal support, casualty accounting, and save/load regression remain pending.
+
+
+## Foundations 151–155 — vassal levy food reserves and campaign ration costs
+
+- 151. Vassal levy dispatch now protects a settlement-scaled minimum food reserve. A vassal with insufficient food does not empty its stores merely to support a battle.
+- 152. Requested levy size is reduced proportionally when the vassal cannot afford the full mobilized force while preserving its food reserve.
+- 153. Each dispatched levy receives a deterministic ration cost based on the number of troops committed. The cost is charged when battle casualties are applied, so a force that only passes readiness checks or withdraws before combat is not charged.
+- 154. Battle results now expose total vassal ration expenditure across both sides, including player-frontier battles. The existing per-vassal food inventory remains authoritative; no new persistent campaign resource ledger was added.
+- 155. Campaign chronicle entries report levy ration expenditure alongside participating vassal identities, making the economic cost of realm-wide mobilization visible.
+- Static source checks only. Unity compilation, food-reserve tuning, repeated battle accounting, and save/load regression tests remain pending.
