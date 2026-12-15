@@ -1149,8 +1149,10 @@ namespace Eldoria.WorldPrototype
 
         public string GetPlayerDiplomacySummary()
         {
-            return diplomacySystem == null ? "TREATIES: unavailable" :
-                diplomacySystem.GetSummaryForFaction("PLAYER", territoryWorld == null ? 0 : territoryWorld.turn);
+            if (diplomacySystem == null) return "TREATIES: unavailable";
+            int currentTurn = territoryWorld == null ? 0 : territoryWorld.turn;
+            return diplomacySystem.GetSummaryForFaction("PLAYER", currentTurn) + "\\n" +
+                diplomacySystem.GetDetailedSummaryForFaction("PLAYER", currentTurn);
         }
 
         public bool TryPlayerDeclareWar(string targetFactionId, out string reason)
