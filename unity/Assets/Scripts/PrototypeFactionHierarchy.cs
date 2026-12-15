@@ -461,6 +461,7 @@ namespace Eldoria
         {
             var issues = new List<string>();
             var ids = new HashSet<string>();
+            int playerCount = 0;
             for (int i = 0; i < factions.Count; i++)
             {
                 PrototypeFaction faction = factions[i];
@@ -475,8 +476,12 @@ namespace Eldoria
                     faction.prestige < 0 || faction.controlledSettlements < 0 ||
                     faction.controlledRegions < 0)
                     issues.Add((faction.factionId ?? "<null>") + " has invalid rank or negative campaign progress.");
-                if (faction.isPlayer && (faction.factionId != "PLAYER" || faction.isEliminated))
-                    issues.Add((faction.factionId ?? "<null>") + " has an invalid player identity or status.");
+                if (faction.isPlayer)
+                {
+                    playerCount++;
+                    if (faction.factionId != "PLAYER" || faction.isEliminated)
+                        issues.Add((faction.factionId ?? "<null>") + " has an invalid player identity or status.");
+                }
                 if (faction.profile == null || faction.profile.settlements < 0 ||
                     faction.profile.regionsControlled < 0 || faction.profile.prestige < 0 ||
                     faction.profile.familyHeirlooms < 0 || faction.profile.imperialHeirlooms < 0)
@@ -513,6 +518,24 @@ namespace Eldoria
                     issues.Add(faction.factionId + " has missing or mismatched vassal terms.");
                 if (string.IsNullOrEmpty(GetPoliticalRoot(faction.factionId)))
                     issues.Add(faction.factionId + " belongs to a cyclic or broken hierarchy chain.");
+            }
+            if (playerCount != 1)
+                issues.Add("Faction hierarchy must contain exactly one living player faction.");
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction overlord = factions[i];
+                if (overlord == null || overlord.isEliminated) continue;
+                int directVassals = CountVassals(overlord.factionId);
+                int capacity = PrototypeVassalRules.GetMaxVassals(overlord.rank);
+                if (directVassals > capacity)
+                    issues.Add(overlord.factionId + " exceeds direct vassal capacity (" +
+                        directVassals + "/" + capacity + ").");
+                if (overlord.profile != null &&
+                    (overlord.profile.settlements != overlord.controlledSettlements ||
+                     overlord.profile.regionsControlled != overlord.controlledRegions ||
+                     overlord.profile.prestige != overlord.prestige ||
+                     PrototypeVassalRules.GetRulerRank(overlord.profile) != overlord.rank))
+                    issues.Add(overlord.factionId + " has inconsistent ruler progress and rank fields.");
             }
             return issues;
         }
