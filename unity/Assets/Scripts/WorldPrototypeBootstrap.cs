@@ -1515,9 +1515,10 @@ namespace Eldoria.WorldPrototype
 
         public bool SavePrototypeWorld()
         {
+            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
             if (territoryWorld == null || factionHierarchy == null ||
                 aiNationSimulation == null || warSystem == null || diplomacySystem == null ||
-                campaignArmySystem == null || regionEconomies == null || regionEconomies.Length != 9 ||
+                campaignArmySystem == null || army == null || regionEconomies == null || regionEconomies.Length != 9 ||
                 prototypeRegionOwners == null || prototypeRegionOwners.Length != 9 ||
                 fractionalProduction == null || fractionalProduction.Length != 5 ||
                 campaignChronicle == null || !TerritoryRosterMatchesHierarchy())
@@ -1569,8 +1570,7 @@ namespace Eldoria.WorldPrototype
                 save.mineLevels[i] = economy.mineLevel;
                 save.marketLevels[i] = economy.marketLevel;
             }
-            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
-            if (army != null) army.WriteSaveData(save);
+            army.WriteSaveData(save);
             PrototypeEnemyGarrison garrison = FindObjectOfType<PrototypeEnemyGarrison>();
             if (garrison != null) garrison.WriteSaveData(save);
             string json = JsonUtility.ToJson(save);
