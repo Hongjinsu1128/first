@@ -27,6 +27,9 @@ namespace Eldoria.Editor
             var duplicate = new PrototypeTerritoryWorld();
             Check(world.Generate(width, height, seed, ids, land, terrain),
                 "Territory world generates at configurable dimensions");
+            Check(!new PrototypeTerritoryWorld().Generate(int.MaxValue, 2, seed, ids,
+                new bool[0], new int[0]),
+                "Territory generation rejects dimensions whose cell count would overflow");
             Check(duplicate.Generate(width, height, seed, ids, land, terrain),
                 "Same seed produces a second valid world");
             Check(world.tiles.Count == width * height && world.CountLandTiles() == (width - 2) * (height - 2),
@@ -164,6 +167,9 @@ namespace Eldoria.Editor
             Check(!rejected.Restore(world.width, world.height, world.seed, world.turn,
                 new List<string>(world.factionIds), malformed),
                 "Restore rejects a missing sovereign capital");
+            Check(!new PrototypeTerritoryWorld().Restore(int.MaxValue, 2, seed, 0,
+                new List<string>(world.factionIds), new List<PrototypeTerritoryTile>()),
+                "Territory restore rejects dimensions whose cell count would overflow");
             // Exercise both supported roster boundaries, not only the 50-faction fixture above.
             for (int rosterSize = 45; rosterSize <= 54; rosterSize += 9)
             {
