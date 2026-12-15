@@ -131,6 +131,7 @@ namespace Eldoria
             if (hierarchy == null) return null;
             string rootId = hierarchy.GetPoliticalRoot(factionId);
             if (string.IsNullOrEmpty(rootId)) return null;
+            PrototypeWarRecord primary = null;
             for (int i = 0; i < wars.Count; i++)
             {
                 PrototypeWarRecord war = wars[i];
@@ -139,9 +140,40 @@ namespace Eldoria
                 if (!hierarchy.IsSovereign(war.attackerId) ||
                     !hierarchy.IsSovereign(war.defenderId) ||
                     hierarchy.AreInSameRealm(war.attackerId, war.defenderId)) continue;
-                return war;
+                if (primary == null || war.declaredTurn < primary.declaredTurn ||
+                    (war.declaredTurn == primary.declaredTurn &&
+                     string.CompareOrdinal(war.attackerId + "|" + war.defenderId,
+                        primary.attackerId + "|" + primary.defenderId) < 0))
+                    primary = war;
             }
-            return null;
+            return primary;
+        }
+
+        public List<PrototypeWarRecord> GetQueuedWarsForFaction(
+            PrototypeFactionHierarchy hierarchy, string factionId)
+        {
+            var queued = new List<PrototypeWarRecord>();
+            if (hierarchy == null) return queued;
+            string rootId = hierarchy.GetPoliticalRoot(factionId);
+            if (string.IsNullOrEmpty(rootId)) return queued;
+            PrototypeWarRecord primary = GetActiveWarForFaction(hierarchy, rootId);
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord war = wars[i];
+                if (war == null || !war.isActive || war == primary ||
+                    (war.attackerId != rootId && war.defenderId != rootId) ||
+                    !hierarchy.IsSovereign(war.attackerId) ||
+                    !hierarchy.IsSovereign(war.defenderId) ||
+                    hierarchy.AreInSameRealm(war.attackerId, war.defenderId)) continue;
+                queued.Add(war);
+            }
+            queued.Sort((a, b) => {
+                int turnOrder = a.declaredTurn.CompareTo(b.declaredTurn);
+                if (turnOrder != 0) return turnOrder;
+                return string.CompareOrdinal(a.attackerId + "|" + a.defenderId,
+                    b.attackerId + "|" + b.defenderId);
+            });
+            return queued;
         }
 
         public string GetRealmWarOpponent(PrototypeFactionHierarchy hierarchy, string factionId)
