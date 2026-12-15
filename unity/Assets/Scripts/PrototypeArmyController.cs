@@ -592,6 +592,7 @@ namespace Eldoria.WorldPrototype
             if (supportingVassals > 0)
                 worldBootstrap.ApplyPlayerVassalStrikeLosses(vassalDispatches, result.attackerLoss);
             defenderForce.ApplyLoss(result.defenderLoss);
+            int garrisonBefore = tile.garrisonSpearmen + tile.garrisonArchers;
             tile.garrisonSpearmen = Mathf.RoundToInt(tile.garrisonSpearmen * (1f - result.defenderLoss));
             tile.garrisonArchers = Mathf.RoundToInt(tile.garrisonArchers * (1f - result.defenderLoss));
             if (enemyArmyForce != null)
@@ -633,9 +634,12 @@ namespace Eldoria.WorldPrototype
             }
 
             worldBootstrap.SelectCampaignTile(transform.position);
+            int garrisonSurvivors = tile.garrisonSpearmen + tile.garrisonArchers;
+            int garrisonCasualties = Mathf.Max(0, garrisonBefore - garrisonSurvivors);
             string summary = selectedCommand.ToUpperInvariant() + " vs " + targetFaction +
                 " — " + result.winner.ToUpperInvariant() +
                 " / OUR LOSSES " + result.attackerLoss.ToString("P0") +
+                " / GARRISON -" + garrisonCasualties + " (" + garrisonSurvivors + " REMAIN)" +
                 " / GARRISON LOSSES " + result.defenderLoss.ToString("P0") +
                 " / LOYALTY " + tile.loyalty + lootText + captureText;
             status = summary;
