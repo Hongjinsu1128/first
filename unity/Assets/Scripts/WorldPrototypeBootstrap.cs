@@ -159,6 +159,9 @@ namespace Eldoria.WorldPrototype
                         RecordCampaignEvent(result.factionId + " founded a new settlement.");
                     if (result.rebelled)
                         RecordCampaignEvent(result.factionId + " rebelled against " + result.overlordId + ".");
+                    else if (result.strikeRefused)
+                        RecordCampaignEvent(result.factionId + " refused tribute during a vassal strike against " +
+                            result.overlordId + " (discontent " + result.vassalDiscontent + ").");
                     if (result.tributePaid && result.tribute != null)
                     {
                         if (result.overlordId == "PLAYER") AddPlayerResources(result.tribute);
@@ -253,6 +256,7 @@ namespace Eldoria.WorldPrototype
                     territoryChanged = true;
                     campaignArmySystem.ReconcilePositions(territoryWorld);
                 }
+                ReconcileEliminatedAiFactions();
                 if (campaignBattles.Count > 0 || playerBattles.Count > 0 || aiPeace.Count > 0)
                 {
                     SyncAiFactionProgress();
@@ -322,6 +326,23 @@ namespace Eldoria.WorldPrototype
             woodStock += Mathf.Max(0, bundle.wood); stoneStock += Mathf.Max(0, bundle.stone);
             ironStock += Mathf.Max(0, bundle.iron); foodStock += Mathf.Max(0, bundle.food);
             goldStock += Mathf.Max(0, bundle.gold);
+        }
+
+        private void ReconcileEliminatedAiFactions()
+        {
+            if (territoryWorld == null || factionHierarchy == null || aiNationSimulation == null) return;
+            for (int i = 0; i < factionHierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = factionHierarchy.Factions[i];
+                if (faction == null || faction.isPlayer || faction.isEliminated ||
+                    territoryWorld.CountOwnedTiles(faction.factionId) > 0) continue;
+                if (!factionHierarchy.MarkEliminated(faction.factionId)) continue;
+                if (warSystem != null)
+                    warSystem.ConcludeWarsForEliminatedFaction(faction.factionId, territoryWorld.turn);
+                if (campaignArmySystem != null) campaignArmySystem.RemoveArmy(faction.factionId);
+                RecordCampaignEvent(faction.factionId +
+                    " lost its final territorial holding and its sovereign line was extinguished.");
+            }
         }
 
         private void ProcessPlayerVassalHour(PrototypeResourceBundle hourlyProduction)
