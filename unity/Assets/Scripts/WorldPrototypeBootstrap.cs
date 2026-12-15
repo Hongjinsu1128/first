@@ -1138,8 +1138,12 @@ namespace Eldoria.WorldPrototype
                 -1, -1, territoryWorld.turn, out reason);
             if (concluded)
             {
-                PrototypeWarRecord endedWar = warSystem.Wars[warSystem.Wars.Count - 1];
-                if (diplomacySystem != null)
+                PrototypeWarRecord endedWar = null;
+                for (int i = warSystem.Wars.Count - 1; i >= 0; i--)
+                    if (warSystem.Wars[i] != null && !warSystem.Wars[i].isActive &&
+                        warSystem.Wars[i].attackerId == "PLAYER" && warSystem.Wars[i].defenderId == targetFactionId)
+                    { endedWar = warSystem.Wars[i]; break; }
+                if (diplomacySystem != null && endedWar != null)
                     RecordCampaignEvent(diplomacySystem.RecordWarConclusion("PLAYER", targetFactionId,
                         endedWar.battleCount, endedWar.outcome == PrototypeWarOutcome.WhitePeace, territoryWorld.turn));
                 RecordCampaignEvent("PLAYER concluded peace with " + targetFactionId + ".");
