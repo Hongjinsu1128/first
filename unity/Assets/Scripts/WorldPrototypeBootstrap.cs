@@ -2441,6 +2441,7 @@ namespace Eldoria.WorldPrototype
 
         public bool CanRecruitSelectedGarrison(bool archers)
         {
+            if (!IsCampaignRunning()) return false;
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
             if (tile == null) return false;
             int company = archers ? 3 : 4;
@@ -2452,6 +2453,7 @@ namespace Eldoria.WorldPrototype
 
         public bool TryRecruitSelectedGarrison(bool archers)
         {
+            if (!IsCampaignRunning()) return false;
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
             if (tile == null || !CanRecruitSelectedGarrison(archers)) return false;
             int recruited, food, iron, gold;
@@ -3373,7 +3375,7 @@ namespace Eldoria.WorldPrototype
             int currentLevel = facility == 0 ? tile.farmLevel : facility == 1 ? tile.lumberyardLevel :
                 facility == 2 ? tile.quarryLevel : facility == 3 ? tile.mineLevel :
                 facility == 4 ? tile.marketLevel : tile.pastureLevel;
-            if (currentLevel >= 5) return false;
+            if (currentLevel < 0 || currentLevel >= 5) return false;
 
             int woodCost = 12 + currentLevel * 10;
             int stoneCost = (facility == 2 || facility == 3 || facility == 4) ? 8 + currentLevel * 7 : currentLevel * 3;
