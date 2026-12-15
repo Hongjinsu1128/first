@@ -88,6 +88,25 @@ namespace Eldoria.Editor
             Check(eliminationWar != null && eliminationWar.endedTurn == 101 &&
                 aiWars.Wars.Count == 1,
                 "Repeated elimination cleanup preserves the original war conclusion and history");
+            Check(hierarchy.MarkEliminated("AI_002"),
+                "Defeated faction can be marked eliminated before campaign persistence");
+            var restoredEliminationHierarchy = new PrototypeFactionHierarchy();
+            Check(restoredEliminationHierarchy.Restore(hierarchy.CreateSaveCopy()) &&
+                restoredEliminationHierarchy.Find("AI_002").isEliminated,
+                "Eliminated faction state survives hierarchy save and restore");
+            var restoredEliminationWars = new PrototypeWarSystem();
+            Check(restoredEliminationWars.Restore(aiWars.CreateSaveCopy(), restoredEliminationHierarchy) &&
+                restoredEliminationWars.Wars.Count == 1 &&
+                !restoredEliminationWars.Wars[0].isActive &&
+                restoredEliminationWars.Wars[0].outcome == PrototypeWarOutcome.AttackerVictory &&
+                restoredEliminationWars.Wars[0].endedTurn == 101,
+                "Concluded war history remains loadable after a signatory faction is eliminated");
+            var invalidEliminationWars = aiWars.CreateSaveCopy();
+            invalidEliminationWars[0].isActive = true;
+            invalidEliminationWars[0].endedTurn = -1;
+            invalidEliminationWars[0].outcome = PrototypeWarOutcome.Ongoing;
+            Check(!new PrototypeWarSystem().Restore(invalidEliminationWars, restoredEliminationHierarchy),
+                "Restore rejects an active war involving an eliminated faction");
             var independenceHierarchy = new PrototypeFactionHierarchy();
             independenceHierarchy.CreateStartingFactions(45);
             independenceHierarchy.SetFactionProgress("AI_001", 3, 1, 300, 2, 0);
