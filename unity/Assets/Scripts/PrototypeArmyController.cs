@@ -240,6 +240,40 @@ namespace Eldoria.WorldPrototype
             PrototypeEnemyGarrison enemy = hit.collider.GetComponentInParent<PrototypeEnemyGarrison>();
             if (enemy != null && selected)
             {
+                if (worldBootstrap == null)
+                {
+                    status = "Campaign territory data is unavailable; the garrison cannot be engaged.";
+                    return;
+                }
+
+                enemy.factionId = worldBootstrap.ResolveGarrisonFactionId(enemy.factionId);
+                if (!worldBootstrap.IsPlayerAtWarWith(enemy.factionId))
+                {
+                    status = "Declare war on " + enemy.factionId + " in Diplomacy before attacking this garrison.";
+                    return;
+                }
+
+                int enemyTileX = Mathf.Clamp(
+                    Mathf.FloorToInt(enemy.transform.position.x / Mathf.Max(0.2f, worldBootstrap.cellSize)),
+                    0, Mathf.Max(0, worldBootstrap.GetCampaignTileWidth() - 1));
+                int enemyTileZ = Mathf.Clamp(
+                    Mathf.FloorToInt(enemy.transform.position.z / Mathf.Max(0.2f, worldBootstrap.cellSize)),
+                    0, Mathf.Max(0, worldBootstrap.GetCampaignTileHeight() - 1));
+                if (!worldBootstrap.IsPlayerBorderTile(enemy.factionId, enemyTileX, enemyTileZ))
+                {
+                    status = "Advance to an adjacent enemy frontier before engaging this garrison.";
+                    return;
+                }
+
+                Vector3 engagementDelta = enemy.transform.position - transform.position;
+                engagementDelta.y = 0f;
+                float engagementRange = Mathf.Max(selectionRadius, worldBootstrap.cellSize * 1.5f);
+                if (engagementDelta.sqrMagnitude > engagementRange * engagementRange)
+                {
+                    status = "Move the field army to this enemy frontier before engaging its garrison.";
+                    return;
+                }
+
                 ResolveEncounter(enemy);
                 return;
             }
