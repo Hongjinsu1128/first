@@ -1634,7 +1634,53 @@ namespace Eldoria.WorldPrototype
 
         public void SetPlayerFoodUpkeep(int foodPerHour)
         {
-            playerFoodUpkeepPerHour = Mathf.Max(0, foodPerHour);
+            int garrisonUpkeep = territoryWorld == null ? 0 : territoryWorld.GetFactionGarrisonUpkeep("PLAYER");
+            playerFoodUpkeepPerHour = Mathf.Max(0, foodPerHour) + garrisonUpkeep;
+        }
+
+        public int GetSelectedSettlementGarrisonSpearmen()
+        {
+            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
+            return tile == null ? -1 : tile.garrisonSpearmen;
+        }
+
+        public int GetSelectedSettlementGarrisonArchers()
+        {
+            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
+            return tile == null ? -1 : tile.garrisonArchers;
+        }
+
+        public int GetSelectedSettlementGarrisonCapacity()
+        {
+            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
+            if (tile == null) return 0;
+            int tier = Mathf.Clamp(tile.settlementTier, 1, 4);
+            return tier == 1 ? 12 : tier == 2 ? 30 : tier == 3 ? 60 : 100;
+        }
+
+        public bool CanRecruitSelectedGarrison(bool archers)
+        {
+            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
+            if (tile == null) return false;
+            int company = archers ? 3 : 4;
+            int total = tile.garrisonSpearmen + tile.garrisonArchers;
+            int food = archers ? 24 : 20, iron = archers ? 9 : 6, gold = archers ? 18 : 14;
+            return total + company <= GetSelectedSettlementGarrisonCapacity() &&
+                foodStock >= food && ironStock >= iron && goldStock >= gold;
+        }
+
+        public bool TryRecruitSelectedGarrison(bool archers)
+        {
+            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
+            if (tile == null || !CanRecruitSelectedGarrison(archers)) return false;
+            int recruited, food, iron, gold;
+            if (!territoryWorld.TryRecruitSettlementGarrison("PLAYER", tile.x, tile.z, archers,
+                foodStock, ironStock, goldStock, out recruited, out food, out iron, out gold)) return false;
+            foodStock -= food; ironStock -= iron; goldStock -= gold;
+            BuildCampaignSettlementMarkers();
+            SelectCampaignTile(new Vector3((tile.x + 0.5f) * cellSize, 0f, (tile.z + 0.5f) * cellSize));
+            RecordCampaignEvent(tile.settlementId + " recruited " + recruited + (archers ? " archers." : " spearmen."));
+            return true;
         }
 
         public string GetPrototypeEconomySummary()
