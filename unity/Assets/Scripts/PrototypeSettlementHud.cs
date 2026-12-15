@@ -79,7 +79,7 @@ namespace Eldoria.WorldPrototype
             GUI.Box(new Rect(12, 12, width - 24, 48), GUIContent.none, panelStyle);
             GUI.Label(new Rect(28, 19, width - 56, 34), world.GetPrototypeEconomySummary(), resourceStyle);
 
-            float panelHeight = 190f;
+            float panelHeight = 250f;
             float panelWidth = Mathf.Min(1040f, width - 32f);
             float left = 16f;
             float top = height - panelHeight - 16f;
@@ -122,7 +122,39 @@ namespace Eldoria.WorldPrototype
             string stateHint = !playerSettlement ? "Select a player-owned settlement to build." :
                 world.GetSelectedFacilityLevel(0) < 0 ? "This tile has no settlement." :
                 "Unavailable buttons require more resources or have reached level 5.";
-            GUI.Label(new Rect(left + 14, buttonTop + 59f, panelWidth - 28, 22), feedback + "  " + stateHint, bodyStyle);
+            float defenseTop = buttonTop + 61f;
+            int wallLevel = world.GetSelectedWallLevel();
+            int worksLevel = world.GetSelectedDefensiveBuildingLevel();
+            bool canWall = playerSettlement && wallLevel >= 0 && wallLevel < 10 &&
+                world.CanUpgradeSelectedDefense(true);
+            bool canWorks = playerSettlement && worksLevel >= 0 && worksLevel < 10 &&
+                world.CanUpgradeSelectedDefense(false);
+            GUI.enabled = canWall;
+            if (GUI.Button(new Rect(left + 14f, defenseTop, 220f, 48f),
+                "Fortify Walls  Lv." + Mathf.Max(0, wallLevel) + "\nW" +
+                (18 + Mathf.Max(0, wallLevel) * 12) + " S" + (22 + Mathf.Max(0, wallLevel) * 14) +
+                " I" + (2 + Mathf.Max(0, wallLevel) * 2) + " G" + (12 + Mathf.Max(0, wallLevel) * 10),
+                buttonStyle))
+            {
+                bool upgraded = world.TryUpgradeSelectedDefense(true);
+                feedback = upgraded ? "Settlement walls fortified." : "Wall upgrade failed.";
+            }
+            GUI.enabled = canWorks;
+            if (GUI.Button(new Rect(left + 242f, defenseTop, 220f, 48f),
+                "Defensive Works  Lv." + Mathf.Max(0, worksLevel) + "\nW" +
+                (24 + Mathf.Max(0, worksLevel) * 15) + " S" + (14 + Mathf.Max(0, worksLevel) * 10) +
+                " I" + (5 + Mathf.Max(0, worksLevel) * 4) + " G" + (12 + Mathf.Max(0, worksLevel) * 10),
+                buttonStyle))
+            {
+                bool upgraded = world.TryUpgradeSelectedDefense(false);
+                feedback = upgraded ? "Defensive works improved." : "Defensive upgrade failed.";
+            }
+            GUI.enabled = true;
+            GUI.Label(new Rect(left + 475f, defenseTop + 2f, panelWidth - 490f, 44f),
+                "Walls increase garrison protection. Defensive works improve the settlement's military infrastructure.",
+                bodyStyle);
+            GUI.Label(new Rect(left + 14, defenseTop + 51f, panelWidth - 28, 22),
+                feedback + "  " + stateHint, bodyStyle);
             GUI.Label(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
                 "Select a player-owned settlement on the map. Facility levels are capped at 5.", bodyStyle);
             GUI.matrix = previous;
