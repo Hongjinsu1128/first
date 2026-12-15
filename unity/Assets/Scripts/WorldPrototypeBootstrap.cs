@@ -1673,6 +1673,48 @@ namespace Eldoria.WorldPrototype
             return fieldStrength + GetPlayerGarrisonMilitaryStrength();
         }
 
+        public string GetFactionMilitaryComparisonSummary(int maxRows = 12)
+        {
+            if (factionHierarchy == null || territoryWorld == null)
+                return "MILITARY COMPARISON: unavailable";
+            var powers = new List<int>();
+            var rows = new List<string>();
+            int activeCount = 0;
+            for (int i = 0; i < factionHierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = factionHierarchy.Factions[i];
+                if (faction == null || faction.isEliminated) continue;
+                int fieldPower = 0;
+                if (faction.isPlayer)
+                {
+                    PrototypeArmyController playerArmy = FindObjectOfType<PrototypeArmyController>();
+                    fieldPower = playerArmy == null ? 0 : playerArmy.GetStrategicMilitaryStrength();
+                }
+                else if (aiNationSimulation != null)
+                    fieldPower = aiNationSimulation.GetMilitaryStrength(faction.factionId);
+                int garrisonPower = territoryWorld.GetFactionGarrisonMilitaryStrength(faction.factionId);
+                int totalPower = fieldPower + garrisonPower;
+                int fortification = territoryWorld.GetFactionFortificationRating(faction.factionId);
+                string row = faction.factionId + " [" + faction.rank.ToString().ToUpperInvariant() +
+                    "]  POWER " + totalPower + "  FIELD " + fieldPower +
+                    "  GARRISON " + garrisonPower + "  FORT " + fortification;
+                int insertAt = powers.Count;
+                while (insertAt > 0 && (powers[insertAt - 1] < totalPower ||
+                    (powers[insertAt - 1] == totalPower &&
+                     string.CompareOrdinal(rows[insertAt - 1], row) > 0))) insertAt--;
+                powers.Insert(insertAt, totalPower);
+                rows.Insert(insertAt, row);
+                activeCount++;
+            }
+            int shown = Mathf.Min(Mathf.Max(1, maxRows), rows.Count);
+            var visible = new string[shown];
+            for (int i = 0; i < shown; i++) visible[i] = (i + 1) + ". " + rows[i];
+            return "REALM MILITARY RANKING  /  " + activeCount + " ACTIVE FACTIONS\n" +
+                string.Join("\n", visible) +
+                (activeCount > shown ? "\n... AND " + (activeCount - shown) + " MORE" : "") +
+                "\nPOWER = FIELD ARMY + LOCAL GARRISONS; FORT = SEPARATE DEFENSIVE RATING";
+        }
+
         public bool CanRecruitSelectedGarrison(bool archers)
         {
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
