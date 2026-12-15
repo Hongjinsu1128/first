@@ -488,3 +488,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - AI-vs-AI frontline battle positioning now favors a more valuable border settlement when candidate positions are similarly reachable, while retaining distance as the primary consideration. Existing capital-protection rules remain unchanged.
 - No artificial army movement or unsupported war-goal behavior was added: this pass improves target selection and the existing frontline battle-position choice using the territory and campaign army systems already in place.
 - Unity compilation and runtime verification remain pending. Test several world seeds and faction counts, confirm stable personality across saves/reloads, ensure vassals and same-root factions are never selected, verify treaty protection and single-front limits, and compare target choices around capitals, cities, and narrow/wide borders.
+
+## Foundation 82 — campaign frontline objectives and conquest scoring
+
+- AI campaign armies now compare candidate border positions using travel distance, settlement value, garrison size, wall level, defensive building level, and loyalty. Distance remains the dominant factor, but when routes are comparable the AI prefers valuable, less-defended weak points instead of repeatedly selecting the most fortified tile.
+- The same target evaluation is used by AI-vs-AI campaigns and AI invasions against the player, so both campaign paths seek a practical frontline rather than choosing solely by proximity.
+- Successful territorial captures now award additional war score scaled by settlement tier, settlement presence, and capital status. This gives meaningful progress to capturing developed holdings rather than treating every battle result as equal.
+- Added a separate territorial war-score operation so conquest rewards do not incorrectly increment the war's battle count a second time. Battle count continues to represent resolved battles only.
+- Existing connected-territory capture rules, capital protection, garrison combat, cooldowns, and army retreat/reconciliation remain authoritative.
+- Unity compilation and runtime verification remain pending. Validate AI target choices against weak and heavily fortified border settlements, confirm score changes for ordinary tiles/towns/capitals, and ensure each resolved battle increments battle count exactly once.
