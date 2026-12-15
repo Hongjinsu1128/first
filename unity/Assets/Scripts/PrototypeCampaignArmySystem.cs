@@ -211,6 +211,8 @@ namespace Eldoria
             {
                 PrototypeWarRecord war = wars.Wars[i];
                 if (war == null || !war.isActive) continue;
+                if (wars.GetActiveWarForFaction(hierarchy, war.attackerId) != war ||
+                    wars.GetActiveWarForFaction(hierarchy, war.defenderId) != war) continue;
                 PrototypeFaction attackerFaction = hierarchy.Find(war.attackerId);
                 PrototypeFaction defenderFaction = hierarchy.Find(war.defenderId);
                 if (attackerFaction == null || defenderFaction == null ||
