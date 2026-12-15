@@ -389,8 +389,10 @@ namespace Eldoria.Editor
             playerDefenseAi.Nations[0].archers = 0;
             playerDefenseAi.Nations[0].cavalry = 0;
             var playerDefenseWars = new PrototypeWarSystem();
-            Check(playerDefenseWars.DeclareWar(playerDefenseHierarchy, playerDefenseTerritory,
-                "AI_001", "PLAYER", 0, out reason), "AI can declare a border war against the player");
+            bool playerDefenseWarDeclared = playerDefenseWars.DeclareWar(
+                playerDefenseHierarchy, playerDefenseTerritory, "AI_001", "PLAYER", 0, out reason);
+            Check(playerDefenseWarDeclared, "AI can declare a border war against the player");
+            if (!playerDefenseWarDeclared) return;
             var playerDefenseArmies = new PrototypeCampaignArmySystem();
             playerDefenseArmies.Initialize(playerDefenseHierarchy, playerDefenseTerritory);
             PrototypeTerritoryTile playerDefenseCapital = FindCapital(playerDefenseTerritory, "PLAYER");
@@ -405,7 +407,8 @@ namespace Eldoria.Editor
                 !playerDefenseBattles[0].territoryCaptured &&
                 playerDefenseCapital.loyalty < 100 &&
                 playerDefenseCapital.garrisonSpearmen == 0 &&
-                !playerDefenseTerritory.IsFactionEliminated("PLAYER"),
+                !playerDefenseTerritory.IsFactionEliminated("PLAYER");
+            Check(firstDefenseBattleValid,
                 "A nearby field army and local garrison fight together while the capital's loyalty falls");
             if (!firstDefenseBattleValid) return;
 
