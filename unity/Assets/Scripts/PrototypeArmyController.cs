@@ -503,7 +503,10 @@ namespace Eldoria.WorldPrototype
                     float dx = SampleHeight(wx + stepX, wz, groundY) - groundY;
                     float dz = SampleHeight(wx, wz + stepZ, groundY) - groundY;
                     float slope = Mathf.Sqrt(dx * dx + dz * dz) / Mathf.Max(0.01f, Mathf.Min(stepX, stepZ));
-                    walkable[index] = groundY > SeaLevel && slope <= maxWalkableSlope;
+                    bool territoryAllowed = worldBootstrap == null ||
+                        worldBootstrap.IsPlayerOwnedLandAtWorldPosition(wx, wz);
+                    walkable[index] = groundY > SeaLevel &&
+                        slope <= maxWalkableSlope && territoryAllowed;
                 }
             }
 
