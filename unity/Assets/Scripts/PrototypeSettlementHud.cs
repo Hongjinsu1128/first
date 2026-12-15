@@ -32,52 +32,63 @@ namespace Eldoria.WorldPrototype
 
         private void EnsureStyles()
         {
-            if (panelStyle != null) return;
-            panelStyle = new GUIStyle(GUI.skin.box)
-            {
-                alignment = TextAnchor.UpperLeft,
-                padding = new RectOffset(14, 14, 10, 10),
-                fontSize = 13
-            };
-            titleStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 17,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = new Color(0.94f, 0.84f, 0.61f) }
-            };
-            bodyStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 12,
-                wordWrap = true,
-                normal = { textColor = new Color(0.88f, 0.87f, 0.79f) }
-            };
-            resourceStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 13,
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = new Color(0.93f, 0.90f, 0.78f) }
-            };
-            buttonStyle = new GUIStyle(GUI.skin.button)
-            {
-                fontSize = 12,
-                fontStyle = FontStyle.Bold,
-                wordWrap = true,
-                fixedHeight = 48
-            };
-            campaignControlStyle = new GUIStyle(GUI.skin.button)
-            {
-                fontSize = 11,
-                fontStyle = FontStyle.Bold,
-                fixedHeight = 30
-            };
-            diagnosticsStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 12,
-                wordWrap = true,
-                alignment = TextAnchor.UpperLeft,
-                normal = { textColor = new Color(0.88f, 0.9f, 0.82f) }
-            };
+            // OnGUI can be invoked during editor skin/domain transitions. Rebuild
+            // each style independently instead of treating one style as proof
+            // that the entire style set is valid.
+            if (GUI.skin == null) return;
+
+            if (panelStyle == null)
+                panelStyle = new GUIStyle(GUI.skin.box ?? new GUIStyle())
+                {
+                    alignment = TextAnchor.UpperLeft,
+                    padding = new RectOffset(14, 14, 10, 10),
+                    fontSize = 13
+                };
+            if (titleStyle == null)
+                titleStyle = new GUIStyle(GUI.skin.label ?? new GUIStyle())
+                {
+                    fontSize = 17,
+                    fontStyle = FontStyle.Bold,
+                    normal = { textColor = new Color(0.94f, 0.84f, 0.61f) }
+                };
+            if (bodyStyle == null)
+                bodyStyle = new GUIStyle(GUI.skin.label ?? new GUIStyle())
+                {
+                    fontSize = 12,
+                    wordWrap = true,
+                    normal = { textColor = new Color(0.88f, 0.87f, 0.79f) }
+                };
+            if (resourceStyle == null)
+                resourceStyle = new GUIStyle(GUI.skin.label ?? new GUIStyle())
+                {
+                    fontSize = 13,
+                    fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.MiddleCenter,
+                    normal = { textColor = new Color(0.93f, 0.90f, 0.78f) }
+                };
+            if (buttonStyle == null)
+                buttonStyle = new GUIStyle(GUI.skin.button ?? new GUIStyle())
+                {
+                    fontSize = 12,
+                    fontStyle = FontStyle.Bold,
+                    wordWrap = true,
+                    fixedHeight = 48
+                };
+            if (campaignControlStyle == null)
+                campaignControlStyle = new GUIStyle(GUI.skin.button ?? new GUIStyle())
+                {
+                    fontSize = 11,
+                    fontStyle = FontStyle.Bold,
+                    fixedHeight = 30
+                };
+            if (diagnosticsStyle == null)
+                diagnosticsStyle = new GUIStyle(GUI.skin.label ?? new GUIStyle())
+                {
+                    fontSize = 12,
+                    wordWrap = true,
+                    alignment = TextAnchor.UpperLeft,
+                    normal = { textColor = new Color(0.88f, 0.9f, 0.82f) }
+                };
         }
 
         public bool IsPointerOverHud(Vector2 screenPosition)
@@ -98,8 +109,12 @@ namespace Eldoria.WorldPrototype
         private void OnGUI()
         {
             if (world == null) world = GetComponent<WorldPrototypeBootstrap>();
-            if (world == null) return;
+            if (world == null || GUI.skin == null) return;
             EnsureStyles();
+            if (panelStyle == null || titleStyle == null || bodyStyle == null ||
+                buttonStyle == null || resourceStyle == null ||
+                campaignControlStyle == null || diagnosticsStyle == null)
+                return;
 
             float scale = Mathf.Clamp(Screen.width / 1500f, 0.72f, 1.15f);
             Matrix4x4 previous = GUI.matrix;
