@@ -566,7 +566,9 @@ namespace Eldoria.WorldPrototype
             if (territoryWorld == null) territoryWorld = new PrototypeTerritoryWorld();
             if (!territoryWorld.Generate(width, height, seed, ids, land, terrain))
             {
-                Debug.LogError("ELDORIA: unable to generate faction territory on the current land mask.");
+                Debug.LogError("ELDORIA: unable to generate faction territory. " +
+                    (territoryWorld == null ? "Territory world was not initialized." :
+                        territoryWorld.generationFailureReason));
                 territoryWorld = null;
                 return;
             }
