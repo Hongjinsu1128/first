@@ -693,15 +693,21 @@ namespace Eldoria.WorldPrototype
 
         public bool IsPlayerRealmFaction(string factionId)
         {
-            if (string.IsNullOrEmpty(factionId) || factionHierarchy == null) return false;
+            return IsFactionInPlayerRealm(factionHierarchy, factionId);
+        }
+
+        public static bool IsFactionInPlayerRealm(
+            PrototypeFactionHierarchy hierarchy, string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || hierarchy == null) return false;
             var visited = new HashSet<string>();
             string currentId = factionId;
-            int maximumDepth = factionHierarchy.Factions == null ? 0 : factionHierarchy.Factions.Count;
+            int maximumDepth = hierarchy.Factions == null ? 0 : hierarchy.Factions.Count;
             for (int depth = 0; depth <= maximumDepth; depth++)
             {
                 if (currentId == "PLAYER") return true;
                 if (!visited.Add(currentId)) return false;
-                PrototypeFaction faction = factionHierarchy.Find(currentId);
+                PrototypeFaction faction = hierarchy.Find(currentId);
                 if (faction == null || faction.isEliminated || string.IsNullOrEmpty(faction.overlordId))
                     return false;
                 currentId = faction.overlordId;
