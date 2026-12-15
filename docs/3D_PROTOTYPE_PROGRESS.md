@@ -899,3 +899,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 219. The scheduling check occurs before army lookup, movement, siege preparation, and battle resolution, preventing one army from being used in multiple simultaneous battles.
 - 220. Player-frontier defense remains independently processed, so separate AI attackers can still pressure the player's borders without requiring multiple AI field-army records for one faction.
 - Static source checks only. Unity compilation, legacy multi-war save fixtures, queue progression after peace, and player multi-attacker regression remain pending.
+
+
+## Foundations 221–225 — war exhaustion follows the active front
+
+- 221. AI peace evaluation now uses the same primary-front ownership check as AI campaign army movement and battle resolution.
+- 222. A legacy queued war cannot independently trigger an AI peace decision while either sovereign is committed to an earlier active front.
+- 223. War-score settlements, safe border-transfer attempts, and war-exhaustion peace remain unchanged for the primary active front.
+- 224. This prevents a dormant legacy war from ending through battle-count or duration thresholds while its armies are engaged elsewhere.
+- 225. The campaign now uses one consistent primary-war selection rule for AI war movement, battle resolution, and AI peace evaluation. Static source checks only; Unity compile and queued-war progression tests remain pending.
