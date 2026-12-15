@@ -720,6 +720,48 @@ namespace Eldoria
             return concluded;
         }
 
+        public int GetQueuedWarCount(PrototypeFactionHierarchy hierarchy)
+        {
+            if (hierarchy == null) return 0;
+            int count = 0;
+            var seen = new HashSet<string>();
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord war = wars[i];
+                if (war == null || !war.isActive) continue;
+                string[] roots = { war.attackerId, war.defenderId };
+                for (int r = 0; r < roots.Length; r++)
+                {
+                    string rootId = roots[r];
+                    if (!hierarchy.IsSovereign(rootId) || !seen.Add(rootId)) continue;
+                    count += GetQueuedWarsForFaction(hierarchy, rootId).Count;
+                }
+            }
+            return count;
+        }
+
+        public int GetOldestQueuedWarAge(PrototypeFactionHierarchy hierarchy, int currentTurn)
+        {
+            if (hierarchy == null) return 0;
+            int oldest = 0;
+            var seen = new HashSet<string>();
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord war = wars[i];
+                if (war == null || !war.isActive) continue;
+                string[] roots = { war.attackerId, war.defenderId };
+                for (int r = 0; r < roots.Length; r++)
+                {
+                    string rootId = roots[r];
+                    if (!hierarchy.IsSovereign(rootId) || !seen.Add(rootId)) continue;
+                    List<PrototypeWarRecord> queued = GetQueuedWarsForFaction(hierarchy, rootId);
+                    for (int q = 0; q < queued.Count; q++)
+                        oldest = Mathf.Max(oldest, Mathf.Max(0, currentTurn - queued[q].declaredTurn));
+                }
+            }
+            return oldest;
+        }
+
         public List<string> GetWarQueueIntegrityIssues(PrototypeFactionHierarchy hierarchy)
         {
             var issues = new List<string>();
