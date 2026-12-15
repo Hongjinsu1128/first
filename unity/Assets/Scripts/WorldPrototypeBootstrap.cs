@@ -182,6 +182,9 @@ namespace Eldoria.WorldPrototype
                     for (int i = 0; i < releasedVassals.Count; i++)
                         RecordCampaignEvent(releasedVassals[i] +
                             " regained independence after its overlord's ruler rank and vassal capacity declined.");
+                    List<string> realmStability = factionHierarchy.ReconcileAiRealmStability();
+                    for (int i = 0; i < realmStability.Count; i++)
+                        RecordCampaignEvent(realmStability[i]);
                 }
                 if (diplomacySystem != null)
                     diplomacySystem.AdvanceHour(territoryWorld.turn, territoryWorld, warSystem, factionHierarchy);
