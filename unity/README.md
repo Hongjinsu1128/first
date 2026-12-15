@@ -31,7 +31,7 @@ Open this `unity/` directory as the Unity project root. On the first editor laun
 1. Open the `unity/` folder in Unity Editor `6000.6.12f1` and allow package resolution and compilation to finish.
 2. If the scene was not generated automatically, use `ELDORIA > Setup World Prototype Scene`.
 3. Open `Assets/Scenes/EldoriaWorldPrototype.unity` and press Play.
-4. Use WASD/arrow keys to pan, middle mouse drag to pan, right mouse drag to rotate, and the wheel to zoom. Select land/settlements to inspect and use the management panel; army controls are in the Military tab.
+4. Use WASD/arrow keys to pan, middle mouse drag to pan, right mouse drag to rotate, and the wheel to zoom. Select land/settlements to inspect and use the management panel; army controls are in the Military tab. The top bar includes manual Save, Load, and Pause/Resume controls; campaigns also autosave once per in-game day.
 
 ## Validation
 Use `Eldoria > Validation > Run All Campaign Checks` to run the editor-side campaign rule checks. Unity compilation, package resolution, scene behavior, and play-mode tests must still be checked in Unity Editor 6000.6.12f1. A GitHub source review or static syntax check is not a substitute for an Editor compile.
