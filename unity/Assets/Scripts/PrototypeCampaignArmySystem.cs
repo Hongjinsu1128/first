@@ -157,11 +157,16 @@ namespace Eldoria
                 int attackingPower = attacker.MilitaryStrength;
                 int defendingPower = defender.MilitaryStrength +
                     battleTile.garrisonSpearmen + battleTile.garrisonArchers;
-                if (attackingPower < 40 && attackingPower * 100 < defendingPower * 38)
+                bool severelyOutmatched = attackingPower < 40 &&
+                    attackingPower * 100 < defendingPower * 38;
+                bool unpreparedForSiege = battleTile.wallLevel >= 4 &&
+                    attacker.rams + attacker.catapults <= 0 &&
+                    attackingPower * 100 < defendingPower * 125;
+                if (severelyOutmatched || unpreparedForSiege)
                 {
                     RetreatToSafeSettlement(territory, attackerArmy, war.attackerId);
                     attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
-                    attackerArmy.cooldownUntilTurn = currentTurn + 3;
+                    attackerArmy.cooldownUntilTurn = currentTurn + (unpreparedForSiege ? 4 : 3);
                     attackerArmy.lastBattleTurn = currentTurn;
                     battles.Add(new PrototypeCampaignBattleResult {
                         attackerId=war.attackerId, defenderId=war.defenderId,
