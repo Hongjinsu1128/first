@@ -43,6 +43,13 @@ namespace Eldoria
             return null;
         }
 
+        private static int GetTreatyEndTurn(int startTurn, PrototypeTreatyType treaty)
+        {
+            int duration = treaty == PrototypeTreatyType.Alliance ? 36 : 24;
+            long endTurn = (long)startTurn + duration;
+            return endTurn > int.MaxValue ? int.MaxValue : (int)endTurn;
+        }
+
         private PrototypeDiplomacyRelation GetOrCreate(string a, string b)
         {
             PrototypeDiplomacyRelation relation = FindRelation(a, b);
@@ -67,7 +74,7 @@ namespace Eldoria
         {
             PrototypeDiplomacyRelation relation = FindRelation(factionA, factionB);
             if (relation == null || relation.treaty == PrototypeTreatyType.None ||
-                relation.endTurn < currentTurn) return PrototypeTreatyType.None;
+                relation.endTurn <= currentTurn) return PrototypeTreatyType.None;
             return relation.treaty;
         }
 
@@ -129,7 +136,7 @@ namespace Eldoria
 
             relation.treaty = treaty;
             relation.startTurn = Mathf.Max(0, currentTurn);
-            relation.endTurn = relation.startTurn + (treaty == PrototypeTreatyType.Alliance ? 36 : 24);
+            relation.endTurn = GetTreatyEndTurn(relation.startTurn, treaty);
             relation.lastInteractionTurn = relation.startTurn;
             relation.relationScore = Mathf.Clamp(relation.relationScore + 10, -100, 100);
             reason = treaty + " formed until campaign turn " + relation.endTurn +
@@ -160,7 +167,7 @@ namespace Eldoria
             {
                 PrototypeDiplomacyRelation relation = relations[i];
                 if (relation == null) continue;
-                if (relation.treaty != PrototypeTreatyType.None && relation.endTurn < currentTurn)
+                if (relation.treaty != PrototypeTreatyType.None && relation.endTurn <= currentTurn)
                 {
                     relation.treaty = PrototypeTreatyType.None;
                     relation.relationScore = Mathf.Clamp(relation.relationScore - 5, -100, 100);
@@ -262,7 +269,7 @@ namespace Eldoria
                     if (b == null || b.isPlayer || !b.IsIndependent ||
                         (wars != null && wars.GetActiveWar(a.factionId, b.factionId) != null)) continue;
                     PrototypeDiplomacyRelation relation = GetOrCreate(a.factionId, b.factionId);
-                    if (relation.treaty != PrototypeTreatyType.None && relation.endTurn >= currentTurn) continue;
+                    if (relation.treaty != PrototypeTreatyType.None && relation.endTurn > currentTurn) continue;
                     bool sharedEnemy = wars != null && wars.SharesActiveEnemy(a.factionId, b.factionId);
                     int doctrineA = GetDiplomaticDoctrine(a.factionId);
                     int doctrineB = GetDiplomaticDoctrine(b.factionId);
@@ -281,7 +288,7 @@ namespace Eldoria
                     if (desired == PrototypeTreatyType.None) continue;
                     relation.treaty = desired;
                     relation.startTurn = Mathf.Max(0, currentTurn);
-                    relation.endTurn = relation.startTurn + (desired == PrototypeTreatyType.Alliance ? 36 : 24);
+                    relation.endTurn = GetTreatyEndTurn(relation.startTurn, desired);
                     relation.lastInteractionTurn = relation.startTurn;
                 }
             }
@@ -383,7 +390,7 @@ namespace Eldoria
                     relation.startTurn < -1 || relation.endTurn < -1 ||
                     relation.lastInteractionTurn < -1 || relation.lastWarConclusionTurn < -1 ||
                     (relation.treaty != PrototypeTreatyType.None &&
-                     relation.endTurn < relation.startTurn))
+                     relation.endTurn <= relation.startTurn))
                     issues.Add("Diplomacy relation " + i + " has invalid timeline or score values.");
             }
             return issues;
@@ -419,7 +426,7 @@ namespace Eldoria
                     !Enum.IsDefined(typeof(PrototypeTreatyType), r.treaty) ||
                     r.startTurn < -1 || r.endTurn < -1 || r.lastInteractionTurn < -1 ||
                     r.lastWarConclusionTurn < -1 ||
-                    (r.treaty != PrototypeTreatyType.None && r.endTurn < r.startTurn) ||
+                    (r.treaty != PrototypeTreatyType.None && r.endTurn <= r.startTurn) ||
                     !keys.Add(PairKey(r.factionA, r.factionB))) return false;
                 copy.Add(new PrototypeDiplomacyRelation {
                     factionA=r.factionA, factionB=r.factionB, relationScore=r.relationScore,
