@@ -402,3 +402,16 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Territory details display development level alongside population, specialization, tier, and prosperity.
 - Development level is persisted in campaign save copies and validated during restore.
 - Validation pending in Unity: inspect all five district types at development levels 1–5, verify marker rebuild after daily development changes, profile object counts with 45–54 factions, and test save/load migration for older campaigns. These district props are prototype representations; final modular building art and performance batching remain future work.
+
+## Foundation 74 — persistent settlement facilities and construction
+
+- Added six persistent facility tracks to each settlement: farms, lumberyards, quarries, mines, markets, and pasture facilities. Each track supports five levels.
+- Starting capitals and towns receive a small initial facility appropriate to their geographic specialization. Newly founded settlements also receive a starter facility.
+- Settlement production now includes facility output on top of the existing terrain and specialization yields.
+- AI economic decisions now upgrade facilities on actual owned settlements instead of only incrementing abstract economy counters. Food security develops farms; timber, stone, iron, and gold shortages develop their corresponding facilities; prestige investment develops markets.
+- When a campaign territory map is active, AI production uses the territory model as its authoritative source, avoiding duplicate output from both abstract counters and physical facilities. The abstract economy remains available for mapless simulation tests.
+- Added a targeted player construction API for the currently selected owned settlement. It checks resource costs, spends food/wood/stone/iron/gold, upgrades the selected facility, refreshes settlement visuals, and updates the territory inspection text. Facility IDs: 0 farm, 1 lumberyard, 2 quarry, 3 mine, 4 market, 5 pasture.
+- Settlement markers now display dedicated facility structures whose scale reflects facility level. Territory inspection shows all six facility levels.
+- Facility levels are included in both save-copy and restore-copy data and validated to remain within 0–5.
+- Web-game code was not copied wholesale: the Unity campaign already has its own territory, AI, and resource contracts. The existing AI construction priorities were retained and connected to persistent Unity settlement facilities instead of introducing a parallel web-game economy.
+- Validation pending in Unity: compile, start a new campaign, inspect a player settlement, invoke the selected-facility construction API from the campaign UI, advance AI hours, and verify save/load preserves all facility levels. Balance values remain prototype tuning.
