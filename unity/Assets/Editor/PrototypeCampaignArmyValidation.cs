@@ -201,8 +201,7 @@ namespace Eldoria.Editor
                 ? territory.GetTile(capturedX, capturedZ) : null;
             Check(frontierCaptured && capturedTile != null &&
                 capturedTile.ownerFactionId == "AI_001" && !capturedTile.isCapital &&
-                territory.HasConnectedOwnership("AI_001") &&
-                territory.HasConnectedOwnership("AI_002"),
+                territory.HasValidTerritoryOwnership(),
                 "A victorious army completes the assault, breaks the garrison and captures a connected non-capital border tile after loyalty reaches zero (battles " +
                 assaultBattles + ", captured " + frontierCaptured + ")");
             PrototypeWarRecord campaignWar = wars.GetActiveWar("AI_001", "AI_002");
