@@ -420,7 +420,7 @@ This is presentation-only blockout work. It does not change campaign map size, d
 
 - Added a compact in-game campaign HUD with a top resource/economy strip and a settlement-management panel.
 - Selecting a player-owned settlement exposes six facility actions: farm, lumberyard, quarry, mine, market, and pasture.
-- Each action displays the current facility level and its calculated upgrade costs; clicking invokes the existing authoritative upgrade API, which validates ownership, level cap, and available resources before charging the player.
+- Each action displays the current facility level and its calculated upgrade costs; unaffordable or max-level actions are disabled, and clicking invokes the existing authoritative upgrade API, which validates ownership, level cap, and available resources before charging the player.
 - The HUD is attached automatically by the world bootstrap and uses Unity's built-in IMGUI, avoiding a new UI package dependency. It is an initial functional interface; final visual polish and responsive layout should be reviewed in the Unity editor.
 - Added a read-only selected-facility-level accessor to keep UI presentation separate from territory data ownership.
 - Added dedicated capital economic-district visuals: upgraded farms, lumberyards, quarries, mines, markets, and pastures now appear as distinct structures around the player's hilltop keep and refresh immediately after a successful capital upgrade.
