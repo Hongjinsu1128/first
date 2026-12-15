@@ -391,6 +391,7 @@ namespace Eldoria
                     !Enum.IsDefined(typeof(PrototypeTreatyType), r.treaty) ||
                     r.startTurn < -1 || r.endTurn < -1 || r.lastInteractionTurn < -1 ||
                     r.lastWarConclusionTurn < -1 ||
+                    r.lastWarConclusionTurn > r.lastInteractionTurn ||
                     (r.treaty != PrototypeTreatyType.None && r.endTurn < r.startTurn) ||
                     !keys.Add(PairKey(r.factionA, r.factionB))) return false;
                 copy.Add(new PrototypeDiplomacyRelation {
