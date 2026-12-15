@@ -523,3 +523,38 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Recruitment is bounded by settlement-scaled siege limits, cavalry limits, and doctrine-specific composition thresholds. Existing generic recruitment and defensive investment remain available when the preferred doctrine investment is unavailable.
 - No new save fields or campaign data migration were introduced.
 - Unity compilation and runtime verification remain pending. Compare the four doctrine compositions over several campaign years, confirm industrial siege units affect battle outcomes, verify cavalry and archers persist through save/load and casualties, and check that food shortages and wartime recovery still take precedence.
+
+## Foundation 86 — siege equipment and fortification damage
+
+- AI field armies now apply additional settlement damage from their existing siege inventory after the normal battle resolution: battering rams contribute wall damage, while catapults contribute wall and defensive-work damage.
+- Siege damage is applied to the authoritative territory wall/building levels, so it affects later battles and the existing settlement visuals rather than creating a separate siege-health track.
+- Battle results now report additional siege wall and defensive-work damage. Player frontier-defense battles use the same siege calculation for attacking AI armies.
+- Damage is capped per battle to prevent large siege inventories from deleting fortifications in a single campaign tick. No new save fields were introduced.
+
+## Foundation 87 — AI field-army withdrawal and regrouping
+
+- In AI-vs-AI wars, an attacking field army withdraws when its weighted mobile strength is below the minimum readiness threshold and is severely outmatched by the opposing field army plus the local garrison.
+- A withdrawing army relocates to a friendly holding selected by distance, settlement development, fortifications, and capital status, then enters Regroup with a three-turn cooldown.
+- Withdrawal is recorded as a campaign event, not as a resolved battle: it does not add battle count or war score and causes no artificial casualties.
+- This is a conservative first-pass retreat rule for AI-vs-AI fronts; player-directed field movement and player-vs-AI defense behavior remain unchanged.
+
+## Foundation 88 — AI war exhaustion and stalemate peace
+
+- AI-vs-AI wars that remain indecisive for 48 campaign hours can now conclude in white peace without transferring territory.
+- Wars with a decisive score continue to seek a connected non-capital border transfer. If no safe transfer can be made after 72 campaign hours, the war can end without a forced territorial transfer.
+- Peace decisions are deterministic and use the existing war score, declaration turn, and territory-transfer rules. No additional war-state fields or save migration are required.
+- Wars involving the player are not automatically ended by this AI exhaustion rule.
+
+## Foundation 89 — doctrine-aware AI diplomacy
+
+- AI treaty preferences now reflect the same stable faction-ID doctrine used by the economic and military systems.
+- A mercantile faction lowers the relationship threshold for a trade pact; a martial faction is more cautious about trade and non-aggression agreements but is more willing to form an alliance when both realms share an active enemy.
+- Treaty durations, diplomatic relation limits, shared-enemy checks, sovereign eligibility, and existing treaty validation remain unchanged.
+- Doctrine is derived deterministically and adds no serialized diplomacy or personality fields.
+
+## Foundation 90 — campaign chronicle for siege and withdrawals
+
+- Campaign battle events now include additional siege wall and defensive-work damage when siege equipment contributes to the assault.
+- AI withdrawals are logged as strategic regrouping events rather than being mislabeled as battles.
+- Existing peace-resolution events continue to be recorded in the chronicle, so siege progress, tactical withdrawals, conquests, and negotiated endings are visible in the same campaign history.
+- Unity compilation, multi-faction runtime balance, siege damage pacing, retreat/recovery cycles, stalemate timing, treaty formation rates, and save/load regression checks remain pending.
