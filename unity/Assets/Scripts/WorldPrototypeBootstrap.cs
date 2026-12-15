@@ -2665,6 +2665,61 @@ namespace Eldoria.WorldPrototype
                             new Vector3(tower * footprint * 0.62f, 0.58f, footprint * 0.42f),
                             new Vector3(0.16f, 0.72f, 0.16f), new Color(0.40f, 0.41f, 0.42f));
                 }
+                // Small district props communicate the settlement's economic identity.
+                // Their count follows the persistent development level, not a random visual roll.
+                int development = Mathf.Clamp(tile.settlementDevelopmentLevel, 1, 5);
+                for (int building = 0; building < development; building++)
+                {
+                    float side = building % 2 == 0 ? -1f : 1f;
+                    float row = building / 2;
+                    Vector3 districtPosition = new Vector3(
+                        side * (footprint * (0.72f + row * 0.18f)),
+                        0.12f,
+                        -footprint * (0.72f + row * 0.24f));
+                    switch (tile.settlementSpecialization)
+                    {
+                        case 0: // Agriculture: cultivated field plots.
+                            CreatePrimitive(settlement, PrimitiveType.Cube, "Farm Plot",
+                                districtPosition, new Vector3(0.30f, 0.035f, 0.22f),
+                                new Color(0.39f, 0.48f, 0.25f));
+                            break;
+                        case 1: // Forestry: timber stacks and a saw shed.
+                            CreatePrimitive(settlement, PrimitiveType.Cylinder, "Timber Stack",
+                                districtPosition, new Vector3(0.12f, 0.18f, 0.12f),
+                                new Color(0.35f, 0.22f, 0.12f));
+                            break;
+                        case 2: // Mining: stone stockpiles.
+                            CreatePrimitive(settlement, PrimitiveType.Cube, "Ore Stockpile",
+                                districtPosition, new Vector3(0.22f, 0.16f, 0.20f),
+                                new Color(0.42f, 0.43f, 0.44f));
+                            break;
+                        case 3: // Trade: market stalls.
+                            CreatePrimitive(settlement, PrimitiveType.Cube, "Market Stall",
+                                districtPosition, new Vector3(0.24f, 0.18f, 0.20f),
+                                new Color(0.55f, 0.39f, 0.22f));
+                            CreatePrimitive(settlement, PrimitiveType.Cube, "Market Canopy",
+                                districtPosition + new Vector3(0f, 0.13f, 0f),
+                                new Vector3(0.28f, 0.035f, 0.24f), factionColor);
+                            break;
+                        default: // Pastoral: pens and barns.
+                            CreatePrimitive(settlement, PrimitiveType.Cube, "Livestock Pen",
+                                districtPosition, new Vector3(0.28f, 0.10f, 0.24f),
+                                new Color(0.48f, 0.40f, 0.27f));
+                            break;
+                    }
+                }
+                // Developed towns gain a few surrounding homes, making population scale legible.
+                int homes = Mathf.Clamp(development + tier - 2, 0, 6);
+                for (int home = 0; home < homes; home++)
+                {
+                    float angle = home * 2.39996f;
+                    Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) *
+                        footprint * (1.05f + (home % 2) * 0.22f);
+                    CreatePrimitive(settlement, PrimitiveType.Cube, "Residential House",
+                        offset + new Vector3(0f, 0.10f, 0f),
+                        new Vector3(0.20f, 0.20f, 0.18f),
+                        new Color(0.38f, 0.29f, 0.21f));
+                }
                 if (capital)
                     CreatePrimitive(settlement, PrimitiveType.Cube, "Keep Gate",
                         new Vector3(0f, 0.24f, footprint * 0.72f),
