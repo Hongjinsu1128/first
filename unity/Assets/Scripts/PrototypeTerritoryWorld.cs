@@ -204,7 +204,8 @@ namespace Eldoria
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
-                if (tile == null || !tile.isLand || string.IsNullOrEmpty(tile.settlementId)) continue;
+                if (tile == null || !tile.isLand || string.IsNullOrEmpty(tile.settlementId) ||
+                    string.IsNullOrEmpty(tile.ownerFactionId)) continue;
                 if (tile.settlementTier <= 0) tile.settlementTier = tile.isCapital ? 4 : 1;
                 if (tile.settlementPopulation <= 0)
                     tile.settlementPopulation = tile.isCapital ? 15000 : tile.settlementTier == 2 ? 2800 : 420;
