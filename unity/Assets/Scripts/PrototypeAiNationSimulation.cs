@@ -432,6 +432,27 @@ namespace Eldoria
                     return "Accumulating materials for prestige development.";
                 }
                 case PrototypeAiStrategicGoal.StrengthenArmy:
+                    PrototypeTerritoryTile defenseSite;
+                    int defenseWood, defenseStone, defenseIron, defenseGold;
+                    if (territoryWorld != null && n.wood >= 30 && n.stone >= 25 && n.iron >= 4 && n.gold >= 20 &&
+                        territoryWorld.TryUpgradeSettlementDefense(n.factionId, true,
+                            n.wood, n.stone, n.iron, n.gold, out defenseSite,
+                            out defenseWood, out defenseStone, out defenseIron, out defenseGold))
+                    {
+                        n.wood -= defenseWood; n.stone -= defenseStone;
+                        n.iron -= defenseIron; n.gold -= defenseGold;
+                        return "Fortified " + (defenseSite.isCapital ? "the capital" : "a settlement") +
+                            " at " + defenseSite.x + ", " + defenseSite.z + ".";
+                    }
+                    if (territoryWorld != null && n.wood >= 40 && n.stone >= 20 && n.iron >= 8 && n.gold >= 20 &&
+                        territoryWorld.TryUpgradeSettlementDefense(n.factionId, false,
+                            n.wood, n.stone, n.iron, n.gold, out defenseSite,
+                            out defenseWood, out defenseStone, out defenseIron, out defenseGold))
+                    {
+                        n.wood -= defenseWood; n.stone -= defenseStone;
+                        n.iron -= defenseIron; n.gold -= defenseGold;
+                        return "Expanded defensive works at " + defenseSite.x + ", " + defenseSite.z + ".";
+                    }
                     if (n.food >= 140 && n.iron >= 8 && n.gold >= 18 &&
                         n.archers < Mathf.CeilToInt(n.spearmen * 0.6f))
                     {
