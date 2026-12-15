@@ -208,10 +208,21 @@ namespace Eldoria.WorldPrototype
                 List<PrototypeAiDiplomacyDecision> vassalDecisions =
                     PrototypeFactionDiplomacy.EvaluateAutonomousVassalOffers(
                         factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem);
+                bool hierarchyChangedByVassalOffers = false;
                 for (int i = 0; i < vassalDecisions.Count; i++)
                     if (vassalDecisions[i].accepted)
+                    {
+                        hierarchyChangedByVassalOffers = true;
                         RecordCampaignEvent(vassalDecisions[i].candidateId + " became a vassal of " +
                             vassalDecisions[i].overlordId + ".");
+                    }
+                if (hierarchyChangedByVassalOffers && warSystem != null)
+                {
+                    List<string> postOfferWarChanges = warSystem.ReconcileSovereignWars(
+                        factionHierarchy, territoryWorld.turn);
+                    for (int i = 0; i < postOfferWarChanges.Count; i++)
+                        RecordCampaignEvent(postOfferWarChanges[i]);
+                }
                 if (diplomacySystem != null)
                 {
                     List<string> realmDiplomacy = diplomacySystem.ReconcilePoliticalRelations(
