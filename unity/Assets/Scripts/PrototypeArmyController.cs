@@ -831,6 +831,7 @@ namespace Eldoria.WorldPrototype
             DrawRealmRoster();
             GUILayout.Label(worldBootstrap.GetAiNationSummary(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetWarSystemSummary() + "  •  " + worldBootstrap.GetPlayerWarSummary(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetCampaignDiagnosticsSummary(), campaignMutedStyle);
             GUILayout.Label(worldBootstrap.GetPlayerVassalSummary(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetPlayerDiplomacySummary(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
