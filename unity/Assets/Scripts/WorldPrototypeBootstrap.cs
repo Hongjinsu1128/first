@@ -226,7 +226,9 @@ namespace Eldoria.WorldPrototype
                     else
                     {
                         RecordCampaignEvent(battle.attackerId + " fought " + battle.defenderId +
-                            "; " + battle.winner + " / LOCAL GARRISON -" + battle.garrisonCasualties +
+                            "; " + battle.winner +
+                            (battle.supportingVassals > 0 ? " / VASSAL LEVIES " + battle.supportingVassalIds : string.Empty) +
+                            " / LOCAL GARRISON -" + battle.garrisonCasualties +
                             " (" + battle.garrisonSurvivors + " remain)" +
                             (battle.siegeWallDamage > 0 || battle.siegeBuildingDamage > 0
                                 ? " / SIEGE WALL -" + battle.siegeWallDamage +
@@ -258,7 +260,9 @@ namespace Eldoria.WorldPrototype
                         else playerArmy.RecordCampaignDefenseResult(summary);
                     }
                     RecordCampaignEvent(battle.attackerId + " attacked PLAYER's frontier; " +
-                        battle.winner + " / GARRISON -" + battle.garrisonCasualties +
+                        battle.winner +
+                        (battle.supportingVassals > 0 ? " / PLAYER VASSAL LEVIES " + battle.supportingVassalIds : string.Empty) +
+                        " / GARRISON -" + battle.garrisonCasualties +
                         " (" + battle.garrisonSurvivors + " remain)" +
                         (battle.siegeWallDamage > 0 || battle.siegeBuildingDamage > 0
                             ? " / SIEGE WALL -" + battle.siegeWallDamage +
