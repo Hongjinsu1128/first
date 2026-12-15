@@ -1757,7 +1757,7 @@ namespace Eldoria.WorldPrototype
             // This makes repeated Load operations idempotent instead of stacking bonuses.
             InitializePrototypeEconomy();
             economyHourTimer = 0f;
-            if (campaignEndgame.outcome != PrototypeCampaignOutcome.InProgress) Time.timeScale = 0f;
+            Time.timeScale = campaignEndgame.outcome == PrototypeCampaignOutcome.InProgress ? 1f : 0f;
             fractionalFoodUpkeep = 0f;
             for (int i = 0; i < fractionalProduction.Length; i++) fractionalProduction[i] = 0f;
             if (save.saveVersion >= 3)
