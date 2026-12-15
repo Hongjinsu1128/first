@@ -71,6 +71,33 @@ namespace Eldoria
             return result;
         }
 
+        public bool IsSovereign(string factionId)
+        {
+            PrototypeFaction faction = Find(factionId);
+            return faction != null && !faction.isEliminated && faction.IsIndependent;
+        }
+
+        public bool AreInSameRealm(string factionA, string factionB)
+        {
+            string rootA = GetPoliticalRoot(factionA);
+            string rootB = GetPoliticalRoot(factionB);
+            return !string.IsNullOrEmpty(rootA) && rootA == rootB;
+        }
+
+        public List<PrototypeFaction> GetRealmMembers(string factionId)
+        {
+            var members = new List<PrototypeFaction>();
+            string rootId = GetPoliticalRoot(factionId);
+            if (string.IsNullOrEmpty(rootId)) return members;
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction member = factions[i];
+                if (member == null || member.isEliminated) continue;
+                if (GetPoliticalRoot(member.factionId) == rootId) members.Add(member);
+            }
+            return members;
+        }
+
         public string GetPoliticalRoot(string factionId)
         {
             PrototypeFaction current = Find(factionId);
