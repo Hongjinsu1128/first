@@ -475,6 +475,42 @@ namespace Eldoria
                         n.iron -= 10; n.gold -= 20; n.spearmen += 8;
                         return "Recruited a spear company to rebuild the field army.";
                     }
+                    int militaryDoctrine = GetEconomicDoctrine(n.factionId);
+                    // Stable doctrines shape the mobile force before additional static defenses.
+                    // These units already participate in PrototypeForce combat and campaign saves.
+                    if (militaryDoctrine == 2 && n.food >= 180 && n.wood >= 30 &&
+                        n.iron >= 15 && n.gold >= 30 &&
+                        n.rams < Mathf.Max(1, n.settlements / 3))
+                    {
+                        n.wood -= 30; n.iron -= 15; n.gold -= 30; n.rams++;
+                        return "Industrial doctrine assembled a battering ram for siege operations.";
+                    }
+                    if (militaryDoctrine == 2 && n.food >= 200 && n.wood >= 40 &&
+                        n.iron >= 20 && n.gold >= 40 &&
+                        n.rams >= Mathf.Max(1, n.settlements / 3) &&
+                        n.catapults < Mathf.Max(1, n.settlements / 5))
+                    {
+                        n.wood -= 40; n.iron -= 20; n.gold -= 40; n.catapults++;
+                        return "Industrial doctrine deployed a field catapult for siege operations.";
+                    }
+                    if (militaryDoctrine == 3 && n.food >= 160 && n.iron >= 18 &&
+                        n.gold >= 35 && n.cavalry < Mathf.Max(3, n.spearmen / 3))
+                    {
+                        n.iron -= 18; n.gold -= 35; n.cavalry += 3;
+                        return "Martial doctrine raised a heavier cavalry patrol.";
+                    }
+                    if (militaryDoctrine == 1 && n.food >= 140 && n.iron >= 8 &&
+                        n.gold >= 18 && n.archers < Mathf.CeilToInt(n.spearmen * 0.85f))
+                    {
+                        n.iron -= 8; n.gold -= 18; n.archers += 6;
+                        return "Mercantile doctrine funded a professional archer company.";
+                    }
+                    if (militaryDoctrine == 0 && n.food >= 100 && n.iron >= 10 &&
+                        n.gold >= 20 && n.spearmen < Mathf.Max(16, n.settlements * 12))
+                    {
+                        n.iron -= 10; n.gold -= 20; n.spearmen += 8;
+                        return "Agrarian doctrine maintained a dependable spear levy.";
+                    }
                     PrototypeTerritoryTile garrisonSite;
                     int garrisonUnits, garrisonFood, garrisonIron, garrisonGold;
                     if (territoryWorld != null && n.food >= 140 && n.iron >= 6 && n.gold >= 14 &&
