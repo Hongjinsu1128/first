@@ -588,7 +588,12 @@ namespace Eldoria
                     (war.attackerId != rootId && war.defenderId != rootId)) continue;
                 string opponent = war.attackerId == rootId ? war.defenderId : war.attackerId;
                 int relativeScore = war.attackerId == rootId ? war.warScore : -war.warScore;
-                parts.Add(opponent + " (" + (relativeScore >= 0 ? "+" : "") + relativeScore + ")");
+                string queueLabel = string.Empty;
+                if (opponent != "PLAYER" &&
+                    GetActiveWarForFaction(hierarchy, opponent) != war)
+                    queueLabel = " — QUEUED";
+                parts.Add(opponent + " (" + (relativeScore >= 0 ? "+" : "") +
+                    relativeScore + ")" + queueLabel);
             }
             string prefix = rootId == factionId ? string.Empty : "Serving " + rootId + " — ";
             return prefix + (parts.Count == 0 ? "No active realm wars" : string.Join(", ", parts.ToArray()));
