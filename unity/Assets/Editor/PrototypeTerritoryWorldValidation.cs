@@ -116,6 +116,25 @@ namespace Eldoria.Editor
                 "A realm that loses its capital promotes its replacement into a fully developed capital");
             Check(captureProbe.HasValidTerritoryOwnership(),
                 "Capital succession preserves connected ownership and exactly one capital per living realm");
+            var restoredCaptureProbe = new PrototypeTerritoryWorld();
+            Check(restoredCaptureProbe.Restore(captureProbe.width, captureProbe.height,
+                captureProbe.seed, captureProbe.turn, new List<string>(captureProbe.factionIds),
+                captureProbe.CreateSaveCopy()),
+                "Capital succession world can be restored from its saved territory snapshot");
+            PrototypeTerritoryTile restoredReplacementCapital =
+                restoredCaptureProbe.GetTile(replacementCapitalProbe.x, replacementCapitalProbe.z);
+            Check(restoredReplacementCapital != null && restoredReplacementCapital.isCapital &&
+                restoredReplacementCapital.ownerFactionId == "AI_001" &&
+                restoredReplacementCapital.settlementTier == 4 &&
+                restoredReplacementCapital.settlementPopulation >= 15000 &&
+                restoredReplacementCapital.settlementProsperity >= 72 &&
+                restoredReplacementCapital.settlementDevelopmentLevel >= 4 &&
+                restoredReplacementCapital.garrisonSpearmen >= 12 &&
+                restoredReplacementCapital.garrisonArchers >= 6 &&
+                restoredReplacementCapital.wallLevel >= 2 &&
+                restoredReplacementCapital.buildingLevel >= 2 &&
+                restoredCaptureProbe.HasValidTerritoryOwnership(),
+                "Replacement capital development and realm integrity survive territory save and restore");
             PrototypeTerritoryTile integrityProbe = null;
             for (int i = 0; i < world.tiles.Count; i++)
                 if (world.tiles[i] != null && world.tiles[i].ownerFactionId == "AI_001" &&
