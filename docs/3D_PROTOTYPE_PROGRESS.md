@@ -477,3 +477,14 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Player-initiated assaults, raids, and skirmishes resolve against the target tile's garrison and apply casualties to that tile only. Garrison units are not transferred into the marching army.
 - Siege damage continues to reduce the attacked settlement's walls and defensive works; the comparison display reports those works separately.
 - Unity compilation, runtime battle validation, and save/load regression checks remain pending. Verify the top-12 ranking against faction ownership, war declaration thresholds with and without garrisons, local-only garrison casualty application, field-army support-distance behavior, and persistence after battle.
+
+## Foundation 81 — strategic AI war target selection
+
+- Replaced the AI's previous "attack the weakest adjacent faction" rule with a deterministic frontier evaluation. Candidate targets are scored using shared border length, realm power ratio, diplomatic relation, target settlement value, and the attacking faction's stable aggression profile.
+- AI aggression is derived from the faction ID, so nations retain distinct cautious/aggressive tendencies without rerolling personality every campaign hour or requiring a new save field.
+- A candidate must remain an independent sovereign outside the attacker's political root, have no active war, and have no active treaty blocking hostilities. The existing one-active-war-per-faction rule prevents opportunistic AI from opening multiple simultaneous fronts.
+- Declaration thresholds now vary by the faction's deterministic aggression profile. Better-developed capitals, cities, population, prosperity, and settlement development increase strategic target value; larger shared frontiers are considered but very wide fronts carry an exposure penalty.
+- War decisions now report the selected frontier's border count, relative realm strength, and diplomatic relation in their reason text, including when the AI postpones a declaration.
+- AI-vs-AI frontline battle positioning now favors a more valuable border settlement when candidate positions are similarly reachable, while retaining distance as the primary consideration. Existing capital-protection rules remain unchanged.
+- No artificial army movement or unsupported war-goal behavior was added: this pass improves target selection and the existing frontline battle-position choice using the territory and campaign army systems already in place.
+- Unity compilation and runtime verification remain pending. Test several world seeds and faction counts, confirm stable personality across saves/reloads, ensure vassals and same-root factions are never selected, verify treaty protection and single-front limits, and compare target choices around capitals, cities, and narrow/wide borders.
