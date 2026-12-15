@@ -29,6 +29,7 @@ namespace Eldoria.WorldPrototype
         private PrototypeCampaignEndgameState campaignEndgame = new PrototypeCampaignEndgameState();
         private Transform campaignArmyVisualRoot;
         private Transform campaignSettlementVisualRoot;
+        private Transform playerCapitalFacilityRoot;
         private readonly Dictionary<string, Transform> campaignArmyMarkers = new Dictionary<string, Transform>();
 
         [Header("Visual palette")]
@@ -2555,6 +2556,7 @@ namespace Eldoria.WorldPrototype
             woodStock -= woodCost; stoneStock -= stoneCost; ironStock -= ironCost;
             goldStock -= goldCost; foodStock -= foodCost;
             BuildCampaignSettlementMarkers();
+            if (tile.isCapital) RefreshPlayerCapitalFacilityVisuals(tile);
             SelectCampaignTile(new Vector3((selectedTerritoryX + 0.5f) * cellSize, 0f,
                 (selectedTerritoryZ + 0.5f) * cellSize));
             RecordCampaignEvent(tile.settlementId + " upgraded a specialist facility to level " +
@@ -3774,6 +3776,122 @@ namespace Eldoria.WorldPrototype
             }
             CreatePrimitive(town.transform, PrimitiveType.Cube, "Gatehouse", new Vector3(0, 1.15f, 3.1f), new Vector3(1.8f, 2.3f, 0.8f), stone);
             CreatePrimitive(town.transform, PrimitiveType.Cube, "Banner", new Vector3(0, 4.9f, -1.7f), new Vector3(0.08f, 1.25f, 0.72f), new Color(0.55f, 0.12f, 0.18f));
+            BuildPlayerCapitalFacilityVisuals(town.transform, capital);
+        }
+
+        private void RefreshPlayerCapitalFacilityVisuals(PrototypeTerritoryTile capital)
+        {
+            if (generatedRoot == null) return;
+            Transform keep = generatedRoot.Find("Hilltop Keep");
+            if (keep != null) BuildPlayerCapitalFacilityVisuals(keep, capital);
+        }
+
+        private void BuildPlayerCapitalFacilityVisuals(Transform keep, PrototypeTerritoryTile capital)
+        {
+            if (keep == null || capital == null) return;
+            Transform old = keep.Find("Capital Economic District");
+            if (old != null)
+            {
+                if (Application.isPlaying) Destroy(old.gameObject);
+                else DestroyImmediate(old.gameObject);
+            }
+
+            Transform district = new GameObject("Capital Economic District").transform;
+            district.SetParent(keep, false);
+            int[] levels = { capital.farmLevel, capital.lumberyardLevel, capital.quarryLevel,
+                capital.mineLevel, capital.marketLevel, capital.pastureLevel };
+            Vector3[] sites =
+            {
+                new Vector3(-5.0f, 0.08f, -2.8f), new Vector3(5.0f, 0.08f, -2.8f),
+                new Vector3(-5.0f, 0.08f, 2.8f), new Vector3(5.0f, 0.08f, 2.8f),
+                new Vector3(0f, 0.08f, -5.0f), new Vector3(0f, 0.08f, 5.0f)
+            };
+            Color timber = new Color(0.34f, 0.23f, 0.15f);
+            Color stone = new Color(0.49f, 0.48f, 0.43f);
+            for (int i = 0; i < levels.Length; i++)
+            {
+                int level = Mathf.Clamp(levels[i], 0, 5);
+                if (level <= 0) continue;
+                float scale = 0.72f + level * 0.13f;
+                Transform site = new GameObject(FacilityVisualName(i) + " District").transform;
+                site.SetParent(district, false);
+                site.localPosition = sites[i];
+                switch (i)
+                {
+                    case 0: // Farm: cultivated beds and a small granary.
+                        for (int row = -1; row <= 1; row++)
+                            CreatePrimitive(site, PrimitiveType.Cube, "Crop Bed",
+                                new Vector3(row * 0.22f, 0.04f, 0f),
+                                new Vector3(0.16f * scale, 0.07f, 0.72f * scale),
+                                new Color(0.39f, 0.48f, 0.25f));
+                        CreatePrimitive(site, PrimitiveType.Cube, "Granary",
+                            new Vector3(0.48f, 0.22f * scale, 0f),
+                            new Vector3(0.34f * scale, 0.44f * scale, 0.36f * scale), timber);
+                        break;
+                    case 1: // Lumberyard: stacked logs and a timber shed.
+                        for (int log = 0; log < level; log++)
+                            CreatePrimitive(site, PrimitiveType.Cylinder, "Log Stack",
+                                new Vector3(-0.28f, 0.10f + log * 0.07f, log * 0.08f),
+                                new Vector3(0.10f, 0.42f * scale, 0.10f), timber);
+                        CreatePrimitive(site, PrimitiveType.Cube, "Saw Shed",
+                            new Vector3(0.34f, 0.24f * scale, 0f),
+                            new Vector3(0.48f * scale, 0.48f * scale, 0.42f * scale), timber);
+                        break;
+                    case 2: // Quarry: stepped stone blocks.
+                        for (int block = 0; block < level; block++)
+                            CreatePrimitive(site, PrimitiveType.Cube, "Quarried Stone",
+                                new Vector3((block % 2) * 0.22f, 0.10f + (block / 2) * 0.12f, (block / 2) * 0.20f),
+                                new Vector3(0.28f, 0.20f + level * 0.025f, 0.25f), stone);
+                        break;
+                    case 3: // Mine: timber headframe and dark shaft.
+                        CreatePrimitive(site, PrimitiveType.Cube, "Mine Shaft",
+                            Vector3.zero, new Vector3(0.48f * scale, 0.12f, 0.48f * scale),
+                            new Color(0.18f, 0.17f, 0.15f));
+                        CreatePrimitive(site, PrimitiveType.Cube, "Mine Headframe",
+                            new Vector3(0f, 0.38f * scale, 0f),
+                            new Vector3(0.10f, 0.76f * scale, 0.10f), timber);
+                        CreatePrimitive(site, PrimitiveType.Cube, "Mine Crossbeam",
+                            new Vector3(0f, 0.68f * scale, 0f),
+                            new Vector3(0.62f * scale, 0.09f, 0.10f), timber);
+                        break;
+                    case 4: // Market: stalls and colored awnings.
+                        for (int stall = 0; stall < Mathf.Min(3, level); stall++)
+                        {
+                            Vector3 pos = new Vector3((stall - 1) * 0.34f, 0.16f, 0f);
+                            CreatePrimitive(site, PrimitiveType.Cube, "Market Stall",
+                                pos, new Vector3(0.27f, 0.30f, 0.30f), timber);
+                            CreatePrimitive(site, PrimitiveType.Cube, "Market Awning",
+                                pos + new Vector3(0f, 0.19f, 0f),
+                                new Vector3(0.31f, 0.06f, 0.34f),
+                                stall % 2 == 0 ? new Color(0.62f, 0.28f, 0.20f) : new Color(0.72f, 0.61f, 0.35f));
+                        }
+                        break;
+                    default: // Pasture: barn and fenced paddock.
+                        CreatePrimitive(site, PrimitiveType.Cube, "Livestock Barn",
+                            new Vector3(0f, 0.25f * scale, 0f),
+                            new Vector3(0.62f * scale, 0.50f * scale, 0.54f * scale), timber);
+                        for (int fence = -1; fence <= 1; fence++)
+                        {
+                            CreatePrimitive(site, PrimitiveType.Cube, "Paddock Fence",
+                                new Vector3(fence * 0.34f, 0.13f, 0.48f),
+                                new Vector3(0.07f, 0.26f, 0.07f), timber);
+                        }
+                        break;
+                }
+            }
+        }
+
+        private static string FacilityVisualName(int facility)
+        {
+            switch (facility)
+            {
+                case 0: return "Farm";
+                case 1: return "Lumberyard";
+                case 2: return "Quarry";
+                case 3: return "Mine";
+                case 4: return "Market";
+                default: return "Pasture";
+            }
         }
 
         private void BuildArmy()
