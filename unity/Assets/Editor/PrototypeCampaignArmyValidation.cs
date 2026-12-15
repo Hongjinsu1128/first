@@ -18,6 +18,23 @@ namespace Eldoria.Editor
                 "Army movement rejects invalid destinations before changing its active order");
             Object.DestroyImmediate(movementProbe);
 
+            var realmHierarchy = new PrototypeFactionHierarchy();
+            realmHierarchy.CreateStartingFactions(45);
+            realmHierarchy.Find("AI_001").overlordId = "PLAYER";
+            realmHierarchy.Find("AI_002").overlordId = "AI_001";
+            realmHierarchy.Find("AI_003").overlordId = "AI_099";
+            realmHierarchy.Find("AI_004").overlordId = "PLAYER";
+            realmHierarchy.Find("AI_004").isEliminated = true;
+            Check(WorldPrototypeBootstrap.IsFactionInPlayerRealm(realmHierarchy, "PLAYER") &&
+                WorldPrototypeBootstrap.IsFactionInPlayerRealm(realmHierarchy, "AI_001") &&
+                WorldPrototypeBootstrap.IsFactionInPlayerRealm(realmHierarchy, "AI_002"),
+                "Player army territory access includes the player, direct vassals, and nested vassals");
+            Check(!WorldPrototypeBootstrap.IsFactionInPlayerRealm(realmHierarchy, "AI_003") &&
+                !WorldPrototypeBootstrap.IsFactionInPlayerRealm(realmHierarchy, "AI_004") &&
+                !WorldPrototypeBootstrap.IsFactionInPlayerRealm(realmHierarchy, "AI_099") &&
+                !WorldPrototypeBootstrap.IsFactionInPlayerRealm(realmHierarchy, string.Empty),
+                "Player realm territory access rejects foreign, eliminated, missing, and invalid factions");
+
             Check(PrototypeAiNationSimulation.AddCampaignTurns(int.MaxValue - 2, 8) == int.MaxValue,
                 "AI expansion deadlines saturate instead of overflowing at the campaign-turn limit");
             Check(PrototypeAiNationSimulation.AddCampaignTurns(12, -5) == 12 &&
