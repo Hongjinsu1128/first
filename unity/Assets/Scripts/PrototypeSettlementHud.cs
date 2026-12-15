@@ -1,0 +1,127 @@
+using UnityEngine;
+
+namespace Eldoria.WorldPrototype
+{
+    /// <summary>
+    /// Compact strategy-game HUD for campaign resources and settlement construction.
+    /// Uses Unity's built-in IMGUI so the prototype has no external UI package dependency.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class PrototypeSettlementHud : MonoBehaviour
+    {
+        private static readonly string[] FacilityNames =
+        {
+            "Farm", "Lumberyard", "Quarry", "Mine", "Market", "Pasture"
+        };
+
+        private WorldPrototypeBootstrap world;
+        private GUIStyle panelStyle;
+        private GUIStyle titleStyle;
+        private GUIStyle bodyStyle;
+        private GUIStyle buttonStyle;
+        private GUIStyle resourceStyle;
+        private string feedback = "Select one of your settlements to manage its facilities.";
+
+        private void Awake()
+        {
+            world = GetComponent<WorldPrototypeBootstrap>();
+        }
+
+        private void EnsureStyles()
+        {
+            if (panelStyle != null) return;
+            panelStyle = new GUIStyle(GUI.skin.box)
+            {
+                alignment = TextAnchor.UpperLeft,
+                padding = new RectOffset(14, 14, 10, 10),
+                fontSize = 13
+            };
+            titleStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 17,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(0.94f, 0.84f, 0.61f) }
+            };
+            bodyStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 12,
+                wordWrap = true,
+                normal = { textColor = new Color(0.88f, 0.87f, 0.79f) }
+            };
+            resourceStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 13,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = new Color(0.93f, 0.90f, 0.78f) }
+            };
+            buttonStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 12,
+                fontStyle = FontStyle.Bold,
+                wordWrap = true,
+                fixedHeight = 48
+            };
+        }
+
+        private void OnGUI()
+        {
+            if (world == null) world = GetComponent<WorldPrototypeBootstrap>();
+            if (world == null) return;
+            EnsureStyles();
+
+            float scale = Mathf.Clamp(Screen.width / 1500f, 0.72f, 1.15f);
+            Matrix4x4 previous = GUI.matrix;
+            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
+            float width = Screen.width / scale;
+            float height = Screen.height / scale;
+
+            GUI.Box(new Rect(12, 12, width - 24, 48), GUIContent.none, panelStyle);
+            GUI.Label(new Rect(28, 19, width - 56, 34), world.GetPrototypeEconomySummary(), resourceStyle);
+
+            float panelHeight = 190f;
+            float panelWidth = Mathf.Min(1040f, width - 32f);
+            float left = 16f;
+            float top = height - panelHeight - 16f;
+            GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
+
+            GUI.Label(new Rect(left + 14, top + 8, panelWidth - 28, 24),
+                "SETTLEMENT MANAGEMENT", titleStyle);
+            GUI.Label(new Rect(left + 14, top + 34, panelWidth - 28, 42),
+                world.GetSelectedTerritorySummary(), bodyStyle);
+
+            string owner = world.GetSelectedTerritoryFactionId();
+            bool playerSettlement = owner == "PLAYER";
+            float gap = 7f;
+            float buttonWidth = (panelWidth - 28f - gap * 5f) / 6f;
+            float buttonTop = top + 82f;
+            for (int i = 0; i < FacilityNames.Length; i++)
+            {
+                int level = world.GetSelectedFacilityLevel(i);
+                bool available = playerSettlement && level >= 0 && level < 5;
+                int wood = 12 + Mathf.Max(0, level) * 10;
+                int stone = (i == 2 || i == 3 || i == 4) ? 8 + Mathf.Max(0, level) * 7 : Mathf.Max(0, level) * 3;
+                int iron = i == 3 ? 4 + Mathf.Max(0, level) * 3 : Mathf.Max(0, level);
+                int gold = 10 + Mathf.Max(0, level) * 12;
+                int food = 5 + Mathf.Max(0, level) * 4;
+                string label = level < 0 ? FacilityNames[i] + "\n—" :
+                    FacilityNames[i] + "  Lv." + level + "\nW" + wood + " S" + stone +
+                    " I" + iron + " G" + gold + " F" + food;
+                GUI.enabled = available;
+                if (GUI.Button(new Rect(left + 14f + i * (buttonWidth + gap), buttonTop,
+                    buttonWidth, 54f), label, buttonStyle))
+                {
+                    bool upgraded = world.TryUpgradeSelectedSettlementFacility(i);
+                    feedback = upgraded ? FacilityNames[i] + " upgraded." :
+                        "Upgrade failed: check resources and settlement ownership.";
+                }
+                GUI.enabled = true;
+            }
+
+            GUI.Label(new Rect(left + 14, buttonTop + 59f, panelWidth - 28, 22), feedback, bodyStyle);
+            GUI.Label(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
+                "Select a player-owned settlement on the map. Facility levels are capped at 5.", bodyStyle);
+            GUI.matrix = previous;
+        }
+    }
+}
