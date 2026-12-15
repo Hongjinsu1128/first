@@ -711,7 +711,7 @@ namespace Eldoria.WorldPrototype
             RecordCampaignEvent("PLAYER captured tile " + (x + 1) + "," + (z + 1) +
                 " from " + factionId + (eliminated ? "; the realm was eliminated." : "."));
             message = eliminated ? factionId + " has fallen. Its sovereign line is extinguished."
-                "Frontier captured from " + factionId + ".";
+                : "Frontier captured from " + factionId + ".";
             return true;
         }
 
