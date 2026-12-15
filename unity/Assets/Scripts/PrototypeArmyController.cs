@@ -144,6 +144,7 @@ namespace Eldoria.WorldPrototype
                     if (!string.IsNullOrEmpty(save.battleLog[i])) battleLog.Add(save.battleLog[i]);
             }
             hasDestination = false;
+            hasPendingCampaignAttack = false;
             route.Clear();
             routeIndex = 0;
             if (save.hasArmyDestination)
