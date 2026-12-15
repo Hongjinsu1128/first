@@ -48,12 +48,14 @@ namespace Eldoria.Editor
 
             var wars = new PrototypeWarSystem();
             string reason;
-            Check(wars.DeclareWar(hierarchy, territory, "PLAYER", "AI_001", 1, out reason),
-                "Adjacent sovereigns can declare war");
+            bool playerWarDeclared = wars.DeclareWar(hierarchy, territory, "PLAYER", "AI_001", 1, out reason);
+            Check(playerWarDeclared, "Adjacent sovereigns can declare war");
+            if (!playerWarDeclared) return;
             Check(!wars.DeclareWar(hierarchy, territory, "PLAYER", "AI_001", 1, out reason),
                 "Duplicate active war declaration is rejected");
-            Check(wars.AddWarScore("PLAYER", "AI_001", 25),
-                "Combat results can update attacker war score");
+            bool warScoreAdded = wars.AddWarScore("PLAYER", "AI_001", 25);
+            Check(warScoreAdded, "Combat results can update attacker war score");
+            if (!warScoreAdded) return;
             PrototypeWarRecord active = wars.GetActiveWar("PLAYER", "AI_001");
             Check(active != null && active.warScore == 25 && active.battleCount == 1,
                 "War score and battle count are retained");
@@ -68,6 +70,7 @@ namespace Eldoria.Editor
                 "Territorial peace transfers one connected non-capital border tile");
 
             var saved = wars.CreateSaveCopy();
+            if (saved.Count != 1) { Check(false, "War history contains exactly one concluded campaign"); return; }
             var restored = new PrototypeWarSystem();
             Check(restored.Restore(saved, hierarchy) && restored.Wars.Count == 1,
                 "War history persists through save and restore");
@@ -95,9 +98,10 @@ namespace Eldoria.Editor
             var aiWars = new PrototypeWarSystem();
             var aiDecisions = aiWars.EvaluateAiBorderWars(hierarchy, aiTerritory,
                 aiSimulation.Nations, 100, 6);
-            Check(aiWars.GetActiveWar("AI_001", "AI_002") != null,
-                "AI autonomously declares war when a strong border advantage exists");
             PrototypeWarRecord eliminationWar = aiWars.GetActiveWar("AI_001", "AI_002");
+            Check(eliminationWar != null,
+                "AI autonomously declares war when a strong border advantage exists");
+            if (eliminationWar == null) return;
             aiWars.ConcludeWarsForEliminatedFaction("AI_002", 101);
             Check(eliminationWar != null && !eliminationWar.isActive &&
                 eliminationWar.outcome == PrototypeWarOutcome.AttackerVictory &&
@@ -121,6 +125,7 @@ namespace Eldoria.Editor
                 restoredEliminationWars.Wars[0].endedTurn == 101,
                 "Concluded war history remains loadable after a signatory faction is eliminated");
             var invalidEliminationWars = aiWars.CreateSaveCopy();
+            if (invalidEliminationWars.Count != 1) { Check(false, "Concluded war snapshot contains one history record"); return; }
             invalidEliminationWars[0].isActive = true;
             invalidEliminationWars[0].endedTurn = -1;
             invalidEliminationWars[0].outcome = PrototypeWarOutcome.Ongoing;
@@ -139,9 +144,11 @@ namespace Eldoria.Editor
                 vassalId="PLAYER", powerRatio=3f, warPressure=50f, isAdjacent=true, sharesEnemy=true
             };
             int independenceScore;
-            Check(independenceHierarchy.TryAcceptVassal("AI_001", "PLAYER", vassalTerms,
-                out independenceScore, out reason),
+            bool playerVassalAccepted = independenceHierarchy.TryAcceptVassal(
+                "AI_001", "PLAYER", vassalTerms, out independenceScore, out reason);
+            Check(playerVassalAccepted,
                 "Player can enter a valid vassal relationship for independence testing");
+            if (!playerVassalAccepted) return;
             var independenceWars = new PrototypeWarSystem();
             Check(!independenceWars.DeclareWar(independenceHierarchy, independenceTerritory,
                 "PLAYER", "AI_001", 7, out reason),
