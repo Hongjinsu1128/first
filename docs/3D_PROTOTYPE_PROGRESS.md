@@ -754,7 +754,7 @@ This is presentation-only blockout work. It does not change campaign map size, d
 
 ## Foundations 146–150 — realm levy integration and campaign chronicle
 
-- 146. Player frontier-defense battles now call the same vassal levy dispatch system used by AI-vs-AI battles. Eligible player vassals reinforce the defending side and suffer persistent losses from the same casualty ratio.
+- 146. Battles on the player frontier now dispatch levies from both the attacking AI realm and the defending player realm. Eligible player vassals reinforce the defense, while enemy vassals reinforce the assault; both sides suffer persistent losses from the same casualty ratios.
 - 147. Levy eligibility now recognizes either side of the sovereign war record, allowing vassals to reinforce an attacking or defending realm.
 - 148. Battle results carry the identities of participating vassal factions alongside the existing support count.
 - 149. Campaign chronicle entries identify which vassals supplied levies in both AI wars and attacks against the player.
