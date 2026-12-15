@@ -353,7 +353,6 @@ namespace Eldoria
                     !Enum.IsDefined(typeof(PrototypeTreatyType), relation.treaty) ||
                     relation.startTurn < -1 || relation.endTurn < -1 ||
                     relation.lastInteractionTurn < -1 || relation.lastWarConclusionTurn < -1 ||
-                    relation.lastWarConclusionTurn > relation.lastInteractionTurn ||
                     (relation.treaty != PrototypeTreatyType.None &&
                      relation.endTurn < relation.startTurn))
                     issues.Add("Diplomacy relation " + i + " has invalid timeline or score values.");
@@ -391,7 +390,6 @@ namespace Eldoria
                     !Enum.IsDefined(typeof(PrototypeTreatyType), r.treaty) ||
                     r.startTurn < -1 || r.endTurn < -1 || r.lastInteractionTurn < -1 ||
                     r.lastWarConclusionTurn < -1 ||
-                    r.lastWarConclusionTurn > r.lastInteractionTurn ||
                     (r.treaty != PrototypeTreatyType.None && r.endTurn < r.startTurn) ||
                     !keys.Add(PairKey(r.factionA, r.factionB))) return false;
                 copy.Add(new PrototypeDiplomacyRelation {
