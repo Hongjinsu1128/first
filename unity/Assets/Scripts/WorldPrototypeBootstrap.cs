@@ -296,6 +296,10 @@ namespace Eldoria.WorldPrototype
                 if (aiPeace.Count > 0)
                 {
                     for (int i = 0; i < aiPeace.Count; i++) RecordCampaignEvent(aiPeace[i]);
+                    List<string> postPeaceWarChanges = warSystem.ReconcileSovereignWars(
+                        factionHierarchy, territoryWorld.turn);
+                    for (int i = 0; i < postPeaceWarChanges.Count; i++)
+                        RecordCampaignEvent(postPeaceWarChanges[i]);
                     if (diplomacySystem != null && warSystem != null)
                     {
                         for (int i = 0; i < warSystem.Wars.Count; i++)
