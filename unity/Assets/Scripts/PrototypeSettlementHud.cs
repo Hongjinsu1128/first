@@ -98,7 +98,8 @@ namespace Eldoria.WorldPrototype
             for (int i = 0; i < FacilityNames.Length; i++)
             {
                 int level = world.GetSelectedFacilityLevel(i);
-                bool available = playerSettlement && level >= 0 && level < 5;
+                bool available = playerSettlement && level >= 0 && level < 5 &&
+                    world.CanUpgradeSelectedSettlementFacility(i);
                 int wood = 12 + Mathf.Max(0, level) * 10;
                 int stone = (i == 2 || i == 3 || i == 4) ? 8 + Mathf.Max(0, level) * 7 : Mathf.Max(0, level) * 3;
                 int iron = i == 3 ? 4 + Mathf.Max(0, level) * 3 : Mathf.Max(0, level);
@@ -118,7 +119,10 @@ namespace Eldoria.WorldPrototype
                 GUI.enabled = true;
             }
 
-            GUI.Label(new Rect(left + 14, buttonTop + 59f, panelWidth - 28, 22), feedback, bodyStyle);
+            string stateHint = !playerSettlement ? "Select a player-owned settlement to build." :
+                world.GetSelectedFacilityLevel(0) < 0 ? "This tile has no settlement." :
+                "Unavailable buttons require more resources or have reached level 5.";
+            GUI.Label(new Rect(left + 14, buttonTop + 59f, panelWidth - 28, 22), feedback + "  " + stateHint, bodyStyle);
             GUI.Label(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
                 "Select a player-owned settlement on the map. Facility levels are capped at 5.", bodyStyle);
             GUI.matrix = previous;
