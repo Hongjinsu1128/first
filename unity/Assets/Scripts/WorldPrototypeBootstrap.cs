@@ -1250,6 +1250,7 @@ namespace Eldoria.WorldPrototype
                         ((warSystem.Wars[i].attackerId == "PLAYER" && warSystem.Wars[i].defenderId == targetFactionId) ||
                          (warSystem.Wars[i].attackerId == targetFactionId && warSystem.Wars[i].defenderId == "PLAYER")))
                     { endedWar = warSystem.Wars[i]; break; }
+                TryApplyPlayerVictorySubmission(targetFactionId, endedWar);
                 if (diplomacySystem != null && endedWar != null)
                     RecordCampaignEvent(diplomacySystem.RecordWarConclusion("PLAYER", targetFactionId,
                         endedWar.battleCount, endedWar.outcome == PrototypeWarOutcome.WhitePeace, territoryWorld.turn));
