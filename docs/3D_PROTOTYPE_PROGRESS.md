@@ -623,3 +623,31 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Attacking armies also receive a modest additional recovery delay when siege operations damage walls or defensive works.
 - Recovery remains bounded, deterministic, and stored in the existing army cooldown field, so no new save data is required.
 - Unity compilation, long-running campaign balance, AI food-reserve tuning, peace timing, and save/load regression checks remain pending in the Editor.
+
+## Foundation 101 — defeated sovereign submission
+
+- Added a postwar submission path for decisive AI-vs-AI victories. After a safe border holding is transferred in a negotiated AI peace, the victor may accept the defeated independent realm as a vassal when war score is at least 35 and normal rank capacity and acceptance rules permit it.
+- The defeated realm remains a distinct faction with its own territory and administration; this changes political allegiance only. Player realms are not automatically subordinated by this rule.
+- Submission starts with generous tribute and modest discontent to represent negotiated surrender rather than immediate harsh occupation.
+
+## Foundation 102 — postwar vassalization and realm consolidation
+
+- Connected decisive AI peace resolution to the faction hierarchy. A successful territorial settlement can now lead to vassal submission, while white peace and player-involved wars retain their prior behavior.
+- The outcome is deterministic and respects independence, ruler rank, direct-vassal capacity, and the existing acceptance score. If the victor cannot legally accept another vassal, the defeated realm remains independent.
+
+## Foundation 103 — adaptive AI tribute policy
+
+- AI overlords now respond to a subordinate's discontent: at 40 or more they switch to Generous tribute, and once discontent recovers to 15 or less they return to Standard.
+- This creates a feedback loop using the existing vassal discontent and policy fields. It does not add serialized state or override player-controlled tribute policies.
+
+## Foundation 104 — sovereignty and hierarchy capacity reconciliation
+
+- AI factions with no remaining territorial holdings are reconciled as eliminated after campaign simulation. Their wars and campaign armies are closed/removed, and their direct vassals are released by the existing elimination rules.
+- When an overlord's ruler rank falls and its legal vassal capacity shrinks, excess direct vassals are released deterministically, prioritizing the most discontented subordinate. This prevents rank progression and hierarchy save validation from disagreeing about legal capacity.
+- The player faction is excluded from automatic zero-territory elimination and retains its existing endgame handling.
+
+## Foundation 105 — postwar and vassal-strike chronicle
+
+- Campaign history now records AI vassal strike tribute refusals with the current discontent value.
+- Decisive AI peace entries include whether the defeated realm submitted as a vassal and the resulting acceptance score. Final-territory losses are recorded as sovereign extinction events.
+- Unity compilation, multi-year AI diplomacy balance, rank-capacity transitions, elimination timing, and save/load regression checks remain pending in the Unity Editor.
