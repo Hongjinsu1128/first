@@ -10,6 +10,14 @@ namespace Eldoria.Editor
         [MenuItem("Eldoria/Validation/Run Campaign Army Checks")]
         public static void Run()
         {
+            Check(PrototypeAiNationSimulation.AddCampaignTurns(int.MaxValue - 2, 8) == int.MaxValue,
+                "AI expansion deadlines saturate instead of overflowing at the campaign-turn limit");
+            Check(PrototypeAiNationSimulation.AddCampaignTurns(12, -5) == 12 &&
+                PrototypeAiNationSimulation.AddCampaignTurns(-4, 3) == -1,
+                "AI turn arithmetic ignores negative durations and preserves signed starting turns");
+            Check(PrototypeAiNationSimulation.AddCampaignTurns(int.MaxValue, 1) == int.MaxValue &&
+                PrototypeAiNationSimulation.AddCampaignTurns(0, 1) == 1,
+                "AI operated-turn counters remain stable at both ordinary and maximum values");
             var siegeAttacker = new PrototypeForce { spearman=200, archer=20, ram=8, catapult=4 };
             var siegeDefender = new PrototypeForce { spearman=12, archer=6 };
             int siegeLoyalty = 100, siegeWalls = 2, siegeBuildings = 2, siegeRounds = 0;
