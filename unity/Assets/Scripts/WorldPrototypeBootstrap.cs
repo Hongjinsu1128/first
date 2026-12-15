@@ -542,13 +542,24 @@ namespace Eldoria.WorldPrototype
 
         private static Color GetCampaignFactionColor(string factionId)
         {
+            if (string.Equals(factionId, "PLAYER", StringComparison.Ordinal))
+                return Color.HSVToRGB(0.12f, 0.82f, 0.98f);
+
             unchecked
             {
                 uint hash = 2166136261u;
                 if (factionId != null)
                     for (int i = 0; i < factionId.Length; i++) hash = hash * 16777619u ^ factionId[i];
-                float hue = (hash % 360u) / 360f;
-                return Color.HSVToRGB(hue, 0.68f, 0.88f);
+
+                int ordinal;
+                int separator = factionId == null ? -1 : factionId.LastIndexOf('_');
+                if (separator >= 0 && int.TryParse(factionId.Substring(separator + 1), out ordinal))
+                    hash = (uint)Mathf.Max(0, ordinal);
+
+                // Golden-angle spacing distributes neighboring faction IDs across the hue wheel.
+                float hue = (hash * 0.61803398875f + 0.08f) % 1f;
+                float saturation = 0.70f + ((hash >> 3) % 3u) * 0.06f;
+                return Color.HSVToRGB(hue, saturation, 0.92f);
             }
         }
 
