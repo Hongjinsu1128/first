@@ -1,4 +1,5 @@
 using System;
+using Eldoria.WorldPrototype;
 
 namespace Eldoria
 {
