@@ -26,6 +26,8 @@ namespace Eldoria
         [Range(-1, 4)] public int settlementSpecialization = -1;
         // Visible and economic development of the settlement's built-up area.
         [Range(0, 5)] public int settlementDevelopmentLevel = 1;
+        // Persistent specialist facilities; each level adds a local production bonus.
+        [Range(0, 5)] public int farmLevel, lumberyardLevel, quarryLevel, mineLevel, marketLevel, pastureLevel;
         public string familyHeirloomId;
         public string heirloomOwnerFactionId;
         public string imperialHeirloomId;
@@ -132,6 +134,7 @@ namespace Eldoria
                 capital.settlementProsperity = 72;
                 capital.settlementSpecialization = DetermineSettlementSpecialization(capital);
                 capital.settlementDevelopmentLevel = 4;
+                SetInitialSpecialistFacility(capital, 2);
                 capitals.Add(best);
             }
             return SeedInitialRealms() && PlaceFamilyHeirloomSites() && PlaceImperialHeirloomSites();
@@ -188,6 +191,7 @@ namespace Eldoria
                 town.settlementProsperity = 58;
                 town.settlementSpecialization = DetermineSettlementSpecialization(town);
                 town.settlementDevelopmentLevel = 2;
+                SetInitialSpecialistFacility(town, 1);
                 town.garrisonSpearmen = 6;
                 town.garrisonArchers = 3;
                 town.wallLevel = 1;
@@ -773,6 +777,7 @@ namespace Eldoria
             established.settlementProsperity = 50;
             established.settlementSpecialization = DetermineSettlementSpecialization(established);
             established.settlementDevelopmentLevel = 1;
+            SetInitialSpecialistFacility(established, 1);
             return true;
         }
 
@@ -797,6 +802,73 @@ namespace Eldoria
             if (terrainCounts[0] >= 4) return 0;
             if (terrainCounts[3] >= 2) return 4;
             return 3;
+        }
+
+        private static void SetInitialSpecialistFacility(PrototypeTerritoryTile tile, int level)
+        {
+            if (tile == null) return;
+            int value = Mathf.Clamp(level, 1, 5);
+            switch (tile.settlementSpecialization)
+            {
+                case 0: tile.farmLevel = value; break;
+                case 1: tile.lumberyardLevel = value; break;
+                case 2: tile.quarryLevel = value; tile.mineLevel = Mathf.Max(1, value - 1); break;
+                case 3: tile.marketLevel = value; break;
+                case 4: tile.pastureLevel = value; break;
+            }
+        }
+
+        // preferredFacility: 0 farm, 1 lumberyard, 2 quarry, 3 mine, 4 market, 5 pasture.
+        public bool TryUpgradeSpecialistFacility(string factionId, int preferredFacility,
+            out PrototypeTerritoryTile upgraded)
+        {
+            upgraded = null;
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
+                preferredFacility < 0 || preferredFacility > 5 || tiles == null) return false;
+            int bestScore = int.MinValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
+                int level = GetFacilityLevel(tile, preferredFacility);
+                if (level >= 5) continue;
+                int affinity = tile.settlementSpecialization == preferredFacility ||
+                    (preferredFacility == 5 && tile.settlementSpecialization == 4) ? 100 : 0;
+                int score = affinity + tile.settlementTier * 5 + tile.settlementProsperity - level * 12;
+                if (score > bestScore) { bestScore = score; upgraded = tile; }
+            }
+            if (upgraded == null) return false;
+            SetFacilityLevel(upgraded, preferredFacility, GetFacilityLevel(upgraded, preferredFacility) + 1);
+            upgraded.settlementDevelopmentLevel = Mathf.Clamp(upgraded.settlementDevelopmentLevel + 1, 1, 5);
+            upgraded.settlementProsperity = Mathf.Clamp(upgraded.settlementProsperity + 1, 0, 100);
+            return true;
+        }
+
+        private static int GetFacilityLevel(PrototypeTerritoryTile tile, int facility)
+        {
+            switch (facility)
+            {
+                case 0: return tile.farmLevel;
+                case 1: return tile.lumberyardLevel;
+                case 2: return tile.quarryLevel;
+                case 3: return tile.mineLevel;
+                case 4: return tile.marketLevel;
+                default: return tile.pastureLevel;
+            }
+        }
+
+        private static void SetFacilityLevel(PrototypeTerritoryTile tile, int facility, int level)
+        {
+            int value = Mathf.Clamp(level, 0, 5);
+            switch (facility)
+            {
+                case 0: tile.farmLevel = value; break;
+                case 1: tile.lumberyardLevel = value; break;
+                case 2: tile.quarryLevel = value; break;
+                case 3: tile.mineLevel = value; break;
+                case 4: tile.marketLevel = value; break;
+                default: tile.pastureLevel = value; break;
+            }
         }
 
         public PrototypeResourceBundle GetHourlyProduction(string factionId)
@@ -830,6 +902,11 @@ namespace Eldoria
                         case 3: production.gold += scale * 2 + development; production.food += scale; break;
                         case 4: production.food += scale + development; production.gold += Mathf.Max(1, scale / 2); break;
                     }
+                    production.food += tile.farmLevel * 2 + tile.pastureLevel;
+                    production.wood += tile.lumberyardLevel * 2;
+                    production.stone += tile.quarryLevel;
+                    production.iron += tile.mineLevel;
+                    production.gold += tile.marketLevel * 2;
                 }
             }
             return production;
@@ -984,7 +1061,10 @@ namespace Eldoria
                     settlementId=t.settlementId, settlementTier=t.settlementTier,
                     settlementPopulation=t.settlementPopulation, settlementProsperity=t.settlementProsperity,
                     settlementSpecialization=t.settlementSpecialization,
-                    settlementDevelopmentLevel=t.settlementDevelopmentLevel, familyHeirloomId=t.familyHeirloomId,
+                    settlementDevelopmentLevel=t.settlementDevelopmentLevel,
+                    farmLevel=t.farmLevel, lumberyardLevel=t.lumberyardLevel, quarryLevel=t.quarryLevel,
+                    mineLevel=t.mineLevel, marketLevel=t.marketLevel, pastureLevel=t.pastureLevel,
+                    familyHeirloomId=t.familyHeirloomId,
                     heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
                 });
@@ -1037,6 +1117,9 @@ namespace Eldoria
                     t.settlementProsperity < 0 || t.settlementProsperity > 100 ||
                     t.settlementSpecialization < -1 || t.settlementSpecialization > 4 ||
                     t.settlementDevelopmentLevel < 0 || t.settlementDevelopmentLevel > 5 ||
+                    t.farmLevel < 0 || t.farmLevel > 5 || t.lumberyardLevel < 0 || t.lumberyardLevel > 5 ||
+                    t.quarryLevel < 0 || t.quarryLevel > 5 || t.mineLevel < 0 || t.mineLevel > 5 ||
+                    t.marketLevel < 0 || t.marketLevel > 5 || t.pastureLevel < 0 || t.pastureLevel > 5 ||
                     (!string.IsNullOrEmpty(t.ownerFactionId) && !ids.Contains(t.ownerFactionId)) ||
                     (t.isCapital && (!t.isLand || string.IsNullOrEmpty(t.ownerFactionId) ||
                      !capitals.Add(t.ownerFactionId))) || (!t.isLand && !string.IsNullOrEmpty(t.ownerFactionId)) ||
