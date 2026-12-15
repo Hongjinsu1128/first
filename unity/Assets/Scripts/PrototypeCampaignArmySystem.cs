@@ -33,6 +33,7 @@ namespace Eldoria
         public bool playerArmyEngaged;
         public int capturedX, capturedZ;
         public int supportingVassals;
+        public int garrisonCasualties, garrisonSurvivors;
     }
 
     /// <summary>
@@ -171,6 +172,7 @@ namespace Eldoria
                 ApplyLoss(defender, combat.defenderLoss);
                 ApplyVassalStrikeLosses(attackerDispatches, nations, combat.attackerLoss);
                 ApplyVassalStrikeLosses(defenderDispatches, nations, combat.defenderLoss);
+                int garrisonBefore = battleTile.garrisonSpearmen + battleTile.garrisonArchers;
                 battleTile.garrisonSpearmen = Mathf.RoundToInt(
                     battleTile.garrisonSpearmen * (1f - combat.defenderLoss));
                 battleTile.garrisonArchers = Mathf.RoundToInt(
@@ -188,6 +190,9 @@ namespace Eldoria
                     attackerId=war.attackerId, defenderId=war.defenderId, winner=combat.winner,
                     attackerLoss=combat.attackerLoss, defenderLoss=combat.defenderLoss,
                     supportingVassals=attackerDispatches.Count + defenderDispatches.Count,
+                    garrisonCasualties=Mathf.Max(0, garrisonBefore -
+                        battleTile.garrisonSpearmen - battleTile.garrisonArchers),
+                    garrisonSurvivors=battleTile.garrisonSpearmen + battleTile.garrisonArchers,
                     capturedX=-1, capturedZ=-1
                 };
                 if (combat.winner == "attacker")
@@ -308,6 +313,7 @@ namespace Eldoria
                         archer=playerBorder.garrisonArchers
                     };
 
+                int garrisonBefore = playerBorder.garrisonSpearmen + playerBorder.garrisonArchers;
                 string terrain = TerrainName(playerBorder.terrainClass);
                 PrototypeForce attackerForce = ToForce(attacker);
                 PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
@@ -334,6 +340,9 @@ namespace Eldoria
                 }
                 playerBorder.wallLevel = Mathf.Max(0, playerBorder.wallLevel - combat.wallReduction);
                 playerBorder.buildingLevel = Mathf.Max(0, playerBorder.buildingLevel - combat.buildingDamage);
+                result.garrisonCasualties = Mathf.Max(0, garrisonBefore -
+                    playerBorder.garrisonSpearmen - playerBorder.garrisonArchers);
+                result.garrisonSurvivors = playerBorder.garrisonSpearmen + playerBorder.garrisonArchers;
                 playerBorder.loyalty = Mathf.Clamp(playerBorder.loyalty + combat.loyaltyDelta, 0, 100);
 
                 if (combat.winner == "attacker")
