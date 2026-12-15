@@ -21,6 +21,8 @@ namespace Eldoria.WorldPrototype
         private GUIStyle buttonStyle;
         private GUIStyle resourceStyle;
         private GUIStyle campaignControlStyle;
+        private GUIStyle diagnosticsStyle;
+        private bool showDiagnostics;
         private string feedback = "Select one of your settlements to manage its facilities.";
 
         private void Awake()
@@ -69,6 +71,13 @@ namespace Eldoria.WorldPrototype
                 fontStyle = FontStyle.Bold,
                 fixedHeight = 30
             };
+            diagnosticsStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 12,
+                wordWrap = true,
+                alignment = TextAnchor.UpperLeft,
+                normal = { textColor = new Color(0.88f, 0.9f, 0.82f) }
+            };
         }
 
         public bool IsPointerOverHud(Vector2 screenPosition)
@@ -80,8 +89,10 @@ namespace Eldoria.WorldPrototype
             float panelWidth = Mathf.Min(1040f, width - 32f);
             Rect panel = new Rect(16f, height - panelHeight - 16f, panelWidth, panelHeight);
             Rect resourceBar = new Rect(12f, 12f, width - 24f, 48f);
+            Rect diagnosticsPanel = new Rect(16f, 68f, Mathf.Min(900f, width - 32f), 184f);
             Vector2 guiPosition = screenPosition / scale;
-            return panel.Contains(guiPosition) || resourceBar.Contains(guiPosition);
+            return panel.Contains(guiPosition) || resourceBar.Contains(guiPosition) ||
+                (showDiagnostics && diagnosticsPanel.Contains(guiPosition));
         }
 
         private void OnGUI()
@@ -97,19 +108,31 @@ namespace Eldoria.WorldPrototype
             float height = Screen.height / scale;
 
             GUI.Box(new Rect(12, 12, width - 24, 48), GUIContent.none, panelStyle);
-            GUI.Label(new Rect(28, 19, Mathf.Max(180f, width - 280f), 34),
+            if (showDiagnostics)
+            {
+                float diagnosticsWidth = Mathf.Min(900f, width - 32f);
+                GUI.Box(new Rect(16f, 68f, diagnosticsWidth, 184f), GUIContent.none, panelStyle);
+                GUI.Label(new Rect(30f, 78f, diagnosticsWidth - 28f, 24f),
+                    "CAMPAIGN INTEGRITY CHECK", titleStyle);
+                GUI.Label(new Rect(30f, 106f, diagnosticsWidth - 28f, 136f),
+                    world.GetCampaignDiagnosticsSummary(), diagnosticsStyle);
+            }
+            GUI.Label(new Rect(28, 19, Mathf.Max(160f, width - 310f), 34),
                 world.GetPrototypeEconomySummary(), resourceStyle);
-            float controlLeft = width - 258f;
-            if (GUI.Button(new Rect(controlLeft, 20f, 76f, 30f), "SAVE", campaignControlStyle))
+            float controlLeft = width - 288f;
+            if (GUI.Button(new Rect(controlLeft, 20f, 62f, 30f), "SAVE", campaignControlStyle))
                 feedback = world.SavePrototypeWorld() ? "Campaign saved." : "Save failed; see Console.";
-            if (GUI.Button(new Rect(controlLeft + 80f, 20f, 76f, 30f), "LOAD", campaignControlStyle))
+            if (GUI.Button(new Rect(controlLeft + 66f, 20f, 62f, 30f), "LOAD", campaignControlStyle))
                 feedback = world.LoadPrototypeWorld() ? "Campaign loaded." : "Load failed; no valid save was restored.";
             bool canPause = world.IsCampaignRunning();
             GUI.enabled = canPause;
-            if (GUI.Button(new Rect(controlLeft + 160f, 20f, 84f, 30f),
+            if (GUI.Button(new Rect(controlLeft + 132f, 20f, 70f, 30f),
                 Time.timeScale > 0f ? "PAUSE" : "RESUME", campaignControlStyle))
                 Time.timeScale = Time.timeScale > 0f ? 0f : 1f;
             GUI.enabled = true;
+            if (GUI.Button(new Rect(controlLeft + 206f, 20f, 62f, 30f),
+                showDiagnostics ? "CLOSE" : "CHECK", campaignControlStyle))
+                showDiagnostics = !showDiagnostics;
 
             float panelHeight = 292f;
             float panelWidth = Mathf.Min(1040f, width - 32f);
