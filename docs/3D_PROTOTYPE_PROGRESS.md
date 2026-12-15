@@ -558,3 +558,36 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - AI withdrawals are logged as strategic regrouping events rather than being mislabeled as battles.
 - Existing peace-resolution events continue to be recorded in the chronicle, so siege progress, tactical withdrawals, conquests, and negotiated endings are visible in the same campaign history.
 - Unity compilation, multi-faction runtime balance, siege damage pacing, retreat/recovery cycles, stalemate timing, treaty formation rates, and save/load regression checks remain pending.
+
+
+## Foundation 91 — terrain-aware campaign army movement
+
+- AI campaign armies now find shortest owned-territory routes while preferring easier terrain when multiple routes have the same number of steps.
+- Plains/lowland routes are preferred over forest, highland, and snow routes without allowing armies to cross foreign territory or skip tiles.
+- Route selection remains deterministic and uses the existing territory ownership model; no new save fields were added.
+
+## Foundation 92 — practical frontline approach selection
+
+- Border target scoring now includes a terrain approach modifier, so otherwise comparable targets favor more accessible lowland approaches.
+- Travel distance remains the dominant factor, while settlement value, garrison strength, walls, defensive works, and loyalty continue to shape target selection.
+- This is a local approach preference rather than a full terrain-cost simulation across the entire strategic map.
+
+## Foundation 93 — siege readiness before fortified assaults
+
+- AI attackers now assess whether a heavily fortified border settlement is a sensible assault target.
+- Against wall level 4 or higher, an attacker without rams or catapults pauses and regroups when its field strength is below the defender's field strength plus local garrison by the configured readiness margin.
+- The army returns to a friendly holding with a longer regroup cooldown, allowing the existing military investment system to build siege equipment before another attempt.
+- Existing severe-outmatch withdrawal remains in place; withdrawals do not create battle casualties or war score.
+
+## Foundation 94 — frontier-prioritized AI garrisons
+
+- AI garrison recruitment now prioritizes settlements with more adjacent foreign-owned edges rather than always filling the least-populated garrison first.
+- Within comparable exposure, lower garrison totals remain preferred, with modest capital and settlement-tier weighting.
+- Recruitment capacity, company sizes, resource costs, and persistent tile-based garrison storage are unchanged.
+
+## Foundation 95 — frontier-prioritized AI fortifications
+
+- AI wall and defensive-work upgrades now account for exposed foreign borders, directing defensive investment toward settlements that are more likely to face an invasion.
+- Capital importance, settlement tier, prosperity, and current fortification level remain part of the score.
+- Player upgrade behavior and the shared combat-facing wall/building levels are unchanged.
+- Unity compilation, campaign runtime balance, route behavior, siege preparation loops, exposed-front defense distribution, and save/load regression checks remain pending in the Editor.
