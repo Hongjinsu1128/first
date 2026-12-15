@@ -70,6 +70,45 @@ namespace Eldoria.Editor
             hierarchy.RefreshAllRanks();
             Check(hierarchy.Find("AI_002").rank == PrototypeRulerRank.King, "AI rank promotion follows king threshold");
             Check(hierarchy.CountIndependentFactions() == 50, "Independent faction count is tracked");
+            // Eliminating an overlord releases only its direct vassals. Their own
+            // subordinate chains must remain intact under the newly independent ruler.
+            var succession = new PrototypeFactionHierarchy();
+            succession.CreateStartingFactions(50);
+            PrototypeFaction fallen = succession.Find("AI_010");
+            PrototypeFaction formerOverlord = succession.Find("PLAYER");
+            PrototypeFaction releasedA = succession.Find("AI_011");
+            PrototypeFaction releasedB = succession.Find("AI_012");
+            PrototypeFaction nestedVassal = succession.Find("AI_013");
+            fallen.overlordId = "PLAYER";
+            fallen.vassalTerms = new PrototypeVassalRecord { vassalId = "AI_010" };
+            releasedA.overlordId = "AI_010";
+            releasedA.vassalTerms = new PrototypeVassalRecord { vassalId = "AI_011" };
+            releasedB.overlordId = "AI_010";
+            releasedB.vassalTerms = new PrototypeVassalRecord { vassalId = "AI_012" };
+            nestedVassal.overlordId = "AI_011";
+            nestedVassal.vassalTerms = new PrototypeVassalRecord { vassalId = "AI_013" };
+            fallen.controlledSettlements = 3;
+            fallen.controlledRegions = 2;
+            fallen.profile.settlements = 3;
+            fallen.profile.regionsControlled = 2;
+            bool eliminationApplied = succession.MarkEliminated("AI_010");
+            Check(eliminationApplied && fallen.isEliminated &&
+                string.IsNullOrEmpty(fallen.overlordId) && fallen.vassalTerms == null &&
+                fallen.controlledSettlements == 0 && fallen.controlledRegions == 0 &&
+                fallen.profile.settlements == 0 && fallen.profile.regionsControlled == 0,
+                "Eliminated overlord clears its own liege and realm progression data");
+            Check(formerOverlord != null && succession.CountVassals("PLAYER") == 0 &&
+                releasedA.IsIndependent && releasedB.IsIndependent &&
+                releasedA.vassalTerms == null && releasedB.vassalTerms == null,
+                "Eliminated vassal is detached from its overlord and direct vassals regain independence");
+            Check(nestedVassal.overlordId == "AI_011" &&
+                succession.GetPoliticalRoot("AI_013") == "AI_011" &&
+                succession.GetPoliticalRoot("AI_012") == "AI_012",
+                "Nested vassal chains remain attached to their released sovereign");
+            Check(!succession.MarkEliminated("AI_010"),
+                "Faction elimination is idempotent and cannot repeat succession effects");
+            Check(succession.GetIntegrityIssues().Count == 0,
+                "Vassal succession after overlord elimination leaves a valid political hierarchy");
             Debug.Log("ELDORIA faction hierarchy checks completed.");
         }
 
