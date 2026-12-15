@@ -963,3 +963,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 253. A positive relative score is no longer sufficient by itself: the stored war outcome must explicitly identify PLAYER as the victorious side.
 - 254. Relative score is derived only after validating the signatory direction, preventing a reversed or malformed war record from granting submission eligibility.
 - 255. Peace chronicle entries now explain when a defeated faction remains independent because victory score or vassal acceptance conditions were insufficient. Static source checks only; Unity compilation, both peace routes, submission rejection cases, and campaign save/load regression remain pending.
+
+
+## Foundations 256–260 — accurate queued-front diagnostics
+
+- 256. The campaign diagnostics now classify each active war's sovereign validity once before calculating queue and overload statistics.
+- 257. Wars with eliminated, subordinate, missing, or same-realm signatories are counted as invalid and excluded from queued-front totals.
+- 258. Invalid wars are also excluded from AI front-overload aggregation, preventing corrupt legacy records from inflating the number of supposedly competing AI armies.
+- 259. Valid active wars retain the existing primary-front comparison, so legitimate legacy overlaps remain visible as queued wars without being mutated by diagnostics.
+- 260. The active-war total still includes every active record, while invalid, queued, and overloaded counts now describe distinct conditions. Static source checks only; Unity compilation and corrupted-save diagnostic fixtures remain pending.
