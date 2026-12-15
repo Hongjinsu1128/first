@@ -600,6 +600,29 @@ namespace Eldoria
             return prefix + (parts.Count == 0 ? "No active realm wars" : string.Join(", ", parts.ToArray()));
         }
 
+        private static string TryApplyAiVictorySubmission(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, PrototypeWarRecord war)
+        {
+            if (hierarchy == null || territory == null || war == null || war.isActive ||
+                Mathf.Abs(war.warScore) < 35) return string.Empty;
+            string winnerId = war.warScore > 0 ? war.attackerId : war.defenderId;
+            string loserId = war.warScore > 0 ? war.defenderId : war.attackerId;
+            bool winnerIsAttacker = war.warScore > 0;
+            bool validVictory = winnerIsAttacker
+                ? war.outcome == PrototypeWarOutcome.AttackerVictory
+                : war.outcome == PrototypeWarOutcome.DefenderVictory;
+            if (!validVictory) return string.Empty;
+            int submissionScore;
+            string submissionReason;
+            bool submitted = hierarchy.TryAcceptDefeatedVassal(winnerId, loserId,
+                Mathf.Abs(war.warScore), territory.AreFactionsAdjacent(winnerId, loserId),
+                out submissionScore, out submissionReason);
+            return submitted
+                ? loserId + " submitted as a vassal of " + winnerId +
+                    " (acceptance " + submissionScore + ")."
+                : loserId + " remained independent: " + submissionReason;
+        }
+
         public List<string> EvaluateAiPeace(PrototypeFactionHierarchy hierarchy,
             PrototypeTerritoryWorld territory, int currentTurn)
         {
@@ -625,22 +648,19 @@ namespace Eldoria
                     if (TryConcludePeaceWithBorderTransfer(war.attackerId, war.defenderId,
                         territory, currentTurn, out reason))
                     {
-                        string winnerId = war.warScore > 0 ? war.attackerId : war.defenderId;
-                        string loserId = war.warScore > 0 ? war.defenderId : war.attackerId;
-                        int submissionScore;
-                        string submissionReason;
-                        bool submitted = hierarchy.TryAcceptDefeatedVassal(winnerId, loserId,
-                            Mathf.Abs(war.warScore), territory.AreFactionsAdjacent(winnerId, loserId),
-                            out submissionScore, out submissionReason);
+                        string submission = TryApplyAiVictorySubmission(hierarchy, territory, war);
                         concluded.Add(war.attackerId + " / " + war.defenderId + ": " + reason +
-                            (submitted ? " " + loserId + " submitted as a vassal of " + winnerId +
-                                " (acceptance " + submissionScore + ")." : string.Empty));
+                            (string.IsNullOrEmpty(submission) ? string.Empty : " " + submission));
                     }
                     else if (warDuration >= 72 &&
                         TryConcludePeace(war.attackerId, war.defenderId, territory,
                             -1, -1, currentTurn, out reason))
+                    {
+                        string submission = TryApplyAiVictorySubmission(hierarchy, territory, war);
                         concluded.Add(war.attackerId + " / " + war.defenderId +
-                            ": prolonged war ended without a safe border transfer.");
+                            ": prolonged war ended without a safe border transfer." +
+                            (string.IsNullOrEmpty(submission) ? string.Empty : " " + submission));
+                    }
                 }
                 else
                 {
