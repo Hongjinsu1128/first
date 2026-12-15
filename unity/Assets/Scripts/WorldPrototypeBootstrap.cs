@@ -1686,6 +1686,7 @@ namespace Eldoria.WorldPrototype
             if (garrison != null) garrison.WriteSaveData(save);
             string json = JsonUtility.ToJson(save);
             string savePath = GetPrototypeSavePath();
+            string backupPath = savePath + ".bak";
             string tempPath = savePath + ".tmp";
             try
             {
@@ -1699,7 +1700,11 @@ namespace Eldoria.WorldPrototype
                     stream.Flush(true);
                 }
                 if (System.IO.File.Exists(savePath))
+                {
+                    // Keep the last known-good save before atomically replacing it.
+                    System.IO.File.Copy(savePath, backupPath, true);
                     System.IO.File.Replace(tempPath, savePath, null);
+                }
                 else
                     System.IO.File.Move(tempPath, savePath);
             }
@@ -1714,6 +1719,34 @@ namespace Eldoria.WorldPrototype
                 {
                     Debug.LogWarning("ELDORIA: temporary save cleanup failed. " + cleanupException.Message);
                 }
+                return false;
+            }
+            return true;
+        }
+
+        private bool TryDeserializePrototypeSave(string json, out PrototypeWorldSaveData save)
+        {
+            save = null;
+            if (string.IsNullOrEmpty(json)) return false;
+            try
+            {
+                save = JsonUtility.FromJson<PrototypeWorldSaveData>(json);
+            }
+            catch (System.Exception)
+            {
+                save = null;
+                return false;
+            }
+
+            if (save == null || save.saveVersion > 5 || save.owners == null || save.owners.Length != 9 ||
+                save.farmLevels == null || save.farmLevels.Length != 9 ||
+                save.lumberLevels == null || save.lumberLevels.Length != 9 ||
+                save.quarryLevels == null || save.quarryLevels.Length != 9 ||
+                save.mineLevels == null || save.mineLevels.Length != 9 ||
+                save.marketLevels == null || save.marketLevels.Length != 9 ||
+                !ValidatePrototypeSaveBeforeRestore(save))
+            {
+                save = null;
                 return false;
             }
             return true;
@@ -1738,9 +1771,12 @@ namespace Eldoria.WorldPrototype
 
         public bool LoadPrototypeWorld()
         {
-            string json = null;
-            bool importedLegacyPlayerPrefs = false;
             string savePath = GetPrototypeSavePath();
+            string backupPath = savePath + ".bak";
+            string json = null;
+            PrototypeWorldSaveData save = null;
+            bool importedLegacyPlayerPrefs = false;
+
             try
             {
                 if (System.IO.File.Exists(savePath))
@@ -1748,32 +1784,56 @@ namespace Eldoria.WorldPrototype
             }
             catch (System.Exception exception)
             {
-                Debug.LogError("ELDORIA: campaign save could not be read. " + exception.Message);
-                return false;
-            }
-            if (string.IsNullOrEmpty(json) && PlayerPrefs.HasKey(PrototypeSaveKey))
-            {
-                json = PlayerPrefs.GetString(PrototypeSaveKey);
-                importedLegacyPlayerPrefs = !string.IsNullOrEmpty(json);
-            }
-            if (string.IsNullOrEmpty(json)) return false;
-
-            PrototypeWorldSaveData save;
-            try
-            {
-                save = JsonUtility.FromJson<PrototypeWorldSaveData>(json);
-            }
-            catch (System.Exception)
-            {
-                return false;
+                Debug.LogWarning("ELDORIA: primary campaign save could not be read; checking backup. " +
+                    exception.Message);
             }
 
-            if (save == null || save.saveVersion > 5 || save.owners == null || save.owners.Length != 9 ||
-                save.farmLevels == null || save.farmLevels.Length != 9 ||
-                save.lumberLevels == null || save.lumberLevels.Length != 9 ||
-                save.quarryLevels == null || save.quarryLevels.Length != 9 ||
-                save.mineLevels == null || save.mineLevels.Length != 9 ||
-                save.marketLevels == null || save.marketLevels.Length != 9) return false;
+            bool loadedBackup = false;
+            if (!TryDeserializePrototypeSave(json, out save))
+            {
+                string backupJson = null;
+                try
+                {
+                    if (System.IO.File.Exists(backupPath))
+                        backupJson = System.IO.File.ReadAllText(backupPath);
+                }
+                catch (System.Exception exception)
+                {
+                    Debug.LogWarning("ELDORIA: campaign backup could not be read. " + exception.Message);
+                }
+
+                if (TryDeserializePrototypeSave(backupJson, out save))
+                {
+                    json = backupJson;
+                    loadedBackup = true;
+                    Debug.LogWarning("ELDORIA: primary save was invalid; restored the previous known-good backup.");
+                }
+            }
+
+            if (save == null && PlayerPrefs.HasKey(PrototypeSaveKey))
+            {
+                string legacyJson = PlayerPrefs.GetString(PrototypeSaveKey);
+                if (TryDeserializePrototypeSave(legacyJson, out save))
+                {
+                    json = legacyJson;
+                    importedLegacyPlayerPrefs = true;
+                }
+            }
+            if (save == null) return false;
+
+            if (loadedBackup)
+            {
+                try
+                {
+                    System.IO.File.Copy(backupPath, savePath, true);
+                }
+                catch (System.Exception exception)
+                {
+                    Debug.LogWarning("ELDORIA: recovered backup could not replace the damaged primary save. " +
+                        exception.Message);
+                }
+            }
+
             if (save.saveVersion >= 4 && save.hasArmyDestination &&
                 (float.IsNaN(save.armyDestination.x) || float.IsNaN(save.armyDestination.y) ||
                  float.IsNaN(save.armyDestination.z) || float.IsInfinity(save.armyDestination.x) ||
