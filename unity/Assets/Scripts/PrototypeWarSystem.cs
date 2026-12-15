@@ -848,6 +848,8 @@ namespace Eldoria
                     issues.Add("War record " + i + " has invalid campaign values.");
                 if (war.isActive)
                 {
+                    if (war.endedTurn != -1)
+                        issues.Add("Active war record " + i + " retains an ended-turn value.");
                     if (war.outcome != PrototypeWarOutcome.Ongoing)
                         issues.Add("Active war record " + i + " has a concluded outcome.");
                     if (!string.IsNullOrEmpty(war.attackerId) &&
@@ -862,9 +864,12 @@ namespace Eldoria
                                 " / " + war.defenderId + ".");
                     }
                 }
-                else if (war.endedTurn < war.declaredTurn)
+                else
                 {
-                    issues.Add("Concluded war record " + i + " ends before it was declared.");
+                    if (war.endedTurn < war.declaredTurn)
+                        issues.Add("Concluded war record " + i + " ends before it was declared.");
+                    if (war.outcome == PrototypeWarOutcome.Ongoing)
+                        issues.Add("Concluded war record " + i + " retains an ongoing outcome.");
                 }
             }
             return issues;
