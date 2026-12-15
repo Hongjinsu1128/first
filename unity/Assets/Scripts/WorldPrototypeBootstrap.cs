@@ -202,6 +202,13 @@ namespace Eldoria.WorldPrototype
                     if (vassalDecisions[i].accepted)
                         RecordCampaignEvent(vassalDecisions[i].candidateId + " became a vassal of " +
                             vassalDecisions[i].overlordId + ".");
+                if (diplomacySystem != null)
+                {
+                    List<string> realmDiplomacy = diplomacySystem.ReconcilePoliticalRelations(
+                        factionHierarchy, territoryWorld.turn);
+                    for (int i = 0; i < realmDiplomacy.Count; i++)
+                        RecordCampaignEvent(realmDiplomacy[i]);
+                }
                 List<PrototypeCampaignBattleResult> campaignBattles = campaignArmySystem.AdvanceHour(
                     factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem, territoryWorld.turn);
                 for (int i = 0; i < campaignBattles.Count; i++)
@@ -260,6 +267,18 @@ namespace Eldoria.WorldPrototype
                 if (aiPeace.Count > 0)
                 {
                     for (int i = 0; i < aiPeace.Count; i++) RecordCampaignEvent(aiPeace[i]);
+                    if (diplomacySystem != null && warSystem != null)
+                    {
+                        for (int i = 0; i < warSystem.Wars.Count; i++)
+                        {
+                            PrototypeWarRecord endedWar = warSystem.Wars[i];
+                            if (endedWar == null || endedWar.isActive ||
+                                endedWar.endedTurn != territoryWorld.turn) continue;
+                            RecordCampaignEvent(diplomacySystem.RecordWarConclusion(
+                                endedWar.attackerId, endedWar.defenderId, endedWar.battleCount,
+                                endedWar.outcome == PrototypeWarOutcome.WhitePeace, territoryWorld.turn));
+                        }
+                    }
                     territoryChanged = true;
                     campaignArmySystem.ReconcilePositions(territoryWorld);
                 }
@@ -1117,7 +1136,14 @@ namespace Eldoria.WorldPrototype
             }
             bool concluded = warSystem.TryConcludePeace("PLAYER", targetFactionId, territoryWorld,
                 -1, -1, territoryWorld.turn, out reason);
-            if (concluded) RecordCampaignEvent("PLAYER concluded peace with " + targetFactionId + ".");
+            if (concluded)
+            {
+                PrototypeWarRecord endedWar = warSystem.Wars[warSystem.Wars.Count - 1];
+                if (diplomacySystem != null)
+                    RecordCampaignEvent(diplomacySystem.RecordWarConclusion("PLAYER", targetFactionId,
+                        endedWar.battleCount, endedWar.outcome == PrototypeWarOutcome.WhitePeace, territoryWorld.turn));
+                RecordCampaignEvent("PLAYER concluded peace with " + targetFactionId + ".");
+            }
             return concluded;
         }
 
@@ -1144,6 +1170,14 @@ namespace Eldoria.WorldPrototype
                 SyncPlayerFactionProgress();
                 SyncAiFactionProgress();
                 BuildTerritoryBorders();
+                PrototypeWarRecord endedWar = null;
+                for (int i = warSystem.Wars.Count - 1; i >= 0; i--)
+                    if (warSystem.Wars[i] != null && !warSystem.Wars[i].isActive &&
+                        warSystem.Wars[i].attackerId == "PLAYER" && warSystem.Wars[i].defenderId == targetFactionId)
+                    { endedWar = warSystem.Wars[i]; break; }
+                if (diplomacySystem != null && endedWar != null)
+                    RecordCampaignEvent(diplomacySystem.RecordWarConclusion("PLAYER", targetFactionId,
+                        endedWar.battleCount, endedWar.outcome == PrototypeWarOutcome.WhitePeace, territoryWorld.turn));
                 RecordCampaignEvent("PLAYER concluded peace with " + targetFactionId +
                     " through a border settlement.");
             }
