@@ -78,8 +78,9 @@ namespace Eldoria.Editor
             var aiTerritory = new PrototypeTerritoryWorld();
             Check(aiTerritory.Generate(width, height, 99117, ids, land, terrain),
                 "AI war test world generates deterministically");
-            Check(PrepareTransferFront(aiTerritory, "AI_001", "AI_002"),
-                "AI sovereigns can establish a shared border");
+            bool aiFrontPrepared = PrepareTransferFront(aiTerritory, "AI_001", "AI_002");
+            Check(aiFrontPrepared, "AI sovereigns can establish a connected shared border");
+            if (!aiFrontPrepared) return;
             var aiSimulation = new PrototypeAiNationSimulation();
             aiSimulation.Initialize(hierarchy);
             for (int i = 0; i < aiSimulation.Nations.Count; i++)
@@ -131,8 +132,9 @@ namespace Eldoria.Editor
             var independenceTerritory = new PrototypeTerritoryWorld();
             Check(independenceTerritory.Generate(width, height, 99118, ids, land, terrain),
                 "Independence test world generates");
-            Check(PrepareTransferFront(independenceTerritory, "PLAYER", "AI_001"),
-                "Player and prospective overlord share a border");
+            bool independenceFrontPrepared = PrepareTransferFront(independenceTerritory, "PLAYER", "AI_001");
+            Check(independenceFrontPrepared, "Player and prospective overlord share a connected border");
+            if (!independenceFrontPrepared) return;
             var vassalTerms = new PrototypeVassalRecord {
                 vassalId="PLAYER", powerRatio=3f, warPressure=50f, isAdjacent=true, sharesEnemy=true
             };
@@ -154,38 +156,7 @@ namespace Eldoria.Editor
 
         private static bool PrepareTransferFront(PrototypeTerritoryWorld world, string attacker, string defender)
         {
-            int ax = -1, az = -1;
-            for (int z = 1; z < world.height - 2 && ax < 0; z++)
-            for (int x = 1; x < world.width - 3 && ax < 0; x++)
-            {
-                PrototypeTerritoryTile anchor = world.GetTile(x, z);
-                if (anchor == null || !anchor.isCapital || anchor.ownerFactionId != attacker) continue;
-                bool clear = true;
-                for (int dz = 0; dz <= 1; dz++)
-                for (int dx = 0; dx <= 2; dx++)
-                {
-                    PrototypeTerritoryTile t = world.GetTile(x + dx, z + dz);
-                    if (t == null || !t.isLand ||
-                        (!string.IsNullOrEmpty(t.ownerFactionId) && t.ownerFactionId != attacker)) clear = false;
-                }
-                if (clear) { ax = x; az = z; }
-            }
-            if (ax < 0) return false;
-
-            for (int i = 0; i < world.tiles.Count; i++)
-            {
-                PrototypeTerritoryTile t = world.tiles[i];
-                if (t.ownerFactionId == defender && t.isCapital)
-                { t.ownerFactionId = string.Empty; t.isCapital = false; break; }
-            }
-            PrototypeTerritoryTile newDefenderCapital = world.GetTile(ax + 1, az);
-            newDefenderCapital.ownerFactionId = defender;
-            newDefenderCapital.isCapital = true;
-            if (!world.TryClaimTile(attacker, ax, az + 1, 0) ||
-                !world.TryClaimTile(attacker, ax + 1, az + 1, 0) ||
-                !world.TryClaimTile(attacker, ax + 2, az + 1, 0) ||
-                !world.TryClaimTile(defender, ax + 2, az, 0)) return false;
-            return true;
+            return PrototypeValidationTerritoryFactory.PrepareAdjacentRealm(world, attacker, defender);
         }
 
         private static void Check(bool condition, string label)
