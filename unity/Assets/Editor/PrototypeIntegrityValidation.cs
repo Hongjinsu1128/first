@@ -73,18 +73,25 @@ namespace Eldoria.Editor
                     "Campaign army integrity audit clears after the army is returned to its owned tile");
             }
 
-            var hudProbe = new GameObject("Eldoria HUD Hit-Test Validation");
-            PrototypeSettlementHud hud = hudProbe.AddComponent<PrototypeSettlementHud>();
-            float scale = Mathf.Clamp(Screen.width / 1500f, 0.72f, 1.15f);
-            Vector2 resourceBarPoint = new Vector2(Screen.width * 0.5f, 24f * scale);
-            Vector2 managementPanelPoint = new Vector2(Screen.width * 0.5f,
-                Screen.height - 162f * scale);
-            Vector2 worldPoint = new Vector2(Screen.width - 4f, Screen.height * 0.5f);
-            Check(hud.IsPointerOverHud(resourceBarPoint) &&
-                hud.IsPointerOverHud(managementPanelPoint) &&
-                !hud.IsPointerOverHud(worldPoint),
-                "HUD hit-testing blocks map orders over both UI panels but leaves the world clickable");
-            Object.DestroyImmediate(hudProbe);
+            if (Screen.width >= 640 && Screen.height >= 480)
+            {
+                var hudProbe = new GameObject("Eldoria HUD Hit-Test Validation");
+                PrototypeSettlementHud hud = hudProbe.AddComponent<PrototypeSettlementHud>();
+                float scale = Mathf.Clamp(Screen.width / 1500f, 0.72f, 1.15f);
+                Vector2 resourceBarPoint = new Vector2(Screen.width * 0.5f, 24f * scale);
+                Vector2 managementPanelPoint = new Vector2(Screen.width * 0.5f,
+                    Screen.height - 162f * scale);
+                Vector2 worldPoint = new Vector2(Screen.width - 4f, Screen.height * 0.5f);
+                Check(hud.IsPointerOverHud(resourceBarPoint) &&
+                    hud.IsPointerOverHud(managementPanelPoint) &&
+                    !hud.IsPointerOverHud(worldPoint),
+                    "HUD hit-testing blocks map orders over both UI panels but leaves the world clickable");
+                Object.DestroyImmediate(hudProbe);
+            }
+            else
+            {
+                Debug.LogWarning("ELDORIA INTEGRITY CHECK SKIPPED: HUD hit-testing requires a Game View of at least 640x480.");
+            }
         }
 
         private static void Check(bool condition, string label)
