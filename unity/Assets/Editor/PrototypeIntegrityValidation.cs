@@ -70,20 +70,16 @@ namespace Eldoria.Editor
                 currentSaveRoundTrip.owners.Length == 9,
                 "Current campaign save schema survives Unity JSON serialization round-trip");
 
-            var legacySaveFixture = new PrototypeWorldSaveData
-            {
-                saveVersion = 2,
-                owners = new string[9],
-                farmLevels = new int[9],
-                lumberLevels = new int[9],
-                quarryLevels = new int[9],
-                mineLevels = new int[9],
-                marketLevels = new int[9]
-            };
-            for (int i = 0; i < legacySaveFixture.owners.Length; i++)
-                legacySaveFixture.owners[i] = "Unclaimed";
+            // A real version-2 payload predates fractional production. Its JSON
+            // must omit the new fields rather than serializing a current-schema
+            // object whose null arrays may be emitted as empty arrays by Unity.
+            const string legacyVersionTwoJson =
+                "{\"saveVersion\":2,\"owners\":[\"Unclaimed\",\"Unclaimed\",\"Unclaimed\",\"Unclaimed\",\"Unclaimed\",\"Unclaimed\",\"Unclaimed\",\"Unclaimed\",\"Unclaimed\"]," +
+                "\"farmLevels\":[0,0,0,0,0,0,0,0,0],\"lumberLevels\":[0,0,0,0,0,0,0,0,0]," +
+                "\"quarryLevels\":[0,0,0,0,0,0,0,0,0],\"mineLevels\":[0,0,0,0,0,0,0,0,0]," +
+                "\"marketLevels\":[0,0,0,0,0,0,0,0,0]}";
             PrototypeWorldSaveData legacySaveRoundTrip =
-                JsonUtility.FromJson<PrototypeWorldSaveData>(JsonUtility.ToJson(legacySaveFixture));
+                JsonUtility.FromJson<PrototypeWorldSaveData>(legacyVersionTwoJson);
             Check(legacySaveRoundTrip != null && legacySaveRoundTrip.saveVersion == 2 &&
                 legacySaveRoundTrip.fractionalProduction == null &&
                 legacySaveRoundTrip.owners.Length == 9,
