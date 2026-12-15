@@ -1,23 +1,30 @@
-# ELDORIA — AI Start Here
+# ELDORIA — Unity Development Start Here
 
-## Project state
-- Repository: `Hongjinsu1128/first` (web version).
-- The original Godot 4 project is preserved separately.
-- Phase 1–15 implementation is complete.
-- **Combat V2 implementation is authorized.** The user approved C1 v0.4 and staged I0–I8 implementation on 2026-12-13.
-- Preserve the staged gates: no actual v3 save migration before I7/G3 approval and no production deployment before G4 approval.
+## Active project
+- Repository: `Hongjinsu1128/first`
+- Active game project: `unity/`
+- Unity Editor: `6000.6.12f1`
+- Render pipeline: URP `17.5.0`
+- Active branch: `feat/fantasy-manhwa-3d-foundation`
+
+The former browser game implementation has been removed. Do not recreate a web runtime or add React, Vite, PixiJS, browser storage, or web deployment workflows unless the user explicitly changes direction. The retained `public/assets/eldoria/` artwork is a source library for possible Unity imports, not a web app.
 
 ## Read first
-1. `docs/README.md` — current document index and source-of-truth map.
-2. `docs/PROJECT_STATUS.md` — current implementation baseline and active staged work.
-3. Read only the relevant canonical source/design document for the requested task.
+1. `unity/README.md` — Unity setup and project boundary.
+2. `docs/PROJECT_STATUS.md` — current Unity implementation status.
+3. `docs/README.md` — game rules, setting, and design references.
+4. Read only the canonical design document relevant to the task.
 
-## Approved combat direction
-The user selected CORE SPEC v1.0 as the target combat model (five unit types, five orders, four combat terrains) and explicitly approved U1–U15 as the C0 baseline. Read `docs/UNIFIED_COMBAT_RULEBOOK_DRAFT.md` for approved C0 laws and command semantics. Read `docs/COMBAT_C1_FORMULA_TEST_DRAFT.md` for the user-approved C1 v0.4 implementation baseline. Read `docs/COMBAT_IMPLEMENTATION_PLAN_DRAFT.md` for staged implementation/QA/migration gates. I0–I7 foundation is merged (PR #54–#57, #59–#61); I7 lossless v3 migration preview is merged in PR #60. It is dry-run only: G3 approved non-destructive v4 sidecar staging with a verified v3 backup (PR #64 merged); do not replace the active save or activate v4 consumers before G4/manual QA. I8 automated property/performance QA passed in PR #61–#62. Manual QA remains pending. G3 sidecar staging is approved; active-save cutover and production deployment remain gated by G4. G-01–G-04 expected values were corrected against the approved DEF_INF/DEF_CAV formula and are covered by exact-match tests; no combat rule or balance value changed. `docs/CORE_SPEC_COMBAT_MIGRATION_DESIGN.md` is the source audit.
+## Development rules
+- Unity is the only active runtime. Keep gameplay rules and state in the Unity C# domain/simulation code; use MonoBehaviours for Unity integration and presentation where appropriate.
+- Preserve deterministic seed behavior, save compatibility/migrations, faction hierarchy, diplomacy, war, territory, economy, and AI behavior.
+- Player and AI actions must use the same validated command path. Never let AI mutate campaign state through privileged shortcuts.
+- Do not add a supply/logistics network. Food is an economic resource and troop upkeep.
+- Starting faction count is configurable (45–54 valid); do not hard-code the illustrative count.
+- The 30×30 visual fixture is not the final campaign map size.
+- Do not delete retained design documents or art assets simply because the old web runtime was removed.
+- Fetch the latest file and SHA before editing GitHub; write against that SHA and fetch again to verify.
+- Do not claim Unity compilation, play-mode tests, or visual acceptance unless actually run in the Unity Editor.
 
-## Working rules
-- Never treat archived documents as current instructions or authoritative status.
-- Preserve existing saves, deterministic seed behavior, and the Godot project.
-- Distinguish immutable combat laws from versioned balance parameters. C1 v0.4 is approved as the implementation baseline, but any unresolved formula/vector discrepancy must remain isolated and must not be silently reconciled.
-- Continue implementation on feature branches and verify the exact commit with CI; do not claim local tests unless they were run locally.
-- The user has previously authorized merging clean PRs after required checks pass, but do not merge when checks are pending or failing.
+## Current focus
+Continue Stage 2 player command integration: army movement, recruitment, construction, diplomacy, war, border engagement, and campaign-end restrictions. Existing UI methods are not proof of end-to-end correctness; add validation and verify behavior before calling the stage complete.

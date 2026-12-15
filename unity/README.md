@@ -1,34 +1,31 @@
-# ELDORIA Unity Prototype Workspace
+# ELDORIA Unity Project
 
-This is an isolated Unity 6 + URP visual prototype. It does not replace the active web game or the separately preserved Godot project.
+This is the active and only game runtime project. The former browser-game implementation has been removed; game development continues in Unity.
 
 ## Editor baseline
-- Unity Editor: 6000.0.38f1
-- Render pipeline: Universal Render Pipeline 17.0.3
-- Open this `unity/` directory as the Unity project root.
+- Unity Editor: 6000.6.12f1
+- Render pipeline: Universal Render Pipeline 17.5.0
+- Timeline: 1.8.12
+- Test Framework: 1.4.5
+- uGUI: 2.0.0
 
-## Create and play the scene
-1. Open the project in Unity Hub using Unity 6000.0.38f1.
-2. Wait for Package Manager to resolve URP.
-3. From the Unity menu choose **ELDORIA → Setup World Prototype Scene**.
-4. Open `Assets/Scenes/EldoriaWorldPrototype.unity` if it is not already open.
-5. Press Play.
+Open this `unity/` directory as the Unity project root.
 
-Controls:
-- WASD / arrow keys: pan.
-- Middle mouse drag: pan.
-- Right mouse drag: rotate.
-- Mouse wheel: zoom.
+## Project structure
+- `Assets/Scripts/`: campaign world, territory, factions, AI, diplomacy, war, army control, recruitment, and settlement UI.
+- `Assets/Editor/`: scene setup and editor validation entry points.
+- `Assets/Shaders/`: terrain and political territory presentation.
+- `Packages/manifest.json`: Unity package dependencies.
+- `ProjectSettings/ProjectVersion.txt`: required Unity Editor version.
 
-The scene generates a 30×30 visual fixture at runtime: rolling terrain, a winding river, clustered forests, a hilltop keep, and a small army formation. The fixture size is only for visual validation; it does not change campaign map dimensions or CORE SPEC rules.
+## Development boundary
+- Keep game rules deterministic and independent of frame rate.
+- Route player and AI actions through the same validated command path.
+- Preserve save integrity, faction hierarchy, territory ownership, and campaign history.
+- Do not add a supply/logistics network; food remains an economic resource and troop upkeep.
+- Starting faction count is configurable; the illustrative range is 45–54, not a fixed roster.
+- A 30×30 visual fixture is not the final campaign map size.
+- Use the retained `../public/assets/eldoria/` artwork as a source library only when importing suitable assets into Unity. It is not a runtime dependency.
 
-## Current blockout limitations
-- Procedural primitive meshes are placeholders, not final art assets.
-- The river is a presentation overlay; it does not carve terrain or define simulation hydrology.
-- Unit figures are scale/readability stand-ins, not final character models.
-- Terrain vertex colors, materials, and lighting are an initial visual baseline requiring in-Editor verification.
-- No campaign, save system, combat runtime, or release build is included.
-- Performance, compilation, and visual acceptance must be verified in Unity Editor on the target machine.
-
-## Architecture boundary
-All code here is presentation-only. Do not put combat, economy, diplomacy, vassal, territory, RNG, or save rules into MonoBehaviours. Those belong in the engine-independent simulation/domain layer after visual acceptance.
+## Validation
+Unity compilation, package resolution, scene behavior, and play-mode tests must be checked in Unity Editor 6000.6.12f1. A GitHub source review or static syntax check is not a substitute for an Editor compile.
