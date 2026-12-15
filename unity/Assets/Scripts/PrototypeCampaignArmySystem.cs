@@ -430,8 +430,13 @@ namespace Eldoria
                 (b.isCapital && territory.CountOwnedTiles(factionB) > 1)) return;
             int distance = Mathf.Abs(ownX - armyA.tileX) + Mathf.Abs(ownZ - armyA.tileZ) +
                 Mathf.Abs(x - armyB.tileX) + Mathf.Abs(z - armyB.tileZ);
-            if (distance >= best) return;
-            best = distance; ax = ownX; az = ownZ; bx = x; bz = z;
+            // Prefer a valuable border settlement when two frontline positions are similarly reachable.
+            int strategicValue = (b.isCapital ? 24 : 0) + Mathf.Clamp(b.settlementTier, 0, 4) * 4 +
+                Mathf.Clamp(b.settlementProsperity / 10, 0, 10) +
+                Mathf.Clamp(b.settlementDevelopmentLevel, 0, 5) * 2;
+            int score = distance * 10 - strategicValue;
+            if (score >= best) return;
+            best = score; ax = ownX; az = ownZ; bx = x; bz = z;
         }
 
         private static bool MoveOneStep(PrototypeTerritoryWorld territory, PrototypeCampaignArmyState army,
