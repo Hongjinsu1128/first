@@ -32,8 +32,22 @@ namespace Eldoria.Editor
             Check(!PrototypeRecruitmentRules.TryRecruit(poorTreasury, unchangedForce, "spearmen", out reason) &&
                 poorTreasury.wood == 1 && unchangedForce.spearman == 7,
                 "Insufficient resources never partially charge or add units");
-            Check(!PrototypeRecruitmentRules.TryRecruit(treasury, force, "unknown", out reason),
-                "Unknown unit identifiers are rejected");
+            Check(!PrototypeRecruitmentRules.TryRecruit(treasury, force, "unknown", out reason) &&
+                treasury.wood == 55 && treasury.iron == 52 && treasury.food == 340 &&
+                treasury.gold == 75 && force.spearman == 5 && force.archer == 5 &&
+                force.cavalry == 2 && force.ram == 1 && force.catapult == 1,
+                "Unknown unit identifiers leave the treasury and army unchanged");
+
+            var woodShort = new PrototypeResourceBundle { wood=9, iron=100, food=500, gold=200 };
+            var ironShort = new PrototypeResourceBundle { wood=200, iron=4, food=500, gold=200 };
+            var foodShort = new PrototypeResourceBundle { wood=200, iron=100, food=29, gold=200 };
+            var goldShort = new PrototypeResourceBundle { wood=200, iron=100, food=500, gold=14 };
+            Check(!PrototypeRecruitmentRules.TryRecruit(woodShort, new PrototypeForce(), "spearmen", out reason) &&
+                !PrototypeRecruitmentRules.TryRecruit(ironShort, new PrototypeForce(), "spearmen", out reason) &&
+                !PrototypeRecruitmentRules.TryRecruit(foodShort, new PrototypeForce(), "spearmen", out reason) &&
+                !PrototypeRecruitmentRules.TryRecruit(goldShort, new PrototypeForce(), "spearmen", out reason) &&
+                woodShort.wood == 9 && ironShort.iron == 4 && foodShort.food == 29 && goldShort.gold == 14,
+                "Each missing recruitment resource rejects the order without a partial charge");
         }
 
         private static void Check(bool condition, string label)
