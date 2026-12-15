@@ -79,6 +79,20 @@ namespace Eldoria.Editor
             if (integrityProbe != null) integrityProbe.ownerFactionId = integrityOwner;
             Check(world.HasValidTerritoryOwnership(),
                 "Territory integrity validation recovers after the ownership record is restored");
+            if (integrityProbe != null)
+            {
+                integrityProbe.isCapital = true;
+                Check(!world.HasValidFactionTerritory("AI_001"),
+                    "Territory integrity validation rejects multiple capitals for one faction");
+                integrityProbe.isCapital = false;
+                bool wasLand = integrityProbe.isLand;
+                integrityProbe.isLand = false;
+                Check(!world.HasValidFactionTerritory("AI_001"),
+                    "Territory integrity validation rejects ownership of non-land tiles");
+                integrityProbe.isLand = wasLand;
+            }
+            Check(world.HasValidTerritoryOwnership(),
+                "Territory integrity validation remains valid after probe data is restored");
             Check(world.CountFamilyHeirloomSites() == 20,
                 "Twenty unique neutral family-heirloom villages are seeded across the continent");
             Check(world.CountImperialHeirloomSites() == 6,
