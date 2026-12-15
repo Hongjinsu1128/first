@@ -860,3 +860,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 199. Completed cross-system source checks for campaign army, hierarchy, diplomacy, war reconciliation, player bootstrap integration, and progress documentation. All inspected C# files have balanced braces and all vassal casualty call sites use the updated hierarchy-aware signature.
 - 200. Exposed campaign diagnostics for political hierarchy integrity, territory roster consistency, invalid active wars, and campaign army count. The 151–200 realm warfare milestone is documented; Unity compilation and in-editor gameplay regression remain mandatory before treating the systems as verified.
 - Static source checks only. Unity compilation, full campaign playthrough, player/AI peace edge cases, repeated vassal mobilization, and save/load regression remain pending.
+
+
+## Foundations 201–205 — safer vassal levy composition and casualty accounting
+
+- 201. Vassal mobilization now reserves a minimum weighted military strength for home defense based on the vassal's settlement count before calculating the deployable levy.
+- 202. If the policy and loyalty levy exceeds the available field strength, each troop category is scaled down proportionally; the existing food-reserve affordability check is then applied to the reduced force.
+- 203. Siege engines are not dispatched as a stand-alone levy when no spearmen, archers, or cavalry accompany them, preventing siege-only support from entering ordinary field engagements.
+- 204. Battle casualties are rounded once against the total dispatched headcount, then distributed across troop categories by largest fractional remainder. This prevents per-category rounding from reporting more casualties than the levy actually contained.
+- 205. The exact category losses are deducted from the vassal's persistent troop roster, and the resulting total continues to drive its post-battle discontent increase.
+- Static source checks only. Unity compilation, edge cases with tiny troop categories, reserve balance tuning, and repeated battle/save-load tests remain pending.
