@@ -208,6 +208,9 @@ namespace Eldoria
             bool whitePeace, int currentTurn)
         {
             PrototypeDiplomacyRelation relation = GetOrCreate(factionA, factionB);
+            if (relation.treaty == PrototypeTreatyType.None &&
+                relation.lastInteractionTurn == currentTurn)
+                return factionA + " and " + factionB + " already recorded a peace outcome this turn.";
             if (relation.treaty != PrototypeTreatyType.None)
             {
                 relation.treaty = PrototypeTreatyType.None;
