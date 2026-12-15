@@ -272,6 +272,12 @@ namespace Eldoria
             }
         }
 
+        private static int SaturatingResourceAdd(int current, int amount)
+        {
+            long total = (long)Math.Max(0, current) + Math.Max(0, amount);
+            return total > int.MaxValue ? int.MaxValue : (int)total;
+        }
+
         private static PrototypeResourceBundle Produce(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld,
             PrototypeDiplomacySystem diplomacySystem, int currentTurn)
         {
@@ -290,8 +296,11 @@ namespace Eldoria
                 : territoryWorld.GetHourlyProduction(n.factionId);
             if (diplomacySystem != null)
                 production.gold += diplomacySystem.GetTradeIncomeBonus(n.factionId, currentTurn);
-            n.food += production.food; n.wood += production.wood; n.stone += production.stone;
-            n.iron += production.iron; n.gold += production.gold;
+            n.food = SaturatingResourceAdd(n.food, production.food);
+            n.wood = SaturatingResourceAdd(n.wood, production.wood);
+            n.stone = SaturatingResourceAdd(n.stone, production.stone);
+            n.iron = SaturatingResourceAdd(n.iron, production.iron);
+            n.gold = SaturatingResourceAdd(n.gold, production.gold);
             return production;
         }
 
@@ -379,9 +388,11 @@ namespace Eldoria
             {
                 PrototypeAiNationState n = nations[i];
                 if (n == null || n.factionId != factionId) continue;
-                n.wood += Mathf.Max(0, bundle.wood); n.stone += Mathf.Max(0, bundle.stone);
-                n.iron += Mathf.Max(0, bundle.iron); n.food += Mathf.Max(0, bundle.food);
-                n.gold += Mathf.Max(0, bundle.gold);
+                n.wood = SaturatingResourceAdd(n.wood, bundle.wood);
+                n.stone = SaturatingResourceAdd(n.stone, bundle.stone);
+                n.iron = SaturatingResourceAdd(n.iron, bundle.iron);
+                n.food = SaturatingResourceAdd(n.food, bundle.food);
+                n.gold = SaturatingResourceAdd(n.gold, bundle.gold);
                 return true;
             }
             return false;
@@ -389,10 +400,12 @@ namespace Eldoria
 
         private static void PayUpkeep(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld)
         {
-            int upkeep = n.spearmen + n.archers + (n.cavalry * 2) + (n.rams * 2) + (n.catapults * 3);
+            long upkeep = (long)Math.Max(0, n.spearmen) + Math.Max(0, n.archers) +
+                (long)Math.Max(0, n.cavalry) * 2L + (long)Math.Max(0, n.rams) * 2L +
+                (long)Math.Max(0, n.catapults) * 3L;
             if (territoryWorld != null) upkeep += territoryWorld.GetFactionGarrisonUpkeep(n.factionId);
-            n.food = Mathf.Max(0, n.food - upkeep);
-            if (n.food == 0) n.foodShortageHours++;
+            n.food = (int)Math.Max(0L, (long)Math.Max(0, n.food) - upkeep);
+            if (n.food == 0) n.foodShortageHours = AddCampaignTurns(n.foodShortageHours, 1);
             else n.foodShortageHours = 0;
         }
 
