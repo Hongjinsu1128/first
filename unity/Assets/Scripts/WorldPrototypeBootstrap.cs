@@ -1198,7 +1198,8 @@ namespace Eldoria.WorldPrototype
                 PrototypeWarRecord endedWar = null;
                 for (int i = warSystem.Wars.Count - 1; i >= 0; i--)
                     if (warSystem.Wars[i] != null && !warSystem.Wars[i].isActive &&
-                        warSystem.Wars[i].attackerId == "PLAYER" && warSystem.Wars[i].defenderId == targetFactionId)
+                        ((warSystem.Wars[i].attackerId == "PLAYER" && warSystem.Wars[i].defenderId == targetFactionId) ||
+                         (warSystem.Wars[i].attackerId == targetFactionId && warSystem.Wars[i].defenderId == "PLAYER")))
                     { endedWar = warSystem.Wars[i]; break; }
                 TryApplyPlayerVictorySubmission(targetFactionId, endedWar);
                 if (diplomacySystem != null && endedWar != null)
@@ -1235,7 +1236,8 @@ namespace Eldoria.WorldPrototype
                 PrototypeWarRecord endedWar = null;
                 for (int i = warSystem.Wars.Count - 1; i >= 0; i--)
                     if (warSystem.Wars[i] != null && !warSystem.Wars[i].isActive &&
-                        warSystem.Wars[i].attackerId == "PLAYER" && warSystem.Wars[i].defenderId == targetFactionId)
+                        ((warSystem.Wars[i].attackerId == "PLAYER" && warSystem.Wars[i].defenderId == targetFactionId) ||
+                         (warSystem.Wars[i].attackerId == targetFactionId && warSystem.Wars[i].defenderId == "PLAYER")))
                     { endedWar = warSystem.Wars[i]; break; }
                 if (diplomacySystem != null && endedWar != null)
                     RecordCampaignEvent(diplomacySystem.RecordWarConclusion("PLAYER", targetFactionId,
