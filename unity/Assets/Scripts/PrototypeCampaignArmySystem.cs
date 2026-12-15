@@ -124,8 +124,7 @@ namespace Eldoria
                 PrototypeCampaignArmyState defenderArmy = FindArmy(war.defenderId);
                 PrototypeAiNationState attacker = FindNation(nations, war.attackerId);
                 PrototypeAiNationState defender = FindNation(nations, war.defenderId);
-                if (attackerArmy == null || defenderArmy == null || attacker == null || defender == null ||
-                    currentTurn < attackerArmy.cooldownUntilTurn || currentTurn < defenderArmy.cooldownUntilTurn)
+                if (attackerArmy == null || defenderArmy == null || attacker == null || defender == null)
                     continue;
 
                 int ax, az, dx, dz;
@@ -139,18 +138,22 @@ namespace Eldoria
 
                 attackerArmy.targetFactionId = war.defenderId;
                 defenderArmy.targetFactionId = war.attackerId;
-                if (attackerArmy.tileX != ax || attackerArmy.tileZ != az)
+                if (currentTurn >= attackerArmy.cooldownUntilTurn &&
+                    (attackerArmy.tileX != ax || attackerArmy.tileZ != az))
                 {
                     MoveOneStep(territory, attackerArmy, war.attackerId, ax, az);
                     attackerArmy.order = PrototypeCampaignArmyOrder.March;
                 }
-                if (defenderArmy.tileX != dx || defenderArmy.tileZ != dz)
+                if (currentTurn >= defenderArmy.cooldownUntilTurn &&
+                    (defenderArmy.tileX != dx || defenderArmy.tileZ != dz))
                 {
                     MoveOneStep(territory, defenderArmy, war.defenderId, dx, dz);
                     defenderArmy.order = PrototypeCampaignArmyOrder.March;
                 }
                 if (attackerArmy.tileX != ax || attackerArmy.tileZ != az ||
-                    defenderArmy.tileX != dx || defenderArmy.tileZ != dz) continue;
+                    defenderArmy.tileX != dx || defenderArmy.tileZ != dz ||
+                    currentTurn < attackerArmy.cooldownUntilTurn ||
+                    currentTurn < defenderArmy.cooldownUntilTurn) continue;
 
                 PrototypeTerritoryTile battleTile = territory.GetTile(dx, dz);
                 if (battleTile == null) continue;
