@@ -1676,7 +1676,7 @@ namespace Eldoria.WorldPrototype
         public int GetPlayerTotalMilitaryStrength()
         {
             PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
-            int fieldStrength = army == null ? 0 : army.GetPlayerMilitaryStrength();
+            int fieldStrength = army == null ? 0 : army.GetStrategicMilitaryStrength();
             return fieldStrength + GetPlayerGarrisonMilitaryStrength();
         }
 
@@ -1700,7 +1700,11 @@ namespace Eldoria.WorldPrototype
                 foodStock, ironStock, goldStock, out recruited, out food, out iron, out gold)) return false;
             foodStock -= food; ironStock -= iron; goldStock -= gold;
             BuildCampaignSettlementMarkers();
-            SetPlayerFoodUpkeep(GetCurrentPlayerFieldArmyUpkeep());
+            PrototypeArmyController playerArmy = FindObjectOfType<PrototypeArmyController>();
+            PrototypeForce fieldForce = playerArmy == null ? new PrototypeForce() : playerArmy.GetForceSnapshot();
+            int fieldUpkeep = fieldForce.spearman + fieldForce.archer + fieldForce.cavalry * 2 +
+                fieldForce.ram * 2 + fieldForce.catapult * 3;
+            SetPlayerFoodUpkeep(fieldUpkeep);
             SelectCampaignTile(new Vector3((tile.x + 0.5f) * cellSize, 0f, (tile.z + 0.5f) * cellSize));
             RecordCampaignEvent(tile.settlementId + " recruited " + recruited + (archers ? " archers." : " spearmen."));
             return true;
