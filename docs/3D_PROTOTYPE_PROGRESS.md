@@ -908,3 +908,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 223. War-score settlements, safe border-transfer attempts, and war-exhaustion peace remain unchanged for the primary active front.
 - 224. This prevents a dormant legacy war from ending through battle-count or duration thresholds while its armies are engaged elsewhere.
 - 225. The campaign now uses one consistent primary-war selection rule for AI war movement, battle resolution, and AI peace evaluation. Static source checks only; Unity compile and queued-war progression tests remain pending.
+
+
+## Foundations 226–230 — immediate war cleanup after autonomous vassalage
+
+- 226. The campaign hour now tracks whether an autonomous AI vassal offer was accepted and changed the political hierarchy.
+- 227. If an AI sovereign becomes a vassal through that offer, active wars are reconciled again immediately in the same campaign hour.
+- 228. This closes wars whose signatories just lost sovereign status before campaign army movement or player-frontier battle processing can use stale war records.
+- 229. The second reconciliation is conditional on an accepted vassal offer, avoiding redundant scans on ordinary hours.
+- 230. Diplomacy relation reconciliation still follows the hierarchy change, keeping treaty and war cleanup aligned in the same turn. Static source checks only; Unity compilation and autonomous vassal-offer war-transition tests remain pending.
