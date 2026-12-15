@@ -457,6 +457,47 @@ namespace Eldoria
             return true;
         }
 
+        public List<string> GetIntegrityIssues()
+        {
+            var issues = new List<string>();
+            var ids = new HashSet<string>();
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction faction = factions[i];
+                if (faction == null)
+                {
+                    issues.Add("Faction entry " + i + " is null.");
+                    continue;
+                }
+                if (string.IsNullOrEmpty(faction.factionId) || !ids.Add(faction.factionId))
+                    issues.Add("Faction ID is empty or duplicated: " + (faction.factionId ?? "<null>") + ".");
+            }
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction faction = factions[i];
+                if (faction == null || string.IsNullOrEmpty(faction.factionId)) continue;
+                if (faction.isEliminated &&
+                    (!string.IsNullOrEmpty(faction.overlordId) || faction.vassalTerms != null))
+                    issues.Add(faction.factionId + " is eliminated but retains vassal links.");
+                if (string.IsNullOrEmpty(faction.overlordId))
+                {
+                    if (faction.vassalTerms != null)
+                        issues.Add(faction.factionId + " has vassal terms without an overlord.");
+                    continue;
+                }
+                PrototypeFaction parent = Find(faction.overlordId);
+                if (parent == null || parent.isEliminated || parent == faction)
+                    issues.Add(faction.factionId + " has an invalid overlord link.");
+                if (faction.vassalTerms == null ||
+                    (!string.IsNullOrEmpty(faction.vassalTerms.vassalId) &&
+                     faction.vassalTerms.vassalId != faction.factionId))
+                    issues.Add(faction.factionId + " has missing or mismatched vassal terms.");
+                if (string.IsNullOrEmpty(GetPoliticalRoot(faction.factionId)))
+                    issues.Add(faction.factionId + " belongs to a cyclic or broken hierarchy chain.");
+            }
+            return issues;
+        }
+
         public bool Restore(List<PrototypeFaction> savedFactions)
         {
             if (savedFactions == null || savedFactions.Count < 45 || savedFactions.Count > 54)
