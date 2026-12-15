@@ -720,6 +720,28 @@ namespace Eldoria
             return concluded;
         }
 
+        public PrototypeWarRecord GetNextQueuedWarForFaction(
+            PrototypeFactionHierarchy hierarchy, string factionId)
+        {
+            List<PrototypeWarRecord> queued = GetQueuedWarsForFaction(hierarchy, factionId);
+            return queued.Count == 0 ? null : queued[0];
+        }
+
+        public int GetQueuedWarPosition(PrototypeFactionHierarchy hierarchy,
+            string factionId, string opponentId)
+        {
+            if (string.IsNullOrEmpty(opponentId)) return -1;
+            List<PrototypeWarRecord> queued = GetQueuedWarsForFaction(hierarchy, factionId);
+            for (int i = 0; i < queued.Count; i++)
+            {
+                PrototypeWarRecord war = queued[i];
+                string opponent = war.attackerId == hierarchy.GetPoliticalRoot(factionId)
+                    ? war.defenderId : war.attackerId;
+                if (opponent == opponentId) return i + 1;
+            }
+            return -1;
+        }
+
         public int GetQueuedWarCount(PrototypeFactionHierarchy hierarchy)
         {
             if (hierarchy == null) return 0;
