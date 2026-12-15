@@ -250,14 +250,18 @@ namespace Eldoria
             PrototypeDiplomacySystem diplomacySystem, int currentTurn)
         {
             int land = Mathf.Max(1, n.settlements + n.ownedTiles / 6);
-            var production = new PrototypeResourceBundle {
-                food = land * (8 + n.farms * 6),
-                wood = land * (1 + n.lumberyards * 2),
-                stone = land * (1 + n.quarries),
-                iron = land * (1 + n.mines),
-                gold = land * (1 + n.markets)
-            };
-            if (territoryWorld != null) production.Add(territoryWorld.GetHourlyProduction(n.factionId));
+            // The campaign territory model is authoritative when available: it already
+            // includes terrain yields and each settlement's persistent facility levels.
+            // Keep the abstract ledger only for isolated simulation/tests without a map.
+            var production = territoryWorld == null
+                ? new PrototypeResourceBundle {
+                    food = land * (8 + n.farms * 6),
+                    wood = land * (1 + n.lumberyards * 2),
+                    stone = land * (1 + n.quarries),
+                    iron = land * (1 + n.mines),
+                    gold = land * (1 + n.markets)
+                }
+                : territoryWorld.GetHourlyProduction(n.factionId);
             if (diplomacySystem != null)
                 production.gold += diplomacySystem.GetTradeIncomeBonus(n.factionId, currentTurn);
             n.food += production.food; n.wood += production.wood; n.stone += production.stone;
