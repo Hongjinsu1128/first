@@ -209,7 +209,7 @@ namespace Eldoria
             {
                 PrototypeFaction faction = hierarchy.Factions[i];
                 if (faction == null || faction.isPlayer || faction.isEliminated ||
-                    !faction.IsIndependent || FindArmy(faction.factionId) != null) continue;
+                    FindArmy(faction.factionId) != null) continue;
                 bool ownsTerritory = false;
                 for (int t = 0; t < territory.tiles.Count; t++)
                     if (territory.tiles[t] != null &&
@@ -1121,8 +1121,7 @@ namespace Eldoria
             for (int i = 0; i < hierarchy.Factions.Count; i++)
             {
                 PrototypeFaction faction = hierarchy.Factions[i];
-                if (faction == null || faction.isPlayer || faction.isEliminated ||
-                    !faction.IsIndependent) continue;
+                if (faction == null || faction.isPlayer || faction.isEliminated) continue;
                 bool ownsTerritory = false;
                 for (int t = 0; t < territory.tiles.Count; t++)
                     if (territory.tiles[t] != null &&
