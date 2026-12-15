@@ -591,3 +591,35 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Capital importance, settlement tier, prosperity, and current fortification level remain part of the score.
 - Player upgrade behavior and the shared combat-facing wall/building levels are unchanged.
 - Unity compilation, campaign runtime balance, route behavior, siege preparation loops, exposed-front defense distribution, and save/load regression checks remain pending in the Editor.
+
+
+## Foundation 96 — independent campaign army regroup movement
+
+- An army that has completed its own regroup cooldown can resume marching even while its opponent is still recovering.
+- Battle resolution still waits until both armies have reached their selected border positions and both cooldowns have expired.
+- This avoids freezing an entire front because only one side is recovering, without allowing premature repeat battles.
+
+## Foundation 97 — food reserves before AI war declarations
+
+- Independent AI realms now require a settlement-scaled food reserve before initiating a new offensive war.
+- Candidate selection also considers an AI opponent's low food reserves as a limited vulnerability factor, alongside military power, border width, strategic value, and diplomatic relations.
+- Player realms are not assigned inferred food values; the AI does not use hidden player food data for target scoring.
+
+## Foundation 98 — battle-exhaustion peace timing
+
+- AI stalemate peace timing now responds to accumulated battle count.
+- Wars with repeated battles can conclude earlier than quiet stalemates, while low-intensity wars retain the longer baseline duration.
+- Decisive wars and wars involving the player retain their existing peace-resolution rules.
+
+## Foundation 99 — siege-aware frontline selection
+
+- Border target scoring now adds a readiness penalty to heavily fortified settlements when the attacking AI has no rams or catapults.
+- The penalty is a preference, not a hard prohibition; actual assault readiness and withdrawal checks remain authoritative at the selected battle tile.
+- Siege equipment, target defenses, terrain approach, distance, and settlement value now all contribute to frontier selection.
+
+## Foundation 100 — casualty-scaled field army recovery
+
+- Post-battle army cooldowns now scale with each side's casualty ratio.
+- Attacking armies also receive a modest additional recovery delay when siege operations damage walls or defensive works.
+- Recovery remains bounded, deterministic, and stored in the existing army cooldown field, so no new save data is required.
+- Unity compilation, long-running campaign balance, AI food-reserve tuning, peace timing, and save/load regression checks remain pending in the Editor.
