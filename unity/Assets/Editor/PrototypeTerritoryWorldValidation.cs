@@ -70,6 +70,27 @@ namespace Eldoria.Editor
             Check(startingYield.food >= 4 && startingYield.gold >= 2 &&
                 startingYield.wood + startingYield.stone + startingYield.iron > 0,
                 "Capital, town, and owned terrain provide recurring food, gold, and material income");
+            PrototypeTerritoryTile overflowProbe = FindCapital(world, "AI_001");
+            int savedSpearmen = overflowProbe.garrisonSpearmen, savedArchers = overflowProbe.garrisonArchers;
+            int savedWalls = overflowProbe.wallLevel, savedWorks = overflowProbe.buildingLevel;
+            overflowProbe.garrisonSpearmen = int.MaxValue;
+            overflowProbe.garrisonArchers = int.MaxValue;
+            overflowProbe.wallLevel = int.MaxValue;
+            overflowProbe.buildingLevel = int.MaxValue;
+            int recruited, foodCost, ironCost, goldCost;
+            Check(world.GetFactionGarrisonUpkeep("AI_001") == int.MaxValue &&
+                world.GetSettlementGarrisonCount("AI_001", overflowProbe.x, overflowProbe.z) == int.MaxValue &&
+                world.GetFactionGarrisonMilitaryStrength("AI_001") == int.MaxValue &&
+                world.GetFactionFortificationRating("AI_001") == int.MaxValue,
+                "Garrison upkeep, strength, count, and fortification summaries saturate at integer limits");
+            Check(!world.TryRecruitSettlementGarrison("AI_001", overflowProbe.x, overflowProbe.z,
+                false, int.MaxValue, int.MaxValue, int.MaxValue,
+                out recruited, out foodCost, out ironCost, out goldCost) && recruited == 0,
+                "Recruitment capacity checks cannot wrap when saved garrison counts are extreme");
+            overflowProbe.garrisonSpearmen = savedSpearmen;
+            overflowProbe.garrisonArchers = savedArchers;
+            overflowProbe.wallLevel = savedWalls;
+            overflowProbe.buildingLevel = savedWorks;
 
             int before = world.CountOwnedTiles("AI_001");
             PrototypeTerritoryTile claimed;
