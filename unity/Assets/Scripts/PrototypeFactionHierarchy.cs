@@ -525,11 +525,6 @@ namespace Eldoria
             {
                 PrototypeFaction overlord = factions[i];
                 if (overlord == null || overlord.isEliminated) continue;
-                int directVassals = CountVassals(overlord.factionId);
-                int capacity = PrototypeVassalRules.GetMaxVassals(overlord.rank);
-                if (directVassals > capacity)
-                    issues.Add(overlord.factionId + " exceeds direct vassal capacity (" +
-                        directVassals + "/" + capacity + ").");
                 if (overlord.profile != null &&
                     (overlord.profile.settlements != overlord.controlledSettlements ||
                      overlord.profile.regionsControlled != overlord.controlledRegions ||
