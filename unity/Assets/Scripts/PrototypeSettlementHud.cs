@@ -64,6 +64,17 @@ namespace Eldoria.WorldPrototype
             };
         }
 
+        public bool IsPointerOverHud(Vector2 screenPosition)
+        {
+            float scale = Mathf.Clamp(Screen.width / 1500f, 0.72f, 1.15f);
+            float width = Screen.width / scale;
+            float height = Screen.height / scale;
+            float panelHeight = 292f;
+            float panelWidth = Mathf.Min(1040f, width - 32f);
+            Rect panel = new Rect(16f, height - panelHeight - 16f, panelWidth, panelHeight);
+            return panel.Contains(screenPosition / scale);
+        }
+
         private void OnGUI()
         {
             if (world == null) world = GetComponent<WorldPrototypeBootstrap>();
