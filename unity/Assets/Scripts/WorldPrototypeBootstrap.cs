@@ -3220,7 +3220,7 @@ namespace Eldoria.WorldPrototype
                         CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Capital Keep Tower",
                             new Vector3(tower * footprint * 0.42f, height + 0.28f, 0f),
                             new Vector3(0.20f, 0.58f, 0.20f), timber);
-                        CreatePrimitive(detailsRoot, PrimitiveType.Cone, "Capital Tower Crown",
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Capital Tower Crown",
                             new Vector3(tower * footprint * 0.42f, height + 0.70f, 0f),
                             new Vector3(0.28f, 0.30f, 0.28f), factionColor);
                     }
