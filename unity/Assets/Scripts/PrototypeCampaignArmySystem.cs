@@ -204,6 +204,19 @@ namespace Eldoria
                 if (tile == null || tile.ownerFactionId != army.factionId)
                     issues.Add(army.factionId + " campaign army is not stationed on owned territory.");
             }
+            for (int i = 0; i < hierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = hierarchy.Factions[i];
+                if (faction == null || faction.isPlayer || faction.isEliminated ||
+                    !faction.IsIndependent || FindArmy(faction.factionId) != null) continue;
+                bool ownsTerritory = false;
+                for (int t = 0; t < territory.tiles.Count; t++)
+                    if (territory.tiles[t] != null &&
+                        territory.tiles[t].ownerFactionId == faction.factionId)
+                    { ownsTerritory = true; break; }
+                if (ownsTerritory)
+                    issues.Add(faction.factionId + " owns territory but has no campaign army record.");
+            }
             return issues;
         }
 
