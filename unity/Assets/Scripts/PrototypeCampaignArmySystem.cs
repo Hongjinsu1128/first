@@ -190,6 +190,16 @@ namespace Eldoria
                 PrototypeFaction faction = hierarchy.Find(army.factionId);
                 if (faction == null || faction.isPlayer || faction.isEliminated || !faction.IsIndependent)
                     issues.Add(army.factionId + " has a campaign army without sovereign status.");
+                if (army.cooldownUntilTurn < 0 || army.lastBattleTurn < -1 ||
+                    !Enum.IsDefined(typeof(PrototypeCampaignArmyOrder), army.order))
+                    issues.Add(army.factionId + " has invalid campaign army timing or order state.");
+                if (!string.IsNullOrEmpty(army.targetFactionId))
+                {
+                    PrototypeFaction target = hierarchy.Find(army.targetFactionId);
+                    if (target == null || target.isEliminated || !target.IsIndependent ||
+                        target.factionId == army.factionId)
+                        issues.Add(army.factionId + " has an invalid campaign army target.");
+                }
                 PrototypeTerritoryTile tile = territory.GetTile(army.tileX, army.tileZ);
                 if (tile == null || tile.ownerFactionId != army.factionId)
                     issues.Add(army.factionId + " campaign army is not stationed on owned territory.");
