@@ -3275,6 +3275,7 @@ namespace Eldoria.WorldPrototype
         // 2 quarry, 3 mine, 4 market, 5 pasture.
         public bool TryUpgradeSelectedSettlementFacility(int facility)
         {
+            if (!IsCampaignRunning()) return false;
             if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0 ||
                 facility < 0 || facility > 5) return false;
             PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
@@ -3324,6 +3325,7 @@ namespace Eldoria.WorldPrototype
 
         public bool CanUpgradeSelectedDefense(bool wall)
         {
+            if (!IsCampaignRunning()) return false;
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
             if (tile == null) return false;
             int level = wall ? tile.wallLevel : tile.buildingLevel;
@@ -3337,6 +3339,7 @@ namespace Eldoria.WorldPrototype
 
         public bool TryUpgradeSelectedDefense(bool wall)
         {
+            if (!IsCampaignRunning()) return false;
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
             if (tile == null) return false;
             int level = wall ? tile.wallLevel : tile.buildingLevel;
@@ -3367,6 +3370,7 @@ namespace Eldoria.WorldPrototype
 
         public bool CanUpgradeSelectedSettlementFacility(int facility)
         {
+            if (!IsCampaignRunning()) return false;
             if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0 ||
                 facility < 0 || facility > 5) return false;
             PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
