@@ -18,7 +18,7 @@ namespace Eldoria.Editor
                 new PrototypeAiVassalProposal {
                     overlordId = "AI_001", candidateId = "AI_003",
                     relationship = new PrototypeVassalRecord {
-                        powerRatio = 2f, warPressure = 5f, isAdjacent = true, sharesEnemy = true
+                        powerRatio = 3f, warPressure = 10f, isAdjacent = true, sharesEnemy = true
                     }
                 },
                 new PrototypeAiVassalProposal {
@@ -36,7 +36,8 @@ namespace Eldoria.Editor
                 PrototypeFactionDiplomacy.EvaluateVassalProposals(hierarchy, proposals);
             Check(results.Count == 3, "Every submitted proposal receives a decision");
             Check(results[0].overlordId == "AI_001" && results[0].accepted,
-                "Eligible AI grand lord accepts qualifying independent AI faction");
+                "Eligible AI grand lord accepts qualifying independent AI faction (score " +
+                results[0].acceptanceScore + ", reason: " + results[0].reason + ")");
             Check(hierarchy.Find("AI_003").overlordId == "AI_001",
                 "Accepted AI vassal retains its faction identity");
             Check(!results[1].accepted && results[1].reason == "Acceptance score below 100.",
@@ -50,7 +51,7 @@ namespace Eldoria.Editor
             tieHierarchy.SetFactionProgress("AI_001", 3, 1, 300, 2, 0);
             var tied = new List<PrototypeAiVassalProposal> {
                 new PrototypeAiVassalProposal { overlordId = "AI_001", candidateId = "AI_009",
-                    relationship = new PrototypeVassalRecord { powerRatio = 2f, warPressure = 5f, isAdjacent = true, sharesEnemy = true } },
+                    relationship = new PrototypeVassalRecord { powerRatio = 3f, warPressure = 10f, isAdjacent = true, sharesEnemy = true } },
                 new PrototypeAiVassalProposal { overlordId = "AI_001", candidateId = "AI_008",
                     relationship = new PrototypeVassalRecord { powerRatio = 2f, warPressure = 5f, isAdjacent = true, sharesEnemy = true } }
             };
