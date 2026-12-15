@@ -3189,7 +3189,7 @@ namespace Eldoria.WorldPrototype
                 float footprint = tier == 4 ? 1.18f : tier == 3 ? 1.0f : tier == 2 ? 0.82f : 0.62f;
                 float height = tier == 4 ? 1.05f : tier == 3 ? 0.82f : tier == 2 ? 0.62f : 0.46f;
                 Vector3 hallSize = new Vector3(footprint, height, footprint * 0.90f);
-                CreatePrimitive(detailsRoot, PrimitiveType.Cube, capital ? "Keep" :
+                CreatePrimitive(settlement, PrimitiveType.Cube, capital ? "Keep" :
                     tier == 3 ? "Stone Hall" : tier == 2 ? "Town Hall" : "Hearth Hall",
                     new Vector3(0f, hallSize.y * 0.5f, 0f), hallSize, timber);
                 CreatePrimitive(settlement, PrimitiveType.Cube, "Roof",
