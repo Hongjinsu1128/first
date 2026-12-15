@@ -738,6 +738,33 @@ namespace Eldoria
                 };
                 int dispatchedTroops = record.spearmen + record.archers + record.cavalry +
                     record.rams + record.catapults;
+                int currentMilitaryStrength = nation.spearmen + nation.archers +
+                    nation.cavalry * 2 + nation.rams * 2 + nation.catapults * 3;
+                int reserveStrength = Mathf.Max(0, nation.settlements) * 8;
+                int dispatchStrength = record.spearmen + record.archers +
+                    record.cavalry * 2 + record.rams * 2 + record.catapults * 3;
+                int availableStrength = Mathf.Max(0, currentMilitaryStrength - reserveStrength);
+                if (dispatchStrength > availableStrength && dispatchStrength > 0)
+                {
+                    float reserveFactor = availableStrength / (float)dispatchStrength;
+                    record.spearmen = Mathf.FloorToInt(record.spearmen * reserveFactor);
+                    record.archers = Mathf.FloorToInt(record.archers * reserveFactor);
+                    record.cavalry = Mathf.FloorToInt(record.cavalry * reserveFactor);
+                    record.rams = Mathf.FloorToInt(record.rams * reserveFactor);
+                    record.catapults = Mathf.FloorToInt(record.catapults * reserveFactor);
+                    dispatchedTroops = record.spearmen + record.archers + record.cavalry +
+                        record.rams + record.catapults;
+                    dispatchStrength = record.spearmen + record.archers +
+                        record.cavalry * 2 + record.rams * 2 + record.catapults * 3;
+                }
+                int fieldTroops = record.spearmen + record.archers + record.cavalry;
+                if (fieldTroops <= 0)
+                {
+                    record.rams = 0;
+                    record.catapults = 0;
+                    dispatchedTroops = 0;
+                    dispatchStrength = 0;
+                }
                 int foodReserve = Mathf.Clamp(30 + nation.settlements * 12, 30, 180);
                 int availableFood = Mathf.Max(0, nation.food - foodReserve);
                 int affordableTroops = availableFood * 8;
@@ -778,23 +805,41 @@ namespace Eldoria
                 PrototypeAiNationState nation = FindNation(nations, record.factionId);
                 if (nation == null) continue;
                 nation.food = Mathf.Max(0, nation.food - Mathf.Max(0, record.foodCost));
-                record.casualties =
-                    Mathf.RoundToInt(record.spearmen * lossRatio) +
-                    Mathf.RoundToInt(record.archers * lossRatio) +
-                    Mathf.RoundToInt(record.cavalry * lossRatio) +
-                    Mathf.RoundToInt(record.rams * lossRatio) +
-                    Mathf.RoundToInt(record.catapults * lossRatio);
+                int[] dispatched = { record.spearmen, record.archers, record.cavalry,
+                    record.rams, record.catapults };
+                int[] losses = new int[dispatched.Length];
+                float[] fractions = new float[dispatched.Length];
+                int dispatchedTotal = 0;
+                int roundedLossTotal = 0;
+                for (int unit = 0; unit < dispatched.Length; unit++)
+                {
+                    dispatchedTotal += dispatched[unit];
+                    float exactLoss = dispatched[unit] * lossRatio;
+                    losses[unit] = Mathf.Min(dispatched[unit], Mathf.FloorToInt(exactLoss));
+                    fractions[unit] = exactLoss - losses[unit];
+                    roundedLossTotal += losses[unit];
+                }
+                int targetLossTotal = Mathf.Clamp(Mathf.RoundToInt(dispatchedTotal * lossRatio),
+                    roundedLossTotal, dispatchedTotal);
+                while (roundedLossTotal < targetLossTotal)
+                {
+                    int bestUnit = -1;
+                    float bestFraction = -1f;
+                    for (int unit = 0; unit < dispatched.Length; unit++)
+                        if (losses[unit] < dispatched[unit] && fractions[unit] > bestFraction)
+                        { bestUnit = unit; bestFraction = fractions[unit]; }
+                    if (bestUnit < 0) break;
+                    losses[bestUnit]++;
+                    fractions[bestUnit] = -1f;
+                    roundedLossTotal++;
+                }
+                record.casualties = roundedLossTotal;
                 totalCasualties += record.casualties;
-                nation.spearmen = Mathf.Max(0, nation.spearmen -
-                    Mathf.RoundToInt(record.spearmen * lossRatio));
-                nation.archers = Mathf.Max(0, nation.archers -
-                    Mathf.RoundToInt(record.archers * lossRatio));
-                nation.cavalry = Mathf.Max(0, nation.cavalry -
-                    Mathf.RoundToInt(record.cavalry * lossRatio));
-                nation.rams = Mathf.Max(0, nation.rams -
-                    Mathf.RoundToInt(record.rams * lossRatio));
-                nation.catapults = Mathf.Max(0, nation.catapults -
-                    Mathf.RoundToInt(record.catapults * lossRatio));
+                nation.spearmen = Mathf.Max(0, nation.spearmen - losses[0]);
+                nation.archers = Mathf.Max(0, nation.archers - losses[1]);
+                nation.cavalry = Mathf.Max(0, nation.cavalry - losses[2]);
+                nation.rams = Mathf.Max(0, nation.rams - losses[3]);
+                nation.catapults = Mathf.Max(0, nation.catapults - losses[4]);
                 PrototypeFaction vassal = hierarchy == null ? null : hierarchy.Find(record.factionId);
                 if (vassal != null && vassal.vassalTerms != null && record.casualties > 0)
                     vassal.vassalTerms.discontent = Mathf.Clamp(vassal.vassalTerms.discontent +
