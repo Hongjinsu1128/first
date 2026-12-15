@@ -972,3 +972,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 258. Invalid wars are also excluded from AI front-overload aggregation, preventing corrupt legacy records from inflating the number of supposedly competing AI armies.
 - 259. Valid active wars retain the existing primary-front comparison, so legitimate legacy overlaps remain visible as queued wars without being mutated by diagnostics.
 - 260. The active-war total still includes every active record, while invalid, queued, and overloaded counts now describe distinct conditions. Static source checks only; Unity compilation and corrupted-save diagnostic fixtures remain pending.
+
+
+## Foundations 261–265 — queued war visibility in realm diplomacy
+
+- 261. The hierarchy-aware realm war summary now marks wars waiting behind another active AI front with an explicit QUEUED label.
+- 262. Queue status is determined from the same primary active-war lookup used by campaign movement and peace evaluation.
+- 263. The summary checks both the displayed realm sovereign and its opponent, so an AI realm's own queued war is identified as well as a queued AI opponent facing the player.
+- 264. Player sovereigns remain exempt from the AI single-front queue label, preserving visibility of multiple independent AI attacks against the player's realm.
+- 265. War scores and opponent identities remain unchanged; this is a read-only presentation annotation and does not alter scheduling or war records. Static source checks only; Unity compilation and long multi-war UI readability remain pending.
