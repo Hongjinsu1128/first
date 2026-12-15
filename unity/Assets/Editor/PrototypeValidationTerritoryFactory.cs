@@ -4,8 +4,9 @@ namespace Eldoria.Editor
 {
     /// <summary>
     /// Builds deterministic, legal adjacent-realm fixtures for campaign system checks.
-    /// The helper relocates only the defender's four-tile starting realm into a neutral
-    /// 2x2 block, preserving every other faction and both realms' connected ownership.
+    /// One non-capital tile from the attacker's connected starting core becomes the
+    /// defender's new capital; its three neutral neighbors form a connected four-tile
+    /// realm. This keeps both sovereigns connected and creates transferable border land.
     /// </summary>
     public static class PrototypeValidationTerritoryFactory
     {
@@ -22,43 +23,99 @@ namespace Eldoria.Editor
             PrototypeTerritoryTile attackerCapital = FindCapital(world, attackerId);
             if (attackerCapital == null) return false;
 
-            int blockX = -1, blockZ = -1, capitalIndex = -1, borderIndex = -1;
-            for (int z = 1; z < world.height - 2 && blockX < 0; z++)
-            for (int x = 1; x < world.width - 2 && blockX < 0; x++)
+            PrototypeTerritoryTile chosenCapital = null;
+            PrototypeTerritoryTile[] chosenNeighbors = null;
+            List<PrototypeTerritoryTile> chosenFrontier = null;
+            PrototypeTerritoryTile chosenTownRelocation = null;
+            PrototypeTerritoryTile fallbackCapital = null;
+            PrototypeTerritoryTile[] fallbackNeighbors = null;
+            List<PrototypeTerritoryTile> fallbackFrontier = null;
+            PrototypeTerritoryTile fallbackTownRelocation = null;
+
+            for (int i = 0; i < world.tiles.Count; i++)
             {
-                PrototypeTerritoryTile[] block = {
-                    world.GetTile(x, z), world.GetTile(x + 1, z),
-                    world.GetTile(x, z + 1), world.GetTile(x + 1, z + 1)
+                PrototypeTerritoryTile candidate = world.tiles[i];
+                if (candidate == null || candidate.ownerFactionId != attackerId || candidate.isCapital)
+                    continue;
+
+                PrototypeTerritoryTile[] neighbors = {
+                    world.GetTile(candidate.x - 1, candidate.z),
+                    world.GetTile(candidate.x + 1, candidate.z),
+                    world.GetTile(candidate.x, candidate.z - 1),
+                    world.GetTile(candidate.x, candidate.z + 1)
                 };
+                bool touchesCapital = false;
                 bool available = true;
-                var frontier = new List<int>(4);
-                int capitalFrontierIndex = -1;
-                for (int i = 0; i < block.Length; i++)
+                var frontier = new List<PrototypeTerritoryTile>(3);
+                for (int n = 0; n < neighbors.Length; n++)
                 {
-                    PrototypeTerritoryTile tile = block[i];
-                    if (tile == null || !tile.isLand || !string.IsNullOrEmpty(tile.ownerFactionId) ||
-                        !string.IsNullOrEmpty(tile.settlementId) ||
-                        !string.IsNullOrEmpty(tile.familyHeirloomId) ||
-                        !string.IsNullOrEmpty(tile.imperialHeirloomId))
+                    PrototypeTerritoryTile neighbor = neighbors[n];
+                    if (neighbor == attackerCapital)
+                    {
+                        touchesCapital = true;
+                        continue;
+                    }
+                    if (neighbor == null || !neighbor.isLand ||
+                        !string.IsNullOrEmpty(neighbor.ownerFactionId) ||
+                        !string.IsNullOrEmpty(neighbor.settlementId) ||
+                        !string.IsNullOrEmpty(neighbor.familyHeirloomId) ||
+                        !string.IsNullOrEmpty(neighbor.imperialHeirloomId))
                     {
                         available = false;
                         break;
                     }
-                    if (TouchesFaction(world, tile, attackerId))
-                    {
-                        frontier.Add(i);
-                        if (TouchesTile(tile, attackerCapital) && capitalFrontierIndex < 0)
-                            capitalFrontierIndex = i;
-                    }
+                    if (TouchesFactionExcept(world, neighbor, attackerId, candidate))
+                        frontier.Add(neighbor);
                 }
-                if (!available || capitalFrontierIndex < 0 || frontier.Count < 2) continue;
-                blockX = x;
-                blockZ = z;
-                capitalIndex = capitalFrontierIndex;
-                for (int i = 0; i < frontier.Count; i++)
-                    if (frontier[i] != capitalIndex) { borderIndex = frontier[i]; break; }
+                if (!available || !touchesCapital || frontier.Count < 2) continue;
+
+                PrototypeTerritoryTile townRelocation = null;
+                if (!string.IsNullOrEmpty(candidate.settlementId))
+                {
+                    for (int t = 0; t < world.tiles.Count; t++)
+                    {
+                        PrototypeTerritoryTile possibleTown = world.tiles[t];
+                        if (possibleTown != null && possibleTown.ownerFactionId == attackerId &&
+                            possibleTown != candidate && !possibleTown.isCapital &&
+                            string.IsNullOrEmpty(possibleTown.settlementId))
+                        {
+                            townRelocation = possibleTown;
+                            break;
+                        }
+                    }
+                    if (townRelocation == null) continue;
+                }
+
+                if (string.IsNullOrEmpty(candidate.settlementId))
+                {
+                    chosenCapital = candidate;
+                    chosenNeighbors = neighbors;
+                    chosenFrontier = frontier;
+                    break;
+                }
+                if (fallbackCapital == null)
+                {
+                    fallbackCapital = candidate;
+                    fallbackNeighbors = neighbors;
+                    fallbackFrontier = frontier;
+                    fallbackTownRelocation = townRelocation;
+                }
             }
-            if (blockX < 0) return false;
+
+            if (chosenCapital == null)
+            {
+                chosenCapital = fallbackCapital;
+                chosenNeighbors = fallbackNeighbors;
+                chosenFrontier = fallbackFrontier;
+                chosenTownRelocation = fallbackTownRelocation;
+            }
+            if (chosenCapital == null || chosenNeighbors == null ||
+                chosenFrontier == null || chosenFrontier.Count < 2)
+                return false;
+
+            // Preserve the attacker's second settlement if its tile becomes the new capital.
+            if (!string.IsNullOrEmpty(chosenCapital.settlementId))
+                CopySettlement(chosenCapital, chosenTownRelocation);
 
             // Remove the defender's old core without touching any other sovereign.
             for (int i = 0; i < world.tiles.Count; i++)
@@ -82,33 +139,44 @@ namespace Eldoria.Editor
                 tile.imperialHeirloomOwnerFactionId = string.Empty;
             }
 
-            PrototypeTerritoryTile[] newCore = {
-                world.GetTile(blockX, blockZ), world.GetTile(blockX + 1, blockZ),
-                world.GetTile(blockX, blockZ + 1), world.GetTile(blockX + 1, blockZ + 1)
-            };
-            for (int i = 0; i < newCore.Length; i++)
+            // Transfer the attacker's former core tile to the defender as its capital.
+            chosenCapital.ownerFactionId = defenderId;
+            chosenCapital.isCapital = true;
+            chosenCapital.claimedTurn = world.turn;
+            chosenCapital.settlementId = "CAPITAL_" + defenderId;
+            chosenCapital.settlementTier = 4;
+            chosenCapital.settlementPopulation = 15000;
+            chosenCapital.settlementProsperity = 72;
+            chosenCapital.settlementSpecialization = 0;
+            chosenCapital.settlementDevelopmentLevel = 4;
+            chosenCapital.garrisonSpearmen = 12;
+            chosenCapital.garrisonArchers = 6;
+            chosenCapital.wallLevel = 2;
+            chosenCapital.buildingLevel = 2;
+            chosenCapital.loyalty = 100;
+            chosenCapital.farmLevel = 2;
+            chosenCapital.lumberyardLevel = 1;
+            chosenCapital.quarryLevel = 1;
+            chosenCapital.mineLevel = 1;
+            chosenCapital.marketLevel = 1;
+            chosenCapital.pastureLevel = 1;
+            chosenCapital.heirloomOwnerFactionId = string.Empty;
+            chosenCapital.imperialHeirloomOwnerFactionId = string.Empty;
+
+            for (int n = 0; n < chosenNeighbors.Length; n++)
             {
-                newCore[i].ownerFactionId = defenderId;
-                newCore[i].claimedTurn = world.turn;
-                newCore[i].loyalty = 100;
+                PrototypeTerritoryTile tile = chosenNeighbors[n];
+                if (tile == null || tile == attackerCapital) continue;
+                tile.ownerFactionId = defenderId;
+                tile.claimedTurn = world.turn;
+                tile.loyalty = 100;
+                tile.garrisonSpearmen = 2;
+                tile.garrisonArchers = 1;
             }
 
-            PrototypeTerritoryTile capital = newCore[capitalIndex];
-            capital.isCapital = true;
-            capital.settlementId = "CAPITAL_" + defenderId;
-            capital.settlementTier = 4;
-            capital.settlementPopulation = 15000;
-            capital.settlementProsperity = 72;
-            capital.settlementSpecialization = 0;
-            capital.settlementDevelopmentLevel = 4;
-            capital.garrisonSpearmen = 12;
-            capital.garrisonArchers = 6;
-            capital.wallLevel = 2;
-            capital.buildingLevel = 2;
-
-            int townIndex = 0;
-            while (townIndex == capitalIndex || townIndex == borderIndex) townIndex++;
-            PrototypeTerritoryTile town = newCore[townIndex];
+            // Put the second settlement on a genuine shared-border tile so both
+            // capital succession and non-capital peace transfers have legal targets.
+            PrototypeTerritoryTile town = chosenFrontier[0];
             town.settlementId = "TOWN_" + defenderId;
             town.settlementTier = 2;
             town.settlementPopulation = 2800;
@@ -119,6 +187,7 @@ namespace Eldoria.Editor
             town.garrisonArchers = 3;
             town.wallLevel = 1;
             town.buildingLevel = 1;
+            town.farmLevel = 1;
 
             return world.AreFactionsAdjacent(attackerId, defenderId) &&
                 world.HasValidTerritoryOwnership();
@@ -132,24 +201,40 @@ namespace Eldoria.Editor
             return null;
         }
 
-        private static bool TouchesTile(PrototypeTerritoryTile tile, PrototypeTerritoryTile target)
-        {
-            return tile != null && target != null &&
-                System.Math.Abs(tile.x - target.x) + System.Math.Abs(tile.z - target.z) == 1;
-        }
-
-        private static bool TouchesFaction(PrototypeTerritoryWorld world,
-            PrototypeTerritoryTile tile, string factionId)
+        private static bool TouchesFactionExcept(PrototypeTerritoryWorld world,
+            PrototypeTerritoryTile tile, string factionId, PrototypeTerritoryTile excluded)
         {
             PrototypeTerritoryTile neighbor;
             neighbor = world.GetTile(tile.x - 1, tile.z);
-            if (neighbor != null && neighbor.ownerFactionId == factionId) return true;
+            if (neighbor != null && neighbor != excluded && neighbor.ownerFactionId == factionId) return true;
             neighbor = world.GetTile(tile.x + 1, tile.z);
-            if (neighbor != null && neighbor.ownerFactionId == factionId) return true;
+            if (neighbor != null && neighbor != excluded && neighbor.ownerFactionId == factionId) return true;
             neighbor = world.GetTile(tile.x, tile.z - 1);
-            if (neighbor != null && neighbor.ownerFactionId == factionId) return true;
+            if (neighbor != null && neighbor != excluded && neighbor.ownerFactionId == factionId) return true;
             neighbor = world.GetTile(tile.x, tile.z + 1);
-            return neighbor != null && neighbor.ownerFactionId == factionId;
+            return neighbor != null && neighbor != excluded && neighbor.ownerFactionId == factionId;
+        }
+
+        private static void CopySettlement(PrototypeTerritoryTile source, PrototypeTerritoryTile target)
+        {
+            if (source == null || target == null) return;
+            target.settlementId = source.settlementId;
+            target.settlementTier = source.settlementTier;
+            target.settlementPopulation = source.settlementPopulation;
+            target.settlementProsperity = source.settlementProsperity;
+            target.settlementSpecialization = source.settlementSpecialization;
+            target.settlementDevelopmentLevel = source.settlementDevelopmentLevel;
+            target.farmLevel = source.farmLevel;
+            target.lumberyardLevel = source.lumberyardLevel;
+            target.quarryLevel = source.quarryLevel;
+            target.mineLevel = source.mineLevel;
+            target.marketLevel = source.marketLevel;
+            target.pastureLevel = source.pastureLevel;
+            target.garrisonSpearmen = source.garrisonSpearmen;
+            target.garrisonArchers = source.garrisonArchers;
+            target.wallLevel = source.wallLevel;
+            target.buildingLevel = source.buildingLevel;
+            target.loyalty = source.loyalty;
         }
     }
 }
