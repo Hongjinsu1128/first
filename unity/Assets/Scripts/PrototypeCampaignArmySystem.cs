@@ -154,6 +154,22 @@ namespace Eldoria
 
                 PrototypeTerritoryTile battleTile = territory.GetTile(dx, dz);
                 if (battleTile == null) continue;
+                int attackingPower = attacker.MilitaryStrength;
+                int defendingPower = defender.MilitaryStrength +
+                    battleTile.garrisonSpearmen + battleTile.garrisonArchers;
+                if (attackingPower < 40 && attackingPower * 100 < defendingPower * 38)
+                {
+                    RetreatToSafeSettlement(territory, attackerArmy, war.attackerId);
+                    attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
+                    attackerArmy.cooldownUntilTurn = currentTurn + 3;
+                    attackerArmy.lastBattleTurn = currentTurn;
+                    battles.Add(new PrototypeCampaignBattleResult {
+                        attackerId=war.attackerId, defenderId=war.defenderId,
+                        winner="retreated", armyRetreated=true,
+                        capturedX=-1, capturedZ=-1
+                    });
+                    continue;
+                }
                 string terrain = TerrainName(battleTile.terrainClass);
                 var attackerForce = ToForce(attacker);
                 var defenderForce = ToForce(defender);
@@ -418,6 +434,32 @@ namespace Eldoria
                 battles.Add(result);
             }
             return battles;
+        }
+
+        private static bool RetreatToSafeSettlement(PrototypeTerritoryWorld territory,
+            PrototypeCampaignArmyState army, string factionId)
+        {
+            if (territory == null || army == null) return false;
+            PrototypeTerritoryTile best = null;
+            int bestScore = int.MaxValue;
+            for (int i = 0; i < territory.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territory.tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                int distance = Mathf.Abs(tile.x - army.tileX) + Mathf.Abs(tile.z - army.tileZ);
+                int protection = tile.wallLevel * 3 + tile.buildingLevel * 2 +
+                    Mathf.Clamp(tile.settlementTier, 0, 4) * 4 +
+                    (tile.isCapital ? 12 : 0) +
+                    (!string.IsNullOrEmpty(tile.settlementId) ? 3 : 0);
+                int score = distance * 4 - protection;
+                if (score >= bestScore) continue;
+                bestScore = score;
+                best = tile;
+            }
+            if (best == null) return false;
+            army.tileX = best.x;
+            army.tileZ = best.z;
+            return true;
         }
 
         private static int GetSiegeWallDamage(PrototypeAiNationState attacker)
