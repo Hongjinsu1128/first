@@ -109,6 +109,15 @@ namespace Eldoria.Editor
                 "Faction elimination is idempotent and cannot repeat succession effects");
             Check(succession.GetIntegrityIssues().Count == 0,
                 "Vassal succession after overlord elimination leaves a valid political hierarchy");
+            var restoredSuccession = new PrototypeFactionHierarchy();
+            Check(restoredSuccession.Restore(succession.CreateSaveCopy()) &&
+                restoredSuccession.Find("AI_010").isEliminated &&
+                restoredSuccession.Find("AI_011").IsIndependent &&
+                restoredSuccession.Find("AI_012").IsIndependent &&
+                restoredSuccession.Find("AI_013").overlordId == "AI_011" &&
+                restoredSuccession.GetPoliticalRoot("AI_013") == "AI_011" &&
+                restoredSuccession.GetIntegrityIssues().Count == 0,
+                "Elimination succession and nested vassal chain survive hierarchy save and restore");
             Debug.Log("ELDORIA faction hierarchy checks completed.");
         }
 
