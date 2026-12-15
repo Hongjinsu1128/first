@@ -77,6 +77,16 @@ namespace Eldoria
                 reason = "These factions are already at war.";
                 return false;
             }
+            if (!attacker.isPlayer && GetActiveWarForFaction(hierarchy, attackerId) != null)
+            {
+                reason = "This sovereign already commands an active campaign front; conclude that war before opening another AI front.";
+                return false;
+            }
+            if (!defender.isPlayer && GetActiveWarForFaction(hierarchy, defenderId) != null)
+            {
+                reason = "The opposing AI sovereign is already committed to another campaign front.";
+                return false;
+            }
             if (territory == null || !territory.AreFactionsAdjacent(attackerId, defenderId))
             {
                 reason = "A declared border conflict requires adjacent territory.";
