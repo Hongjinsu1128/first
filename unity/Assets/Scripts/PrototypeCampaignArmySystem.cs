@@ -418,6 +418,7 @@ namespace Eldoria
             {
                 PrototypeWarRecord war = wars.Wars[i];
                 if (war == null || !war.isActive || war.defenderId != "PLAYER") continue;
+                if (wars.GetActiveWarForFaction(hierarchy, war.attackerId) != war) continue;
                 PrototypeFaction attackerFaction = hierarchy.Find(war.attackerId);
                 if (attackerFaction == null || attackerFaction.isPlayer || attackerFaction.isEliminated) continue;
                 PrototypeCampaignArmyState attackerArmy = FindArmy(war.attackerId);
