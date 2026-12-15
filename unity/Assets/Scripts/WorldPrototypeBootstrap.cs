@@ -1158,6 +1158,27 @@ namespace Eldoria.WorldPrototype
             return declared;
         }
 
+        private void TryApplyPlayerVictorySubmission(string targetFactionId,
+            PrototypeWarRecord endedWar)
+        {
+            if (factionHierarchy == null || endedWar == null ||
+                string.IsNullOrEmpty(targetFactionId)) return;
+            int playerScore = endedWar.attackerId == "PLAYER"
+                ? endedWar.warScore : -endedWar.warScore;
+            if (playerScore < 35) return;
+            int acceptanceScore;
+            string submissionReason;
+            bool sharesFrontier = territoryWorld != null &&
+                territoryWorld.AreFactionsAdjacent("PLAYER", targetFactionId);
+            if (factionHierarchy.TryAcceptDefeatedVassal("PLAYER", targetFactionId,
+                playerScore, sharesFrontier, out acceptanceScore, out submissionReason))
+            {
+                RecordCampaignEvent(targetFactionId + " submitted to PLAYER after defeat " +
+                    "(acceptance " + acceptanceScore + ").");
+                SyncAiFactionProgress();
+            }
+        }
+
         public bool TryPlayerMakePeace(string targetFactionId, out string reason)
         {
             if (!IsCampaignRunning())
@@ -1179,6 +1200,7 @@ namespace Eldoria.WorldPrototype
                     if (warSystem.Wars[i] != null && !warSystem.Wars[i].isActive &&
                         warSystem.Wars[i].attackerId == "PLAYER" && warSystem.Wars[i].defenderId == targetFactionId)
                     { endedWar = warSystem.Wars[i]; break; }
+                TryApplyPlayerVictorySubmission(targetFactionId, endedWar);
                 if (diplomacySystem != null && endedWar != null)
                     RecordCampaignEvent(diplomacySystem.RecordWarConclusion("PLAYER", targetFactionId,
                         endedWar.battleCount, endedWar.outcome == PrototypeWarOutcome.WhitePeace, territoryWorld.turn));
