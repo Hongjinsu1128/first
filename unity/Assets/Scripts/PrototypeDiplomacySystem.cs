@@ -89,6 +89,11 @@ namespace Eldoria
                 reason = "Invalid diplomatic target or treaty.";
                 return false;
             }
+            if (!proposer.IsIndependent || !target.IsIndependent)
+            {
+                reason = "Only independent sovereign rulers may negotiate external treaties.";
+                return false;
+            }
             if (hierarchy.GetPoliticalRoot(proposerId) == hierarchy.GetPoliticalRoot(targetId))
             {
                 reason = "Factions under the same political root do not negotiate sovereign treaties.";
@@ -159,11 +164,63 @@ namespace Eldoria
                     relation.treaty = PrototypeTreatyType.None;
                     relation.relationScore = Mathf.Clamp(relation.relationScore - 5, -100, 100);
                 }
-                if (territory != null && territory.AreFactionsAdjacent(relation.factionA, relation.factionB) &&
-                    (wars == null || wars.GetActiveWar(relation.factionA, relation.factionB) == null))
-                    relation.relationScore = Mathf.Clamp(relation.relationScore + 1, -100, 100);
+                bool atWar = wars != null &&
+                    wars.GetActiveWar(relation.factionA, relation.factionB) != null;
+                bool adjacent = territory != null &&
+                    territory.AreFactionsAdjacent(relation.factionA, relation.factionB);
+                int driftInterval = atWar ? 6 : (adjacent ? 6 : 24);
+                if (currentTurn - relation.lastInteractionTurn >= driftInterval)
+                {
+                    if (atWar)
+                        relation.relationScore = Mathf.Clamp(relation.relationScore - 2, -100, 100);
+                    else if (adjacent)
+                        relation.relationScore = Mathf.Clamp(relation.relationScore + 1, -100, 100);
+                    else if (relation.treaty == PrototypeTreatyType.None)
+                        relation.relationScore = Mathf.Clamp(relation.relationScore - 1, -100, 100);
+                    relation.lastInteractionTurn = currentTurn;
+                }
             }
             EvaluateAiTreaties(currentTurn, territory, wars, hierarchy);
+        }
+
+        public List<string> ReconcilePoliticalRelations(PrototypeFactionHierarchy hierarchy, int currentTurn)
+        {
+            var changes = new List<string>();
+            if (hierarchy == null) return changes;
+            for (int i = 0; i < relations.Count; i++)
+            {
+                PrototypeDiplomacyRelation relation = relations[i];
+                if (relation == null || relation.treaty == PrototypeTreatyType.None) continue;
+                string rootA = hierarchy.GetPoliticalRoot(relation.factionA);
+                string rootB = hierarchy.GetPoliticalRoot(relation.factionB);
+                if (string.IsNullOrEmpty(rootA) || rootA != rootB) continue;
+                relation.treaty = PrototypeTreatyType.None;
+                relation.endTurn = Mathf.Max(0, currentTurn);
+                relation.relationScore = Mathf.Clamp(relation.relationScore + 5, -100, 100);
+                relation.lastInteractionTurn = Mathf.Max(0, currentTurn);
+                changes.Add(relation.factionA + " and " + relation.factionB +
+                    " ended sovereign treaties after entering the same realm.");
+            }
+            return changes;
+        }
+
+        public string RecordWarConclusion(string factionA, string factionB, int battleCount,
+            bool whitePeace, int currentTurn)
+        {
+            PrototypeDiplomacyRelation relation = GetOrCreate(factionA, factionB);
+            if (relation.treaty != PrototypeTreatyType.None)
+            {
+                relation.treaty = PrototypeTreatyType.None;
+                relation.endTurn = Mathf.Max(0, currentTurn);
+            }
+            int impact = whitePeace ? 8 : Mathf.Clamp(18 + battleCount * 2, 18, 40);
+            relation.relationScore = Mathf.Clamp(relation.relationScore - impact, -100, 100);
+            relation.lastInteractionTurn = Mathf.Max(0, currentTurn);
+            return whitePeace
+                ? factionA + " and " + factionB + " ended their war with a cold peace (relations " +
+                    relation.relationScore + ")."
+                : factionA + " and " + factionB + " signed a costly peace after " + battleCount +
+                    " battles (relations " + relation.relationScore + ").";
         }
 
         private void EvaluateAiTreaties(int currentTurn, PrototypeTerritoryWorld territory,
