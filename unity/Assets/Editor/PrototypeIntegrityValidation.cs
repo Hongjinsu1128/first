@@ -46,6 +46,49 @@ namespace Eldoria.Editor
                 wars.GetWarQueueIntegrityIssues(hierarchy).Count == 0,
                 "Fresh war records and sovereign front queues are internally consistent");
 
+            var currentSaveFixture = new PrototypeWorldSaveData
+            {
+                saveVersion = 5,
+                fractionalProduction = new float[5],
+                fractionalFoodUpkeep = 0.25f,
+                owners = new string[9],
+                farmLevels = new int[9],
+                lumberLevels = new int[9],
+                quarryLevels = new int[9],
+                mineLevels = new int[9],
+                marketLevels = new int[9],
+                factions = hierarchy.CreateSaveCopy()
+            };
+            for (int i = 0; i < currentSaveFixture.owners.Length; i++)
+                currentSaveFixture.owners[i] = "Unclaimed";
+            PrototypeWorldSaveData currentSaveRoundTrip =
+                JsonUtility.FromJson<PrototypeWorldSaveData>(JsonUtility.ToJson(currentSaveFixture));
+            Check(currentSaveRoundTrip != null && currentSaveRoundTrip.saveVersion == 5 &&
+                currentSaveRoundTrip.fractionalProduction != null &&
+                currentSaveRoundTrip.fractionalProduction.Length == 5 &&
+                currentSaveRoundTrip.factions != null &&
+                currentSaveRoundTrip.owners.Length == 9,
+                "Current campaign save schema survives Unity JSON serialization round-trip");
+
+            var legacySaveFixture = new PrototypeWorldSaveData
+            {
+                saveVersion = 2,
+                owners = new string[9],
+                farmLevels = new int[9],
+                lumberLevels = new int[9],
+                quarryLevels = new int[9],
+                mineLevels = new int[9],
+                marketLevels = new int[9]
+            };
+            for (int i = 0; i < legacySaveFixture.owners.Length; i++)
+                legacySaveFixture.owners[i] = "Unclaimed";
+            PrototypeWorldSaveData legacySaveRoundTrip =
+                JsonUtility.FromJson<PrototypeWorldSaveData>(JsonUtility.ToJson(legacySaveFixture));
+            Check(legacySaveRoundTrip != null && legacySaveRoundTrip.saveVersion == 2 &&
+                legacySaveRoundTrip.fractionalProduction == null &&
+                legacySaveRoundTrip.owners.Length == 9,
+                "Legacy version-2 save retains its pre-fractional-production schema for migration");
+
             var armies = new PrototypeCampaignArmySystem();
             armies.Initialize(hierarchy, territory);
             Check(armies.Armies.Count == 44 &&
