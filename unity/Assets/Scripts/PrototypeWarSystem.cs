@@ -134,8 +134,12 @@ namespace Eldoria
             for (int i = 0; i < wars.Count; i++)
             {
                 PrototypeWarRecord war = wars[i];
-                if (war != null && war.isActive &&
-                    (war.attackerId == rootId || war.defenderId == rootId)) return war;
+                if (war == null || !war.isActive ||
+                    (war.attackerId != rootId && war.defenderId != rootId)) continue;
+                if (!hierarchy.IsSovereign(war.attackerId) ||
+                    !hierarchy.IsSovereign(war.defenderId) ||
+                    hierarchy.AreInSameRealm(war.attackerId, war.defenderId)) continue;
+                return war;
             }
             return null;
         }
