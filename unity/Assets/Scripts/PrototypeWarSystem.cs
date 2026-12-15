@@ -108,7 +108,8 @@ namespace Eldoria
 
                 int attackerStrength = attackerState.MilitaryStrength +
                     territory.GetFactionGarrisonMilitaryStrength(attacker.factionId);
-                if (attackerStrength < 24) continue;
+                int minimumFoodReserve = Mathf.Clamp(80 + attackerState.settlements * 18, 100, 260);
+                if (attackerStrength < 24 || attackerState.food < minimumFoodReserve) continue;
 
                 List<string> neighbors = territory.GetAdjacentFactionIds(attacker.factionId);
                 string chosenTarget = null;
@@ -139,7 +140,11 @@ namespace Eldoria
                         diplomacy.GetRelationScore(attacker.factionId, candidate.factionId);
                     float powerRatio = attackerStrength / (float)Mathf.Max(1, strength);
                     float targetValue = GetStrategicTargetValue(territory, candidate.factionId);
+                    int targetFood = candidate.isPlayer ? 0 : FindAiFood(aiNations, candidate.factionId);
+                    float targetSupplyPressure = candidate.isPlayer ? 0f :
+                        Mathf.Clamp((minimumFoodReserve - targetFood) / 20f, 0f, 8f);
                     float score = borderTiles * 3.5f + targetValue * aggression +
+                        targetSupplyPressure * aggression +
                         Mathf.Clamp((powerRatio - 1f) * 24f, -20f, 28f) -
                         Mathf.Max(0, relation) * 0.42f + Mathf.Max(0, -relation) * 0.18f;
                     // A narrow frontier is easier to sustain; very broad borders add exposure.
@@ -180,6 +185,15 @@ namespace Eldoria
                 decisions.Add(decision);
             }
             return decisions;
+        }
+
+        private static int FindAiFood(IReadOnlyList<PrototypeAiNationState> nations, string factionId)
+        {
+            if (nations == null) return 0;
+            for (int i = 0; i < nations.Count; i++)
+                if (nations[i] != null && nations[i].factionId == factionId)
+                    return nations[i].food;
+            return 0;
         }
 
         private static int CountSharedBorderTiles(PrototypeTerritoryWorld territory,
