@@ -824,6 +824,7 @@ namespace Eldoria.WorldPrototype
             GUILayout.Label("SELECTED LAND  /  " + worldBootstrap.GetSelectedTerritorySummary(), campaignBodyStyle);
             GUILayout.Label("MAP KEY  /  Castle: capital  •  House: settlement  •  Banner: field army  •  Colored frontier: faction border", campaignMutedStyle);
             GUILayout.Label(worldBootstrap.GetFactionHierarchySummary(), campaignBodyStyle);
+            DrawRealmRoster();
             GUILayout.Label(worldBootstrap.GetAiNationSummary(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetWarSystemSummary() + "  •  " + worldBootstrap.GetPlayerWarSummary(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetPlayerVassalSummary(), campaignBodyStyle);
@@ -833,6 +834,71 @@ namespace Eldoria.WorldPrototype
             GUILayout.Label("Spearmen " + playerForce.spearman + "   Archers " + playerForce.archer +
                 "   Cavalry " + playerForce.cavalry + "\nRams " + playerForce.ram + "   Catapults " + playerForce.catapult, campaignBodyStyle);
             GUILayout.Label("SELECTED ORDER  " + selectedCommand.ToUpperInvariant(), campaignMutedStyle);
+        }
+
+        private void DrawRealmRoster()
+        {
+            if (worldBootstrap == null) return;
+            PrototypeFactionHierarchy hierarchy = worldBootstrap.GetFactionHierarchy();
+            if (hierarchy == null) return;
+
+            int width = worldBootstrap.GetCampaignTileWidth();
+            int height = worldBootstrap.GetCampaignTileHeight();
+            var landByFaction = new Dictionary<string, int>();
+            var settlementsByFaction = new Dictionary<string, int>();
+            var capitalsByFaction = new Dictionary<string, int>();
+            for (int z = 0; z < height; z++)
+            for (int x = 0; x < width; x++)
+            {
+                PrototypeTerritoryTile tile = worldBootstrap.GetCampaignTile(x, z);
+                if (tile == null || string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                string owner = tile.ownerFactionId;
+                int count;
+                landByFaction.TryGetValue(owner, out count);
+                landByFaction[owner] = count + 1;
+                if (!string.IsNullOrEmpty(tile.settlementId))
+                {
+                    settlementsByFaction.TryGetValue(owner, out count);
+                    settlementsByFaction[owner] = count + 1;
+                }
+                if (tile.isCapital)
+                {
+                    capitalsByFaction.TryGetValue(owner, out count);
+                    capitalsByFaction[owner] = count + 1;
+                }
+            }
+
+            GUILayout.Space(5);
+            GUILayout.Label("REALM ROSTER  /  LIVE TERRITORY", campaignSectionStyle);
+            GUILayout.Label("FACTION                 RANK          POLITICAL STATUS                         LAND   SETTLEMENTS",
+                campaignMutedStyle);
+            IReadOnlyList<PrototypeFaction> factions = hierarchy.Factions;
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction faction = factions[i];
+                if (faction == null) continue;
+                int land, settlements, capitals;
+                landByFaction.TryGetValue(faction.factionId, out land);
+                settlementsByFaction.TryGetValue(faction.factionId, out settlements);
+                capitalsByFaction.TryGetValue(faction.factionId, out capitals);
+                string politicalStatus = faction.isEliminated ? "ELIMINATED" :
+                    string.IsNullOrEmpty(faction.overlordId) ? "INDEPENDENT" : "VASSAL OF " + faction.overlordId;
+                string identity = faction.isPlayer ? "★ PLAYER" : faction.factionId;
+                string line = identity.PadRight(23) + faction.rank.ToString().ToUpperInvariant().PadRight(14) +
+                    politicalStatus.PadRight(37) + land.ToString().PadLeft(4) +
+                    settlements.ToString().PadLeft(8);
+                GUILayout.Label(line, faction.isEliminated ? campaignMutedStyle :
+                    faction.isPlayer ? campaignStatusStyle : campaignBodyStyle);
+            }
+            GUILayout.Label("Land = currently owned map tiles; settlements = placed settlement sites; capitals = " +
+                SumValues(capitalsByFaction) + " across the living and eliminated roster.", campaignMutedStyle);
+        }
+
+        private static int SumValues(Dictionary<string, int> values)
+        {
+            int total = 0;
+            foreach (KeyValuePair<string, int> entry in values) total += entry.Value;
+            return total;
         }
 
         private void DrawEconomyTab()
