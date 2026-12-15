@@ -2506,7 +2506,8 @@ namespace Eldoria.WorldPrototype
                 tile.settlementSpecialization == 4 ? "Pastoral" : "Unassigned";
             string settlementDetails = string.IsNullOrEmpty(tile.settlementId) ? string.Empty :
                 "  /  Tier " + tile.settlementTier + "  /  Pop. " + tile.settlementPopulation +
-                "  /  " + specialization + "  /  Prosperity " + tile.settlementProsperity;
+                "  /  " + specialization + "  /  Development " + tile.settlementDevelopmentLevel +
+                "  /  Prosperity " + tile.settlementProsperity;
             string relic = !string.IsNullOrEmpty(tile.imperialHeirloomId) ? "  /  Imperial relic" :
                 !string.IsNullOrEmpty(tile.familyHeirloomId) ? "  /  Family relic" : string.Empty;
             selectedTerritorySummary = "TILE " + (x + 1) + "," + (z + 1) +
