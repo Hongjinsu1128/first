@@ -154,6 +154,56 @@ namespace Eldoria.Editor
                 garrisonRoundTrip.retreatDestination == garrisonSave.retreatDestination,
                 "Enemy pursuit and retreat state survives campaign JSON serialization");
 
+            var fullSave = new PrototypeWorldSaveData {
+                saveVersion = 5, fractionalProduction = new[] { 0.1f, 0.2f, 0.3f, 0.4f, 0.5f },
+                fractionalFoodUpkeep = 0.75f, campaignChronicle = new[] { "Founded", "Won a battle" },
+                owners = new[] { "Player", "Hostile", "Unclaimed", "Unclaimed", "Unclaimed",
+                    "Unclaimed", "Unclaimed", "Unclaimed", "Unclaimed" },
+                wood = 123, stone = 234, iron = 345, food = 456, gold = 567,
+                farmLevels = new int[9], lumberLevels = new int[9], quarryLevels = new int[9],
+                mineLevels = new int[9], marketLevels = new int[9],
+                hasArmyState = true, hasArmyDestination = true, hasPendingCampaignAttack = true,
+                armyPosition = new Vector3(12f, 2f, 18f), armyDestination = new Vector3(32f, 2f, 41f),
+                playerSpearman = 20, playerArcher = 15, playerCavalry = 8, playerRam = 2, playerCatapult = 1,
+                pendingCampaignAttackX = 31, pendingCampaignAttackZ = 40,
+                selectedCommand = "March", lastBattleSummary = "Frontier victory",
+                battleLog = new[] { "Battle began", "Victory" },
+                worldMapSize = 60, worldSeed = 271828, worldTreeCount = 400,
+                startingFactionCount = 50, worldCellSize = 1.5f, worldHeightScale = 3f, worldNoiseScale = 0.02f,
+                territoryWidth = 60, territoryHeight = 60, territorySeed = 271828, territoryTurn = 120,
+                campaignEndgame = new PrototypeCampaignEndgameState {
+                    outcome = PrototypeCampaignOutcome.InProgress, endTurn = -1,
+                    lastEvaluatedTurn = 120, elapsedTurns = 120
+                },
+                hasGarrisonState = true, garrisonPosition = new Vector3(22f, 1f, 33f),
+                enemySpearman = 30, enemyArcher = 20, enemyCavalry = 10,
+                enemyRam = 1, enemyCatapult = 1, enemyWallLevel = 2, enemyBuildingLevel = 3,
+                enemyLoyalty = 65, enemyInitialForceTotal = 62, enemyFactionId = "AI_001",
+                enemyRetreating = true, enemyHasRetreatDestination = true,
+                retreatDestination = new Vector3(45f, 1f, 52f)
+            };
+            PrototypeWorldSaveData fullSaveRoundTrip = JsonUtility.FromJson<PrototypeWorldSaveData>(
+                JsonUtility.ToJson(fullSave));
+            Check(fullSaveRoundTrip != null && fullSaveRoundTrip.saveVersion == 5 &&
+                fullSaveRoundTrip.fractionalProduction.Length == 5 &&
+                Mathf.Approximately(fullSaveRoundTrip.fractionalProduction[4], 0.5f) &&
+                Mathf.Approximately(fullSaveRoundTrip.fractionalFoodUpkeep, 0.75f) &&
+                fullSaveRoundTrip.campaignChronicle.Length == 2 &&
+                fullSaveRoundTrip.wood == 123 && fullSaveRoundTrip.gold == 567 &&
+                fullSaveRoundTrip.hasArmyDestination && fullSaveRoundTrip.hasPendingCampaignAttack &&
+                fullSaveRoundTrip.armyDestination == fullSave.armyDestination &&
+                fullSaveRoundTrip.pendingCampaignAttackX == 31 && fullSaveRoundTrip.pendingCampaignAttackZ == 40 &&
+                fullSaveRoundTrip.playerSpearman == 20 && fullSaveRoundTrip.playerCatapult == 1 &&
+                fullSaveRoundTrip.battleLog.Length == 2 &&
+                fullSaveRoundTrip.worldMapSize == 60 && fullSaveRoundTrip.worldSeed == 271828 &&
+                fullSaveRoundTrip.territoryTurn == 120 &&
+                fullSaveRoundTrip.campaignEndgame.elapsedTurns == 120 &&
+                fullSaveRoundTrip.enemyFactionId == "AI_001" &&
+                fullSaveRoundTrip.enemyRetreating && fullSaveRoundTrip.enemyHasRetreatDestination &&
+                fullSaveRoundTrip.retreatDestination == fullSave.retreatDestination &&
+                fullSaveRoundTrip.enemyInitialForceTotal == 62,
+                "Version 5 campaign DTO preserves economy, chronology, map, army, battle, garrison and endgame data");
+
             copy[0].factionId = "PLAYER";
             var rejected = new PrototypeAiNationSimulation();
             Check(!rejected.Restore(copy, hierarchy), "AI save rejects player identity injection");
