@@ -34,6 +34,8 @@ namespace Eldoria
         public int capturedX, capturedZ;
         public int supportingVassals;
         public int garrisonCasualties, garrisonSurvivors;
+        public int siegeWallDamage, siegeBuildingDamage;
+        public bool armyRetreated;
     }
 
     /// <summary>
@@ -177,8 +179,12 @@ namespace Eldoria
                     battleTile.garrisonSpearmen * (1f - combat.defenderLoss));
                 battleTile.garrisonArchers = Mathf.RoundToInt(
                     battleTile.garrisonArchers * (1f - combat.defenderLoss));
-                battleTile.wallLevel = Mathf.Max(0, battleTile.wallLevel - combat.wallReduction);
-                battleTile.buildingLevel = Mathf.Max(0, battleTile.buildingLevel - combat.buildingDamage);
+                int siegeWallDamage = GetSiegeWallDamage(attacker);
+                int siegeBuildingDamage = GetSiegeBuildingDamage(attacker);
+                battleTile.wallLevel = Mathf.Max(0, battleTile.wallLevel -
+                    combat.wallReduction - siegeWallDamage);
+                battleTile.buildingLevel = Mathf.Max(0, battleTile.buildingLevel -
+                    combat.buildingDamage - siegeBuildingDamage);
                 battleTile.loyalty = Mathf.Clamp(battleTile.loyalty + combat.loyaltyDelta, 0, 100);
                 int attackerSurvivors = attacker.MilitaryStrength +
                     GetDispatchSurvivorStrength(attackerDispatches, combat.attackerLoss);
@@ -193,6 +199,7 @@ namespace Eldoria
                     garrisonCasualties=Mathf.Max(0, garrisonBefore -
                         battleTile.garrisonSpearmen - battleTile.garrisonArchers),
                     garrisonSurvivors=battleTile.garrisonSpearmen + battleTile.garrisonArchers,
+                    siegeWallDamage=siegeWallDamage, siegeBuildingDamage=siegeBuildingDamage,
                     capturedX=-1, capturedZ=-1
                 };
                 if (combat.winner == "attacker")
@@ -340,8 +347,14 @@ namespace Eldoria
                     playerBorder.garrisonSpearmen = defenderForce.spearman;
                     playerBorder.garrisonArchers = defenderForce.archer;
                 }
-                playerBorder.wallLevel = Mathf.Max(0, playerBorder.wallLevel - combat.wallReduction);
-                playerBorder.buildingLevel = Mathf.Max(0, playerBorder.buildingLevel - combat.buildingDamage);
+                int siegeWallDamage = GetSiegeWallDamage(attacker);
+                int siegeBuildingDamage = GetSiegeBuildingDamage(attacker);
+                playerBorder.wallLevel = Mathf.Max(0, playerBorder.wallLevel -
+                    combat.wallReduction - siegeWallDamage);
+                playerBorder.buildingLevel = Mathf.Max(0, playerBorder.buildingLevel -
+                    combat.buildingDamage - siegeBuildingDamage);
+                result.siegeWallDamage = siegeWallDamage;
+                result.siegeBuildingDamage = siegeBuildingDamage;
                 result.garrisonCasualties = Mathf.Max(0, garrisonBefore -
                     playerBorder.garrisonSpearmen - playerBorder.garrisonArchers);
                 result.garrisonSurvivors = playerBorder.garrisonSpearmen + playerBorder.garrisonArchers;
@@ -405,6 +418,19 @@ namespace Eldoria
                 battles.Add(result);
             }
             return battles;
+        }
+
+        private static int GetSiegeWallDamage(PrototypeAiNationState attacker)
+        {
+            if (attacker == null) return 0;
+            return Mathf.Clamp((attacker.rams > 0 ? 1 : 0) +
+                Mathf.Min(2, attacker.catapults), 0, 3);
+        }
+
+        private static int GetSiegeBuildingDamage(PrototypeAiNationState attacker)
+        {
+            if (attacker == null || attacker.catapults <= 0) return 0;
+            return Mathf.Clamp(1 + (attacker.catapults - 1) / 3, 1, 2);
         }
 
         private static bool FindNearestBorderPair(PrototypeTerritoryWorld territory, string factionA,
