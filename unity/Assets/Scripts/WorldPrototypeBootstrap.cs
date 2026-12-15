@@ -4879,9 +4879,10 @@ namespace Eldoria.WorldPrototype
         public string[] owners;
         public int wood, stone, iron, food, gold;
         public int[] farmLevels, lumberLevels, quarryLevels, mineLevels, marketLevels;
-        public bool hasArmyState, hasGarrisonState, hasArmyDestination;
+        public bool hasArmyState, hasGarrisonState, hasArmyDestination, hasPendingCampaignAttack;
         public Vector3 armyPosition, armyDestination, garrisonPosition, retreatDestination;
         public int playerSpearman, playerArcher, playerCavalry, playerRam, playerCatapult;
+        public int pendingCampaignAttackX, pendingCampaignAttackZ;
         public int enemySpearman, enemyArcher, enemyCavalry, enemyRam, enemyCatapult;
         public int enemyWallLevel, enemyBuildingLevel, enemyLoyalty, enemyInitialForceTotal;
         public string enemyFactionId;
