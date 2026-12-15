@@ -850,3 +850,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 194. Existing territory-to-hierarchy consistency checks are reused, avoiding a second implementation of faction roster validation.
 - 195. Diagnostics are exposed through a public summary API for future debug UI and regression testing; no additional serialized state was introduced.
 - Static source checks only. Unity compilation, intentionally corrupted hierarchy fixtures, territory mismatch reporting, and runtime diagnostics UI remain pending.
+
+
+## Foundations 196–200 — realm warfare integration and regression safeguards
+
+- 196. Integrated policy-aware levy commitments, food-reserve protection, persistent casualty deductions, and post-battle vassal discontent across AI wars and player-frontier battles.
+- 197. Updated the player-triggered levy casualty API to use the same hierarchy-aware discontent consequences as automated campaign battles.
+- 198. Player peace resolution now identifies the ended war regardless of whether the player was the attacker or defender, and applies decisive-victory submission checks using the player's relative war score.
+- 199. Completed cross-system source checks for campaign army, hierarchy, diplomacy, war reconciliation, player bootstrap integration, and progress documentation. All inspected C# files have balanced braces and all vassal casualty call sites use the updated hierarchy-aware signature.
+- 200. Exposed campaign diagnostics for political hierarchy integrity, territory roster consistency, invalid active wars, and campaign army count. The 151–200 realm warfare milestone is documented; Unity compilation and in-editor gameplay regression remain mandatory before treating the systems as verified.
+- Static source checks only. Unity compilation, full campaign playthrough, player/AI peace edge cases, repeated vassal mobilization, and save/load regression remain pending.
