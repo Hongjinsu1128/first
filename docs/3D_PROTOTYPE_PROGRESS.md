@@ -750,3 +750,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 144. The dispatch routine validates that each contributor belongs to the correct active sovereign war before adding troops.
 - 145. Existing force snapshots and faction military rosters remain the source of truth; no duplicate campaign army inventory or save schema changes were added.
 - Static source checks only. Unity compilation, player battle UI flow, nested vassal levy availability, and repeated dispatch/casualty testing remain pending.
+
+
+## Foundations 146–150 — realm levy integration and campaign chronicle
+
+- 146. Player frontier-defense battles now call the same vassal levy dispatch system used by AI-vs-AI battles. Eligible player vassals reinforce the defending side and suffer persistent losses from the same casualty ratio.
+- 147. Levy eligibility now recognizes either side of the sovereign war record, allowing vassals to reinforce an attacking or defending realm.
+- 148. Battle results carry the identities of participating vassal factions alongside the existing support count.
+- 149. Campaign chronicle entries identify which vassals supplied levies in both AI wars and attacks against the player.
+- 150. Player garrison casualties are calculated only from the actual tile garrison, preventing surviving vassal troops from being accidentally duplicated into the garrison roster. Vassal survivors remain in their own faction armies.
+- Static source checks only. Unity compilation, player/AI battle tests, nested vassal support, casualty accounting, and save/load regression remain pending.
