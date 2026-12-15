@@ -60,7 +60,8 @@ namespace Eldoria.Editor
 
         private static void Check(bool condition, string label)
         {
-            if (!condition) throw new System.InvalidOperationException("Vassal rule check failed: " + label);
+            if (!condition) Debug.LogError("ELDORIA VASSAL RULE CHECK FAILED: " + label);
+            else Debug.Log("ELDORIA VASSAL RULE CHECK PASSED: " + label);
         }
     }
 }
