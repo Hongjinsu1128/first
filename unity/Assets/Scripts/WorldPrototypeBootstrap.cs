@@ -1154,6 +1154,22 @@ namespace Eldoria.WorldPrototype
                 string.Join("\n", summaries.ToArray()) + "\nREALM WAR: " + realmWar;
         }
 
+        public static bool IsValidExternalSovereignTarget(
+            PrototypeFactionHierarchy hierarchy, string actorId, string targetId)
+        {
+            if (hierarchy == null || string.IsNullOrEmpty(actorId) ||
+                string.IsNullOrEmpty(targetId) || actorId == targetId) return false;
+            PrototypeFaction actor = hierarchy.Find(actorId);
+            PrototypeFaction target = hierarchy.Find(targetId);
+            if (actor == null || target == null || actor.isEliminated ||
+                target.isEliminated || !actor.IsIndependent || !target.IsIndependent)
+                return false;
+            string actorRoot = hierarchy.GetPoliticalRoot(actorId);
+            string targetRoot = hierarchy.GetPoliticalRoot(targetId);
+            return !string.IsNullOrEmpty(actorRoot) && !string.IsNullOrEmpty(targetRoot) &&
+                actorRoot != targetRoot;
+        }
+
         public bool TryPlayerOfferVassalage(string targetFactionId, out string reason)
         {
             if (!IsCampaignRunning())
@@ -1161,14 +1177,20 @@ namespace Eldoria.WorldPrototype
                 reason = "The campaign has ended.";
                 return false;
             }
-            if (factionHierarchy == null || territoryWorld == null ||
+            if (!IsValidExternalSovereignTarget(factionHierarchy, "PLAYER", targetFactionId))
+            {
+                reason = "Vassalage requires a living, independent foreign sovereign.";
+                return false;
+            }
+            if (territoryWorld == null ||
                 !territoryWorld.AreFactionsAdjacent("PLAYER", targetFactionId))
             {
                 reason = "Vassalage requires a neighboring sovereign.";
                 return false;
             }
             PrototypeFaction candidate = factionHierarchy.Find(targetFactionId);
-            if (candidate == null || candidate.isPlayer)
+            PrototypeFaction playerFaction = factionHierarchy.Find("PLAYER");
+            if (candidate == null || candidate.isPlayer || playerFaction == null)
             {
                 reason = "Invalid AI sovereign target.";
                 return false;
@@ -1188,7 +1210,7 @@ namespace Eldoria.WorldPrototype
                 discontent = 0,
                 powerRatio = playerPower / (float)candidatePower,
                 hasExistingOverlord = !candidate.IsIndependent,
-                overlordPrestigeHigher = factionHierarchy.Find("PLAYER").prestige > candidate.prestige,
+                overlordPrestigeHigher = playerFaction.prestige > candidate.prestige,
                 isAdjacent = true,
                 sharesEnemy = warSystem != null && warSystem.SharesActiveEnemy("PLAYER", targetFactionId),
                 warPressure = warSystem != null && warSystem.IsFactionAtWar(targetFactionId) ? 25f : 0f
@@ -1212,6 +1234,11 @@ namespace Eldoria.WorldPrototype
                 reason = "The campaign has ended.";
                 return false;
             }
+            if (!IsValidExternalSovereignTarget(factionHierarchy, "PLAYER", targetFactionId))
+            {
+                reason = "Treaties require a living, independent foreign sovereign.";
+                return false;
+            }
             if (diplomacySystem == null) diplomacySystem = new PrototypeDiplomacySystem();
             int score;
             bool offered = diplomacySystem.TryOfferTreaty(factionHierarchy, territoryWorld, warSystem,
@@ -1226,6 +1253,11 @@ namespace Eldoria.WorldPrototype
             if (!IsCampaignRunning())
             {
                 reason = "The campaign has ended.";
+                return false;
+            }
+            if (!IsValidExternalSovereignTarget(factionHierarchy, "PLAYER", targetFactionId))
+            {
+                reason = "Only a living foreign sovereign can be the other party to a treaty.";
                 return false;
             }
             if (diplomacySystem == null)
@@ -1263,6 +1295,11 @@ namespace Eldoria.WorldPrototype
             if (!IsCampaignRunning())
             {
                 reason = "The campaign has ended.";
+                return false;
+            }
+            if (!IsValidExternalSovereignTarget(factionHierarchy, "PLAYER", targetFactionId))
+            {
+                reason = "War can only be declared against a living, independent foreign sovereign.";
                 return false;
             }
             if (diplomacySystem != null && diplomacySystem.BlocksWar("PLAYER", targetFactionId,
@@ -1337,6 +1374,11 @@ namespace Eldoria.WorldPrototype
             if (!IsCampaignRunning())
             {
                 reason = "The campaign has ended.";
+                return false;
+            }
+            if (!IsValidExternalSovereignTarget(factionHierarchy, "PLAYER", targetFactionId))
+            {
+                reason = "Peace negotiations require a living, independent foreign sovereign.";
                 return false;
             }
             if (warSystem == null || territoryWorld == null)
