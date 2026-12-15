@@ -20,6 +20,7 @@ namespace Eldoria.WorldPrototype
         private GUIStyle bodyStyle;
         private GUIStyle buttonStyle;
         private GUIStyle resourceStyle;
+        private GUIStyle campaignControlStyle;
         private string feedback = "Select one of your settlements to manage its facilities.";
 
         private void Awake()
@@ -62,6 +63,12 @@ namespace Eldoria.WorldPrototype
                 wordWrap = true,
                 fixedHeight = 48
             };
+            campaignControlStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 11,
+                fontStyle = FontStyle.Bold,
+                fixedHeight = 30
+            };
         }
 
         public bool IsPointerOverHud(Vector2 screenPosition)
@@ -90,7 +97,19 @@ namespace Eldoria.WorldPrototype
             float height = Screen.height / scale;
 
             GUI.Box(new Rect(12, 12, width - 24, 48), GUIContent.none, panelStyle);
-            GUI.Label(new Rect(28, 19, width - 56, 34), world.GetPrototypeEconomySummary(), resourceStyle);
+            GUI.Label(new Rect(28, 19, Mathf.Max(180f, width - 280f), 34),
+                world.GetPrototypeEconomySummary(), resourceStyle);
+            float controlLeft = width - 258f;
+            if (GUI.Button(new Rect(controlLeft, 20f, 76f, 30f), "SAVE", campaignControlStyle))
+                feedback = world.SavePrototypeWorld() ? "Campaign saved." : "Save failed; see Console.";
+            if (GUI.Button(new Rect(controlLeft + 80f, 20f, 76f, 30f), "LOAD", campaignControlStyle))
+                feedback = world.LoadPrototypeWorld() ? "Campaign loaded." : "Load failed; no valid save was restored.";
+            bool canPause = world.IsCampaignRunning();
+            GUI.enabled = canPause;
+            if (GUI.Button(new Rect(controlLeft + 160f, 20f, 84f, 30f),
+                Time.timeScale > 0f ? "PAUSE" : "RESUME", campaignControlStyle))
+                Time.timeScale = Time.timeScale > 0f ? 0f : 1f;
+            GUI.enabled = true;
 
             float panelHeight = 292f;
             float panelWidth = Mathf.Min(1040f, width - 32f);
