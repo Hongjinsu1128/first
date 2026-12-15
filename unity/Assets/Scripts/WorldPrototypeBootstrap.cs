@@ -3682,58 +3682,108 @@ namespace Eldoria.WorldPrototype
             BuildCampaignTradeRoads();
         }
 
-        // Tie the strategic road layer to the actual campaign's settlement data.
-        // The player's capital becomes the hub and connects to the nearest real
-        // sovereign/neutral settlement sites; A* still rejects water and steep slopes.
+        private struct RoadConnectionCandidate : IComparable<RoadConnectionCandidate>
+        {
+            public int a;
+            public int b;
+            public int distanceSquared;
+
+            public int CompareTo(RoadConnectionCandidate other)
+            {
+                int byDistance = distanceSquared.CompareTo(other.distanceSquared);
+                if (byDistance != 0) return byDistance;
+                int byA = a.CompareTo(other.a);
+                return byA != 0 ? byA : b.CompareTo(other.b);
+            }
+        }
+
+        // Connect every campaign settlement with a deterministic, land-routed
+        // minimum spanning network instead of connecting only five sites to the player.
         private void BuildCampaignTradeRoads()
         {
             if (territoryWorld == null || territoryWorld.tiles == null) return;
-            PrototypeTerritoryTile playerCapital = null;
-            for (int i = 0; i < territoryWorld.tiles.Count; i++)
-            {
-                PrototypeTerritoryTile tile = territoryWorld.tiles[i];
-                if (tile != null && tile.isCapital && tile.ownerFactionId == "PLAYER")
-                {
-                    playerCapital = tile;
-                    break;
-                }
-            }
-            if (playerCapital == null) return;
 
-            Vector2 hub = new Vector2((playerCapital.x + 0.5f) * cellSize,
-                (playerCapital.z + 0.5f) * cellSize);
-            var destinations = new List<PrototypeTerritoryTile>();
+            var settlements = new List<PrototypeTerritoryTile>();
             for (int i = 0; i < territoryWorld.tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = territoryWorld.tiles[i];
-                if (tile == null || !tile.isLand || string.IsNullOrEmpty(tile.settlementId) ||
-                    (tile.x == playerCapital.x && tile.z == playerCapital.z)) continue;
-                destinations.Add(tile);
+                if (tile == null || !tile.isLand || string.IsNullOrEmpty(tile.settlementId))
+                    continue;
+                settlements.Add(tile);
             }
-            destinations.Sort((a, b) =>
+            settlements.Sort((a, b) =>
             {
-                int da = (a.x - playerCapital.x) * (a.x - playerCapital.x) +
-                         (a.z - playerCapital.z) * (a.z - playerCapital.z);
-                int db = (b.x - playerCapital.x) * (b.x - playerCapital.x) +
-                         (b.z - playerCapital.z) * (b.z - playerCapital.z);
-                int byDistance = da.CompareTo(db);
-                return byDistance != 0 ? byDistance :
-                    string.CompareOrdinal(a.settlementId, b.settlementId);
+                int byOwner = string.CompareOrdinal(a.ownerFactionId, b.ownerFactionId);
+                if (byOwner != 0) return byOwner;
+                int byZ = a.z.CompareTo(b.z);
+                return byZ != 0 ? byZ : a.x.CompareTo(b.x);
             });
+            if (settlements.Count < 2) return;
 
-            int connected = 0;
-            for (int i = 0; i < destinations.Count && connected < 5; i++)
+            var candidates = new List<RoadConnectionCandidate>(
+                settlements.Count * (settlements.Count - 1) / 2);
+            for (int a = 0; a < settlements.Count; a++)
+            for (int b = a + 1; b < settlements.Count; b++)
             {
-                PrototypeTerritoryTile target = destinations[i];
-                Vector2 destination = new Vector2((target.x + 0.5f) * cellSize,
-                    (target.z + 0.5f) * cellSize);
-                if (Vector2.Distance(hub, destination) < cellSize * 2.2f) continue;
-                string label = string.IsNullOrEmpty(target.ownerFactionId)
-                    ? "Frontier" : target.ownerFactionId;
-                string safeLabel = label.Replace("/", "_").Replace(" ", "_");
-                CreateTerrainRoad("Campaign Trade Road " + safeLabel + " " + (connected + 1),
-                    hub, destination, cellSize * (connected == 0 ? 0.38f : 0.27f));
-                connected++;
+                int dx = settlements[a].x - settlements[b].x;
+                int dz = settlements[a].z - settlements[b].z;
+                candidates.Add(new RoadConnectionCandidate
+                {
+                    a = a,
+                    b = b,
+                    distanceSquared = dx * dx + dz * dz
+                });
+            }
+            candidates.Sort();
+
+            var parent = new int[settlements.Count];
+            var rank = new byte[settlements.Count];
+            for (int i = 0; i < parent.Length; i++) parent[i] = i;
+
+            int connectedEdges = 0;
+            for (int i = 0; i < candidates.Count && connectedEdges < settlements.Count - 1; i++)
+            {
+                RoadConnectionCandidate edge = candidates[i];
+                int rootA = FindRoadSetRoot(parent, edge.a);
+                int rootB = FindRoadSetRoot(parent, edge.b);
+                if (rootA == rootB) continue;
+
+                PrototypeTerritoryTile a = settlements[edge.a];
+                PrototypeTerritoryTile b = settlements[edge.b];
+                Vector2 start = new Vector2((a.x + 0.5f) * cellSize, (a.z + 0.5f) * cellSize);
+                Vector2 end = new Vector2((b.x + 0.5f) * cellSize, (b.z + 0.5f) * cellSize);
+                string ownerA = string.IsNullOrEmpty(a.ownerFactionId) ? "Frontier" : a.ownerFactionId;
+                string ownerB = string.IsNullOrEmpty(b.ownerFactionId) ? "Frontier" : b.ownerFactionId;
+                string roadName = "Campaign Road " + ownerA.Replace("/", "_").Replace(" ", "_") +
+                    " to " + ownerB.Replace("/", "_").Replace(" ", "_");
+
+                // Only merge the sets when A* found and drew a valid land route.
+                if (!CreateTerrainRoad(roadName, start, end, cellSize * 0.22f))
+                    continue;
+
+                UnionRoadSets(parent, rank, rootA, rootB);
+                connectedEdges++;
+            }
+        }
+
+        private static int FindRoadSetRoot(int[] parent, int value)
+        {
+            while (parent[value] != value)
+            {
+                parent[value] = parent[parent[value]];
+                value = parent[value];
+            }
+            return value;
+        }
+
+        private static void UnionRoadSets(int[] parent, byte[] rank, int rootA, int rootB)
+        {
+            if (rank[rootA] < rank[rootB]) parent[rootA] = rootB;
+            else if (rank[rootA] > rank[rootB]) parent[rootB] = rootA;
+            else
+            {
+                parent[rootB] = rootA;
+                rank[rootA]++;
             }
         }
 
@@ -3762,14 +3812,14 @@ namespace Eldoria.WorldPrototype
             return best;
         }
 
-        private void CreateTerrainRoad(string roadName, Vector2 start, Vector2 end, float halfWidth)
+        private bool CreateTerrainRoad(string roadName, Vector2 start, Vector2 end, float halfWidth)
         {
             const int resolution = 64;
             float worldSize = mapSize * cellSize;
             float step = worldSize / (resolution - 1);
             int startCell = SnapRoadCell(start, resolution, step);
             int goalCell = SnapRoadCell(end, resolution, step);
-            if (startCell < 0 || goalCell < 0) return;
+            if (startCell < 0 || goalCell < 0) return false;
 
             int count = resolution * resolution;
             var costs = new float[count];
@@ -3809,7 +3859,7 @@ namespace Eldoria.WorldPrototype
                     open.Add(new RoadNode { score = tentative + RoadHeuristic(next, goalCell, resolution), index = next });
                 }
             }
-            if (startCell != goalCell && parents[goalCell] < 0) return;
+            if (startCell != goalCell && parents[goalCell] < 0) return false;
             var reverse = new List<Vector2>();
             int cursor = goalCell;
             while (cursor >= 0 && reverse.Count <= count)
@@ -3818,10 +3868,11 @@ namespace Eldoria.WorldPrototype
                 if (cursor == startCell) break;
                 cursor = parents[cursor];
             }
-            if (reverse.Count < 2 || cursor != startCell) return;
+            if (reverse.Count < 2 || cursor != startCell) return false;
             reverse.Reverse();
             List<Vector2> simplified = SimplifyRoadPath(reverse, step);
             DrawTerrainRoad(roadName, simplified, halfWidth);
+            return true;
         }
 
         private List<Vector2> SimplifyRoadPath(List<Vector2> path, float gridStep)
