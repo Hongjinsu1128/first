@@ -688,6 +688,49 @@ namespace Eldoria
             return concluded;
         }
 
+        public List<string> GetRecordIntegrityIssues()
+        {
+            var issues = new List<string>();
+            var activePairs = new HashSet<string>();
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord war = wars[i];
+                if (war == null)
+                {
+                    issues.Add("War record " + i + " is null.");
+                    continue;
+                }
+                if (string.IsNullOrEmpty(war.attackerId) ||
+                    string.IsNullOrEmpty(war.defenderId) || war.attackerId == war.defenderId)
+                    issues.Add("War record " + i + " has invalid signatory IDs.");
+                if (war.declaredTurn < 0 || war.battleCount < 0 ||
+                    war.warScore < -100 || war.warScore > 100 ||
+                    !Enum.IsDefined(typeof(PrototypeWarOutcome), war.outcome))
+                    issues.Add("War record " + i + " has invalid campaign values.");
+                if (war.isActive)
+                {
+                    if (war.outcome != PrototypeWarOutcome.Ongoing)
+                        issues.Add("Active war record " + i + " has a concluded outcome.");
+                    if (!string.IsNullOrEmpty(war.attackerId) &&
+                        !string.IsNullOrEmpty(war.defenderId) &&
+                        war.attackerId != war.defenderId)
+                    {
+                        string key = string.CompareOrdinal(war.attackerId, war.defenderId) < 0
+                            ? war.attackerId + "|" + war.defenderId
+                            : war.defenderId + "|" + war.attackerId;
+                        if (!activePairs.Add(key))
+                            issues.Add("Duplicate active war pair: " + war.attackerId +
+                                " / " + war.defenderId + ".");
+                    }
+                }
+                else if (war.endedTurn < war.declaredTurn)
+                {
+                    issues.Add("Concluded war record " + i + " ends before it was declared.");
+                }
+            }
+            return issues;
+        }
+
         public List<PrototypeWarRecord> CreateSaveCopy()
         {
             var copy = new List<PrototypeWarRecord>(wars.Count);
