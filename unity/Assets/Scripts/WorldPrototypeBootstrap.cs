@@ -1522,7 +1522,9 @@ namespace Eldoria.WorldPrototype
             }
             var save = new PrototypeWorldSaveData
             {
-                saveVersion = 2,
+                saveVersion = 3,
+                fractionalProduction = (float[])fractionalProduction.Clone(),
+                fractionalFoodUpkeep = fractionalFoodUpkeep,
                 campaignChronicle = campaignChronicle.ToArray(),
                 owners = (string[])prototypeRegionOwners.Clone(),
                 wood = woodStock,
@@ -1643,12 +1645,24 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
 
-            if (save == null || save.saveVersion > 2 || save.owners == null || save.owners.Length != 9 ||
+            if (save == null || save.saveVersion > 3 || save.owners == null || save.owners.Length != 9 ||
                 save.farmLevels == null || save.farmLevels.Length != 9 ||
                 save.lumberLevels == null || save.lumberLevels.Length != 9 ||
                 save.quarryLevels == null || save.quarryLevels.Length != 9 ||
                 save.mineLevels == null || save.mineLevels.Length != 9 ||
                 save.marketLevels == null || save.marketLevels.Length != 9) return false;
+            if (save.saveVersion >= 3)
+            {
+                if (save.fractionalProduction == null ||
+                    save.fractionalProduction.Length != fractionalProduction.Length ||
+                    float.IsNaN(save.fractionalFoodUpkeep) || float.IsInfinity(save.fractionalFoodUpkeep) ||
+                    save.fractionalFoodUpkeep < 0f || save.fractionalFoodUpkeep >= 1f) return false;
+                for (int i = 0; i < save.fractionalProduction.Length; i++)
+                    if (float.IsNaN(save.fractionalProduction[i]) ||
+                        float.IsInfinity(save.fractionalProduction[i]) ||
+                        save.fractionalProduction[i] < 0f || save.fractionalProduction[i] >= 1f)
+                        return false;
+            }
 
             if (save.worldMapSize > 0 && save.worldMapSize < 45) return false;
             if (save.worldMapSize >= 45)
@@ -1689,6 +1703,16 @@ namespace Eldoria.WorldPrototype
                 save.territoryEliminatedFactionIds))
                 return false;
             if (save.saveVersion < 2) MigrateLegacyCampaignTerritory();
+            if (save.saveVersion >= 3)
+            {
+                Array.Copy(save.fractionalProduction, fractionalProduction, fractionalProduction.Length);
+                fractionalFoodUpkeep = save.fractionalFoodUpkeep;
+            }
+            else
+            {
+                fractionalFoodUpkeep = 0f;
+                for (int i = 0; i < fractionalProduction.Length; i++) fractionalProduction[i] = 0f;
+            }
             campaignChronicle.Clear();
             if (save.campaignChronicle != null)
                 for (int i = 0; i < Mathf.Min(24, save.campaignChronicle.Length); i++)
@@ -4848,6 +4872,8 @@ namespace Eldoria.WorldPrototype
     public sealed class PrototypeWorldSaveData
     {
         public int saveVersion;
+        public float[] fractionalProduction;
+        public float fractionalFoodUpkeep;
         public string[] campaignChronicle;
         public string[] owners;
         public int wood, stone, iron, food, gold;
