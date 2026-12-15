@@ -691,6 +691,32 @@ namespace Eldoria.WorldPrototype
             return territoryWorld == null ? null : territoryWorld.GetTile(x, z);
         }
 
+        public bool TryMovePlayerArmyToSelectedTile(out string reason)
+        {
+            if (!IsCampaignRunning() || territoryWorld == null ||
+                selectedTerritoryX < 0 || selectedTerritoryZ < 0)
+            {
+                reason = "Select a land tile while the campaign is running.";
+                return false;
+            }
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
+            if (tile == null || !tile.isLand || tile.ownerFactionId != "PLAYER")
+            {
+                reason = "Field armies can use this command only for player-owned land. Select an enemy frontier to attack.";
+                return false;
+            }
+            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+            if (army == null)
+            {
+                reason = "The player field army is unavailable.";
+                return false;
+            }
+            float x = (tile.x + 0.5f) * cellSize;
+            float z = (tile.z + 0.5f) * cellSize;
+            Vector3 destination = new Vector3(x, HeightAt(x, z) + 0.16f, z);
+            return army.TryIssueMoveOrder(destination, out reason);
+        }
+
         public int GetCampaignTileWidth() { return territoryWorld == null ? 0 : territoryWorld.width; }
         public int GetCampaignTileHeight() { return territoryWorld == null ? 0 : territoryWorld.height; }
 
