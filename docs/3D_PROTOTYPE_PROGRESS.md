@@ -425,3 +425,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added a read-only selected-facility-level accessor to keep UI presentation separate from territory data ownership.
 - Added dedicated capital economic-district visuals: upgraded farms, lumberyards, quarries, mines, markets, and pastures now appear as distinct structures around the player's hilltop keep and refresh immediately after a successful capital upgrade.
 - Unity editor compilation, interaction, save/load, and screen-resolution testing remain pending; source has not been executed in Unity in this environment.
+
+## Foundation 76 — Settlement fortifications
+
+- Added player settlement upgrades for defensive walls and military works, separate from economic specialist facilities.
+- Wall and defensive-work upgrades have escalating wood, stone, iron, and gold costs, a level cap of 10, ownership validation, and affordability checks before resources are deducted.
+- Added two defense controls to the settlement HUD. The interface displays levels and costs and disables actions that cannot currently be purchased.
+- Fortification levels now affect settlement presentation: owned towns receive progressively taller palisades and watch posts, while defensive works add a barracks/training-yard silhouette.
+- The player's capital receives its own reinforced wall towers and military buildings, refreshed after a successful defense upgrade.
+- Existing combat already reads territory wall/building levels; the new upgrade actions modify those authoritative values rather than introducing a parallel defense stat.
+- Unity editor compilation, combat-balance verification, visual inspection, and save/load regression tests remain pending.
