@@ -1862,16 +1862,18 @@ namespace Eldoria.WorldPrototype
                     return false;
             if (save.saveVersion >= 3)
             {
-                if (save.fractionalProduction == null ||
-                    save.fractionalProduction.Length != fractionalProduction.Length ||
-                    float.IsNaN(save.fractionalFoodUpkeep) || float.IsInfinity(save.fractionalFoodUpkeep) ||
-                    save.fractionalFoodUpkeep < 0f || save.fractionalFoodUpkeep >= 1f)
-                    return false;
+                if (save.fractionalProduction == null) return false;
+                if (save.fractionalProduction.Length != fractionalProduction.Length) return false;
+                if (float.IsNaN(save.fractionalFoodUpkeep)) return false;
+                if (float.IsInfinity(save.fractionalFoodUpkeep)) return false;
+                if (save.fractionalFoodUpkeep < 0f || save.fractionalFoodUpkeep >= 1f) return false;
+
                 for (int i = 0; i < save.fractionalProduction.Length; i++)
-                    if (float.IsNaN(save.fractionalProduction[i]) ||
-                        float.IsInfinity(save.fractionalProduction[i]) ||
-                        save.fractionalProduction[i] < 0f || save.fractionalProduction[i] >= 1f)
-                        return false;
+                {
+                    float fraction = save.fractionalProduction[i];
+                    if (float.IsNaN(fraction) || float.IsInfinity(fraction)) return false;
+                    if (fraction < 0f || fraction >= 1f) return false;
+                }
             }
             if (save.saveVersion >= 4 &&
                 ((save.hasArmyDestination && (float.IsNaN(save.armyDestination.x) ||
