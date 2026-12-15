@@ -1004,7 +1004,24 @@ namespace Eldoria.WorldPrototype
         private void DrawMilitaryTab()
         {
             GUILayout.Label("FIELD COMMAND", campaignSectionStyle);
-            GUILayout.Label("Select your army, move across friendly land, then click a hostile frontier tile during war to raid, skirmish, or besiege it.", campaignMutedStyle);
+            GUILayout.Label("Select a tile on the map, then issue a march order here. For hostile territory, declare war first and click a bordering enemy tile.", campaignMutedStyle);
+            if (worldBootstrap != null)
+            {
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("March to Selected Friendly Tile", campaignButtonStyle))
+                {
+                    string reason;
+                    worldBootstrap.TryMovePlayerArmyToSelectedTile(out reason);
+                    status = reason;
+                }
+                if (GUILayout.Button("Select Army", campaignButtonStyle))
+                {
+                    selected = true;
+                    status = "Field army selected. Choose a destination on the map.";
+                }
+                GUILayout.EndHorizontal();
+                GUILayout.Label("SELECTED TILE  /  " + worldBootstrap.GetSelectedTerritorySummary(), campaignMutedStyle);
+            }
             GUILayout.Label("YOUR FIELD ARMY  S:" + playerForce.spearman + "  A:" + playerForce.archer +
                 "  C:" + playerForce.cavalry + "  R:" + playerForce.ram + "  T:" + playerForce.catapult, campaignBodyStyle);
             if (worldBootstrap != null)
