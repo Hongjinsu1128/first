@@ -35,7 +35,9 @@ namespace Eldoria.Editor
             for (int i = 0; i < world.tiles.Count; i++)
             {
                 PrototypeTerritoryTile candidate = world.tiles[i];
-                if (candidate == null || candidate.ownerFactionId != attackerId || candidate.isCapital)
+                if (candidate == null || candidate.ownerFactionId != attackerId || candidate.isCapital ||
+                    !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
+                    !string.IsNullOrEmpty(candidate.imperialHeirloomId))
                     continue;
 
                 PrototypeTerritoryTile[] neighbors = {
