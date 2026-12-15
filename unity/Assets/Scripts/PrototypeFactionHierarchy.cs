@@ -239,6 +239,41 @@ namespace Eldoria
             return true;
         }
 
+        public int GetPoliticalInfluence(string factionId)
+        {
+            PrototypeFaction faction = Find(factionId);
+            if (faction == null || faction.isEliminated) return 0;
+            int rankWeight = faction.rank == PrototypeRulerRank.King ? 500 :
+                faction.rank == PrototypeRulerRank.GrandLord ? 180 : 0;
+            int vassalWeight = CountVassals(factionId) * 75;
+            return Mathf.Max(0, faction.controlledSettlements) * 100 +
+                Mathf.Max(0, faction.controlledRegions) * 35 +
+                Mathf.Max(0, faction.prestige) / 5 + rankWeight + vassalWeight;
+        }
+
+        public int GetRealmPoliticalInfluence(string factionId)
+        {
+            string rootId = GetPoliticalRoot(factionId);
+            if (string.IsNullOrEmpty(rootId)) return 0;
+            int total = 0;
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction member = factions[i];
+                if (member == null || member.isEliminated ||
+                    GetPoliticalRoot(member.factionId) != rootId) continue;
+                total += GetPoliticalInfluence(member.factionId);
+            }
+            return total;
+        }
+
+        public float GetVassalInfluenceRatio(string vassalId)
+        {
+            PrototypeFaction vassal = Find(vassalId);
+            if (vassal == null || string.IsNullOrEmpty(vassal.overlordId)) return 0f;
+            return GetPoliticalInfluence(vassalId) /
+                (float)Mathf.Max(1, GetPoliticalInfluence(vassal.overlordId));
+        }
+
         public List<string> ReconcileAiRealmStability()
         {
             var events = new List<string>();
@@ -255,6 +290,8 @@ namespace Eldoria
                 int vassalHoldings = Mathf.Max(1, vassal.controlledSettlements);
                 vassal.vassalTerms.powerRatio = overlordHoldings / (float)vassalHoldings;
                 vassal.vassalTerms.overlordPrestigeHigher = overlord.prestige > vassal.prestige;
+                float influenceRatio = GetVassalInfluenceRatio(vassal.factionId);
+                int realmInfluence = GetRealmPoliticalInfluence(overlord.factionId);
 
                 int discontent = vassal.vassalTerms.discontent;
                 if (discontent >= 55 && vassal.vassalTerms.policy != PrototypeTributePolicy.Generous)
@@ -269,12 +306,15 @@ namespace Eldoria
                     events.Add(overlord.factionId + " restored standard tribute from " + vassal.factionId + ".");
                 }
 
-                if (discontent >= 85 && vassal.vassalTerms.powerRatio < 0.8f)
+                if (discontent >= 85 &&
+                    (vassal.vassalTerms.powerRatio < 0.8f || influenceRatio >= 1.15f))
                 {
                     string overlordId = overlord.factionId;
                     if (ReleaseVassal(overlordId, vassal.factionId))
-                        events.Add(vassal.factionId + " secured peaceful independence as " +
-                            overlordId + " could no longer maintain political control.");
+                        events.Add(vassal.factionId + " secured peaceful independence from " +
+                            overlordId + " (vassal influence " +
+                            Mathf.RoundToInt(influenceRatio * 100f) + "%; realm influence " +
+                            realmInfluence + ").");
                 }
             }
             return events;
