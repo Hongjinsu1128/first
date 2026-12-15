@@ -1579,7 +1579,14 @@ namespace Eldoria.WorldPrototype
             try
             {
                 System.IO.Directory.CreateDirectory(Application.persistentDataPath);
-                System.IO.File.WriteAllText(tempPath, json);
+                using (var stream = new System.IO.FileStream(tempPath, System.IO.FileMode.Create,
+                    System.IO.FileAccess.Write, System.IO.FileShare.None))
+                using (var writer = new System.IO.StreamWriter(stream))
+                {
+                    writer.Write(json);
+                    writer.Flush();
+                    stream.Flush(true);
+                }
                 if (System.IO.File.Exists(savePath))
                     System.IO.File.Replace(tempPath, savePath, null);
                 else
