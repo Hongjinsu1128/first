@@ -10,6 +10,14 @@ namespace Eldoria.Editor
         [MenuItem("Eldoria/Validation/Run Campaign Army Checks")]
         public static void Run()
         {
+            var movementProbe = new GameObject("Eldoria Army Movement Validation");
+            PrototypeArmyController movementController = movementProbe.AddComponent<PrototypeArmyController>();
+            bool invalidMoveAccepted = movementController.TryIssueMoveOrder(
+                new Vector3(float.NaN, 0f, 0f), out string invalidMoveReason);
+            Check(!invalidMoveAccepted && !string.IsNullOrEmpty(invalidMoveReason),
+                "Army movement rejects invalid destinations before changing its active order");
+            Object.DestroyImmediate(movementProbe);
+
             Check(PrototypeAiNationSimulation.AddCampaignTurns(int.MaxValue - 2, 8) == int.MaxValue,
                 "AI expansion deadlines saturate instead of overflowing at the campaign-turn limit");
             Check(PrototypeAiNationSimulation.AddCampaignTurns(12, -5) == 12 &&
