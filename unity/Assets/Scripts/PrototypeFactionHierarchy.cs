@@ -471,6 +471,25 @@ namespace Eldoria
                 }
                 if (string.IsNullOrEmpty(faction.factionId) || !ids.Add(faction.factionId))
                     issues.Add("Faction ID is empty or duplicated: " + (faction.factionId ?? "<null>") + ".");
+                if (!Enum.IsDefined(typeof(PrototypeRulerRank), faction.rank) ||
+                    faction.prestige < 0 || faction.controlledSettlements < 0 ||
+                    faction.controlledRegions < 0)
+                    issues.Add((faction.factionId ?? "<null>") + " has invalid rank or negative campaign progress.");
+                if (faction.isPlayer && (faction.factionId != "PLAYER" || faction.isEliminated))
+                    issues.Add((faction.factionId ?? "<null>") + " has an invalid player identity or status.");
+                if (faction.profile == null || faction.profile.settlements < 0 ||
+                    faction.profile.regionsControlled < 0 || faction.profile.prestige < 0 ||
+                    faction.profile.familyHeirlooms < 0 || faction.profile.imperialHeirlooms < 0)
+                    issues.Add((faction.factionId ?? "<null>") + " has invalid ruler profile values.");
+                if (faction.vassalTerms != null &&
+                    (!Enum.IsDefined(typeof(PrototypeTributePolicy), faction.vassalTerms.policy) ||
+                     faction.vassalTerms.discontent < 0 || faction.vassalTerms.discontent > 100 ||
+                     float.IsNaN(faction.vassalTerms.powerRatio) ||
+                     float.IsInfinity(faction.vassalTerms.powerRatio) || faction.vassalTerms.powerRatio < 0f ||
+                     float.IsNaN(faction.vassalTerms.warPressure) ||
+                     float.IsInfinity(faction.vassalTerms.warPressure) ||
+                     faction.vassalTerms.warPressure < 0f || faction.vassalTerms.warPressure > 50f))
+                    issues.Add((faction.factionId ?? "<null>") + " has invalid vassal terms.");
             }
             for (int i = 0; i < factions.Count; i++)
             {
