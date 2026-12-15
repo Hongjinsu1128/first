@@ -905,6 +905,51 @@ namespace Eldoria
             return Mathf.Max(0, tile.garrisonSpearmen) + Mathf.Max(0, tile.garrisonArchers);
         }
 
+        /// <summary>
+        /// Garrison capacity grows with population, prosperity, settlement development,
+        /// and military works. Hard caps keep small villages from becoming fortress cities.
+        /// </summary>
+        public int GetSettlementGarrisonCapacity(PrototypeTerritoryTile tile)
+        {
+            if (tile == null || string.IsNullOrEmpty(tile.settlementId)) return 0;
+            int tier = Mathf.Clamp(tile.settlementTier, 1, 4);
+            int baseCapacity = tier == 1 ? 12 : tier == 2 ? 30 : tier == 3 ? 60 : 100;
+            int populationBonus = Mathf.Clamp(tile.settlementPopulation / 1500, 0, tier == 4 ? 20 : 12);
+            int prosperityBonus = Mathf.Clamp(tile.settlementProsperity / 25, 0, 4);
+            int developmentBonus = Mathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * 2;
+            int militaryWorksBonus = Mathf.Clamp(tile.buildingLevel, 0, 10);
+            int hardCap = tier == 1 ? 24 : tier == 2 ? 48 : tier == 3 ? 90 : 140;
+            return Mathf.Min(hardCap, baseCapacity + populationBonus + prosperityBonus +
+                developmentBonus + militaryWorksBonus);
+        }
+
+        public int GetFactionGarrisonMilitaryStrength(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || tiles == null) return 0;
+            float strength = 0f;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                strength += Mathf.Max(0, tile.garrisonSpearmen);
+                strength += Mathf.Max(0, tile.garrisonArchers) * 1.2f;
+            }
+            return Mathf.RoundToInt(strength);
+        }
+
+        public int GetFactionFortificationRating(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || tiles == null) return 0;
+            int rating = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
+                rating += Mathf.Max(0, tile.wallLevel) * 3 + Mathf.Max(0, tile.buildingLevel) * 4;
+            }
+            return rating;
+        }
+
         public bool TryRecruitSettlementGarrison(string factionId, int x, int z, bool archers,
             int availableFood, int availableIron, int availableGold,
             out int recruited, out int foodCost, out int ironCost, out int goldCost)
@@ -913,8 +958,7 @@ namespace Eldoria
             PrototypeTerritoryTile tile = GetTile(x, z);
             if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) return false;
             int total = Mathf.Max(0, tile.garrisonSpearmen) + Mathf.Max(0, tile.garrisonArchers);
-            int tier = Mathf.Clamp(tile.settlementTier, 1, 4);
-            int capacity = tier == 1 ? 12 : tier == 2 ? 30 : tier == 3 ? 60 : 100;
+            int capacity = GetSettlementGarrisonCapacity(tile);
             int company = archers ? 3 : 4;
             if (total + company > capacity) return false;
             foodCost = archers ? 24 : 20;
@@ -936,20 +980,17 @@ namespace Eldoria
             recruited = foodCost = ironCost = goldCost = 0;
             if (string.IsNullOrEmpty(factionId) || tiles == null || IsFactionEliminated(factionId)) return false;
             int company = archers ? 3 : 4;
-            int maxCapacity = 0;
             int bestTotal = int.MaxValue;
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
-                int tier = Mathf.Clamp(tile.settlementTier, 1, 4);
-                int capacity = tier == 1 ? 12 : tier == 2 ? 30 : tier == 3 ? 60 : 100;
+                int capacity = GetSettlementGarrisonCapacity(tile);
                 int total = Mathf.Max(0, tile.garrisonSpearmen) + Mathf.Max(0, tile.garrisonArchers);
                 if (total + company > capacity || total >= bestTotal) continue;
                 recruitedAt = tile;
                 bestTotal = total;
-                maxCapacity = capacity;
-            }
+             }
             if (recruitedAt == null) return false;
             foodCost = archers ? 24 : 20;
             ironCost = archers ? 9 : 6;
