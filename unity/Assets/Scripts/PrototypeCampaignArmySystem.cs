@@ -23,6 +23,7 @@ namespace Eldoria
     {
         public string factionId;
         public int spearmen, archers, cavalry, rams, catapults;
+        public int foodCost;
     }
 
     public struct PrototypeCampaignBattleResult
@@ -33,6 +34,7 @@ namespace Eldoria
         public bool playerArmyEngaged;
         public int capturedX, capturedZ;
         public int supportingVassals;
+        public int vassalFoodSpent;
         public string supportingVassalIds;
         public int garrisonCasualties, garrisonSurvivors;
         public int siegeWallDamage, siegeBuildingDamage;
@@ -670,8 +672,24 @@ namespace Eldoria
                     rams = Mathf.Clamp(Mathf.FloorToInt(nation.rams * share), 0, nation.rams),
                     catapults = Mathf.Clamp(Mathf.FloorToInt(nation.catapults * share), 0, nation.catapults)
                 };
-                if (record.spearmen + record.archers + record.cavalry +
-                    record.rams + record.catapults <= 0) continue;
+                int dispatchedTroops = record.spearmen + record.archers + record.cavalry +
+                    record.rams + record.catapults;
+                int foodReserve = Mathf.Clamp(30 + nation.settlements * 12, 30, 180);
+                int availableFood = Mathf.Max(0, nation.food - foodReserve);
+                int affordableTroops = availableFood * 8;
+                if (dispatchedTroops > affordableTroops && dispatchedTroops > 0)
+                {
+                    float affordability = affordableTroops / (float)dispatchedTroops;
+                    record.spearmen = Mathf.FloorToInt(record.spearmen * affordability);
+                    record.archers = Mathf.FloorToInt(record.archers * affordability);
+                    record.cavalry = Mathf.FloorToInt(record.cavalry * affordability);
+                    record.rams = Mathf.FloorToInt(record.rams * affordability);
+                    record.catapults = Mathf.FloorToInt(record.catapults * affordability);
+                    dispatchedTroops = record.spearmen + record.archers + record.cavalry +
+                        record.rams + record.catapults;
+                }
+                if (dispatchedTroops <= 0) continue;
+                record.foodCost = Mathf.Max(1, Mathf.CeilToInt(dispatchedTroops / 8f));
                 dispatches.Add(record);
                 support.spearman += record.spearmen;
                 support.archer += record.archers;
@@ -692,6 +710,7 @@ namespace Eldoria
                 PrototypeVassalDispatchRecord record = dispatches[i];
                 PrototypeAiNationState nation = FindNation(nations, record.factionId);
                 if (nation == null) continue;
+                nation.food = Mathf.Max(0, nation.food - Mathf.Max(0, record.foodCost));
                 nation.spearmen = Mathf.Max(0, nation.spearmen -
                     Mathf.RoundToInt(record.spearmen * lossRatio));
                 nation.archers = Mathf.Max(0, nation.archers -
