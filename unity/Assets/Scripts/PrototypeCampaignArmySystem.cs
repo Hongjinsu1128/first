@@ -430,11 +430,14 @@ namespace Eldoria
                 (b.isCapital && territory.CountOwnedTiles(factionB) > 1)) return;
             int distance = Mathf.Abs(ownX - armyA.tileX) + Mathf.Abs(ownZ - armyA.tileZ) +
                 Mathf.Abs(x - armyB.tileX) + Mathf.Abs(z - armyB.tileZ);
-            // Prefer a valuable border settlement when two frontline positions are similarly reachable.
+            // Prefer an accessible weak point with meaningful strategic value.
+            // Distance remains dominant; defenses discourage suicidal attacks on fortified tiles.
             int strategicValue = (b.isCapital ? 24 : 0) + Mathf.Clamp(b.settlementTier, 0, 4) * 4 +
                 Mathf.Clamp(b.settlementProsperity / 10, 0, 10) +
                 Mathf.Clamp(b.settlementDevelopmentLevel, 0, 5) * 2;
-            int score = distance * 10 - strategicValue;
+            int defensiveCost = (b.garrisonSpearmen + b.garrisonArchers) * 2 +
+                b.wallLevel * 7 + b.buildingLevel * 4 + Mathf.Clamp(b.loyalty, 0, 100) / 20;
+            int score = distance * 12 + defensiveCost - strategicValue;
             if (score >= best) return;
             best = score; ax = ownX; az = ownZ; bx = x; bz = z;
         }
