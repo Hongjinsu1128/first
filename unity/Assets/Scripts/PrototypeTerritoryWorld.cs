@@ -22,6 +22,8 @@ namespace Eldoria
         [Range(0, 4)] public int settlementTier;
         public int settlementPopulation;
         [Range(0, 100)] public int settlementProsperity = 50;
+        // 0 agriculture, 1 forestry, 2 mining, 3 trade, 4 pastoral.
+        [Range(-1, 4)] public int settlementSpecialization = -1;
         public string familyHeirloomId;
         public string heirloomOwnerFactionId;
         public string imperialHeirloomId;
@@ -126,6 +128,7 @@ namespace Eldoria
                 capital.settlementTier = 4;
                 capital.settlementPopulation = 15000;
                 capital.settlementProsperity = 72;
+                capital.settlementSpecialization = DetermineSettlementSpecialization(capital);
                 capitals.Add(best);
             }
             return SeedInitialRealms() && PlaceFamilyHeirloomSites() && PlaceImperialHeirloomSites();
@@ -180,6 +183,7 @@ namespace Eldoria
                 town.settlementTier = 2;
                 town.settlementPopulation = 2800;
                 town.settlementProsperity = 58;
+                town.settlementSpecialization = DetermineSettlementSpecialization(town);
                 town.garrisonSpearmen = 6;
                 town.garrisonArchers = 3;
                 town.wallLevel = 1;
@@ -325,6 +329,7 @@ namespace Eldoria
                 site.settlementTier = 1;
                 site.settlementPopulation = 420;
                 site.settlementProsperity = 46;
+                site.settlementSpecialization = DetermineSettlementSpecialization(site);
                 site.familyHeirloomId = "FAMILY_" + relic.ToString("D3");
                 sites.Add(best);
             }
@@ -751,7 +756,34 @@ namespace Eldoria
             established.wallLevel = Mathf.Max(established.wallLevel, 1);
             established.buildingLevel = Mathf.Max(established.buildingLevel, 1);
             established.loyalty = 100;
+            established.settlementTier = 1;
+            established.settlementPopulation = 420;
+            established.settlementProsperity = 50;
+            established.settlementSpecialization = DetermineSettlementSpecialization(established);
             return true;
+        }
+
+        // Classify a settlement from its own terrain and the surrounding 3x3 land mix.
+        // This makes the economy respond to geography instead of assigning every town
+        // the same generic food-and-gold bonus.
+        private int DetermineSettlementSpecialization(PrototypeTerritoryTile settlement)
+        {
+            if (settlement == null) return 0;
+            int[] terrainCounts = new int[4];
+            for (int z = settlement.z - 1; z <= settlement.z + 1; z++)
+            for (int x = settlement.x - 1; x <= settlement.x + 1; x++)
+            {
+                PrototypeTerritoryTile nearby = GetTile(x, z);
+                if (nearby != null && nearby.isLand && nearby.terrainClass >= 0 && nearby.terrainClass < 4)
+                    terrainCounts[nearby.terrainClass]++;
+            }
+            // Broad valleys and lowlands favor farms; forest belts favor timber;
+            // rocky uplands favor extraction. Cold/high terrain leans pastoral.
+            if (terrainCounts[2] + terrainCounts[3] >= 4) return 2;
+            if (terrainCounts[1] >= 3) return 1;
+            if (terrainCounts[0] >= 4) return 0;
+            if (terrainCounts[3] >= 2) return 4;
+            return 3;
         }
 
         public PrototypeResourceBundle GetHourlyProduction(string factionId)
@@ -773,6 +805,17 @@ namespace Eldoria
                 {
                     production.food += 2;
                     production.gold += 1;
+                    if (tile.settlementSpecialization < 0 || tile.settlementSpecialization > 4)
+                        tile.settlementSpecialization = DetermineSettlementSpecialization(tile);
+                    int scale = Mathf.Clamp(tile.settlementTier, 1, 4);
+                    switch (tile.settlementSpecialization)
+                    {
+                        case 0: production.food += scale * 2; break;
+                        case 1: production.wood += scale * 2; break;
+                        case 2: production.stone += scale; production.iron += scale; break;
+                        case 3: production.gold += scale * 2; production.food += scale; break;
+                        case 4: production.food += scale; production.gold += Mathf.Max(1, scale / 2); break;
+                    }
                 }
             }
             return production;
@@ -924,7 +967,9 @@ namespace Eldoria
                     ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn,
                     garrisonSpearmen=t.garrisonSpearmen, garrisonArchers=t.garrisonArchers,
                     wallLevel=t.wallLevel, buildingLevel=t.buildingLevel, loyalty=t.loyalty,
-                    settlementId=t.settlementId, familyHeirloomId=t.familyHeirloomId,
+                    settlementId=t.settlementId, settlementTier=t.settlementTier,
+                    settlementPopulation=t.settlementPopulation, settlementProsperity=t.settlementProsperity,
+                    settlementSpecialization=t.settlementSpecialization, familyHeirloomId=t.familyHeirloomId,
                     heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
                 });
@@ -973,6 +1018,9 @@ namespace Eldoria
                     t.garrisonSpearmen < 0 || t.garrisonArchers < 0 ||
                     t.wallLevel < 0 || t.buildingLevel < 0 || t.wallLevel > 20 ||
                     t.buildingLevel > 20 || t.loyalty < 0 || t.loyalty > 100 ||
+                    t.settlementTier < 0 || t.settlementTier > 4 || t.settlementPopulation < 0 ||
+                    t.settlementProsperity < 0 || t.settlementProsperity > 100 ||
+                    t.settlementSpecialization < -1 || t.settlementSpecialization > 4 ||
                     (!string.IsNullOrEmpty(t.ownerFactionId) && !ids.Contains(t.ownerFactionId)) ||
                     (t.isCapital && (!t.isLand || string.IsNullOrEmpty(t.ownerFactionId) ||
                      !capitals.Add(t.ownerFactionId))) || (!t.isLand && !string.IsNullOrEmpty(t.ownerFactionId)) ||
@@ -989,7 +1037,9 @@ namespace Eldoria
                     ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn,
                     garrisonSpearmen=t.garrisonSpearmen, garrisonArchers=t.garrisonArchers,
                     wallLevel=t.wallLevel, buildingLevel=t.buildingLevel, loyalty=t.loyalty,
-                    settlementId=t.settlementId, familyHeirloomId=t.familyHeirloomId,
+                    settlementId=t.settlementId, settlementTier=t.settlementTier,
+                    settlementPopulation=t.settlementPopulation, settlementProsperity=t.settlementProsperity,
+                    settlementSpecialization=t.settlementSpecialization, familyHeirloomId=t.familyHeirloomId,
                     heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
                 });
