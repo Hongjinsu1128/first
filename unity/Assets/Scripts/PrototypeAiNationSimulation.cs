@@ -140,7 +140,7 @@ namespace Eldoria
                     if (faction.vassalTerms != null && overlordFaction != null)
                     {
                         int overlordPower = overlordFaction.isPlayer ? Mathf.Max(1, playerMilitaryStrength) :
-                            Mathf.Max(1, FindAiStrength(nations, overlordId));
+                            Mathf.Max(1, GetMilitaryStrength(overlordId, territoryWorld));
                         int vassalPower = n.MilitaryStrength + (territoryWorld == null ? 0 :
                             territoryWorld.GetFactionGarrisonMilitaryStrength(n.factionId));
                         faction.vassalTerms.powerRatio = overlordPower / (float)Mathf.Max(1, vassalPower);
