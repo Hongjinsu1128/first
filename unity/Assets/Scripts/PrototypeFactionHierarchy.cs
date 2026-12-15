@@ -239,6 +239,30 @@ namespace Eldoria
             return true;
         }
 
+        public bool TryAcceptDefeatedVassal(string overlordId, string defeatedId,
+            int warScore, bool sharesFrontier, out int acceptanceScore, out string reason)
+        {
+            acceptanceScore = 0;
+            PrototypeFaction overlord = Find(overlordId);
+            PrototypeFaction defeated = Find(defeatedId);
+            if (warScore < 35 || overlord == null || defeated == null ||
+                overlord.isEliminated || defeated.isEliminated || overlord.isPlayer ||
+                !overlord.IsIndependent || !defeated.IsIndependent)
+            {
+                reason = "Defeat terms do not meet sovereign submission conditions.";
+                return false;
+            }
+            float powerRatio = Mathf.Max(1, overlord.controlledSettlements) /
+                (float)Mathf.Max(1, defeated.controlledSettlements);
+            var terms = new PrototypeVassalRecord {
+                vassalId = defeatedId, policy = PrototypeTributePolicy.Generous,
+                discontent = 15, powerRatio = powerRatio, hasExistingOverlord = false,
+                overlordPrestigeHigher = overlord.prestige > defeated.prestige,
+                isAdjacent = sharesFrontier, sharesEnemy = false, warPressure = 50f
+            };
+            return TryAcceptVassal(overlordId, defeatedId, terms, out acceptanceScore, out reason);
+        }
+
         public bool TickVassalHour(string vassalId, PrototypeResourceBundle hourlyProduction,
             out PrototypeVassalTickResult tickResult)
         {
