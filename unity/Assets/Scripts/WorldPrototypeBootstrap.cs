@@ -1763,10 +1763,14 @@ namespace Eldoria.WorldPrototype
                     PrototypeWarRecord war = warSystem.Wars[i];
                     if (war == null || !war.isActive) continue;
                     activeWars++;
-                    if (!factionHierarchy.IsSovereign(war.attackerId) ||
+                    bool invalidWar = !factionHierarchy.IsSovereign(war.attackerId) ||
                         !factionHierarchy.IsSovereign(war.defenderId) ||
-                        factionHierarchy.AreInSameRealm(war.attackerId, war.defenderId))
+                        factionHierarchy.AreInSameRealm(war.attackerId, war.defenderId);
+                    if (invalidWar)
+                    {
                         invalidWars++;
+                        continue;
+                    }
                     if (war.attackerId != "PLAYER")
                         aiWarCounts[war.attackerId] = aiWarCounts.ContainsKey(war.attackerId)
                             ? aiWarCounts[war.attackerId] + 1 : 1;
