@@ -330,6 +330,30 @@ namespace Eldoria
             return "TREATIES  NAP " + nap + "  |  TRADE " + trade + "  |  ALLIANCE " + alliances;
         }
 
+        public string GetDetailedSummaryForFaction(string factionId, int currentTurn)
+        {
+            if (string.IsNullOrEmpty(factionId)) return "DIPLOMACY: invalid faction";
+            var entries = new List<string>();
+            for (int i = 0; i < relations.Count; i++)
+            {
+                PrototypeDiplomacyRelation relation = relations[i];
+                if (relation == null ||
+                    (relation.factionA != factionId && relation.factionB != factionId)) continue;
+                PrototypeTreatyType activeTreaty = GetTreaty(
+                    relation.factionA, relation.factionB, currentTurn);
+                if (activeTreaty == PrototypeTreatyType.None) continue;
+                string partner = relation.factionA == factionId
+                    ? relation.factionB : relation.factionA;
+                int remaining = Mathf.Max(0, relation.endTurn - currentTurn);
+                entries.Add(partner + " " + activeTreaty.ToString().ToUpperInvariant() +
+                    " (REL " + relation.relationScore +
+                    ", " + remaining + "H LEFT)");
+            }
+            entries.Sort(StringComparer.Ordinal);
+            return entries.Count == 0 ? factionId + "  |  NO ACTIVE TREATIES" :
+                factionId + "  |  " + string.Join("  |  ", entries.ToArray());
+        }
+
         public List<string> GetIntegrityIssues(PrototypeFactionHierarchy hierarchy)
         {
             var issues = new List<string>();
