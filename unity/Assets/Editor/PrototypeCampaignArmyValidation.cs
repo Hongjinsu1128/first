@@ -35,6 +35,24 @@ namespace Eldoria.Editor
                 !WorldPrototypeBootstrap.IsFactionInPlayerRealm(realmHierarchy, string.Empty),
                 "Player realm territory access rejects foreign, eliminated, missing, and invalid factions");
 
+            Check(WorldPrototypeBootstrap.IsValidExternalSovereignTarget(
+                realmHierarchy, "PLAYER", "AI_003"),
+                "Diplomacy accepts a living independent foreign sovereign");
+            Check(!WorldPrototypeBootstrap.IsValidExternalSovereignTarget(
+                realmHierarchy, "PLAYER", "PLAYER") &&
+                !WorldPrototypeBootstrap.IsValidExternalSovereignTarget(
+                    realmHierarchy, "PLAYER", "AI_001") &&
+                !WorldPrototypeBootstrap.IsValidExternalSovereignTarget(
+                    realmHierarchy, "PLAYER", "AI_002"),
+                "Diplomacy rejects self, direct vassals, and nested vassals");
+            Check(!WorldPrototypeBootstrap.IsValidExternalSovereignTarget(
+                realmHierarchy, "PLAYER", "AI_004") &&
+                !WorldPrototypeBootstrap.IsValidExternalSovereignTarget(
+                    realmHierarchy, "PLAYER", "AI_099") &&
+                !WorldPrototypeBootstrap.IsValidExternalSovereignTarget(
+                    realmHierarchy, "AI_099", "PLAYER"),
+                "Diplomacy rejects eliminated, missing, and missing-actor factions");
+
             Check(PrototypeAiNationSimulation.AddCampaignTurns(int.MaxValue - 2, 8) == int.MaxValue,
                 "AI expansion deadlines saturate instead of overflowing at the campaign-turn limit");
             Check(PrototypeAiNationSimulation.AddCampaignTurns(12, -5) == 12 &&
