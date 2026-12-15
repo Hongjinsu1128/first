@@ -1504,7 +1504,7 @@ namespace Eldoria.WorldPrototype
             goldStock += Mathf.FloorToInt(fractionalProduction[4]); fractionalProduction[4] %= 1f;
         }
 
-        public void SavePrototypeWorld()
+        public bool SavePrototypeWorld()
         {
             var save = new PrototypeWorldSaveData
             {
@@ -1567,8 +1567,17 @@ namespace Eldoria.WorldPrototype
             catch (System.Exception exception)
             {
                 Debug.LogError("ELDORIA: campaign save failed; the previous save was preserved. " + exception.Message);
-                if (System.IO.File.Exists(tempPath)) System.IO.File.Delete(tempPath);
+                try
+                {
+                    if (System.IO.File.Exists(tempPath)) System.IO.File.Delete(tempPath);
+                }
+                catch (System.Exception cleanupException)
+                {
+                    Debug.LogWarning("ELDORIA: temporary save cleanup failed. " + cleanupException.Message);
+                }
+                return false;
             }
+            return true;
         }
 
         private static string GetPrototypeSavePath()
