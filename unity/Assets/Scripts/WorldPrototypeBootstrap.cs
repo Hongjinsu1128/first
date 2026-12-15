@@ -1287,6 +1287,35 @@ namespace Eldoria.WorldPrototype
             return concluded;
         }
 
+        public string GetFactionWarQueueSummary(string factionId)
+        {
+            if (warSystem == null || factionHierarchy == null ||
+                string.IsNullOrEmpty(factionId))
+                return "WAR QUEUE: unavailable";
+            PrototypeFaction faction = factionHierarchy.Find(factionId);
+            if (faction == null || faction.isEliminated)
+                return "WAR QUEUE: faction unavailable";
+            string rootId = factionHierarchy.GetPoliticalRoot(factionId);
+            if (string.IsNullOrEmpty(rootId))
+                return "WAR QUEUE: no sovereign realm";
+            PrototypeWarRecord primary = warSystem.GetActiveWarForFaction(factionHierarchy, rootId);
+            List<PrototypeWarRecord> queued = warSystem.GetQueuedWarsForFaction(factionHierarchy, rootId);
+            if (primary == null && queued.Count == 0) return rootId + "  |  NO ACTIVE FRONTS";
+            string summary = rootId + "  |  PRIMARY ";
+            summary += primary == null ? "NONE" :
+                (primary.attackerId == rootId ? primary.defenderId : primary.attackerId) +
+                " (TURN " + primary.declaredTurn + ")";
+            summary += "  |  QUEUED " + queued.Count;
+            for (int i = 0; i < queued.Count; i++)
+            {
+                PrototypeWarRecord war = queued[i];
+                string opponent = war.attackerId == rootId ? war.defenderId : war.attackerId;
+                summary += "  |  " + (i + 1) + ". " + opponent +
+                    " (TURN " + war.declaredTurn + ")";
+            }
+            return summary;
+        }
+
         public string GetPlayerWarSummary()
         {
             return warSystem == null ? "No active wars" : warSystem.GetFactionWarSummary(factionHierarchy, "PLAYER");
