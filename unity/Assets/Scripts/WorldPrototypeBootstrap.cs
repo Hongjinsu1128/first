@@ -1899,6 +1899,10 @@ namespace Eldoria.WorldPrototype
                 factionCopy = factionHierarchy.CreateSaveCopy();
             if (factionCopy == null || !candidateHierarchy.Restore(factionCopy)) return false;
 
+            if (save.hasGarrisonState && !string.IsNullOrEmpty(save.enemyFactionId) &&
+                candidateHierarchy.Find(save.enemyFactionId) == null)
+                return false;
+
             PrototypeTerritoryWorld candidateTerritory = new PrototypeTerritoryWorld();
             if (save.territoryTiles != null)
             {
