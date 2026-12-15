@@ -53,7 +53,7 @@ namespace Eldoria.Editor
                 new PrototypeAiVassalProposal { overlordId = "AI_001", candidateId = "AI_009",
                     relationship = new PrototypeVassalRecord { powerRatio = 3f, warPressure = 10f, isAdjacent = true, sharesEnemy = true } },
                 new PrototypeAiVassalProposal { overlordId = "AI_001", candidateId = "AI_008",
-                    relationship = new PrototypeVassalRecord { powerRatio = 2f, warPressure = 5f, isAdjacent = true, sharesEnemy = true } }
+                    relationship = new PrototypeVassalRecord { powerRatio = 3f, warPressure = 10f, isAdjacent = true, sharesEnemy = true } }
             };
             var tieResults = PrototypeFactionDiplomacy.EvaluateVassalProposals(tieHierarchy, tied);
             Check(tieResults[0].candidateId == "AI_008",
