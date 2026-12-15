@@ -115,7 +115,7 @@ namespace Eldoria
             {
                 PrototypeCampaignArmyState army = armies[i];
                 PrototypeFaction faction = army == null ? null : hierarchy.Find(army.factionId);
-                if (faction == null || faction.isPlayer || faction.isEliminated || !faction.IsIndependent ||
+                if (faction == null || faction.isPlayer || faction.isEliminated ||
                     !seenFactionIds.Add(army.factionId))
                 {
                     armies.RemoveAt(i);
@@ -146,7 +146,7 @@ namespace Eldoria
             {
                 PrototypeFaction faction = hierarchy.Factions[i];
                 if (faction == null || faction.isPlayer || faction.isEliminated ||
-                    !faction.IsIndependent || FindArmy(faction.factionId) != null) continue;
+                    FindArmy(faction.factionId) != null) continue;
                 PrototypeTerritoryTile anchor = FindCapital(territory, faction.factionId);
                 if (anchor == null)
                 {
@@ -188,8 +188,8 @@ namespace Eldoria
                     issues.Add("Campaign army faction ID is empty or duplicated: " +
                         (army.factionId ?? "<null>") + ".");
                 PrototypeFaction faction = hierarchy.Find(army.factionId);
-                if (faction == null || faction.isPlayer || faction.isEliminated || !faction.IsIndependent)
-                    issues.Add(army.factionId + " has a campaign army without sovereign status.");
+                if (faction == null || faction.isPlayer || faction.isEliminated)
+                    issues.Add(army.factionId + " has a campaign army without a living faction.");
                 if (army.cooldownUntilTurn < 0 || army.lastBattleTurn < -1 ||
                     (army.lastBattleTurn >= 0 && army.cooldownUntilTurn < army.lastBattleTurn) ||
                     !Enum.IsDefined(typeof(PrototypeCampaignArmyOrder), army.order))
@@ -852,6 +852,12 @@ namespace Eldoria
                 if (dispatchedTroops <= 0) continue;
                 record.foodCost = Mathf.Max(1, Mathf.CeilToInt(dispatchedTroops / 8f));
                 dispatches.Add(record);
+                PrototypeCampaignArmyState vassalArmy = FindArmy(member.factionId);
+                if (vassalArmy != null)
+                {
+                    vassalArmy.targetFactionId = opponentId;
+                    vassalArmy.order = PrototypeCampaignArmyOrder.Support;
+                }
                 support.spearman += record.spearmen;
                 support.archer += record.archers;
                 support.cavalry += record.cavalry;
@@ -1081,8 +1087,7 @@ namespace Eldoria
             for (int i = 0; i < hierarchy.Factions.Count; i++)
             {
                 PrototypeFaction faction = hierarchy.Factions[i];
-                if (faction == null || faction.isPlayer || faction.isEliminated ||
-                    !faction.IsIndependent) continue;
+                if (faction == null || faction.isPlayer || faction.isEliminated) continue;
                 for (int t = 0; t < territory.tiles.Count; t++)
                     if (territory.tiles[t] != null &&
                         territory.tiles[t].ownerFactionId == faction.factionId)
@@ -1097,7 +1102,6 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = a == null ? null : territory.GetTile(a.tileX, a.tileZ);
                 if (a == null || string.IsNullOrEmpty(a.factionId) || hierarchy.Find(a.factionId) == null ||
                     hierarchy.Find(a.factionId).isPlayer || hierarchy.Find(a.factionId).isEliminated ||
-                    !hierarchy.Find(a.factionId).IsIndependent ||
                     !ids.Add(a.factionId) || tile == null ||
                     tile.ownerFactionId != a.factionId || a.cooldownUntilTurn < 0 || a.lastBattleTurn < -1 ||
                     (a.lastBattleTurn >= 0 && a.cooldownUntilTurn < a.lastBattleTurn) ||
