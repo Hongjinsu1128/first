@@ -870,3 +870,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 204. Battle casualties are rounded once against the total dispatched headcount, then distributed across troop categories by largest fractional remainder. This prevents per-category rounding from reporting more casualties than the levy actually contained.
 - 205. The exact category losses are deducted from the vassal's persistent troop roster, and the resulting total continues to drive its post-battle discontent increase.
 - Static source checks only. Unity compilation, edge cases with tiny troop categories, reserve balance tuning, and repeated battle/save-load tests remain pending.
+
+
+## Foundations 206–210 — campaign army roster integrity
+
+- 206. Campaign-hour reconciliation now removes duplicate army records for the same faction, keeping a single sovereign field-army entry.
+- 207. Campaign armies are removed when their faction no longer owns any territory; a later return to independent sovereignty with owned land allows the normal roster reconciliation to recreate the army.
+- 208. Added a read-only army integrity scan for null records, duplicate or empty faction IDs, non-sovereign owners, and armies positioned on tiles not owned by their faction.
+- 209. The campaign diagnostics summary now includes army integrity findings alongside political hierarchy and territory consistency checks.
+- 210. Army cleanup remains separate from national troop inventories: removing an invalid field-army record does not delete the faction's persistent soldiers or change its political status.
+- Static source checks only. Unity compilation, duplicate-save fixtures, landless faction recovery, and campaign army save/load regression remain pending.
