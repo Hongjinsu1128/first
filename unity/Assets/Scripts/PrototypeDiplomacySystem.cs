@@ -360,7 +360,8 @@ namespace Eldoria
                 copy.Add(new PrototypeDiplomacyRelation {
                     factionA=r.factionA, factionB=r.factionB, relationScore=r.relationScore,
                     treaty=r.treaty, startTurn=r.startTurn, endTurn=r.endTurn,
-                    lastInteractionTurn=r.lastInteractionTurn
+                    lastInteractionTurn=r.lastInteractionTurn,
+                    lastWarConclusionTurn=r.lastWarConclusionTurn
                 });
             }
             relations = copy;
