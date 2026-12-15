@@ -53,6 +53,15 @@ namespace Eldoria.Editor
                 1, 1, 100, "plains", true);
             Check(!skirmish.captured, "Skirmishes cannot capture territory outright");
 
+            var maxRosterHierarchy = new PrototypeFactionHierarchy();
+            maxRosterHierarchy.CreateStartingFactions(54);
+            var maxRosterAi = new PrototypeAiNationSimulation();
+            maxRosterAi.Initialize(maxRosterHierarchy);
+            var maxRosterAiRestore = new PrototypeAiNationSimulation();
+            Check(maxRosterAi.Nations.Count == 53 &&
+                maxRosterAiRestore.Restore(maxRosterAi.CreateSaveCopy(), maxRosterHierarchy),
+                "AI initialization and save restore support the maximum 54-faction campaign roster");
+
             var hierarchy = new PrototypeFactionHierarchy();
             hierarchy.CreateStartingFactions(45);
             var ids = new List<string>();
