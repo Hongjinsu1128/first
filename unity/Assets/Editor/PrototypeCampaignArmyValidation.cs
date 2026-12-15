@@ -448,7 +448,7 @@ namespace Eldoria.Editor
         private static bool PrepareCapitalFrontier(PrototypeTerritoryWorld world,
             string attacker, string defender)
         {
-            if (!PrototypeValidationTerritoryFactory.PrepareAdjacentRealm(world, defender, attacker))
+            if (!PrototypeValidationTerritoryFactory.PrepareAdjacentRealm(world, attacker, defender))
                 return false;
             PrototypeTerritoryTile attackerCapital = FindCapital(world, attacker);
             PrototypeTerritoryTile defenderCapital = FindCapital(world, defender);
