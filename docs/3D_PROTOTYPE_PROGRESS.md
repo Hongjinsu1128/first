@@ -840,3 +840,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 189. The new vassal retains its own faction and army roster; submission changes political hierarchy and vassal terms rather than transferring or duplicating troops.
 - 190. Successful player submissions are recorded in the campaign chronicle and faction progress is synchronized immediately.
 - Static source checks only. Unity compilation, player peace UI feedback, vassal-capacity rejection, and postwar hierarchy save/load remain pending.
+
+
+## Foundations 191–195 — campaign political integrity diagnostics
+
+- 191. Added a runtime hierarchy integrity scan for empty or duplicate faction IDs, broken overlord links, invalid vassal terms, eliminated factions retaining political links, and cyclic ancestry.
+- 192. Added a campaign diagnostics summary that reports hierarchy integrity, territory-roster consistency, active and invalid sovereign wars, and campaign army roster size.
+- 193. The diagnostics read current campaign objects directly and do not mutate political relationships or silently repair state.
+- 194. Existing territory-to-hierarchy consistency checks are reused, avoiding a second implementation of faction roster validation.
+- 195. Diagnostics are exposed through a public summary API for future debug UI and regression testing; no additional serialized state was introduced.
+- Static source checks only. Unity compilation, intentionally corrupted hierarchy fixtures, territory mismatch reporting, and runtime diagnostics UI remain pending.
