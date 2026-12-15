@@ -990,3 +990,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 268. AI victories that conclude after a prolonged war without a transferable border tile now also attempt submission when their score is decisive.
 - 269. The helper derives winner and loser from the attacker's signed war score, then verifies the stored attacker/defender victory outcome before changing hierarchy.
 - 270. Campaign chronicle summaries now include both successful AI submissions and explicit reasons a defeated faction remained independent. Static source checks only; Unity compilation and AI peace/submission gameplay tests remain pending.
+
+
+## Foundations 271–275 — immediate war cleanup after AI peace vassalage
+
+- 271. The campaign hour now performs a sovereign-war reconciliation pass after AI peace evaluation concludes one or more wars.
+- 272. This catches additional active wars whose signatory became a vassal through the just-completed AI submission, rather than leaving those wars active until the next campaign hour.
+- 273. The pass runs before war-conclusion diplomacy processing and before campaign army movement, preventing stale subordinate war parties from reaching later phases.
+- 274. Ordinary AI peace without a hierarchy change remains safe: the reconciliation pass only closes wars whose signatories are no longer sovereign or whose sides now share a realm.
+- 275. Cleanup events are added to the campaign chronicle and existing war records are reused. Static source checks only; Unity compilation and multi-war AI submission regression remain pending.
