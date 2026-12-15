@@ -624,6 +624,72 @@ namespace Eldoria
             }
         }
 
+        private static PrototypeForce PrepareVassalStrike(PrototypeFactionHierarchy hierarchy,
+            IReadOnlyList<PrototypeAiNationState> nations, PrototypeWarSystem wars,
+            string realmId, string opponentId, int currentTurn, int worldSeed,
+            out List<PrototypeVassalDispatchRecord> dispatches)
+        {
+            dispatches = new List<PrototypeVassalDispatchRecord>();
+            var support = new PrototypeForce();
+            if (hierarchy == null || nations == null || wars == null) return support;
+            List<PrototypeFaction> members = hierarchy.GetRealmMembers(realmId);
+            for (int i = 0; i < members.Count; i++)
+            {
+                PrototypeFaction member = members[i];
+                if (member == null || member.isPlayer || member.isEliminated ||
+                    member.factionId == realmId || member.IsIndependent) continue;
+                PrototypeWarRecord memberWar = wars.GetActiveWarForFaction(hierarchy, member.factionId);
+                if (memberWar == null || memberWar.attackerId != realmId ||
+                    memberWar.defenderId != opponentId) continue;
+                PrototypeAiNationState nation = FindNation(nations, member.factionId);
+                if (nation == null || nation.MilitaryStrength < 18) continue;
+
+                int discontent = member.vassalTerms == null ? 0 : member.vassalTerms.discontent;
+                float share = discontent >= 70 ? 0.18f :
+                    discontent >= 45 ? 0.24f : discontent <= 20 ? 0.32f : 0.28f;
+                var record = new PrototypeVassalDispatchRecord {
+                    factionId = member.factionId,
+                    spearmen = Mathf.Clamp(Mathf.FloorToInt(nation.spearmen * share), 0, nation.spearmen),
+                    archers = Mathf.Clamp(Mathf.FloorToInt(nation.archers * share), 0, nation.archers),
+                    cavalry = Mathf.Clamp(Mathf.FloorToInt(nation.cavalry * share), 0, nation.cavalry),
+                    rams = Mathf.Clamp(Mathf.FloorToInt(nation.rams * share), 0, nation.rams),
+                    catapults = Mathf.Clamp(Mathf.FloorToInt(nation.catapults * share), 0, nation.catapults)
+                };
+                if (record.spearmen + record.archers + record.cavalry +
+                    record.rams + record.catapults <= 0) continue;
+                dispatches.Add(record);
+                support.spearman += record.spearmen;
+                support.archer += record.archers;
+                support.cavalry += record.cavalry;
+                support.ram += record.rams;
+                support.catapult += record.catapults;
+            }
+            return support;
+        }
+
+        private static void ApplyVassalStrikeLosses(List<PrototypeVassalDispatchRecord> dispatches,
+            IReadOnlyList<PrototypeAiNationState> nations, float lossRatio)
+        {
+            if (dispatches == null || nations == null) return;
+            lossRatio = Mathf.Clamp01(lossRatio);
+            for (int i = 0; i < dispatches.Count; i++)
+            {
+                PrototypeVassalDispatchRecord record = dispatches[i];
+                PrototypeAiNationState nation = FindNation(nations, record.factionId);
+                if (nation == null) continue;
+                nation.spearmen = Mathf.Max(0, nation.spearmen -
+                    Mathf.RoundToInt(record.spearmen * lossRatio));
+                nation.archers = Mathf.Max(0, nation.archers -
+                    Mathf.RoundToInt(record.archers * lossRatio));
+                nation.cavalry = Mathf.Max(0, nation.cavalry -
+                    Mathf.RoundToInt(record.cavalry * lossRatio));
+                nation.rams = Mathf.Max(0, nation.rams -
+                    Mathf.RoundToInt(record.rams * lossRatio));
+                nation.catapults = Mathf.Max(0, nation.catapults -
+                    Mathf.RoundToInt(record.catapults * lossRatio));
+            }
+        }
+
         private static void AddForce(PrototypeForce target, PrototypeForce extra)
         {
             if (target == null || extra == null) return;
