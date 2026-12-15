@@ -1304,8 +1304,8 @@ namespace Eldoria
             List<string> savedFactionIds, List<PrototypeTerritoryTile> savedTiles,
             List<string> savedEliminatedFactionIds)
         {
-            if (savedWidth < 16 || savedHeight < 16 || savedFactionIds == null ||
-                savedFactionIds.Count < 45 || savedFactionIds.Count > 54 ||
+            if (savedWidth < 16 || savedHeight < 16 || savedWidth > int.MaxValue / savedHeight ||
+                savedFactionIds == null || savedFactionIds.Count < 45 || savedFactionIds.Count > 54 ||
                 savedTiles == null || savedTiles.Count != savedWidth * savedHeight) return false;
             var ids = new HashSet<string>();
             for (int i = 0; i < savedFactionIds.Count; i++)
