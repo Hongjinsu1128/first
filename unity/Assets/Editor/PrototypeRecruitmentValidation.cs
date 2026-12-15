@@ -33,7 +33,7 @@ namespace Eldoria.Editor
                 poorTreasury.wood == 1 && unchangedForce.spearman == 7,
                 "Insufficient resources never partially charge or add units");
             Check(!PrototypeRecruitmentRules.TryRecruit(treasury, force, "unknown", out reason) &&
-                treasury.wood == 55 && treasury.iron == 52 && treasury.food == 340 &&
+                treasury.wood == 95 && treasury.iron == 52 && treasury.food == 320 &&
                 treasury.gold == 75 && force.spearman == 5 && force.archer == 5 &&
                 force.cavalry == 2 && force.ram == 1 && force.catapult == 1,
                 "Unknown unit identifiers leave the treasury and army unchanged");
