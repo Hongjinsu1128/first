@@ -183,7 +183,7 @@ namespace Eldoria.WorldPrototype
             if (save.hasArmyDestination)
             {
                 if (terrainCollider == null) FindTerrain();
-                if (BuildRoute(save.armyDestination))
+                if (BuildRoute(save.armyDestination, save.hasPendingCampaignAttack))
                 {
                     hasPendingCampaignAttack = save.hasPendingCampaignAttack;
                     pendingCampaignAttackX = save.pendingCampaignAttackX;
@@ -324,7 +324,7 @@ namespace Eldoria.WorldPrototype
                     }
                     hasPendingCampaignAttack = true;
                     if (BuildRoute(new Vector3((tileX + 0.5f) * worldBootstrap.cellSize,
-                        clickedGround.y, (tileZ + 0.5f) * worldBootstrap.cellSize)))
+                        clickedGround.y, (tileZ + 0.5f) * worldBootstrap.cellSize), true))
                         status = "Marching to the enemy frontier. The siege will resolve on arrival.";
                     else
                     {
@@ -476,7 +476,7 @@ namespace Eldoria.WorldPrototype
             if (battleLog.Count > 5) battleLog.RemoveAt(battleLog.Count - 1);
         }
 
-        private bool BuildRoute(Vector3 destination)
+        private bool BuildRoute(Vector3 destination, bool allowEnemyFrontier = false)
         {
             if (terrainCollider == null) return false;
             Bounds bounds = terrainCollider.bounds;
@@ -504,7 +504,8 @@ namespace Eldoria.WorldPrototype
                     float dz = SampleHeight(wx, wz + stepZ, groundY) - groundY;
                     float slope = Mathf.Sqrt(dx * dx + dz * dz) / Mathf.Max(0.01f, Mathf.Min(stepX, stepZ));
                     bool territoryAllowed = worldBootstrap == null ||
-                        worldBootstrap.IsPlayerOwnedLandAtWorldPosition(wx, wz);
+                        worldBootstrap.IsPlayerArmyRouteTileAllowedAtWorldPosition(
+                            wx, wz, allowEnemyFrontier);
                     walkable[index] = groundY > SeaLevel &&
                         slope <= maxWalkableSlope && territoryAllowed;
                 }
