@@ -700,3 +700,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 120. Peaceful independence chronicle entries include the relative influence ratio and total realm influence at the time of release.
 - All scores are derived from existing faction fields; no new serialized state was introduced. Player vassal behavior remains unchanged.
 - Static source checks only. Unity compilation, save/load validation, and runtime campaign playtesting remain pending.
+
+
+## Foundations 121–125 — sovereign war authority and realm membership
+
+- 121. Added hierarchy queries for sovereign status, same-realm membership, and all living members of a political realm. These queries derive from the existing overlord chain and add no serialized state.
+- 122. External war declarations now require both sides to be independent sovereign rulers. A vassal cannot be selected as a separate diplomatic/war target; its political realm is represented by its sovereign root.
+- 123. War validation uses the hierarchy's shared same-realm query, preventing a declaration against another member of the same overlord chain, including nested vassals.
+- 124. AI war target validation uses the same sovereign eligibility rule through the central declaration gate, while existing AI candidate filtering remains intact.
+- 125. Existing faction identity, territory ownership, vassal autonomy, and war records are preserved. No additional serialized war participants or save migration were introduced.
+- Static source checks only. Unity compilation, player UI messaging for invalid vassal targets, multi-level vassal war scenarios, and save/load regression tests remain pending.
