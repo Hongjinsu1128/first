@@ -72,7 +72,9 @@ namespace Eldoria.WorldPrototype
             float panelHeight = 292f;
             float panelWidth = Mathf.Min(1040f, width - 32f);
             Rect panel = new Rect(16f, height - panelHeight - 16f, panelWidth, panelHeight);
-            return panel.Contains(screenPosition / scale);
+            Rect resourceBar = new Rect(12f, 12f, width - 24f, 48f);
+            Vector2 guiPosition = screenPosition / scale;
+            return panel.Contains(guiPosition) || resourceBar.Contains(guiPosition);
         }
 
         private void OnGUI()
