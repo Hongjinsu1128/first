@@ -125,6 +125,17 @@ namespace Eldoria.Editor
                 restored.Nations[0].nextExpansionTurn == ai.Nations[0].nextExpansionTurn,
                 "AI economy and long-term state persist without drift");
 
+            var movementSave = new PrototypeWorldSaveData {
+                saveVersion = 4, hasArmyState = true, hasArmyDestination = true,
+                armyPosition = new Vector3(12f, 1.5f, 18f),
+                armyDestination = new Vector3(42f, 2f, 57f)
+            };
+            PrototypeWorldSaveData movementRoundTrip = JsonUtility.FromJson<PrototypeWorldSaveData>(
+                JsonUtility.ToJson(movementSave));
+            Check(movementRoundTrip != null && movementRoundTrip.hasArmyDestination &&
+                movementRoundTrip.armyDestination == movementSave.armyDestination,
+                "Player army movement destination survives campaign JSON serialization");
+
             copy[0].factionId = "PLAYER";
             var rejected = new PrototypeAiNationSimulation();
             Check(!rejected.Restore(copy, hierarchy), "AI save rejects player identity injection");
