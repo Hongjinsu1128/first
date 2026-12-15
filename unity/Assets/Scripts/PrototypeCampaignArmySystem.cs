@@ -159,9 +159,9 @@ namespace Eldoria
                 if (battleTile == null) continue;
                 List<PrototypeVassalDispatchRecord> attackerDispatches, defenderDispatches;
                 PrototypeForce attackerSupport = PrepareVassalStrike(hierarchy, nations, wars,
-                    war.attackerId, war.defenderId, out attackerDispatches);
+                    war.attackerId, war.defenderId, currentTurn, territory.seed, out attackerDispatches);
                 PrototypeForce defenderSupport = PrepareVassalStrike(hierarchy, nations, wars,
-                    war.defenderId, war.attackerId, out defenderDispatches);
+                    war.defenderId, war.attackerId, currentTurn, territory.seed, out defenderDispatches);
                 int attackingPower = attacker.MilitaryStrength + GetForceStrength(attackerSupport);
                 int defendingPower = defender.MilitaryStrength + GetForceStrength(defenderSupport) +
                     battleTile.garrisonSpearmen + battleTile.garrisonArchers;
@@ -625,9 +625,9 @@ namespace Eldoria
             }
         }
 
-        private static PrototypeForce PrepareVassalStrike(PrototypeFactionHierarchy hierarchy,
+        public PrototypeForce PrepareVassalStrike(PrototypeFactionHierarchy hierarchy,
             IReadOnlyList<PrototypeAiNationState> nations, PrototypeWarSystem wars,
-            string realmId, string opponentId,
+            string realmId, string opponentId, int currentTurn, int worldSeed,
             out List<PrototypeVassalDispatchRecord> dispatches)
         {
             dispatches = new List<PrototypeVassalDispatchRecord>();
@@ -668,7 +668,7 @@ namespace Eldoria
             return support;
         }
 
-        private static void ApplyVassalStrikeLosses(List<PrototypeVassalDispatchRecord> dispatches,
+        public void ApplyVassalStrikeLosses(List<PrototypeVassalDispatchRecord> dispatches,
             IReadOnlyList<PrototypeAiNationState> nations, float lossRatio)
         {
             if (dispatches == null || nations == null) return;
