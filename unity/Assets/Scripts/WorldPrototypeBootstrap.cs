@@ -3127,7 +3127,8 @@ namespace Eldoria.WorldPrototype
             var vertices = new Dictionary<string, List<Vector3>>();
             var triangles = new Dictionary<string, List<int>>();
             var borderColors = new Dictionary<string, Color>();
-            const float halfWidth = 0.052f;
+            // Keep faction frontiers legible at strategic zoom without changing tile ownership.
+            float halfWidth = Mathf.Clamp(cellSize * 0.055f, 0.075f, 0.16f);
             for (int z = 0; z < territoryWorld.height; z++)
             for (int x = 0; x < territoryWorld.width; x++)
             {
@@ -3438,7 +3439,7 @@ namespace Eldoria.WorldPrototype
             Vector2 a, Vector2 b, Vector2 c, Vector2 d)
         {
             int start = vertices.Count;
-            vertices.Add(new Vector3(a.x, HeightAt(a.x, a.y) + 0.16f, a.y));
+            vertices.Add(new Vector3(a.x, HeightAt(a.x, a.y) + 0.22f, a.y));
             vertices.Add(new Vector3(b.x, HeightAt(b.x, b.y) + 0.16f, b.y));
             vertices.Add(new Vector3(c.x, HeightAt(c.x, c.y) + 0.16f, c.y));
             vertices.Add(new Vector3(d.x, HeightAt(d.x, d.y) + 0.16f, d.y));
