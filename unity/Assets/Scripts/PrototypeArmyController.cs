@@ -49,6 +49,12 @@ namespace Eldoria.WorldPrototype
 
         public bool TryIssueMoveOrder(Vector3 destination, out string reason)
         {
+            if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
+            if (worldBootstrap != null && !worldBootstrap.IsCampaignRunning())
+            {
+                reason = "The campaign has ended; field orders are disabled.";
+                return false;
+            }
             if (IsDefeated)
             {
                 reason = "The field army has no surviving units.";
@@ -224,6 +230,7 @@ namespace Eldoria.WorldPrototype
             }
             if (worldCamera == null) worldCamera = Camera.main;
             if (terrainCollider == null) FindTerrain();
+            if (worldBootstrap != null && !worldBootstrap.IsCampaignRunning()) return;
             if (Input.GetKeyDown(KeyCode.Alpha1)) { selectedCommand = "raid"; status = "Command: Raid"; }
             if (Input.GetKeyDown(KeyCode.Alpha2)) { selectedCommand = "skirmish"; status = "Command: Skirmish"; }
             if (Input.GetKeyDown(KeyCode.Alpha3)) { selectedCommand = "assault"; status = "Command: Full assault"; }
