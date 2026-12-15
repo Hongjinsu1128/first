@@ -125,7 +125,7 @@ namespace Eldoria
                     // A capital must have three free orthogonal land neighbors for its
                     // connected four-tile starting realm. Keep capitals from consuming
                     // one another's reserved core space.
-                    if (CountAvailableLandNeighbors(candidate) < 3 || IsWithinTwoTilesOfAnyCapital(candidate))
+                    if (CountAvailableLandNeighbors(candidate) < 3)
                         continue;
                     double nearest = nearestCapitalDistance[index];
                     if (capitals.Count == 0)
@@ -161,6 +161,41 @@ namespace Eldoria
                 capital.settlementSpecialization = DetermineSettlementSpecialization(capital);
                 capital.settlementDevelopmentLevel = 4;
                 SetInitialSpecialistFacility(capital, 2);
+
+                // Reserve the complete four-tile starting core immediately. Later
+                // capitals can only use land that remains free after this reservation.
+                var coreNeighbors = new List<PrototypeTerritoryTile>(4);
+                PrototypeTerritoryTile neighbor = GetTile(capital.x - 1, capital.z);
+                if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
+                neighbor = GetTile(capital.x + 1, capital.z);
+                if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
+                neighbor = GetTile(capital.x, capital.z - 1);
+                if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
+                neighbor = GetTile(capital.x, capital.z + 1);
+                if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
+                for (int coreIndex = 0; coreIndex < 3; coreIndex++)
+                {
+                    int bestNeighbor = -1;
+                    int bestNeighborScore = int.MinValue;
+                    for (int n = 0; n < coreNeighbors.Count; n++)
+                    {
+                        PrototypeTerritoryTile option = coreNeighbors[n];
+                        if (option == null || !string.IsNullOrEmpty(option.ownerFactionId)) continue;
+                        int terrainValue = option.terrainClass == 0 ? 4 :
+                            option.terrainClass == 1 ? 3 : option.terrainClass == 2 ? 2 : 1;
+                        int score = terrainValue * 100 + StableTieBreak(option.x, option.z, factionIds[factionIndex], coreIndex);
+                        if (score > bestNeighborScore) { bestNeighborScore = score; bestNeighbor = n; }
+                    }
+                    if (bestNeighbor < 0)
+                    {
+                        generationFailureReason = "Could not reserve the connected starting core for " +
+                            factionIds[factionIndex] + " (faction index " + factionIndex + ").";
+                        return false;
+                    }
+                    PrototypeTerritoryTile reserved = coreNeighbors[bestNeighbor];
+                    reserved.ownerFactionId = factionIds[factionIndex];
+                    reserved.claimedTurn = 0;
+                }
                 capitals.Add(best);
                 for (int index = 0; index < tiles.Count; index++)
                 {
@@ -245,36 +280,14 @@ namespace Eldoria
                 if (capital == null) return false;
 
                 var holdings = new List<PrototypeTerritoryTile> { capital };
-                for (int expansion = 0; expansion < 3; expansion++)
+                for (int i = 0; i < tiles.Count; i++)
                 {
-                    PrototypeTerritoryTile best = null;
-                    int bestScore = int.MinValue;
-                    for (int i = 0; i < tiles.Count; i++)
-                    {
-                        PrototypeTerritoryTile candidate = tiles[i];
-                        if (candidate == null || !candidate.isLand ||
-                            !string.IsNullOrEmpty(candidate.ownerFactionId) ||
-                            IsAdjacentToForeignCapital(candidate, factionId)) continue;
-                        int neighbors = 0;
-                        for (int h = 0; h < holdings.Count; h++)
-                        {
-                            int dx = Mathf.Abs(candidate.x - holdings[h].x);
-                            int dz = Mathf.Abs(candidate.z - holdings[h].z);
-                            if (dx + dz == 1) neighbors++;
-                        }
-                        if (neighbors == 0) continue;
-                        int terrainValue = candidate.terrainClass == 0 ? 4 :
-                            candidate.terrainClass == 1 ? 3 :
-                            candidate.terrainClass == 2 ? 2 : 1;
-                        int score = neighbors * 100 + terrainValue * 10 +
-                            StableTieBreak(candidate.x, candidate.z, factionId, 0);
-                        if (score > bestScore) { bestScore = score; best = candidate; }
-                    }
-                    if (best == null) return false;
-                    best.ownerFactionId = factionId;
-                    best.claimedTurn = 0;
-                    holdings.Add(best);
+                    PrototypeTerritoryTile reserved = tiles[i];
+                    if (reserved != null && reserved != capital &&
+                        reserved.ownerFactionId == factionId)
+                        holdings.Add(reserved);
                 }
+                if (holdings.Count != 4) return false;
 
                 PrototypeTerritoryTile town = holdings[1];
                 town.settlementId = "TOWN_" + factionId;
