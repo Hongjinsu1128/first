@@ -16,6 +16,7 @@ namespace Eldoria
         public int startTurn;
         public int endTurn;
         public int lastInteractionTurn;
+        public int lastWarConclusionTurn = -1;
     }
 
     [Serializable]
@@ -50,7 +51,7 @@ namespace Eldoria
             string second = first == a ? b : a;
             relation = new PrototypeDiplomacyRelation {
                 factionA=first, factionB=second, relationScore=0,
-                treaty=PrototypeTreatyType.None, startTurn=-1, endTurn=-1, lastInteractionTurn=-1
+                treaty=PrototypeTreatyType.None, startTurn=-1, endTurn=-1, lastInteractionTurn=-1, lastWarConclusionTurn=-1
             };
             relations.Add(relation);
             return relation;
@@ -223,8 +224,7 @@ namespace Eldoria
             bool whitePeace, int currentTurn)
         {
             PrototypeDiplomacyRelation relation = GetOrCreate(factionA, factionB);
-            if (relation.treaty == PrototypeTreatyType.None &&
-                relation.lastInteractionTurn == currentTurn)
+            if (relation.lastWarConclusionTurn == currentTurn)
                 return factionA + " and " + factionB + " already recorded a peace outcome this turn.";
             if (relation.treaty != PrototypeTreatyType.None)
             {
@@ -234,6 +234,7 @@ namespace Eldoria
             int impact = whitePeace ? 8 : Mathf.Clamp(18 + battleCount * 2, 18, 40);
             relation.relationScore = Mathf.Clamp(relation.relationScore - impact, -100, 100);
             relation.lastInteractionTurn = Mathf.Max(0, currentTurn);
+            relation.lastWarConclusionTurn = Mathf.Max(0, currentTurn);
             return whitePeace
                 ? factionA + " and " + factionB + " ended their war with a cold peace (relations " +
                     relation.relationScore + ")."
@@ -333,7 +334,8 @@ namespace Eldoria
                 copy.Add(r == null ? null : new PrototypeDiplomacyRelation {
                     factionA=r.factionA, factionB=r.factionB, relationScore=r.relationScore,
                     treaty=r.treaty, startTurn=r.startTurn, endTurn=r.endTurn,
-                    lastInteractionTurn=r.lastInteractionTurn
+                    lastInteractionTurn=r.lastInteractionTurn,
+                    lastWarConclusionTurn=r.lastWarConclusionTurn
                 });
             }
             return copy;
@@ -352,6 +354,7 @@ namespace Eldoria
                     hierarchy.Find(r.factionB) == null || r.relationScore < -100 || r.relationScore > 100 ||
                     !Enum.IsDefined(typeof(PrototypeTreatyType), r.treaty) ||
                     r.startTurn < -1 || r.endTurn < -1 || r.lastInteractionTurn < -1 ||
+                    r.lastWarConclusionTurn < -1 ||
                     (r.treaty != PrototypeTreatyType.None && r.endTurn < r.startTurn) ||
                     !keys.Add(PairKey(r.factionA, r.factionB))) return false;
                 copy.Add(new PrototypeDiplomacyRelation {
