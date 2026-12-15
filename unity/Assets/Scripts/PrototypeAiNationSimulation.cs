@@ -376,15 +376,30 @@ namespace Eldoria
             else n.foodShortageHours = 0;
         }
 
+        private static int GetEconomicDoctrine(string factionId)
+        {
+            unchecked
+            {
+                uint hash = 2166136261u;
+                if (factionId != null)
+                    for (int i = 0; i < factionId.Length; i++)
+                        hash = (hash ^ factionId[i]) * 16777619u;
+                return (int)(hash % 4u);
+            }
+        }
+
         private static void ChooseGoal(PrototypeAiNationState n)
         {
+            int doctrine = GetEconomicDoctrine(n.factionId);
+            int militaryTarget = doctrine == 3 ? 108 : (doctrine == 2 ? 96 : 84);
+            int expansionThreshold = doctrine == 1 ? 4 : (doctrine == 0 ? 2 : 3);
             if (n.food < 90 || n.foodShortageHours > 0)
                 n.currentGoal = PrototypeAiStrategicGoal.SecureFood;
-            else if (n.settlements < 3)
+            else if (n.settlements < expansionThreshold)
                 n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
             else if (n.prestige < 300)
                 n.currentGoal = PrototypeAiStrategicGoal.BuildPrestige;
-            else if (n.MilitaryStrength < 90)
+            else if (n.MilitaryStrength < militaryTarget)
                 n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
             else if (n.settlements < 8 || n.regions < 2 ||
                 n.familyHeirlooms < 5 || n.imperialHeirlooms < 2)
@@ -528,6 +543,32 @@ namespace Eldoria
                     }
                     return "Maintaining the army while rebuilding reserves.";
                 default:
+                    int doctrine = GetEconomicDoctrine(n.factionId);
+                    PrototypeTerritoryTile doctrineSite;
+                    if (doctrine == 0 && n.food < 260 && n.wood >= 20 && n.gold >= 15 &&
+                        territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 0, out doctrineSite))
+                    {
+                        n.wood -= 20; n.gold -= 15; n.farms++;
+                        return "Agrarian doctrine invested in expanded farmland.";
+                    }
+                    if (doctrine == 1 && n.gold < 190 && n.wood >= 30 && n.stone >= 15 && n.gold >= 35 &&
+                        territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 4, out doctrineSite))
+                    {
+                        n.wood -= 30; n.stone -= 15; n.gold -= 35; n.markets++;
+                        return "Mercantile doctrine expanded market infrastructure.";
+                    }
+                    if (doctrine == 2 && n.iron < 120 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30 &&
+                        territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 3, out doctrineSite))
+                    {
+                        n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines++;
+                        return "Industrial doctrine developed an iron mine.";
+                    }
+                    if (doctrine == 3 && n.iron < 100 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30 &&
+                        territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 3, out doctrineSite))
+                    {
+                        n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines++;
+                        return "Martial doctrine invested in military industry.";
+                    }
                     PrototypeTerritoryTile facilitySite;
                     if (n.food < 220 && n.wood >= 20 && n.gold >= 15 && territoryWorld != null &&
                         territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 0, out facilitySite))
