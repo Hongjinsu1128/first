@@ -980,17 +980,21 @@ namespace Eldoria
             recruited = foodCost = ironCost = goldCost = 0;
             if (string.IsNullOrEmpty(factionId) || tiles == null || IsFactionEliminated(factionId)) return false;
             int company = archers ? 3 : 4;
-            int bestTotal = int.MaxValue;
+            int bestPriority = int.MinValue;
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
                 int capacity = GetSettlementGarrisonCapacity(tile);
                 int total = Mathf.Max(0, tile.garrisonSpearmen) + Mathf.Max(0, tile.garrisonArchers);
-                if (total + company > capacity || total >= bestTotal) continue;
+                if (total + company > capacity) continue;
+                int exposedEdges = CountHostileAdjacentEdges(tile, factionId);
+                int priority = exposedEdges * 100 - total * 4 +
+                    (tile.isCapital ? 12 : 0) + Mathf.Clamp(tile.settlementTier, 1, 4) * 2;
+                if (priority <= bestPriority) continue;
                 recruitedAt = tile;
-                bestTotal = total;
-             }
+                bestPriority = priority;
+            }
             if (recruitedAt == null) return false;
             foodCost = archers ? 24 : 20;
             ironCost = archers ? 9 : 6;
@@ -1004,6 +1008,27 @@ namespace Eldoria
             else recruitedAt.garrisonSpearmen += company;
             recruited = company;
             return true;
+        }
+
+        private int CountHostileAdjacentEdges(PrototypeTerritoryTile tile, string factionId)
+        {
+            if (tile == null) return 0;
+            int count = 0;
+            PrototypeTerritoryTile neighbor = GetTile(tile.x - 1, tile.z);
+            if (IsForeignHolding(neighbor, factionId)) count++;
+            neighbor = GetTile(tile.x + 1, tile.z);
+            if (IsForeignHolding(neighbor, factionId)) count++;
+            neighbor = GetTile(tile.x, tile.z - 1);
+            if (IsForeignHolding(neighbor, factionId)) count++;
+            neighbor = GetTile(tile.x, tile.z + 1);
+            if (IsForeignHolding(neighbor, factionId)) count++;
+            return count;
+        }
+
+        private static bool IsForeignHolding(PrototypeTerritoryTile tile, string factionId)
+        {
+            return tile != null && !string.IsNullOrEmpty(tile.ownerFactionId) &&
+                tile.ownerFactionId != factionId;
         }
 
         public bool TryUpgradeSettlementFacility(string factionId, int x, int z, int facility)
