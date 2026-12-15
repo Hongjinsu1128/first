@@ -1651,6 +1651,12 @@ namespace Eldoria.WorldPrototype
                 save.quarryLevels == null || save.quarryLevels.Length != 9 ||
                 save.mineLevels == null || save.mineLevels.Length != 9 ||
                 save.marketLevels == null || save.marketLevels.Length != 9) return false;
+            if (save.saveVersion >= 4 && save.hasArmyDestination &&
+                (float.IsNaN(save.armyDestination.x) || float.IsNaN(save.armyDestination.y) ||
+                 float.IsNaN(save.armyDestination.z) || float.IsInfinity(save.armyDestination.x) ||
+                 float.IsInfinity(save.armyDestination.y) || float.IsInfinity(save.armyDestination.z)))
+                return false;
+
             if (save.saveVersion >= 3)
             {
                 if (save.fractionalProduction == null ||
