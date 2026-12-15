@@ -479,13 +479,15 @@ namespace Eldoria
             switch (n.currentGoal)
             {
                 case PrototypeAiStrategicGoal.SecureFood:
-                    if (n.wood >= 20 && n.gold >= 15 && territoryWorld != null &&
-                        territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 0, out _))
+                {
+                    if (n.wood >= 20 && n.gold >= 15 &&
+                        (territoryWorld == null || territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 0, out _)))
                     {
                         n.wood -= 20; n.gold -= 15; n.farms = SaturatingResourceAdd(n.farms, 1);
                         return "Built a farm to stabilize food supply.";
                     }
                     return "Farm unavailable; preserving the treasury for food security.";
+                }
                 case PrototypeAiStrategicGoal.ExpandHoldings:
                     if (territoryWorld != null && n.ownedTiles >= n.settlements + 2)
                     {
@@ -716,6 +718,25 @@ namespace Eldoria
                     {
                         n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Expanded iron production.";
+                    }
+                    if (territoryWorld == null)
+                    {
+                        if (n.food < 220 && n.wood >= 20 && n.gold >= 15)
+                        { n.wood -= 20; n.gold -= 15; n.farms = SaturatingResourceAdd(n.farms, 1); return "Expanded farms to protect the food reserve."; }
+                        if (n.wood < 150 && n.wood >= 30 && n.gold >= 25)
+                        { n.wood -= 30; n.gold -= 25; n.lumberyards = SaturatingResourceAdd(n.lumberyards, 1); return "Expanded timber production."; }
+                        if (n.stone < 120 && n.wood >= 25 && n.gold >= 25)
+                        { n.wood -= 25; n.gold -= 25; n.quarries = SaturatingResourceAdd(n.quarries, 1); return "Opened a quarry to strengthen stone income."; }
+                        if (n.iron < 90 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30)
+                        { n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines = SaturatingResourceAdd(n.mines, 1); return "Developed an iron mine for military industry."; }
+                        if (n.gold < 150 && n.wood >= 30 && n.stone >= 15 && n.gold >= 35)
+                        { n.wood -= 30; n.stone -= 15; n.gold -= 35; n.markets = SaturatingResourceAdd(n.markets, 1); return "Expanded market infrastructure and tax income."; }
+                        if (n.lumberyards < 2 && n.wood >= 30 && n.gold >= 25)
+                        { n.wood -= 30; n.gold -= 25; n.lumberyards = SaturatingResourceAdd(n.lumberyards, 1); return "Expanded timber production."; }
+                        if (n.quarries < 2 && n.wood >= 25 && n.gold >= 25)
+                        { n.wood -= 25; n.gold -= 25; n.quarries = SaturatingResourceAdd(n.quarries, 1); return "Expanded stone production."; }
+                        if (n.mines < 2 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30)
+                        { n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines = SaturatingResourceAdd(n.mines, 1); return "Expanded iron production."; }
                     }
                     return "Balanced treasury and monitored neighboring powers.";
             }
