@@ -183,7 +183,7 @@ namespace Eldoria.WorldPrototype
                     for (int i = 0; i < warDecisions.Count; i++)
                         if (warDecisions[i].declared)
                             RecordCampaignEvent(warDecisions[i].attackerId + " declared war on " +
-                                warDecisions[i].defenderId + ".");
+                                warDecisions[i].defenderId + ". " + warDecisions[i].reason);
                 }
                 List<PrototypeAiDiplomacyDecision> vassalDecisions =
                     PrototypeFactionDiplomacy.EvaluateAutonomousVassalOffers(
