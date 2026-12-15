@@ -1110,7 +1110,7 @@ namespace Eldoria
                      (hierarchy.Find(a.targetFactionId) == null ||
                       hierarchy.Find(a.targetFactionId).isEliminated ||
                       !hierarchy.Find(a.targetFactionId).IsIndependent ||
-                      hierarchy.AreInSameRealm(a.factionId, a.targetFactionId)))
+                      hierarchy.AreInSameRealm(a.factionId, a.targetFactionId))))
                     return false;
                 copy.Add(new PrototypeCampaignArmyState {
                     factionId=a.factionId, tileX=a.tileX, tileZ=a.tileZ,
