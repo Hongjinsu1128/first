@@ -129,7 +129,7 @@ namespace Eldoria
 
                 int ax, az, dx, dz;
                 if (!FindNearestBorderPair(territory, war.attackerId, war.defenderId,
-                    attackerArmy, defenderArmy, out ax, out az, out dx, out dz))
+                    attackerArmy, defenderArmy, attacker, out ax, out az, out dx, out dz))
                 {
                     attackerArmy.order = PrototypeCampaignArmyOrder.Defend;
                     defenderArmy.order = PrototypeCampaignArmyOrder.Defend;
@@ -485,6 +485,7 @@ namespace Eldoria
 
         private static bool FindNearestBorderPair(PrototypeTerritoryWorld territory, string factionA,
             string factionB, PrototypeCampaignArmyState armyA, PrototypeCampaignArmyState armyB,
+            PrototypeAiNationState attackerState,
             out int ax, out int az, out int bx, out int bz)
         {
             ax = az = bx = bz = -1;
@@ -495,7 +496,7 @@ namespace Eldoria
                 PrototypeTerritoryTile a = territory.GetTile(x, z);
                 if (a == null || a.ownerFactionId != factionA ||
                     (a.isCapital && territory.CountOwnedTiles(factionA) > 1)) continue;
-                TestBorderNeighbor(territory, x - 1, z, factionB, armyA, armyB, x, z, ref best, ref ax, ref az, ref bx, ref bz);
+                TestBorderNeighbor(territory, x - 1, z, factionB, armyA, armyB, attackerState, x, z, ref best, ref ax, ref az, ref bx, ref bz);
                 TestBorderNeighbor(territory, x + 1, z, factionB, armyA, armyB, x, z, ref best, ref ax, ref az, ref bx, ref bz);
                 TestBorderNeighbor(territory, x, z - 1, factionB, armyA, armyB, x, z, ref best, ref ax, ref az, ref bx, ref bz);
                 TestBorderNeighbor(territory, x, z + 1, factionB, armyA, armyB, x, z, ref best, ref ax, ref az, ref bx, ref bz);
@@ -505,6 +506,7 @@ namespace Eldoria
 
         private static void TestBorderNeighbor(PrototypeTerritoryWorld territory, int x, int z,
             string factionB, PrototypeCampaignArmyState armyA, PrototypeCampaignArmyState armyB,
+            PrototypeAiNationState attackerState,
             int ownX, int ownZ, ref int best, ref int ax, ref int az, ref int bx, ref int bz)
         {
             PrototypeTerritoryTile b = territory.GetTile(x, z);
@@ -522,7 +524,10 @@ namespace Eldoria
             // Prefer a practical lowland approach when two frontier targets are otherwise comparable.
             // This is a local approach modifier; owned-territory connectivity remains enforced by pathfinding.
             int approachCost = GetMovementTerrainCost(b.terrainClass) * 3;
-            int score = distance * 12 + defensiveCost + approachCost - strategicValue;
+            int siegeReadinessPenalty = b.wallLevel >= 4 && attackerState != null &&
+                attackerState.rams + attackerState.catapults <= 0 ? 18 : 0;
+            int score = distance * 12 + defensiveCost + approachCost +
+                siegeReadinessPenalty - strategicValue;
             if (score >= best) return;
             best = score; ax = ownX; az = ownZ; bx = x; bz = z;
         }
