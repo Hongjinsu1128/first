@@ -90,6 +90,28 @@ namespace Eldoria
             return true;
         }
 
+        public PrototypeWarRecord GetActiveWarForFaction(PrototypeFactionHierarchy hierarchy, string factionId)
+        {
+            if (hierarchy == null) return null;
+            string rootId = hierarchy.GetPoliticalRoot(factionId);
+            if (string.IsNullOrEmpty(rootId)) return null;
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord war = wars[i];
+                if (war != null && war.isActive &&
+                    (war.attackerId == rootId || war.defenderId == rootId)) return war;
+            }
+            return null;
+        }
+
+        public string GetRealmWarOpponent(PrototypeFactionHierarchy hierarchy, string factionId)
+        {
+            PrototypeWarRecord war = GetActiveWarForFaction(hierarchy, factionId);
+            if (war == null) return string.Empty;
+            string rootId = hierarchy.GetPoliticalRoot(factionId);
+            return war.attackerId == rootId ? war.defenderId : war.attackerId;
+        }
+
         private static bool hierarchySameRoot(PrototypeFactionHierarchy hierarchy, string a, string b)
         {
             return !hierarchy.IsSovereign(a) || !hierarchy.IsSovereign(b) ||
@@ -388,6 +410,26 @@ namespace Eldoria
             return true;
         }
 
+        public bool AddRealmWarScore(PrototypeFactionHierarchy hierarchy,
+            string sideId, string opponentId, int scoreDelta)
+        {
+            if (hierarchy == null) return false;
+            string sideRoot = hierarchy.GetPoliticalRoot(sideId);
+            string opponentRoot = hierarchy.GetPoliticalRoot(opponentId);
+            if (string.IsNullOrEmpty(sideRoot) || string.IsNullOrEmpty(opponentRoot)) return false;
+            return AddWarScore(sideRoot, opponentRoot, scoreDelta);
+        }
+
+        public bool AddRealmTerritorialWarScore(PrototypeFactionHierarchy hierarchy,
+            string sideId, string opponentId, int scoreDelta)
+        {
+            if (hierarchy == null) return false;
+            string sideRoot = hierarchy.GetPoliticalRoot(sideId);
+            string opponentRoot = hierarchy.GetPoliticalRoot(opponentId);
+            if (string.IsNullOrEmpty(sideRoot) || string.IsNullOrEmpty(opponentRoot)) return false;
+            return AddTerritorialWarScore(sideRoot, opponentRoot, scoreDelta);
+        }
+
         public bool AddTerritorialWarScore(string sideId, string opponentId, int scoreDelta)
         {
             PrototypeWarRecord war = GetActiveWar(sideId, opponentId);
@@ -463,6 +505,26 @@ namespace Eldoria
             return false;
         }
 
+        public bool TryConcludeRealmPeace(PrototypeFactionHierarchy hierarchy,
+            string proposerId, string opponentId, PrototypeTerritoryWorld territory,
+            int transferX, int transferZ, int currentTurn, out string reason)
+        {
+            if (hierarchy == null)
+            {
+                reason = "Political hierarchy is unavailable.";
+                return false;
+            }
+            string proposerRoot = hierarchy.GetPoliticalRoot(proposerId);
+            string opponentRoot = hierarchy.GetPoliticalRoot(opponentId);
+            if (string.IsNullOrEmpty(proposerRoot) || string.IsNullOrEmpty(opponentRoot))
+            {
+                reason = "A realm member has no valid sovereign ruler.";
+                return false;
+            }
+            return TryConcludePeace(proposerRoot, opponentRoot, territory,
+                transferX, transferZ, currentTurn, out reason);
+        }
+
         public string GetFactionWarSummary(string factionId)
         {
             var parts = new List<string>();
@@ -475,6 +537,25 @@ namespace Eldoria
                 parts.Add(opponent + " (" + (relativeScore >= 0 ? "+" : "") + relativeScore + ")");
             }
             return parts.Count == 0 ? "No active wars" : string.Join(", ", parts.ToArray());
+        }
+
+        public string GetFactionWarSummary(PrototypeFactionHierarchy hierarchy, string factionId)
+        {
+            if (hierarchy == null) return "Political hierarchy unavailable";
+            string rootId = hierarchy.GetPoliticalRoot(factionId);
+            if (string.IsNullOrEmpty(rootId)) return "No valid political realm";
+            var parts = new List<string>();
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord war = wars[i];
+                if (war == null || !war.isActive ||
+                    (war.attackerId != rootId && war.defenderId != rootId)) continue;
+                string opponent = war.attackerId == rootId ? war.defenderId : war.attackerId;
+                int relativeScore = war.attackerId == rootId ? war.warScore : -war.warScore;
+                parts.Add(opponent + " (" + (relativeScore >= 0 ? "+" : "") + relativeScore + ")");
+            }
+            string prefix = rootId == factionId ? string.Empty : "Serving " + rootId + " — ";
+            return prefix + (parts.Count == 0 ? "No active realm wars" : string.Join(", ", parts.ToArray()));
         }
 
         public List<string> EvaluateAiPeace(PrototypeFactionHierarchy hierarchy,
