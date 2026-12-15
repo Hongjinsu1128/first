@@ -1211,7 +1211,8 @@ namespace Eldoria.WorldPrototype
         {
             PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
             return IsCampaignRunning() && player != null && !player.isEliminated &&
-                player.rank != PrototypeRulerRank.Lord && factionHierarchy.CountVassals("PLAYER") > 0;
+                player.rank != PrototypeRulerRank.Lord &&
+                factionHierarchy.GetRealmMembers("PLAYER").Count > 1;
         }
 
         public PrototypeForce PreparePlayerVassalStrike(string targetFactionId,
