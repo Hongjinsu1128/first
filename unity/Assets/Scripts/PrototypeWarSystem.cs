@@ -104,7 +104,10 @@ namespace Eldoria
                 if (attackerState == null) continue;
                 PrototypeFaction attacker = hierarchy.Find(attackerState.factionId);
                 if (attacker == null || attacker.isPlayer || attacker.isEliminated || !attacker.IsIndependent ||
-                    HasActiveWarForFaction(attacker.factionId) || attackerState.MilitaryStrength < 24) continue;
+                    HasActiveWarForFaction(attacker.factionId)) continue;
+                int attackerStrength = attackerState.MilitaryStrength +
+                    territory.GetFactionGarrisonMilitaryStrength(attacker.factionId);
+                if (attackerStrength < 24) continue;
 
                 List<string> neighbors = territory.GetAdjacentFactionIds(attacker.factionId);
                 string chosenTarget = null;
@@ -118,7 +121,8 @@ namespace Eldoria
                         hierarchy.GetPoliticalRoot(candidate.factionId) == hierarchy.GetPoliticalRoot(attacker.factionId))
                         continue;
                     int strength = candidate.isPlayer ? Mathf.Max(1, playerMilitaryStrength) :
-                        FindAiStrength(aiNations, candidate.factionId);
+                        FindAiStrength(aiNations, candidate.factionId) +
+                        territory.GetFactionGarrisonMilitaryStrength(candidate.factionId);
                     if (strength <= 0) continue;
                     if (strength < chosenStrength ||
                         (strength == chosenStrength && string.CompareOrdinal(candidate.factionId, chosenTarget) < 0))
@@ -131,9 +135,9 @@ namespace Eldoria
 
                 var decision = new PrototypeAiWarDecision {
                     attackerId=attacker.factionId, defenderId=chosenTarget,
-                    attackerStrength=attackerState.MilitaryStrength, defenderStrength=chosenStrength
+                    attackerStrength=attackerStrength, defenderStrength=chosenStrength
                 };
-                if (attackerState.MilitaryStrength >= chosenStrength * 1.5f)
+                if (attackerStrength >= chosenStrength * 1.5f)
                 {
                     decision.declared = DeclareWar(hierarchy, territory, attacker.factionId,
                         chosenTarget, currentTurn, out decision.reason);
