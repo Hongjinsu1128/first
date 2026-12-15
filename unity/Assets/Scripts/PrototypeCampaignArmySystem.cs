@@ -191,6 +191,7 @@ namespace Eldoria
                 if (faction == null || faction.isPlayer || faction.isEliminated || !faction.IsIndependent)
                     issues.Add(army.factionId + " has a campaign army without sovereign status.");
                 if (army.cooldownUntilTurn < 0 || army.lastBattleTurn < -1 ||
+                    (army.lastBattleTurn >= 0 && army.cooldownUntilTurn < army.lastBattleTurn) ||
                     !Enum.IsDefined(typeof(PrototypeCampaignArmyOrder), army.order))
                     issues.Add(army.factionId + " has invalid campaign army timing or order state.");
                 if (!string.IsNullOrEmpty(army.targetFactionId))
@@ -1093,6 +1094,7 @@ namespace Eldoria
                     !hierarchy.Find(a.factionId).IsIndependent ||
                     !ids.Add(a.factionId) || tile == null ||
                     tile.ownerFactionId != a.factionId || a.cooldownUntilTurn < 0 || a.lastBattleTurn < -1 ||
+                    (a.lastBattleTurn >= 0 && a.cooldownUntilTurn < a.lastBattleTurn) ||
                     !Enum.IsDefined(typeof(PrototypeCampaignArmyOrder), a.order) ||
                     (!string.IsNullOrEmpty(a.targetFactionId) &&
                      (hierarchy.Find(a.targetFactionId) == null ||
