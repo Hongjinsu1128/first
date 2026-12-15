@@ -374,3 +374,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Each link reuses the terrain-aware A* road planner, which rejects water and overly steep cells; deterministic distance/name sorting keeps route selection stable for a given campaign state.
 - Existing regional landmark roads and hamlets remain as visual world dressing; the new routes add strategic links grounded in the live campaign settlement layout.
 - Validation pending in Unity: inspect a newly generated campaign with different seeds/map sizes, confirm roads terminate at settlement markers, avoid coast/water, and do not create excessive overlapping routes.
+
+## Foundation 72 — settlement tiers and campaign growth
+
+- Added authoritative settlement tier, population, and prosperity fields to campaign territory tiles. Tiers are hamlet, town, city, and capital; initial sovereign capitals, secondary towns, and neutral relic villages receive distinct starting values.
+- Added daily settlement growth, processed every 24 campaign hours. Population growth is influenced by settlement tier, adjacent owned territory, terrain class, and prosperity; prosperity responds to local territorial support.
+- Growth thresholds promote hamlets to towns and towns to cities; only established capitals can advance to the highest tier. Unowned neutral sites do not accumulate population before being claimed.
+- Campaign settlement markers now use tier-specific footprints, halls, storage buildings, watch towers, gates, and banner heights. Marker visuals rebuild only when a settlement changes tier, not every hour.
+- Validation pending in Unity: verify serialized tile data, inspect all four tiers, allow enough campaign time for growth, and check that AI-owned settlements progress while unclaimed relic sites remain dormant.
