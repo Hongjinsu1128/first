@@ -740,3 +740,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 139. Dispatch losses are deducted from the contributing vassal's persistent military roster, while survivors remain with that vassal. No duplicate army inventory or new save fields are created.
 - 140. Vassal siege equipment and troop strength are included in the assault readiness and fortified-target checks, preventing the sovereign army from withdrawing when its realm levy makes the assault viable.
 - Static source checks only. Unity compilation, nested vassal support, repeated-battle depletion, and save/load verification remain pending.
+
+
+## Foundations 141–145 — player and nested-vassal levy access
+
+- 141. Exposed the shared vassal levy preparation and casualty routines as campaign-system APIs, matching the existing player battle integration points as well as AI-vs-AI combat.
+- 142. Player-controlled sovereigns can now call eligible nested vassals, not only direct vassals, when the existing rank and campaign conditions are met.
+- 143. Player and AI battles use the same contribution sizing and persistent casualty deductions, avoiding separate levy rules for the two combat paths.
+- 144. The dispatch routine validates that each contributor belongs to the correct active sovereign war before adding troops.
+- 145. Existing force snapshots and faction military rosters remain the source of truth; no duplicate campaign army inventory or save schema changes were added.
+- Static source checks only. Unity compilation, player battle UI flow, nested vassal levy availability, and repeated dispatch/casualty testing remain pending.
