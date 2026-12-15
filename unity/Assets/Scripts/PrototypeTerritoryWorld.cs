@@ -122,6 +122,11 @@ namespace Eldoria
                 {
                     PrototypeTerritoryTile candidate = tiles[index];
                     if (!candidate.isLand || !string.IsNullOrEmpty(candidate.ownerFactionId)) continue;
+                    // A capital must have three free orthogonal land neighbors for its
+                    // connected four-tile starting realm. Keep capitals from consuming
+                    // one another's reserved core space.
+                    if (CountAvailableLandNeighbors(candidate) < 3 || IsAdjacentToAnyCapital(candidate))
+                        continue;
                     double nearest = nearestCapitalDistance[index];
                     if (capitals.Count == 0)
                     {
@@ -136,7 +141,8 @@ namespace Eldoria
                 }
                 if (best < 0)
                 {
-                    generationFailureReason = "No unclaimed land tile remained for capital " + factionIds[factionIndex] + ".";
+                    generationFailureReason = "No unclaimed land tile with three free orthogonal land neighbors remained for capital " +
+                        factionIds[factionIndex] + " (faction index " + factionIndex + ").";
                     return false;
                 }
                 PrototypeTerritoryTile capital = tiles[best];
@@ -184,6 +190,47 @@ namespace Eldoria
             return true;
         }
 
+        private int CountAvailableLandNeighbors(PrototypeTerritoryTile tile)
+        {
+            if (tile == null) return 0;
+            int count = 0;
+            PrototypeTerritoryTile neighbor = GetTile(tile.x - 1, tile.z);
+            if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
+            neighbor = GetTile(tile.x + 1, tile.z);
+            if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
+            neighbor = GetTile(tile.x, tile.z - 1);
+            if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
+            neighbor = GetTile(tile.x, tile.z + 1);
+            if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
+            return count;
+        }
+
+        private bool IsAdjacentToAnyCapital(PrototypeTerritoryTile tile)
+        {
+            if (tile == null) return false;
+            PrototypeTerritoryTile neighbor = GetTile(tile.x - 1, tile.z);
+            if (neighbor != null && neighbor.isCapital) return true;
+            neighbor = GetTile(tile.x + 1, tile.z);
+            if (neighbor != null && neighbor.isCapital) return true;
+            neighbor = GetTile(tile.x, tile.z - 1);
+            if (neighbor != null && neighbor.isCapital) return true;
+            neighbor = GetTile(tile.x, tile.z + 1);
+            return neighbor != null && neighbor.isCapital;
+        }
+
+        private bool IsAdjacentToForeignCapital(PrototypeTerritoryTile tile, string factionId)
+        {
+            if (tile == null) return false;
+            PrototypeTerritoryTile neighbor = GetTile(tile.x - 1, tile.z);
+            if (neighbor != null && neighbor.isCapital && neighbor.ownerFactionId != factionId) return true;
+            neighbor = GetTile(tile.x + 1, tile.z);
+            if (neighbor != null && neighbor.isCapital && neighbor.ownerFactionId != factionId) return true;
+            neighbor = GetTile(tile.x, tile.z - 1);
+            if (neighbor != null && neighbor.isCapital && neighbor.ownerFactionId != factionId) return true;
+            neighbor = GetTile(tile.x, tile.z + 1);
+            return neighbor != null && neighbor.isCapital && neighbor.ownerFactionId != factionId;
+        }
+
         private bool SeedInitialRealms()
         {
             // Every sovereign begins with a capital, a second settlement, and a connected
@@ -206,7 +253,8 @@ namespace Eldoria
                     {
                         PrototypeTerritoryTile candidate = tiles[i];
                         if (candidate == null || !candidate.isLand ||
-                            !string.IsNullOrEmpty(candidate.ownerFactionId)) continue;
+                            !string.IsNullOrEmpty(candidate.ownerFactionId) ||
+                            IsAdjacentToForeignCapital(candidate, factionId)) continue;
                         int neighbors = 0;
                         for (int h = 0; h < holdings.Count; h++)
                         {
