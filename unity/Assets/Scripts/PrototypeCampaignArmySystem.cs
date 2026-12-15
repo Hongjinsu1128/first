@@ -209,6 +209,7 @@ namespace Eldoria
                         attackerArmy.order = PrototypeCampaignArmyOrder.Occupy;
                         result.territoryCaptured = true; result.capturedX = dx; result.capturedZ = dz;
                         PrototypeTerritoryTile captured = territory.GetTile(dx, dz);
+                        wars.AddWarScore(war.attackerId, war.defenderId, GetCaptureWarScore(captured));
                         if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) attacker.prestige += 12;
                         if (defenderEliminated)
                         {
@@ -230,6 +231,7 @@ namespace Eldoria
                         defenderArmy.order = PrototypeCampaignArmyOrder.Occupy;
                         result.territoryCaptured = true; result.capturedX = ax; result.capturedZ = az;
                         PrototypeTerritoryTile captured = territory.GetTile(ax, az);
+                        wars.AddWarScore(war.defenderId, war.attackerId, GetCaptureWarScore(captured));
                         if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) defender.prestige += 12;
                         if (attackerEliminated)
                         {
@@ -357,6 +359,8 @@ namespace Eldoria
                     {
                         result.territoryCaptured = true;
                         result.capturedX = px; result.capturedZ = pz;
+                        wars.AddWarScore(war.attackerId, "PLAYER",
+                            GetCaptureWarScore(playerBorder));
                         attackerArmy.tileX = px; attackerArmy.tileZ = pz;
                         attackerArmy.order = PrototypeCampaignArmyOrder.Occupy;
                         if (playerEliminated)
@@ -376,6 +380,8 @@ namespace Eldoria
                         {
                             result.territoryCaptured = true;
                             result.capturedX = ax; result.capturedZ = az;
+                            wars.AddWarScore("PLAYER", war.attackerId,
+                                GetCaptureWarScore(territory.GetTile(ax, az)));
                             if (attackerEliminated)
                             {
                                 hierarchy.MarkEliminated(war.attackerId);
@@ -543,6 +549,14 @@ namespace Eldoria
             state.cavalry = Mathf.Max(0, Mathf.RoundToInt(state.cavalry * (1f - ratio)));
             state.rams = Mathf.Max(0, Mathf.RoundToInt(state.rams * (1f - ratio)));
             state.catapults = Mathf.Max(0, Mathf.RoundToInt(state.catapults * (1f - ratio)));
+        }
+
+        private static int GetCaptureWarScore(PrototypeTerritoryTile tile)
+        {
+            if (tile == null) return 8;
+            return 8 + Mathf.Clamp(tile.settlementTier, 0, 4) * 2 +
+                (tile.isCapital ? 10 : 0) +
+                (!string.IsNullOrEmpty(tile.settlementId) ? 2 : 0);
         }
 
         private static bool TryCaptureTile(PrototypeTerritoryWorld territory, string fromFactionId,
