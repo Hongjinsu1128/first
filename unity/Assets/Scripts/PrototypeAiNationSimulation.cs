@@ -367,6 +367,18 @@ namespace Eldoria
             return false;
         }
 
+        private static int FindAiStrength(IList<PrototypeAiNationState> states, string factionId)
+        {
+            if (states == null || string.IsNullOrEmpty(factionId)) return 0;
+            for (int i = 0; i < states.Count; i++)
+            {
+                PrototypeAiNationState nation = states[i];
+                if (nation != null && nation.factionId == factionId)
+                    return nation.MilitaryStrength;
+            }
+            return 0;
+        }
+
         public int GetMilitaryStrength(string factionId)
         {
             return FindAiStrength(nations, factionId);
