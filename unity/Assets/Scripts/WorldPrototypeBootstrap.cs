@@ -1185,17 +1185,26 @@ namespace Eldoria.WorldPrototype
                 : endedWar.outcome == PrototypeWarOutcome.DefenderVictory;
             if (!playerWon) return;
             int playerScore = playerWasAttacker ? endedWar.warScore : -endedWar.warScore;
-            if (playerScore < 35) return;
+            if (playerScore < 35)
+            {
+                RecordCampaignEvent(targetFactionId +
+                    " remained independent; the player's victory was not decisive enough for submission.");
+                return;
+            }
             int acceptanceScore;
             string submissionReason;
-            bool sharesFrontier = territoryWorld != null &&
-                territoryWorld.AreFactionsAdjacent("PLAYER", targetFactionId);
+            bool sharesFrontier = territoryWorld.AreFactionsAdjacent("PLAYER", targetFactionId);
             if (factionHierarchy.TryAcceptDefeatedVassal("PLAYER", targetFactionId,
                 playerScore, sharesFrontier, out acceptanceScore, out submissionReason))
             {
                 RecordCampaignEvent(targetFactionId + " submitted to PLAYER after defeat " +
                     "(acceptance " + acceptanceScore + ").");
                 SyncAiFactionProgress();
+            }
+            else
+            {
+                RecordCampaignEvent(targetFactionId + " remained independent after the peace settlement: " +
+                    submissionReason);
             }
         }
 
