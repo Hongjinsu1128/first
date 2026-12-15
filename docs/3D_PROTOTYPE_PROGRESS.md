@@ -953,3 +953,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 248. Both peace routes now use the exact same record selection before applying submission, diplomacy conclusion, and chronicle updates.
 - 249. The lookup supports either war direction, so player victory and player defeat resolve the correct relative war score.
 - 250. Foundations 201–250 are documented. Static source checks only; Unity compilation, player peace routes, queued AI wars, and full campaign save/load regression remain pending.
+
+
+
+## Foundations 251–255 — decisive player submission validation
+
+- 251. Postwar vassal submission now verifies that the concluded war contains the exact PLAYER/target pair in either attacker or defender position; unrelated same-turn war records cannot be applied to the target.
+- 252. Submission processing requires an inactive war whose end turn matches the current campaign turn, preserving the shared peace-record lookup contract.
+- 253. A positive relative score is no longer sufficient by itself: the stored war outcome must explicitly identify PLAYER as the victorious side.
+- 254. Relative score is derived only after validating the signatory direction, preventing a reversed or malformed war record from granting submission eligibility.
+- 255. Peace chronicle entries now explain when a defeated faction remains independent because victory score or vassal acceptance conditions were insufficient. Static source checks only; Unity compilation, both peace routes, submission rejection cases, and campaign save/load regression remain pending.
