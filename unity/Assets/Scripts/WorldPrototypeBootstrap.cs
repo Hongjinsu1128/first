@@ -2499,11 +2499,19 @@ namespace Eldoria.WorldPrototype
             string settlement = string.IsNullOrEmpty(tile.settlementId) ? "Open land" : tile.settlementId;
             string terrain = tile.terrainClass == 3 ? "Snow / Alpine" :
                 tile.terrainClass == 2 ? "Highland" : tile.terrainClass == 1 ? "Forest" : "Lowland";
+            string specialization = tile.settlementSpecialization == 0 ? "Agriculture" :
+                tile.settlementSpecialization == 1 ? "Forestry" :
+                tile.settlementSpecialization == 2 ? "Mining" :
+                tile.settlementSpecialization == 3 ? "Trade" :
+                tile.settlementSpecialization == 4 ? "Pastoral" : "Unassigned";
+            string settlementDetails = string.IsNullOrEmpty(tile.settlementId) ? string.Empty :
+                "  /  Tier " + tile.settlementTier + "  /  Pop. " + tile.settlementPopulation +
+                "  /  " + specialization + "  /  Prosperity " + tile.settlementProsperity;
             string relic = !string.IsNullOrEmpty(tile.imperialHeirloomId) ? "  /  Imperial relic" :
                 !string.IsNullOrEmpty(tile.familyHeirloomId) ? "  /  Family relic" : string.Empty;
             selectedTerritorySummary = "TILE " + (x + 1) + "," + (z + 1) +
                 "  /  " + terrain + "  /  " + owner + rank + "\n" +
-                settlement + relic + "  /  Garrison S" + tile.garrisonSpearmen +
+                settlement + settlementDetails + relic + "  /  Garrison S" + tile.garrisonSpearmen +
                 " A" + tile.garrisonArchers + "  /  Walls " + tile.wallLevel +
                 "  /  Loyalty " + tile.loyalty + "  /  Claimed turn " + tile.claimedTurn;
             UpdateSelectedTerritoryOutline();
