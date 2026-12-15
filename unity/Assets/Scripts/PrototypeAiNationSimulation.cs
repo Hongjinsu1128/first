@@ -210,7 +210,7 @@ namespace Eldoria
                         n.regions = Mathf.Max(1, territoryWorld.CountOwnedRegions(n.factionId));
                         n.familyHeirlooms = territoryWorld.CountOwnedFamilyHeirlooms(n.factionId);
                         n.imperialHeirlooms = territoryWorld.CountOwnedImperialHeirlooms(n.factionId);
-                        if (!string.IsNullOrEmpty(tile.settlementId)) n.prestige += 12;
+                        if (!string.IsNullOrEmpty(tile.settlementId)) n.prestige = SaturatingResourceAdd(n.prestige, 12);
                         decision = string.IsNullOrEmpty(tile.settlementId)
                             ? "Claimed adjacent land and extended the frontier."
                             : "Captured a neutral village and secured its holdings.";
@@ -272,6 +272,13 @@ namespace Eldoria
             }
         }
 
+        private static int SaturatingScaledYield(int land, int baseYield, int level, int perLevel)
+        {
+            long unitYield = (long)Math.Max(0, baseYield) + (long)Math.Max(0, level) * Math.Max(0, perLevel);
+            long total = (long)Math.Max(0, land) * unitYield;
+            return total > int.MaxValue ? int.MaxValue : (int)total;
+        }
+
         private static int SaturatingResourceAdd(int current, int amount)
         {
             long total = (long)Math.Max(0, current) + Math.Max(0, amount);
@@ -281,21 +288,23 @@ namespace Eldoria
         private static PrototypeResourceBundle Produce(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld,
             PrototypeDiplomacySystem diplomacySystem, int currentTurn)
         {
-            int land = Mathf.Max(1, n.settlements + n.ownedTiles / 6);
+            long landEstimate = (long)Math.Max(1, n.settlements) + Math.Max(0, n.ownedTiles) / 6L;
+            int land = landEstimate > int.MaxValue ? int.MaxValue : (int)landEstimate;
             // The campaign territory model is authoritative when available: it already
             // includes terrain yields and each settlement's persistent facility levels.
             // Keep the abstract ledger only for isolated simulation/tests without a map.
             var production = territoryWorld == null
                 ? new PrototypeResourceBundle {
-                    food = land * (8 + n.farms * 6),
-                    wood = land * (1 + n.lumberyards * 2),
-                    stone = land * (1 + n.quarries),
-                    iron = land * (1 + n.mines),
-                    gold = land * (1 + n.markets)
+                    food = SaturatingScaledYield(land, 8, n.farms, 6),
+                    wood = SaturatingScaledYield(land, 1, n.lumberyards, 2),
+                    stone = SaturatingScaledYield(land, 1, n.quarries, 1),
+                    iron = SaturatingScaledYield(land, 1, n.mines, 1),
+                    gold = SaturatingScaledYield(land, 1, n.markets, 1)
                 }
                 : territoryWorld.GetHourlyProduction(n.factionId);
             if (diplomacySystem != null)
-                production.gold += diplomacySystem.GetTradeIncomeBonus(n.factionId, currentTurn);
+                production.gold = SaturatingResourceAdd(production.gold,
+                    diplomacySystem.GetTradeIncomeBonus(n.factionId, currentTurn));
             n.food = SaturatingResourceAdd(n.food, production.food);
             n.wood = SaturatingResourceAdd(n.wood, production.wood);
             n.stone = SaturatingResourceAdd(n.stone, production.stone);
@@ -452,7 +461,7 @@ namespace Eldoria
                     if (n.wood >= 20 && n.gold >= 15 && territoryWorld != null &&
                         territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 0, out _))
                     {
-                        n.wood -= 20; n.gold -= 15; n.farms++;
+                        n.wood -= 20; n.gold -= 15; n.farms = SaturatingResourceAdd(n.farms, 1);
                         return "Built a farm to stabilize food supply.";
                     }
                     return "Farm unavailable; preserving the treasury for food security.";
@@ -472,7 +481,7 @@ namespace Eldoria
                             {
                                 n.settlementProjects = 0;
                                 n.settlements = territoryWorld.CountOwnedSettlements(n.factionId);
-                                n.prestige += 12;
+                                n.prestige = SaturatingResourceAdd(n.prestige, 12);
                                 return "Founded a new settlement at " + founded.x + ", " + founded.z + ".";
                             }
                         }
@@ -488,7 +497,7 @@ namespace Eldoria
                         territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 4, out marketSite))
                     {
                         n.wood -= 25; n.stone -= 25; n.gold -= 35;
-                        n.markets++; n.prestige += 20;
+                        n.markets = SaturatingResourceAdd(n.markets, 1); n.prestige = SaturatingResourceAdd(n.prestige, 20);
                         return "Improved the market quarter and ruler prestige.";
                     }
                     return "Accumulating materials for prestige development.";
@@ -502,10 +511,10 @@ namespace Eldoria
                         if (n.archers < Mathf.CeilToInt(n.spearmen * 0.6f) &&
                             n.iron >= 8 && n.gold >= 18 && n.food >= 140)
                         {
-                            n.iron -= 8; n.gold -= 18; n.archers += 6;
+                            n.iron -= 8; n.gold -= 18; n.archers = SaturatingResourceAdd(n.archers, 6);
                             return "Reinforced the field army with archers after campaign losses.";
                         }
-                        n.iron -= 10; n.gold -= 20; n.spearmen += 8;
+                        n.iron -= 10; n.gold -= 20; n.spearmen = SaturatingResourceAdd(n.spearmen, 8);
                         return "Recruited a spear company to rebuild the field army.";
                     }
                     int militaryDoctrine = GetEconomicDoctrine(n.factionId);
@@ -515,7 +524,7 @@ namespace Eldoria
                         n.iron >= 15 && n.gold >= 30 &&
                         n.rams < Mathf.Max(1, n.settlements / 3))
                     {
-                        n.wood -= 30; n.iron -= 15; n.gold -= 30; n.rams++;
+                        n.wood -= 30; n.iron -= 15; n.gold -= 30; n.rams = SaturatingResourceAdd(n.rams, 1);
                         return "Industrial doctrine assembled a battering ram for siege operations.";
                     }
                     if (militaryDoctrine == 2 && n.food >= 200 && n.wood >= 40 &&
@@ -523,25 +532,25 @@ namespace Eldoria
                         n.rams >= Mathf.Max(1, n.settlements / 3) &&
                         n.catapults < Mathf.Max(1, n.settlements / 5))
                     {
-                        n.wood -= 40; n.iron -= 20; n.gold -= 40; n.catapults++;
+                        n.wood -= 40; n.iron -= 20; n.gold -= 40; n.catapults = SaturatingResourceAdd(n.catapults, 1);
                         return "Industrial doctrine deployed a field catapult for siege operations.";
                     }
                     if (militaryDoctrine == 3 && n.food >= 160 && n.iron >= 18 &&
                         n.gold >= 35 && n.cavalry < Mathf.Max(3, n.spearmen / 3))
                     {
-                        n.iron -= 18; n.gold -= 35; n.cavalry += 3;
+                        n.iron -= 18; n.gold -= 35; n.cavalry = SaturatingResourceAdd(n.cavalry, 3);
                         return "Martial doctrine raised a heavier cavalry patrol.";
                     }
                     if (militaryDoctrine == 1 && n.food >= 140 && n.iron >= 8 &&
                         n.gold >= 18 && n.archers < Mathf.CeilToInt(n.spearmen * 0.85f))
                     {
-                        n.iron -= 8; n.gold -= 18; n.archers += 6;
+                        n.iron -= 8; n.gold -= 18; n.archers = SaturatingResourceAdd(n.archers, 6);
                         return "Mercantile doctrine funded a professional archer company.";
                     }
                     if (militaryDoctrine == 0 && n.food >= 100 && n.iron >= 10 &&
                         n.gold >= 20 && n.spearmen < Mathf.Max(16, n.settlements * 12))
                     {
-                        n.iron -= 10; n.gold -= 20; n.spearmen += 8;
+                        n.iron -= 10; n.gold -= 20; n.spearmen = SaturatingResourceAdd(n.spearmen, 8);
                         return "Agrarian doctrine maintained a dependable spear levy.";
                     }
                     PrototypeTerritoryTile garrisonSite;
@@ -584,30 +593,30 @@ namespace Eldoria
                     if (n.food >= 140 && n.iron >= 8 && n.gold >= 18 &&
                         n.archers < Mathf.CeilToInt(n.spearmen * 0.6f))
                     {
-                        n.iron -= 8; n.gold -= 18; n.archers += 6;
+                        n.iron -= 8; n.gold -= 18; n.archers = SaturatingResourceAdd(n.archers, 6);
                         return "Recruited an archer company to support the infantry.";
                     }
                     if (n.food >= 160 && n.iron >= 18 && n.gold >= 35 &&
                         n.cavalry < Mathf.Max(2, n.spearmen / 5))
                     {
-                        n.iron -= 18; n.gold -= 35; n.cavalry += 3;
+                        n.iron -= 18; n.gold -= 35; n.cavalry = SaturatingResourceAdd(n.cavalry, 3);
                         return "Recruited a light cavalry patrol.";
                     }
                     if (n.food >= 180 && n.wood >= 30 && n.iron >= 15 && n.gold >= 30 &&
                         n.rams < Mathf.Max(1, n.settlements / 3))
                     {
-                        n.wood -= 30; n.iron -= 15; n.gold -= 30; n.rams++;
+                        n.wood -= 30; n.iron -= 15; n.gold -= 30; n.rams = SaturatingResourceAdd(n.rams, 1);
                         return "Constructed a battering ram for future sieges.";
                     }
                     if (n.food >= 200 && n.wood >= 40 && n.iron >= 20 && n.gold >= 40 &&
                         n.catapults < Mathf.Max(1, n.settlements / 5))
                     {
-                        n.wood -= 40; n.iron -= 20; n.gold -= 40; n.catapults++;
+                        n.wood -= 40; n.iron -= 20; n.gold -= 40; n.catapults = SaturatingResourceAdd(n.catapults, 1);
                         return "Constructed a field catapult for future sieges.";
                     }
                     if (n.food >= 100 && n.iron >= 10 && n.gold >= 20)
                     {
-                        n.iron -= 10; n.gold -= 20; n.spearmen += 8;
+                        n.iron -= 10; n.gold -= 20; n.spearmen = SaturatingResourceAdd(n.spearmen, 8);
                         return "Recruited an additional spear company.";
                     }
                     return "Maintaining the army while rebuilding reserves.";
@@ -617,74 +626,74 @@ namespace Eldoria
                     if (doctrine == 0 && n.food < 260 && n.wood >= 20 && n.gold >= 15 &&
                         territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 0, out doctrineSite))
                     {
-                        n.wood -= 20; n.gold -= 15; n.farms++;
+                        n.wood -= 20; n.gold -= 15; n.farms = SaturatingResourceAdd(n.farms, 1);
                         return "Agrarian doctrine invested in expanded farmland.";
                     }
                     if (doctrine == 1 && n.gold < 190 && n.wood >= 30 && n.stone >= 15 && n.gold >= 35 &&
                         territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 4, out doctrineSite))
                     {
-                        n.wood -= 30; n.stone -= 15; n.gold -= 35; n.markets++;
+                        n.wood -= 30; n.stone -= 15; n.gold -= 35; n.markets = SaturatingResourceAdd(n.markets, 1);
                         return "Mercantile doctrine expanded market infrastructure.";
                     }
                     if (doctrine == 2 && n.iron < 120 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30 &&
                         territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 3, out doctrineSite))
                     {
-                        n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines++;
+                        n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Industrial doctrine developed an iron mine.";
                     }
                     if (doctrine == 3 && n.iron < 100 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30 &&
                         territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 3, out doctrineSite))
                     {
-                        n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines++;
+                        n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Martial doctrine invested in military industry.";
                     }
                     PrototypeTerritoryTile facilitySite;
                     if (n.food < 220 && n.wood >= 20 && n.gold >= 15 && territoryWorld != null &&
                         territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 0, out facilitySite))
                     {
-                        n.wood -= 20; n.gold -= 15; n.farms++;
+                        n.wood -= 20; n.gold -= 15; n.farms = SaturatingResourceAdd(n.farms, 1);
                         return "Expanded farms to protect the food reserve.";
                     }
                     if (n.wood < 150 && n.wood >= 30 && n.gold >= 25 && territoryWorld != null &&
                         territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 1, out facilitySite))
                     {
-                        n.wood -= 30; n.gold -= 25; n.lumberyards++;
+                        n.wood -= 30; n.gold -= 25; n.lumberyards = SaturatingResourceAdd(n.lumberyards, 1);
                         return "Expanded timber production.";
                     }
                     if (n.stone < 120 && n.wood >= 25 && n.gold >= 25 && territoryWorld != null &&
                         territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 2, out facilitySite))
                     {
-                        n.wood -= 25; n.gold -= 25; n.quarries++;
+                        n.wood -= 25; n.gold -= 25; n.quarries = SaturatingResourceAdd(n.quarries, 1);
                         return "Opened a quarry to strengthen stone income.";
                     }
                     if (n.iron < 90 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30 &&
                         territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 3, out facilitySite))
                     {
-                        n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines++;
+                        n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Developed an iron mine for military industry.";
                     }
                     if (n.gold < 150 && n.wood >= 30 && n.stone >= 15 && n.gold >= 35 &&
                         territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 4, out facilitySite))
                     {
-                        n.wood -= 30; n.stone -= 15; n.gold -= 35; n.markets++;
+                        n.wood -= 30; n.stone -= 15; n.gold -= 35; n.markets = SaturatingResourceAdd(n.markets, 1);
                         return "Expanded market infrastructure and tax income.";
                     }
                     if (n.lumberyards < 2 && n.wood >= 30 && n.gold >= 25 && territoryWorld != null &&
                         territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 1, out facilitySite))
                     {
-                        n.wood -= 30; n.gold -= 25; n.lumberyards++;
+                        n.wood -= 30; n.gold -= 25; n.lumberyards = SaturatingResourceAdd(n.lumberyards, 1);
                         return "Expanded timber production.";
                     }
                     if (n.quarries < 2 && n.wood >= 25 && n.gold >= 25 && territoryWorld != null &&
                         territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 2, out facilitySite))
                     {
-                        n.wood -= 25; n.gold -= 25; n.quarries++;
+                        n.wood -= 25; n.gold -= 25; n.quarries = SaturatingResourceAdd(n.quarries, 1);
                         return "Expanded stone production.";
                     }
                     if (n.mines < 2 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30 &&
                         territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 3, out facilitySite))
                     {
-                        n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines++;
+                        n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Expanded iron production.";
                     }
                     return "Balanced treasury and monitored neighboring powers.";
