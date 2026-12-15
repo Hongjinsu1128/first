@@ -218,11 +218,11 @@ namespace Eldoria
                     else if (n.wood < 10 || n.food < 5 || n.gold < 5)
                         decision = "Insufficient frontier funds; consolidating holdings.";
                     else decision = "No reachable unclaimed frontier; consolidating holdings.";
-                    n.nextExpansionTurn = currentTurn + GetExpansionInterval(n.factionId);
+                    n.nextExpansionTurn = AddCampaignTurns(currentTurn, GetExpansionInterval(n.factionId));
                 }
                 else decision = MakeDecision(n, territoryWorld, currentTurn);
                 if (!string.IsNullOrEmpty(vassalDecision)) decision = vassalDecision + " " + decision;
-                n.turnsOperated++;
+                n.turnsOperated = AddCampaignTurns(n.turnsOperated, 1);
                 n.lastDecision = decision;
                 results.Add(new PrototypeAiTurnResult {
                     factionId = n.factionId, goal = n.currentGoal, decision = decision,
@@ -235,6 +235,17 @@ namespace Eldoria
                 });
             }
             return results;
+        }
+
+        /// <summary>
+        /// Adds a non-negative campaign-turn duration without wrapping at Int32.MaxValue.
+        /// </summary>
+        public static int AddCampaignTurns(int currentTurn, int duration)
+        {
+            long result = (long)currentTurn + Math.Max(0, duration);
+            if (result > int.MaxValue) return int.MaxValue;
+            if (result < int.MinValue) return int.MinValue;
+            return (int)result;
         }
 
         private static int GetExpansionInterval(string factionId)
