@@ -56,6 +56,7 @@ namespace Eldoria.WorldPrototype
         private readonly float[] fractionalProduction = new float[5];
         private const string PrototypeSaveKey = "ELDORIA_PROTOTYPE_SAVE_V1";
         private float economyHourTimer;
+        private int lastAutosavedTurn = -1;
         private float fractionalFoodUpkeep;
         private int playerFoodUpkeepPerHour;
         [Min(5f)] public float prototypeHourSeconds = 60f;
@@ -344,6 +345,14 @@ namespace Eldoria.WorldPrototype
                 Time.timeScale = 0f;
                 RecordCampaignEvent(campaignEndgame.message);
                 Debug.Log(campaignEndgame.message);
+            }
+
+            // Persist the complete campaign once per in-game day. The turn guard prevents
+            // repeated writes while paused or when the hour accumulator catches up.
+            if (territoryWorld != null && territoryWorld.turn > 0 &&
+                territoryWorld.turn % 24 == 0 && lastAutosavedTurn != territoryWorld.turn)
+            {
+                if (SavePrototypeWorld()) lastAutosavedTurn = territoryWorld.turn;
             }
         }
 
