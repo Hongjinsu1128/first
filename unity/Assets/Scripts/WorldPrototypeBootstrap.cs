@@ -76,6 +76,8 @@ namespace Eldoria.WorldPrototype
         {
             Generate();
             LoadPrototypeWorld();
+            if (GetComponent<PrototypeSettlementHud>() == null)
+                gameObject.AddComponent<PrototypeSettlementHud>();
         }
 
         [ContextMenu("Generate Prototype World")]
@@ -2558,6 +2560,22 @@ namespace Eldoria.WorldPrototype
             RecordCampaignEvent(tile.settlementId + " upgraded a specialist facility to level " +
                 (currentLevel + 1) + ".");
             return true;
+        }
+
+        public int GetSelectedFacilityLevel(int facility)
+        {
+            if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0 || facility < 0 || facility > 5) return -1;
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
+            if (tile == null || string.IsNullOrEmpty(tile.settlementId)) return -1;
+            switch (facility)
+            {
+                case 0: return tile.farmLevel;
+                case 1: return tile.lumberyardLevel;
+                case 2: return tile.quarryLevel;
+                case 3: return tile.mineLevel;
+                case 4: return tile.marketLevel;
+                default: return tile.pastureLevel;
+            }
         }
 
         public string GetSelectedTerritoryFactionId()
