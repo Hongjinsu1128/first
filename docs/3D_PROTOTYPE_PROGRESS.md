@@ -810,3 +810,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 174. Direct-vassal capacity remains separately displayed against the player's current ruler-rank limit; nested vassals do not incorrectly consume direct-vassal slots.
 - 175. The summary reads existing hierarchy and faction rosters without introducing duplicate realm membership or save data.
 - Static source checks only. Unity UI layout, long hierarchy readability, and nested realm display remain pending.
+
+
+## Foundations 176–180 — realm war visibility
+
+- 176. The player political overview now includes the realm's sovereign-level active war summary, rather than requiring the player to inspect a vassal's individual status.
+- 177. Players ruling as a vassal see the same realm war summary for their overlord's sovereign wars.
+- 178. The overview keeps direct-vassal capacity separate from the total nested realm membership count.
+- 179. A realm with no vassals still displays its current war status, so military diplomacy is not hidden by an empty hierarchy.
+- 180. War visibility is sourced from the existing hierarchy-aware war summary API and does not create a second war list or save state.
+- Static source checks only. Unity UI layout, long war-summary clipping, and in-game readability remain pending.
