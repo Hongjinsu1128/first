@@ -126,7 +126,7 @@ namespace Eldoria.Editor
                 "AI economy and long-term state persist without drift");
 
             var movementSave = new PrototypeWorldSaveData {
-                saveVersion = 4, hasArmyState = true, hasArmyDestination = true,
+                saveVersion = 5, hasArmyState = true, hasArmyDestination = true,
                 hasPendingCampaignAttack = true, pendingCampaignAttackX = 7, pendingCampaignAttackZ = 11,
                 armyPosition = new Vector3(12f, 1.5f, 18f),
                 armyDestination = new Vector3(42f, 2f, 57f)
@@ -138,6 +138,21 @@ namespace Eldoria.Editor
                 movementRoundTrip.hasPendingCampaignAttack &&
                 movementRoundTrip.pendingCampaignAttackX == 7 && movementRoundTrip.pendingCampaignAttackZ == 11,
                 "Player army movement and pending frontier attack survive campaign JSON serialization");
+
+            var garrisonSave = new PrototypeWorldSaveData {
+                saveVersion = 5, hasGarrisonState = true, enemyRetreating = true,
+                enemyHasRetreatDestination = true, enemyInitialForceTotal = 120,
+                garrisonPosition = new Vector3(21f, 3f, 34f),
+                retreatDestination = new Vector3(48f, 2f, 63f)
+            };
+            PrototypeWorldSaveData garrisonRoundTrip = JsonUtility.FromJson<PrototypeWorldSaveData>(
+                JsonUtility.ToJson(garrisonSave));
+            Check(garrisonRoundTrip != null && garrisonRoundTrip.enemyRetreating &&
+                garrisonRoundTrip.enemyHasRetreatDestination &&
+                garrisonRoundTrip.enemyInitialForceTotal == 120 &&
+                garrisonRoundTrip.garrisonPosition == garrisonSave.garrisonPosition &&
+                garrisonRoundTrip.retreatDestination == garrisonSave.retreatDestination,
+                "Enemy pursuit and retreat state survives campaign JSON serialization");
 
             copy[0].factionId = "PLAYER";
             var rejected = new PrototypeAiNationSimulation();
