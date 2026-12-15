@@ -139,6 +139,15 @@ namespace Eldoria
                     PrototypeFaction overlordFaction = hierarchy.Find(overlordId);
                     if (faction.vassalTerms != null && overlordFaction != null)
                     {
+                        if (!overlordFaction.isPlayer)
+                        {
+                            if (faction.vassalTerms.discontent >= 40 &&
+                                faction.vassalTerms.policy != PrototypeTributePolicy.Generous)
+                                hierarchy.SetVassalPolicy(overlordId, n.factionId, PrototypeTributePolicy.Generous);
+                            else if (faction.vassalTerms.discontent <= 15 &&
+                                faction.vassalTerms.policy == PrototypeTributePolicy.Generous)
+                                hierarchy.SetVassalPolicy(overlordId, n.factionId, PrototypeTributePolicy.Standard);
+                        }
                         int overlordPower = overlordFaction.isPlayer ? Mathf.Max(1, playerMilitaryStrength) :
                             Mathf.Max(1, GetMilitaryStrength(overlordId, territoryWorld));
                         int vassalPower = n.MilitaryStrength + (territoryWorld == null ? 0 :
