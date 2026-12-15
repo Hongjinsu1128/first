@@ -157,14 +157,20 @@ namespace Eldoria
 
                 PrototypeTerritoryTile battleTile = territory.GetTile(dx, dz);
                 if (battleTile == null) continue;
-                int attackingPower = attacker.MilitaryStrength;
-                int defendingPower = defender.MilitaryStrength +
+                List<PrototypeVassalDispatchRecord> attackerDispatches, defenderDispatches;
+                PrototypeForce attackerSupport = PrepareVassalStrike(hierarchy, nations, wars,
+                    war.attackerId, war.defenderId, out attackerDispatches);
+                PrototypeForce defenderSupport = PrepareVassalStrike(hierarchy, nations, wars,
+                    war.defenderId, war.attackerId, out defenderDispatches);
+                int attackingPower = attacker.MilitaryStrength + GetForceStrength(attackerSupport);
+                int defendingPower = defender.MilitaryStrength + GetForceStrength(defenderSupport) +
                     battleTile.garrisonSpearmen + battleTile.garrisonArchers;
+                bool hasAttackingSiege = attacker.rams + attacker.catapults +
+                    attackerSupport.ram + attackerSupport.catapult > 0;
                 bool severelyOutmatched = attackingPower < 40 &&
                     attackingPower * 100 < defendingPower * 38;
                 bool unpreparedForSiege = battleTile.wallLevel >= 4 &&
-                    attacker.rams + attacker.catapults <= 0 &&
-                    attackingPower * 100 < defendingPower * 125;
+                    !hasAttackingSiege && attackingPower * 100 < defendingPower * 125;
                 if (severelyOutmatched || unpreparedForSiege)
                 {
                     RetreatToSafeSettlement(territory, attackerArmy, war.attackerId);
@@ -183,11 +189,6 @@ namespace Eldoria
                 var defenderForce = ToForce(defender);
                 defenderForce.spearman += battleTile.garrisonSpearmen;
                 defenderForce.archer += battleTile.garrisonArchers;
-                List<PrototypeVassalDispatchRecord> attackerDispatches, defenderDispatches;
-                PrototypeForce attackerSupport = PrepareVassalStrike(hierarchy, nations, wars,
-                    war.attackerId, war.defenderId, currentTurn, territory.seed, out attackerDispatches);
-                PrototypeForce defenderSupport = PrepareVassalStrike(hierarchy, nations, wars,
-                    war.defenderId, war.attackerId, currentTurn, territory.seed, out defenderDispatches);
                 AddForce(attackerForce, attackerSupport);
                 AddForce(defenderForce, defenderSupport);
                 PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
@@ -626,7 +627,7 @@ namespace Eldoria
 
         private static PrototypeForce PrepareVassalStrike(PrototypeFactionHierarchy hierarchy,
             IReadOnlyList<PrototypeAiNationState> nations, PrototypeWarSystem wars,
-            string realmId, string opponentId, int currentTurn, int worldSeed,
+            string realmId, string opponentId,
             out List<PrototypeVassalDispatchRecord> dispatches)
         {
             dispatches = new List<PrototypeVassalDispatchRecord>();
@@ -688,6 +689,13 @@ namespace Eldoria
                 nation.catapults = Mathf.Max(0, nation.catapults -
                     Mathf.RoundToInt(record.catapults * lossRatio));
             }
+        }
+
+        private static int GetForceStrength(PrototypeForce force)
+        {
+            if (force == null) return 0;
+            return force.spearman + force.archer + force.cavalry * 2 +
+                force.ram * 2 + force.catapult * 3;
         }
 
         private static void AddForce(PrototypeForce target, PrototypeForce extra)
