@@ -385,7 +385,7 @@ namespace Eldoria
             PrototypeFaction overlord = Find(overlordId);
             PrototypeFaction defeated = Find(defeatedId);
             if (warScore < 35 || overlord == null || defeated == null ||
-                overlord.isEliminated || defeated.isEliminated || overlord.isPlayer ||
+                overlord.isEliminated || defeated.isEliminated ||
                 !overlord.IsIndependent || !defeated.IsIndependent)
             {
                 reason = "Defeat terms do not meet sovereign submission conditions.";
@@ -395,7 +395,8 @@ namespace Eldoria
                 (float)Mathf.Max(1, defeated.controlledSettlements);
             var terms = new PrototypeVassalRecord {
                 vassalId = defeatedId, policy = PrototypeTributePolicy.Generous,
-                discontent = 15, powerRatio = powerRatio, hasExistingOverlord = false,
+                discontent = warScore >= 75 ? 10 : warScore >= 55 ? 18 : 28,
+                powerRatio = powerRatio, hasExistingOverlord = false,
                 overlordPrestigeHigher = overlord.prestige > defeated.prestige,
                 isAdjacent = sharesFrontier, sharesEnemy = false, warPressure = 50f
             };
