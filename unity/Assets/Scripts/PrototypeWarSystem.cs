@@ -285,6 +285,15 @@ namespace Eldoria
             return true;
         }
 
+        public bool AddTerritorialWarScore(string sideId, string opponentId, int scoreDelta)
+        {
+            PrototypeWarRecord war = GetActiveWar(sideId, opponentId);
+            if (war == null) return false;
+            if (sideId == war.attackerId) war.warScore = Mathf.Clamp(war.warScore + scoreDelta, -100, 100);
+            else war.warScore = Mathf.Clamp(war.warScore - scoreDelta, -100, 100);
+            return true;
+        }
+
         public bool TryConcludePeace(string proposerId, string opponentId, PrototypeTerritoryWorld territory,
             int transferX, int transferZ, int currentTurn, out string reason)
         {
