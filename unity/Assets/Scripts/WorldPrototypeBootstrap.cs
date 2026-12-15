@@ -1653,9 +1653,31 @@ namespace Eldoria.WorldPrototype
         public int GetSelectedSettlementGarrisonCapacity()
         {
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
+            return territoryWorld == null ? 0 : territoryWorld.GetSettlementGarrisonCapacity(tile);
+        }
+        public int GetSelectedSettlementGarrisonCapacity()
+        {
+            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
             if (tile == null) return 0;
             int tier = Mathf.Clamp(tile.settlementTier, 1, 4);
             return tier == 1 ? 12 : tier == 2 ? 30 : tier == 3 ? 60 : 100;
+        }
+
+        public int GetPlayerGarrisonMilitaryStrength()
+        {
+            return territoryWorld == null ? 0 : territoryWorld.GetFactionGarrisonMilitaryStrength("PLAYER");
+        }
+
+        public int GetPlayerFortificationRating()
+        {
+            return territoryWorld == null ? 0 : territoryWorld.GetFactionFortificationRating("PLAYER");
+        }
+
+        public int GetPlayerTotalMilitaryStrength()
+        {
+            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+            int fieldStrength = army == null ? 0 : army.GetPlayerMilitaryStrength();
+            return fieldStrength + GetPlayerGarrisonMilitaryStrength();
         }
 
         public bool CanRecruitSelectedGarrison(bool archers)
@@ -1678,6 +1700,7 @@ namespace Eldoria.WorldPrototype
                 foodStock, ironStock, goldStock, out recruited, out food, out iron, out gold)) return false;
             foodStock -= food; ironStock -= iron; goldStock -= gold;
             BuildCampaignSettlementMarkers();
+            SetPlayerFoodUpkeep(GetCurrentPlayerFieldArmyUpkeep());
             SelectCampaignTile(new Vector3((tile.x + 0.5f) * cellSize, 0f, (tile.z + 0.5f) * cellSize));
             RecordCampaignEvent(tile.settlementId + " recruited " + recruited + (archers ? " archers." : " spearmen."));
             return true;
