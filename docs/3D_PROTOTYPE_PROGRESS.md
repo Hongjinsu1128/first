@@ -1035,3 +1035,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 293. Active records are checked for ongoing outcomes and duplicate active signatory pairs, while concluded records must end no earlier than their declaration.
 - 294. Campaign diagnostics now include these war-record findings alongside hierarchy, army, territory, and sovereign-war counts.
 - 295. The scan reports corruption without mutating or deleting records; restore-time validation remains in place as the load rejection boundary. Static source checks only; Unity compilation and deliberately corrupted runtime fixtures remain pending.
+
+
+## Foundations 296–300 — realm warfare integration audit
+
+- 296. Cross-checked player peace, border-transfer peace, and AI peace so decisive submission uses the concluded war's verified winner, relative score, and existing vassal acceptance rules.
+- 297. Cross-checked sovereign war cleanup after autonomous vassal offers and AI postwar submissions; newly subordinate signatories are reconciled before later campaign army processing.
+- 298. Cross-checked primary-front scheduling, queued-war visibility, invalid-war classification, and restore behavior; valid legacy overlaps remain ordered while invalid records cannot mask the next valid front.
+- 299. Integrated war-record structural findings into the campaign diagnostics alongside hierarchy, territory, and campaign army integrity checks.
+- 300. Completed static integration checks across bootstrap, war system, campaign army, faction hierarchy, and progress documentation. All inspected C# files have balanced braces and the expected integration points are present. Unity compilation, save/load round trips, and full in-editor campaign regression remain unverified and are still required.
