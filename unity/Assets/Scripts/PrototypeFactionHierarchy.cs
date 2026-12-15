@@ -239,6 +239,33 @@ namespace Eldoria
             return true;
         }
 
+        public List<string> ReconcileVassalCapacity()
+        {
+            var released = new List<string>();
+            RefreshAllRanks();
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction overlord = factions[i];
+                if (overlord == null || overlord.isEliminated) continue;
+                int capacity = PrototypeVassalRules.GetMaxVassals(overlord.rank);
+                while (CountVassals(overlord.factionId) > capacity)
+                {
+                    List<PrototypeFaction> vassals = GetDirectVassals(overlord.factionId);
+                    if (vassals.Count == 0) break;
+                    vassals.Sort((x, y) => {
+                        int discontentX = x.vassalTerms == null ? 0 : x.vassalTerms.discontent;
+                        int discontentY = y.vassalTerms == null ? 0 : y.vassalTerms.discontent;
+                        int compare = discontentY.CompareTo(discontentX);
+                        return compare != 0 ? compare : string.CompareOrdinal(y.factionId, x.factionId);
+                    });
+                    string releasedId = vassals[0].factionId;
+                    if (!ReleaseVassal(overlord.factionId, releasedId)) break;
+                    released.Add(releasedId);
+                }
+            }
+            return released;
+        }
+
         public bool TryAcceptDefeatedVassal(string overlordId, string defeatedId,
             int warScore, bool sharesFrontier, out int acceptanceScore, out string reason)
         {
