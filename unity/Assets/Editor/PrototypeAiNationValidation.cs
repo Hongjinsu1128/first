@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Eldoria.WorldPrototype;
 using UnityEditor;
 using UnityEngine;
 
