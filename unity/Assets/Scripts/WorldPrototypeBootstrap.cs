@@ -198,10 +198,21 @@ namespace Eldoria.WorldPrototype
                 {
                     PrototypeCampaignBattleResult battle = campaignBattles[i];
                     if (battle.territoryCaptured) territoryChanged = true;
-                    RecordCampaignEvent(battle.attackerId + " fought " + battle.defenderId +
-                        "; " + battle.winner + " / LOCAL GARRISON -" + battle.garrisonCasualties +
-                        " (" + battle.garrisonSurvivors + " remain)" +
-                        (battle.territoryCaptured ? " and captured a holding." : " at the frontier."));
+                    if (battle.armyRetreated)
+                    {
+                        RecordCampaignEvent(battle.attackerId + " withdrew from " + battle.defenderId +
+                            " and regrouped at a fortified friendly settlement.");
+                    }
+                    else
+                    {
+                        RecordCampaignEvent(battle.attackerId + " fought " + battle.defenderId +
+                            "; " + battle.winner + " / LOCAL GARRISON -" + battle.garrisonCasualties +
+                            " (" + battle.garrisonSurvivors + " remain)" +
+                            (battle.siegeWallDamage > 0 || battle.siegeBuildingDamage > 0
+                                ? " / SIEGE WALL -" + battle.siegeWallDamage +
+                                    " / WORKS -" + battle.siegeBuildingDamage : string.Empty) +
+                            (battle.territoryCaptured ? " and captured a holding." : " at the frontier."));
+                    }
                 }
                 int playerTileX = playerArmy == null ? 0 :
                     Mathf.Clamp(Mathf.FloorToInt(playerArmy.transform.position.x / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.width - 1);
@@ -229,6 +240,9 @@ namespace Eldoria.WorldPrototype
                     RecordCampaignEvent(battle.attackerId + " attacked PLAYER's frontier; " +
                         battle.winner + " / GARRISON -" + battle.garrisonCasualties +
                         " (" + battle.garrisonSurvivors + " remain)" +
+                        (battle.siegeWallDamage > 0 || battle.siegeBuildingDamage > 0
+                            ? " / SIEGE WALL -" + battle.siegeWallDamage +
+                                " / WORKS -" + battle.siegeBuildingDamage : string.Empty) +
                         (battle.territoryCaptured ? " and seized a tile." : "."));
                     if (battle.territoryCaptured) territoryChanged = true;
                 }
