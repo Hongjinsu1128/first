@@ -1552,17 +1552,56 @@ namespace Eldoria.WorldPrototype
             if (army != null) army.WriteSaveData(save);
             PrototypeEnemyGarrison garrison = FindObjectOfType<PrototypeEnemyGarrison>();
             if (garrison != null) garrison.WriteSaveData(save);
-            PlayerPrefs.SetString(PrototypeSaveKey, JsonUtility.ToJson(save));
-            PlayerPrefs.Save();
+            string json = JsonUtility.ToJson(save);
+            string savePath = GetPrototypeSavePath();
+            string tempPath = savePath + ".tmp";
+            try
+            {
+                System.IO.Directory.CreateDirectory(Application.persistentDataPath);
+                System.IO.File.WriteAllText(tempPath, json);
+                if (System.IO.File.Exists(savePath))
+                    System.IO.File.Replace(tempPath, savePath, null);
+                else
+                    System.IO.File.Move(tempPath, savePath);
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogError("ELDORIA: campaign save failed; the previous save was preserved. " + exception.Message);
+                if (System.IO.File.Exists(tempPath)) System.IO.File.Delete(tempPath);
+            }
+        }
+
+        private static string GetPrototypeSavePath()
+        {
+            return System.IO.Path.Combine(Application.persistentDataPath, "eldoria-campaign.json");
         }
 
         public bool LoadPrototypeWorld()
         {
-            if (!PlayerPrefs.HasKey(PrototypeSaveKey)) return false;
+            string json = null;
+            bool importedLegacyPlayerPrefs = false;
+            string savePath = GetPrototypeSavePath();
+            try
+            {
+                if (System.IO.File.Exists(savePath))
+                    json = System.IO.File.ReadAllText(savePath);
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogError("ELDORIA: campaign save could not be read. " + exception.Message);
+                return false;
+            }
+            if (string.IsNullOrEmpty(json) && PlayerPrefs.HasKey(PrototypeSaveKey))
+            {
+                json = PlayerPrefs.GetString(PrototypeSaveKey);
+                importedLegacyPlayerPrefs = !string.IsNullOrEmpty(json);
+            }
+            if (string.IsNullOrEmpty(json)) return false;
+
             PrototypeWorldSaveData save;
             try
             {
-                save = JsonUtility.FromJson<PrototypeWorldSaveData>(PlayerPrefs.GetString(PrototypeSaveKey));
+                save = JsonUtility.FromJson<PrototypeWorldSaveData>(json);
             }
             catch (System.Exception)
             {
@@ -1679,6 +1718,7 @@ namespace Eldoria.WorldPrototype
             if (garrison != null) garrison.ReadSaveData(save);
             BuildTerritoryBorders();
             UpdateCampaignArmyMarkers();
+            if (importedLegacyPlayerPrefs) SavePrototypeWorld();
             return true;
         }
 
