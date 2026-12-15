@@ -125,7 +125,7 @@ namespace Eldoria
                     // A capital must have three free orthogonal land neighbors for its
                     // connected four-tile starting realm. Keep capitals from consuming
                     // one another's reserved core space.
-                    if (CountAvailableLandNeighbors(candidate) < 3 || IsAdjacentToAnyCapital(candidate))
+                    if (CountAvailableLandNeighbors(candidate) < 3 || IsWithinTwoTilesOfAnyCapital(candidate))
                         continue;
                     double nearest = nearestCapitalDistance[index];
                     if (capitals.Count == 0)
@@ -205,17 +205,17 @@ namespace Eldoria
             return count;
         }
 
-        private bool IsAdjacentToAnyCapital(PrototypeTerritoryTile tile)
+        private bool IsWithinTwoTilesOfAnyCapital(PrototypeTerritoryTile tile)
         {
             if (tile == null) return false;
-            PrototypeTerritoryTile neighbor = GetTile(tile.x - 1, tile.z);
-            if (neighbor != null && neighbor.isCapital) return true;
-            neighbor = GetTile(tile.x + 1, tile.z);
-            if (neighbor != null && neighbor.isCapital) return true;
-            neighbor = GetTile(tile.x, tile.z - 1);
-            if (neighbor != null && neighbor.isCapital) return true;
-            neighbor = GetTile(tile.x, tile.z + 1);
-            return neighbor != null && neighbor.isCapital;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile capital = tiles[i];
+                if (capital == null || !capital.isCapital) continue;
+                int distance = Mathf.Abs(tile.x - capital.x) + Mathf.Abs(tile.z - capital.z);
+                if (distance <= 2) return true;
+            }
+            return false;
         }
 
         private bool IsAdjacentToForeignCapital(PrototypeTerritoryTile tile, string factionId)
