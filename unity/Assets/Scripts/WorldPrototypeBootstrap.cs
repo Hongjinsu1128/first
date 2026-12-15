@@ -1151,7 +1151,7 @@ namespace Eldoria.WorldPrototype
         {
             if (diplomacySystem == null) return "TREATIES: unavailable";
             int currentTurn = territoryWorld == null ? 0 : territoryWorld.turn;
-            return diplomacySystem.GetSummaryForFaction("PLAYER", currentTurn) + "\\n" +
+            return diplomacySystem.GetSummaryForFaction("PLAYER", currentTurn) + "\n" +
                 diplomacySystem.GetDetailedSummaryForFaction("PLAYER", currentTurn);
         }
 
