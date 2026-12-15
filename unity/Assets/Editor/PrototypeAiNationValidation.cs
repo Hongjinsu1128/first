@@ -127,14 +127,17 @@ namespace Eldoria.Editor
 
             var movementSave = new PrototypeWorldSaveData {
                 saveVersion = 4, hasArmyState = true, hasArmyDestination = true,
+                hasPendingCampaignAttack = true, pendingCampaignAttackX = 7, pendingCampaignAttackZ = 11,
                 armyPosition = new Vector3(12f, 1.5f, 18f),
                 armyDestination = new Vector3(42f, 2f, 57f)
             };
             PrototypeWorldSaveData movementRoundTrip = JsonUtility.FromJson<PrototypeWorldSaveData>(
                 JsonUtility.ToJson(movementSave));
             Check(movementRoundTrip != null && movementRoundTrip.hasArmyDestination &&
-                movementRoundTrip.armyDestination == movementSave.armyDestination,
-                "Player army movement destination survives campaign JSON serialization");
+                movementRoundTrip.armyDestination == movementSave.armyDestination &&
+                movementRoundTrip.hasPendingCampaignAttack &&
+                movementRoundTrip.pendingCampaignAttackX == 7 && movementRoundTrip.pendingCampaignAttackZ == 11,
+                "Player army movement and pending frontier attack survive campaign JSON serialization");
 
             copy[0].factionId = "PLAYER";
             var rejected = new PrototypeAiNationSimulation();
