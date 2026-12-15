@@ -57,9 +57,10 @@ namespace Eldoria.Editor
             bool ticked = hierarchy.TickVassalHour("AI_001",
                 new PrototypeResourceBundle { wood = 100, stone = 50, iron = 20, food = 200, gold = 40 },
                 out hourlyTick);
-            Check(ticked && hourlyTick.nextDiscontent == 48 && hourlyTick.tribute.wood == 10 &&
+            Check(ticked && hourlyTick.state == PrototypeVassalState.Restless &&
+                hourlyTick.nextDiscontent == 48 && hourlyTick.tribute.wood == 7 &&
                 hierarchy.Find("AI_001").vassalTerms.discontent == 48,
-                "Hourly governance applies canonical tribute and persists discontent");
+                "Hourly governance applies the restless-state tribute multiplier and persists discontent");
             Check(hierarchy.Factions.Count == 50, "Vassalage does not create or delete factions");
             Check(!hierarchy.TryAcceptVassal("PLAYER", "AI_001", relation, out score, out reason),
                 "Already-subordinate faction cannot be accepted twice");
