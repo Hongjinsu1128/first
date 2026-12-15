@@ -129,7 +129,7 @@ namespace Eldoria.Editor
             Check(battles.Count == 1 && battles[0].territoryCaptured &&
                 territory.GetTile(battles[0].capturedX, battles[0].capturedZ).ownerFactionId == "AI_001",
                 "A victorious army captures a connected non-capital border tile");
-            Check(wars.GetActiveWar("AI_001", "AI_002").attackerScore == 10,
+            Check(wars.GetActiveWar("AI_001", "AI_002").warScore == 10,
                 "Campaign battle result updates war score");
 
             var saved = armies.CreateSaveCopy();
@@ -210,7 +210,7 @@ namespace Eldoria.Editor
             Check(playerDispatches.Count == 1 && playerSupport.spearman == 25 &&
                 playerSupport.ram == 5 && playerSupport.catapult == 2,
                 "Player vassal strike assembles policy-scaled infantry and siege support");
-            playerArmySystem.ApplyVassalStrikeLosses(playerDispatches, playerAi.Nations, 0.5f);
+            playerArmySystem.ApplyVassalStrikeLosses(playerDispatches, playerAi.Nations, playerHierarchy, 0.5f);
             Check(playerAi.Nations[0].spearmen == 88 && playerAi.Nations[0].rams == 18 &&
                 playerAi.Nations[0].catapults == 9,
                 "Player vassal strike casualties return to the vassal's own army");
