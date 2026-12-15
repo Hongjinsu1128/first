@@ -267,6 +267,15 @@ namespace Eldoria.Editor
                 supportSimulation.Nations[2].rams < 30 &&
                 supportSimulation.Nations[2].catapults < 20,
                 "Dispatched infantry and siege troops take proportional battle casualties");
+            Check(supportArmies.Armies.Count == supportHierarchy.Factions.Count - 1 &&
+                supportArmies.GetArmyIntegrityIssues(supportHierarchy, supportTerritory).Count == 0,
+                "A vassal keeps its own valid field army while serving under an overlord");
+            var vassalArmySave = supportArmies.CreateSaveCopy();
+            var restoredVassalArmies = new PrototypeCampaignArmySystem();
+            Check(restoredVassalArmies.Restore(vassalArmySave, supportHierarchy, supportTerritory) &&
+                restoredVassalArmies.FindArmy("AI_003") != null &&
+                restoredVassalArmies.FindArmy("AI_003").order == PrototypeCampaignArmyOrder.Support,
+                "Vassal field army and its supporting campaign order survive save and restore");
 
             var playerHierarchy = new PrototypeFactionHierarchy();
             playerHierarchy.CreateStartingFactions(45);
