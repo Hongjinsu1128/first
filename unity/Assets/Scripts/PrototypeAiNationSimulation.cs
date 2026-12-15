@@ -179,6 +179,10 @@ namespace Eldoria
                 }
 
                 ChooseGoal(n);
+                int wartimeRecoveryTarget = Mathf.Clamp(24 + n.settlements * 12, 36, 120);
+                if (warSystem != null && warSystem.IsFactionAtWar(n.factionId) &&
+                    n.food >= 100 && n.MilitaryStrength < wartimeRecoveryTarget)
+                    n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
                 string decision;
                 bool territoryClaimed = false;
                 int claimedX = -1, claimedZ = -1;
@@ -442,6 +446,20 @@ namespace Eldoria
                     return "Accumulating materials for prestige development.";
                 }
                 case PrototypeAiStrategicGoal.StrengthenArmy:
+                    // During an active war, restore the mobile field force before spending
+                    // the same reserves on additional static garrisons or fortifications.
+                    if (n.MilitaryStrength < Mathf.Clamp(24 + n.settlements * 12, 36, 120) &&
+                        n.food >= 100 && n.iron >= 10 && n.gold >= 20)
+                    {
+                        if (n.archers < Mathf.CeilToInt(n.spearmen * 0.6f) &&
+                            n.iron >= 8 && n.gold >= 18 && n.food >= 140)
+                        {
+                            n.iron -= 8; n.gold -= 18; n.archers += 6;
+                            return "Reinforced the field army with archers after campaign losses.";
+                        }
+                        n.iron -= 10; n.gold -= 20; n.spearmen += 8;
+                        return "Recruited a spear company to rebuild the field army.";
+                    }
                     PrototypeTerritoryTile garrisonSite;
                     int garrisonUnits, garrisonFood, garrisonIron, garrisonGold;
                     if (territoryWorld != null && n.food >= 140 && n.iron >= 6 && n.gold >= 14 &&
