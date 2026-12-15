@@ -2237,6 +2237,35 @@ namespace Eldoria.WorldPrototype
             if (campaignArmySystem != null && territoryWorld != null)
                 issues.AddRange(campaignArmySystem.GetArmyIntegrityIssues(factionHierarchy, territoryWorld));
             bool territoryMatches = TerritoryRosterMatchesHierarchy();
+            if (territoryWorld == null || !territoryWorld.HasValidTerritoryOwnership())
+                issues.Add("Territory ownership, capital, or connected-realm integrity failed.");
+            if (aiNationSimulation == null)
+                issues.Add("AI nation simulation is unavailable.");
+            else
+            {
+                var aiIds = new HashSet<string>();
+                IReadOnlyList<PrototypeAiNationState> aiStates = aiNationSimulation.Nations;
+                for (int i = 0; i < aiStates.Count; i++)
+                {
+                    PrototypeAiNationState state = aiStates[i];
+                    if (state == null)
+                    {
+                        issues.Add("AI nation entry " + i + " is null.");
+                        continue;
+                    }
+                    PrototypeFaction faction = factionHierarchy.Find(state.factionId);
+                    if (string.IsNullOrEmpty(state.factionId) || !aiIds.Add(state.factionId) ||
+                        faction == null || faction.isPlayer ||
+                        state.wood < 0 || state.stone < 0 || state.iron < 0 ||
+                        state.food < 0 || state.gold < 0 || state.farms < 0 ||
+                        state.lumberyards < 0 || state.quarries < 0 || state.mines < 0 ||
+                        state.markets < 0 || state.spearmen < 0 || state.archers < 0 ||
+                        state.cavalry < 0 || state.rams < 0 || state.catapults < 0 ||
+                        state.prestige < 0 || state.settlements < 0 || state.regions < 0 ||
+                        state.ownedTiles < 0 || !Enum.IsDefined(typeof(PrototypeAiStrategicGoal), state.currentGoal))
+                        issues.Add("AI nation state is invalid: " + (state.factionId ?? "<null>") + ".");
+                }
+            }
             int activeWars = 0, invalidWars = 0, overloadedAiFronts = 0, queuedWars = 0;
             var aiWarCounts = new Dictionary<string, int>();
             if (warSystem != null)
