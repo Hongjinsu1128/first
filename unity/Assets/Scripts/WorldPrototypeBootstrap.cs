@@ -1407,6 +1407,11 @@ namespace Eldoria.WorldPrototype
                 reason = "The campaign has ended.";
                 return false;
             }
+            if (!IsValidExternalSovereignTarget(factionHierarchy, "PLAYER", targetFactionId))
+            {
+                reason = "Border peace requires a living, independent foreign sovereign.";
+                return false;
+            }
             if (warSystem == null || territoryWorld == null)
             {
                 reason = "War system is unavailable.";
