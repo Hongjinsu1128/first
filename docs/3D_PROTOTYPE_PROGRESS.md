@@ -780,3 +780,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 159. Vassal battle casualties increase that vassal's discontent in proportion to losses. This feeds into the existing autonomy, tribute refusal, and rebellion rules on subsequent campaign hours.
 - 160. AI wars and attacks on the player's frontier now report vassal casualties in the campaign chronicle alongside levy ration expenditure. Existing faction rosters and vassal records remain authoritative; no new persistent save schema was introduced.
 - Static source checks only. Unity compilation, casualty rounding, player-vassal autonomy response, repeated-battle behavior, and save/load regression tests remain pending.
+
+
+## Foundations 161–165 — sovereign treaty continuity
+
+- 161. Diplomatic treaty reconciliation now validates both signatories against the current political hierarchy before preserving a treaty.
+- 162. A treaty ends when either signatory becomes a vassal, because subordinate factions no longer hold independent authority to maintain external sovereign treaties.
+- 163. Treaties between factions absorbed into the same political realm are also terminated, preserving the rule that a realm does not maintain external sovereign treaties with itself.
+- 164. Relations involving eliminated or missing signatories are removed from the active diplomacy collection, preventing stale treaty records from surviving faction removal.
+- 165. Treaty termination updates the relation interaction turn and applies the existing reconciliation adjustment. No new persistent treaty fields were introduced.
+- Static source checks only. Unity compilation, treaty expiry ordering, vassalization during active treaties, and diplomacy save/load regression remain pending.
