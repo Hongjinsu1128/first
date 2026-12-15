@@ -1656,6 +1656,11 @@ namespace Eldoria.WorldPrototype
                  float.IsNaN(save.armyDestination.z) || float.IsInfinity(save.armyDestination.x) ||
                  float.IsInfinity(save.armyDestination.y) || float.IsInfinity(save.armyDestination.z)))
                 return false;
+            if (save.saveVersion >= 4 && save.hasPendingCampaignAttack &&
+                (save.pendingCampaignAttackX < 0 || save.pendingCampaignAttackZ < 0 ||
+                 save.pendingCampaignAttackX >= save.territoryWidth ||
+                 save.pendingCampaignAttackZ >= save.territoryHeight || !save.hasArmyDestination))
+                return false;
 
             if (save.saveVersion >= 3)
             {
