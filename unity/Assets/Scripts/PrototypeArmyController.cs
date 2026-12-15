@@ -47,6 +47,33 @@ namespace Eldoria.WorldPrototype
         private string lastBattleSummary = "No battles yet.";
         public bool IsDefeated => playerForce == null || playerForce.Total <= 0;
 
+        public bool TryIssueMoveOrder(Vector3 destination, out string reason)
+        {
+            if (IsDefeated)
+            {
+                reason = "The field army has no surviving units.";
+                return false;
+            }
+            if (float.IsNaN(destination.x) || float.IsNaN(destination.y) ||
+                float.IsNaN(destination.z) || float.IsInfinity(destination.x) ||
+                float.IsInfinity(destination.y) || float.IsInfinity(destination.z))
+            {
+                reason = "The selected destination is invalid.";
+                return false;
+            }
+            if (terrainCollider == null) FindTerrain();
+            if (terrainCollider == null || !BuildRoute(destination))
+            {
+                reason = "No safe land route to the selected tile.";
+                return false;
+            }
+            selected = true;
+            hasPendingCampaignAttack = false;
+            reason = "Marching to the selected friendly tile.";
+            status = reason;
+            return true;
+        }
+
         public void SetCampaignPosition(Vector3 position)
         {
             transform.position = position;
