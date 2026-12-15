@@ -415,3 +415,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Facility levels are included in both save-copy and restore-copy data and validated to remain within 0–5.
 - Web-game code was not copied wholesale: the Unity campaign already has its own territory, AI, and resource contracts. The existing AI construction priorities were retained and connected to persistent Unity settlement facilities instead of introducing a parallel web-game economy.
 - Validation pending in Unity: compile, start a new campaign, inspect a player settlement, invoke the selected-facility construction API from the campaign UI, advance AI hours, and verify save/load preserves all facility levels. Balance values remain prototype tuning.
+
+## Foundation 75 — Settlement construction HUD
+
+- Added a compact in-game campaign HUD with a top resource/economy strip and a settlement-management panel.
+- Selecting a player-owned settlement exposes six facility actions: farm, lumberyard, quarry, mine, market, and pasture.
+- Each action displays the current facility level and its calculated upgrade costs; clicking invokes the existing authoritative upgrade API, which validates ownership, level cap, and available resources before charging the player.
+- The HUD is attached automatically by the world bootstrap and uses Unity's built-in IMGUI, avoiding a new UI package dependency. It is an initial functional interface; final visual polish and responsive layout should be reviewed in the Unity editor.
+- Added a read-only selected-facility-level accessor to keep UI presentation separate from territory data ownership.
+- Unity editor compilation, interaction, save/load, and screen-resolution testing remain pending; source has not been executed in Unity in this environment.
