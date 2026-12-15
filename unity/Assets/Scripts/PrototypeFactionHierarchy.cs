@@ -527,6 +527,25 @@ namespace Eldoria
                 PrototypeFaction faction = savedFactions[i];
                 if (faction == null || string.IsNullOrEmpty(faction.factionId) || !ids.Add(faction.factionId))
                     return false;
+                if (!Enum.IsDefined(typeof(PrototypeRulerRank), faction.rank) ||
+                    faction.prestige < 0 || faction.controlledSettlements < 0 ||
+                    faction.controlledRegions < 0 ||
+                    (faction.isPlayer && (faction.factionId != "PLAYER" || faction.isEliminated)))
+                    return false;
+                if (faction.profile != null &&
+                    (faction.profile.settlements < 0 || faction.profile.regionsControlled < 0 ||
+                     faction.profile.prestige < 0 || faction.profile.familyHeirlooms < 0 ||
+                     faction.profile.imperialHeirlooms < 0))
+                    return false;
+                if (faction.vassalTerms != null &&
+                    (!Enum.IsDefined(typeof(PrototypeTributePolicy), faction.vassalTerms.policy) ||
+                     faction.vassalTerms.discontent < 0 || faction.vassalTerms.discontent > 100 ||
+                     float.IsNaN(faction.vassalTerms.powerRatio) ||
+                     float.IsInfinity(faction.vassalTerms.powerRatio) || faction.vassalTerms.powerRatio < 0f ||
+                     float.IsNaN(faction.vassalTerms.warPressure) ||
+                     float.IsInfinity(faction.vassalTerms.warPressure) ||
+                     faction.vassalTerms.warPressure < 0f || faction.vassalTerms.warPressure > 50f))
+                    return false;
             }
             int playerCount = 0;
             var directVassalCounts = new Dictionary<string, int>();
