@@ -81,7 +81,7 @@ namespace Eldoria.Editor
             if (!captureFrontPrepared) return;
             PrototypeTerritoryTile defeatedCapitalProbe = FindCapital(captureProbe, "AI_001");
             PrototypeTerritoryTile replacementCapitalProbe = FindSettlement(captureProbe, "TOWN_AI_001");
-            bool captureProbeEliminated;
+            bool captureProbeEliminated = false;
             bool replacementCaptureSucceeded = defeatedCapitalProbe != null &&
                 captureProbe.TryCaptureCapital("AI_001", "PLAYER",
                     defeatedCapitalProbe.x, defeatedCapitalProbe.z, out captureProbeEliminated);
@@ -103,7 +103,7 @@ namespace Eldoria.Editor
                 captureProbe.CreateSaveCopy());
             Check(restoredCapture,
                 "Capital succession world can be restored from its saved territory snapshot");
-            PrototypeTerritoryTile restoredReplacementCapital = restoredCapture
+            PrototypeTerritoryTile restoredReplacementCapital = restoredCapture && replacementCapitalProbe != null
                 ? restoredCaptureProbe.GetTile(replacementCapitalProbe.x, replacementCapitalProbe.z) : null;
             Check(restoredReplacementCapital != null && restoredReplacementCapital.isCapital &&
                 restoredReplacementCapital.ownerFactionId == "AI_001" &&
