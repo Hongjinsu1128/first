@@ -830,3 +830,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 184. Armies without an active realm war clear stale targets, return to a defensive order, and relocate to owned territory if their previous tile changed hands.
 - 185. The roster is reconciled before active war movement, so new sovereigns and political changes are reflected in the same campaign-hour battle phase. No duplicate troop inventory or new save fields were introduced.
 - Static source checks only. Unity compilation, independence restoration, captured-capital fallback, and army movement regression remain pending.
+
+
+## Foundations 186–190 — postwar submission and autonomy terms
+
+- 186. Defeated-vassal submission is no longer restricted to AI overlords; an independent player sovereign can also receive a defeated faction through the same rank, capacity, and acceptance rules.
+- 187. A decisive player victory with at least 35 relative war score can trigger a postwar submission attempt when peace is concluded, including peace with a border transfer.
+- 188. Victory score determines the defeated faction's starting discontent: overwhelming victories establish lower initial unrest, while narrow submissions begin with more autonomy pressure.
+- 189. The new vassal retains its own faction and army roster; submission changes political hierarchy and vassal terms rather than transferring or duplicating troops.
+- 190. Successful player submissions are recorded in the campaign chronicle and faction progress is synchronized immediately.
+- Static source checks only. Unity compilation, player peace UI feedback, vassal-capacity rejection, and postwar hierarchy save/load remain pending.
