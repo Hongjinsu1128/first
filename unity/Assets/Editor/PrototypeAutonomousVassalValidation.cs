@@ -37,27 +37,40 @@ namespace Eldoria.Editor
             int factionCount = hierarchy.Factions.Count;
             var decisions = PrototypeFactionDiplomacy.EvaluateAutonomousVassalOffers(
                 hierarchy, territory, simulation.Nations, new PrototypeWarSystem());
-            Check(decisions.Count > 0 && decisions[0].accepted,
+            bool acceptedDecision = decisions.Count > 0 && decisions[0].accepted;
+            Check(acceptedDecision,
                 "Qualified Grand Lord autonomously receives a neighboring AI vassal");
             PrototypeFaction candidate = hierarchy.Find("AI_002");
-            Check(candidate != null && candidate.overlordId == "AI_001",
+            bool candidateBound = candidate != null && candidate.overlordId == "AI_001" &&
+                candidate.vassalTerms != null;
+            Check(candidateBound,
                 "Vassal relationship changes political allegiance without deleting identity");
+            if (!candidateBound) return;
             Check(hierarchy.Factions.Count == factionCount && hierarchy.CountVassals("AI_001") == 1,
                 "Vassalization preserves faction count and records the hierarchy");
-            Check(hierarchy.SetVassalPolicy("AI_001", "AI_002", PrototypeTributePolicy.Harsh),
-                "Overlord can select a tribute policy for a direct vassal");
+            bool harshPolicySet = hierarchy.SetVassalPolicy(
+                "AI_001", "AI_002", PrototypeTributePolicy.Harsh);
+            Check(harshPolicySet, "Overlord can select a tribute policy for a direct vassal");
+            if (!harshPolicySet) return;
 
             var vassalTurn = simulation.AdvanceHour(territory, hierarchy, 1, 88231);
             PrototypeAiTurnResult vassalResult = default(PrototypeAiTurnResult);
             for (int i = 0; i < vassalTurn.Count; i++)
                 if (vassalTurn[i].factionId == "AI_002") vassalResult = vassalTurn[i];
-            Check(vassalResult.tributePaid && vassalResult.tribute != null &&
-                vassalResult.tribute.food > 0 && hierarchy.Find("AI_002").vassalTerms.discontent == 3,
-                "Harsh policy transfers hourly tribute and raises discontent");
-            int overlordFoodBefore = simulation.Nations[0].food;
-            simulation.AddResources("AI_001", vassalResult.tribute);
-            Check(simulation.Nations[0].food > overlordFoodBefore,
-                "Overlord treasury receives the vassal tribute bundle");
+            bool tributeValid = vassalResult.tributePaid && vassalResult.tribute != null &&
+                vassalResult.tribute.food > 0 && candidate.vassalTerms.discontent == 3;
+            Check(tributeValid, "Harsh policy transfers hourly tribute and raises discontent");
+            if (!tributeValid) return;
+            PrototypeAiNationState overlordState = null;
+            for (int i = 0; i < simulation.Nations.Count; i++)
+                if (simulation.Nations[i] != null && simulation.Nations[i].factionId == "AI_001")
+                { overlordState = simulation.Nations[i]; break; }
+            int overlordFoodBefore = overlordState == null ? 0 : overlordState.food;
+            bool treasuryUpdated = overlordState != null &&
+                simulation.AddResources("AI_001", vassalResult.tribute) &&
+                overlordState.food > overlordFoodBefore;
+            Check(treasuryUpdated, "Overlord treasury receives the vassal tribute bundle");
+            if (!treasuryUpdated) return;
 
             // AI overlords automatically switch to generous terms at 40 discontent.
             // Starting at 100 ensures the post-policy tick still reaches Rebellion.
