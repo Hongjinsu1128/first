@@ -889,3 +889,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 213. Player sovereigns remain exempt from the AI single-front restriction because player defense is resolved through the player frontier and garrison flow rather than a single AI field-army record.
 - 214. Campaign diagnostics now count legacy saves where an AI faction is already committed to multiple active wars and report the excess as AI front overload.
 - 215. Existing wars are not silently deleted or rewritten by the diagnostic; only new unsupported AI war declarations are blocked. Static source checks only; Unity compilation and multi-front campaign regression remain pending.
+
+
+## Foundations 216–220 — deterministic AI war-front scheduling
+
+- 216. AI-vs-AI campaign resolution now verifies that each active war is the primary active war returned for both sovereign participants before moving or fighting their armies.
+- 217. If an older save contains overlapping AI wars, only the first registered active war shared by both sovereigns receives the single field-army assignment.
+- 218. Other legacy wars remain active and visible rather than being silently canceled; they wait until the sovereigns' primary front is concluded.
+- 219. The scheduling check occurs before army lookup, movement, siege preparation, and battle resolution, preventing one army from being used in multiple simultaneous battles.
+- 220. Player-frontier defense remains independently processed, so separate AI attackers can still pressure the player's borders without requiring multiple AI field-army records for one faction.
+- Static source checks only. Unity compilation, legacy multi-war save fixtures, queue progression after peace, and player multi-attacker regression remain pending.
