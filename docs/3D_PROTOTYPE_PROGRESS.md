@@ -392,3 +392,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Settlement tier, population, prosperity, and specialization are included in territory save copies and restore validation.
 - Selected territory details now display settlement tier, population, specialization, and prosperity.
 - Validation pending in Unity: inspect all five specializations across multiple seeds, compare faction hourly yields, verify specialization persists through save/load, and confirm newly founded settlements receive a valid specialization. Balance values remain prototype tuning.
+
+## Foundation 74 — settlement districts and visible development
+
+- Added a persistent settlement development level (1–5), separate from fortification/building level. It advances from settlement tier and prosperity during the existing daily growth pass.
+- Settlement development contributes additional output to the settlement's existing geographic specialization, allowing a prosperous, mature settlement to become a stronger local production center.
+- Settlement markers now render specialization-specific district props: farm plots, timber stacks, ore stockpiles, market stalls, or livestock pens. The number of district props follows the saved development level.
+- Residential houses are added around the central hall as settlements mature, while the existing tier-specific hall, storehouse, towers, gate, and banner remain intact.
+- Territory details display development level alongside population, specialization, tier, and prosperity.
+- Development level is persisted in campaign save copies and validated during restore.
+- Validation pending in Unity: inspect all five district types at development levels 1–5, verify marker rebuild after daily development changes, profile object counts with 45–54 factions, and test save/load migration for older campaigns. These district props are prototype representations; final modular building art and performance batching remain future work.
