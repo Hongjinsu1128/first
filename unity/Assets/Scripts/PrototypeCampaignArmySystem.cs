@@ -297,7 +297,7 @@ namespace Eldoria
                 {
                     RetreatToSafeSettlement(territory, attackerArmy, war.attackerId);
                     attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
-                    attackerArmy.cooldownUntilTurn = currentTurn + (unpreparedForSiege ? 4 : 3);
+                    attackerArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn, unpreparedForSiege ? 4 : 3);
                     attackerArmy.lastBattleTurn = currentTurn;
                     battles.Add(new PrototypeCampaignBattleResult {
                         attackerId=war.attackerId, defenderId=war.defenderId,
@@ -413,10 +413,10 @@ namespace Eldoria
 
                 attackerArmy.lastBattleTurn = currentTurn;
                 defenderArmy.lastBattleTurn = currentTurn;
-                attackerArmy.cooldownUntilTurn = currentTurn +
-                    GetPostBattleRecoveryCooldown(combat.attackerLoss, siegeWallDamage + siegeBuildingDamage);
-                defenderArmy.cooldownUntilTurn = currentTurn +
-                    GetPostBattleRecoveryCooldown(combat.defenderLoss, 0);
+                attackerArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn,
+                    GetPostBattleRecoveryCooldown(combat.attackerLoss, siegeWallDamage + siegeBuildingDamage));
+                defenderArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn,
+                    GetPostBattleRecoveryCooldown(combat.defenderLoss, 0));
                 battles.Add(result);
             }
             return battles;
@@ -584,7 +584,7 @@ namespace Eldoria
                 else attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
 
                 attackerArmy.lastBattleTurn = currentTurn;
-                attackerArmy.cooldownUntilTurn = currentTurn + 2;
+                attackerArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn, 2);
                 battles.Add(result);
             }
             return battles;
@@ -992,6 +992,12 @@ namespace Eldoria
             state.cavalry = Mathf.Max(0, Mathf.RoundToInt(state.cavalry * (1f - ratio)));
             state.rams = Mathf.Max(0, Mathf.RoundToInt(state.rams * (1f - ratio)));
             state.catapults = Mathf.Max(0, Mathf.RoundToInt(state.catapults * (1f - ratio)));
+        }
+
+        private static int AddCampaignTurns(int currentTurn, int duration)
+        {
+            long result = (long)currentTurn + Math.Max(0, duration);
+            return result > int.MaxValue ? int.MaxValue : (int)result;
         }
 
         private static int GetCaptureWarScore(PrototypeTerritoryTile tile)
