@@ -90,6 +90,32 @@ namespace Eldoria
             return true;
         }
 
+        public List<string> ReconcileSovereignWars(PrototypeFactionHierarchy hierarchy, int currentTurn)
+        {
+            var changes = new List<string>();
+            if (hierarchy == null) return changes;
+            for (int i = 0; i < wars.Count; i++)
+            {
+                PrototypeWarRecord war = wars[i];
+                if (war == null || !war.isActive) continue;
+                PrototypeFaction attacker = hierarchy.Find(war.attackerId);
+                PrototypeFaction defender = hierarchy.Find(war.defenderId);
+                bool invalidSignatory = attacker == null || defender == null ||
+                    attacker.isEliminated || defender.isEliminated ||
+                    !hierarchy.IsSovereign(war.attackerId) || !hierarchy.IsSovereign(war.defenderId);
+                bool sameRealm = !invalidSignatory &&
+                    hierarchy.AreInSameRealm(war.attackerId, war.defenderId);
+                if (!invalidSignatory && !sameRealm) continue;
+                war.isActive = false;
+                war.outcome = PrototypeWarOutcome.WhitePeace;
+                war.endedTurn = Mathf.Max(0, currentTurn);
+                changes.Add(war.attackerId + " and " + war.defenderId +
+                    (sameRealm ? " ended hostilities after entering the same political realm." :
+                    " ended hostilities after a war signatory lost sovereign status."));
+            }
+            return changes;
+        }
+
         public PrototypeWarRecord GetActiveWarForFaction(PrototypeFactionHierarchy hierarchy, string factionId)
         {
             if (hierarchy == null) return null;
