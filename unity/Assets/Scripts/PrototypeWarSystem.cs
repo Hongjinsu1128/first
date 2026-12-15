@@ -698,7 +698,6 @@ namespace Eldoria
         {
             if (saved == null || hierarchy == null) return false;
             var pairs = new HashSet<string>();
-            var activeFactions = new HashSet<string>();
             var copy = new List<PrototypeWarRecord>(saved.Count);
             for (int i = 0; i < saved.Count; i++)
             {
@@ -711,8 +710,7 @@ namespace Eldoria
                 string key = string.CompareOrdinal(w.attackerId, w.defenderId) < 0
                     ? w.attackerId + "|" + w.defenderId : w.defenderId + "|" + w.attackerId;
                 if (w.isActive && (hierarchy.Find(w.attackerId).isEliminated ||
-                    hierarchy.Find(w.defenderId).isEliminated || !pairs.Add(key) ||
-                    !activeFactions.Add(w.attackerId) || !activeFactions.Add(w.defenderId))) return false;
+                    hierarchy.Find(w.defenderId).isEliminated || !pairs.Add(key))) return false;
                 if (w.isActive && w.outcome != PrototypeWarOutcome.Ongoing) return false;
                 if (!w.isActive && w.endedTurn < w.declaredTurn) return false;
                 copy.Add(new PrototypeWarRecord {
