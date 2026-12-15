@@ -110,12 +110,15 @@ namespace Eldoria
                 if (attacker == null || attacker.isPlayer || attacker.isEliminated || !attacker.IsIndependent ||
                     HasActiveWarForFaction(attacker.factionId)) continue;
 
-                int attackerStrength = attackerState.MilitaryStrength +
-                    territory.GetFactionGarrisonMilitaryStrength(attacker.factionId);
-                int minimumFoodReserve = Mathf.Clamp(80 + attackerState.settlements * 18, 100, 260);
-                if (attackerStrength < 24 || attackerState.food < minimumFoodReserve) continue;
+                int realmSettlements = GetRealmSettlementCount(hierarchy, attacker.factionId);
+                int attackerStrength = GetRealmMilitaryStrength(hierarchy, territory, aiNations,
+                    attacker.factionId, playerMilitaryStrength);
+                int attackerFood = GetRealmFood(hierarchy, aiNations, attacker.factionId);
+                int minimumFoodReserve = Mathf.Clamp(80 + realmSettlements * 18, 100, 520);
+                if (attackerStrength < 24 || attackerFood < minimumFoodReserve) continue;
 
                 List<string> neighbors = territory.GetAdjacentFactionIds(attacker.factionId);
+                var consideredRoots = new HashSet<string>();
                 string chosenTarget = null;
                 int chosenStrength = 0;
                 int chosenBorder = 0;
@@ -126,41 +129,43 @@ namespace Eldoria
 
                 for (int n = 0; n < neighbors.Count; n++)
                 {
-                    PrototypeFaction candidate = hierarchy.Find(neighbors[n]);
+                    string candidateRootId = hierarchy.GetPoliticalRoot(neighbors[n]);
+                    if (string.IsNullOrEmpty(candidateRootId) || !consideredRoots.Add(candidateRootId)) continue;
+                    PrototypeFaction candidate = hierarchy.Find(candidateRootId);
                     if (candidate == null || candidate.isEliminated || !candidate.IsIndependent ||
-                        HasActiveWarForFaction(candidate.factionId) ||
-                        (diplomacy != null && diplomacy.BlocksWar(attacker.factionId, candidate.factionId, currentTurn)) ||
-                        hierarchy.GetPoliticalRoot(candidate.factionId) == hierarchy.GetPoliticalRoot(attacker.factionId))
+                        HasActiveWarForFaction(candidateRootId) ||
+                        (diplomacy != null && diplomacy.BlocksWar(attacker.factionId, candidateRootId, currentTurn)) ||
+                        hierarchy.AreInSameRealm(candidateRootId, attacker.factionId))
                         continue;
 
-                    int strength = candidate.isPlayer ? Mathf.Max(1, playerMilitaryStrength) :
-                        FindAiStrength(aiNations, candidate.factionId) +
-                        territory.GetFactionGarrisonMilitaryStrength(candidate.factionId);
+                    int strength = GetRealmMilitaryStrength(hierarchy, territory, aiNations,
+                        candidateRootId, playerMilitaryStrength);
                     if (strength <= 0) continue;
 
-                    int borderTiles = CountSharedBorderTiles(territory, attacker.factionId, candidate.factionId);
+                    int borderTiles = CountSharedRealmBorderTiles(hierarchy, territory,
+                        attacker.factionId, candidateRootId);
                     if (borderTiles <= 0) continue;
                     int relation = diplomacy == null ? 0 :
-                        diplomacy.GetRelationScore(attacker.factionId, candidate.factionId);
+                        diplomacy.GetRelationScore(attacker.factionId, candidateRootId);
                     float powerRatio = attackerStrength / (float)Mathf.Max(1, strength);
-                    float targetValue = GetStrategicTargetValue(territory, candidate.factionId);
-                    int targetFood = candidate.isPlayer ? 0 : FindAiFood(aiNations, candidate.factionId);
+                    float targetValue = GetRealmStrategicTargetValue(hierarchy, territory, candidateRootId);
+                    int targetFood = candidate.isPlayer ? 0 : GetRealmFood(hierarchy, aiNations, candidateRootId);
+                    int targetReserve = Mathf.Clamp(80 + GetRealmSettlementCount(hierarchy, candidateRootId) * 18, 100, 520);
                     float targetSupplyPressure = candidate.isPlayer ? 0f :
-                        Mathf.Clamp((minimumFoodReserve - targetFood) / 20f, 0f, 8f);
+                        Mathf.Clamp((targetReserve - targetFood) / 35f, 0f, 8f);
                     float score = borderTiles * 3.5f + targetValue * aggression +
                         targetSupplyPressure * aggression +
                         Mathf.Clamp((powerRatio - 1f) * 24f, -20f, 28f) -
                         Mathf.Max(0, relation) * 0.42f + Mathf.Max(0, -relation) * 0.18f;
-                    // A narrow frontier is easier to sustain; very broad borders add exposure.
                     score -= Mathf.Max(0, borderTiles - 8) * 0.65f;
                     if (candidate.isPlayer) score -= 2.5f;
 
                     if (score > bestScore ||
                         (Mathf.Approximately(score, bestScore) &&
-                         string.CompareOrdinal(candidate.factionId, chosenTarget) < 0))
+                         string.CompareOrdinal(candidateRootId, chosenTarget) < 0))
                     {
                         bestScore = score;
-                        chosenTarget = candidate.factionId;
+                        chosenTarget = candidateRootId;
                         chosenStrength = strength;
                         chosenBorder = borderTiles;
                         relationScore = relation;
@@ -178,17 +183,97 @@ namespace Eldoria
                     decision.declared = DeclareWar(hierarchy, territory, attacker.factionId,
                         chosenTarget, currentTurn, out decision.reason);
                     if (decision.declared)
-                        decision.reason = "Strategic conquest: " + chosenBorder +
+                        decision.reason = "Strategic realm conquest: " + chosenBorder +
                             " shared border tiles, realm power " + attackerStrength + " vs " +
                             chosenStrength + ", relation " + relationScore + ".";
                 }
                 else
-                    decision.reason = "War postponed: selected frontier has " + chosenBorder +
-                        " border tiles; realm power " + attackerStrength + " vs " + chosenStrength +
-                        " and relation " + relationScore + ".";
+                    decision.reason = "War postponed: realm frontier has " + chosenBorder +
+                        " border tiles; combined realm power " + attackerStrength + " vs " +
+                        chosenStrength + " and relation " + relationScore + ".";
                 decisions.Add(decision);
             }
             return decisions;
+        }
+
+        private static int GetRealmSettlementCount(PrototypeFactionHierarchy hierarchy, string factionId)
+        {
+            int total = 0;
+            List<PrototypeFaction> members = hierarchy.GetRealmMembers(factionId);
+            for (int i = 0; i < members.Count; i++)
+                total += Mathf.Max(0, members[i].controlledSettlements);
+            return total;
+        }
+
+        private static int GetRealmFood(PrototypeFactionHierarchy hierarchy,
+            IReadOnlyList<PrototypeAiNationState> nations, string factionId)
+        {
+            int total = 0;
+            List<PrototypeFaction> members = hierarchy.GetRealmMembers(factionId);
+            for (int m = 0; m < members.Count; m++)
+                for (int i = 0; i < nations.Count; i++)
+                    if (nations[i] != null && nations[i].factionId == members[m].factionId)
+                        total += Mathf.Max(0, nations[i].food);
+            return total;
+        }
+
+        private static int GetRealmMilitaryStrength(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, IReadOnlyList<PrototypeAiNationState> nations,
+            string factionId, int playerMilitaryStrength)
+        {
+            int total = 0;
+            List<PrototypeFaction> members = hierarchy.GetRealmMembers(factionId);
+            for (int m = 0; m < members.Count; m++)
+            {
+                PrototypeFaction member = members[m];
+                if (member.isPlayer) total += Mathf.Max(0, playerMilitaryStrength);
+                else
+                    for (int i = 0; i < nations.Count; i++)
+                        if (nations[i] != null && nations[i].factionId == member.factionId)
+                            total += Mathf.Max(0, nations[i].MilitaryStrength);
+                total += territory.GetFactionGarrisonMilitaryStrength(member.factionId);
+            }
+            return total;
+        }
+
+        private static int CountSharedRealmBorderTiles(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, string factionA, string factionB)
+        {
+            int count = 0;
+            if (territory == null || territory.tiles == null) return count;
+            for (int i = 0; i < territory.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territory.tiles[i];
+                if (tile == null || hierarchy.GetPoliticalRoot(tile.ownerFactionId) != factionA) continue;
+                PrototypeTerritoryTile neighbor = territory.GetTile(tile.x - 1, tile.z);
+                if (neighbor != null && hierarchy.GetPoliticalRoot(neighbor.ownerFactionId) == factionB) count++;
+                neighbor = territory.GetTile(tile.x + 1, tile.z);
+                if (neighbor != null && hierarchy.GetPoliticalRoot(neighbor.ownerFactionId) == factionB) count++;
+                neighbor = territory.GetTile(tile.x, tile.z - 1);
+                if (neighbor != null && hierarchy.GetPoliticalRoot(neighbor.ownerFactionId) == factionB) count++;
+                neighbor = territory.GetTile(tile.x, tile.z + 1);
+                if (neighbor != null && hierarchy.GetPoliticalRoot(neighbor.ownerFactionId) == factionB) count++;
+            }
+            return count;
+        }
+
+        private static float GetRealmStrategicTargetValue(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, string factionId)
+        {
+            float value = 0f;
+            if (territory == null || territory.tiles == null) return value;
+            for (int i = 0; i < territory.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territory.tiles[i];
+                if (tile == null || hierarchy.GetPoliticalRoot(tile.ownerFactionId) != factionId) continue;
+                if (tile.isCapital) value += 16f;
+                value += Mathf.Max(0, tile.settlementTier - 1) * 2.8f;
+                value += Mathf.Clamp(tile.settlementPopulation / 1000f, 0f, 5f) * 0.8f;
+                value += Mathf.Clamp(tile.settlementProsperity / 100f, 0f, 1f) * 1.2f;
+                value += Mathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * 0.7f;
+                if (!string.IsNullOrEmpty(tile.settlementId)) value += 1.2f;
+            }
+            return value;
         }
 
         private static int FindAiFood(IReadOnlyList<PrototypeAiNationState> nations, string factionId)
