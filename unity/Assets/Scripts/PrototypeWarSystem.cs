@@ -118,7 +118,7 @@ namespace Eldoria
                 if (!invalidSignatory && !sameRealm) continue;
                 war.isActive = false;
                 war.outcome = PrototypeWarOutcome.WhitePeace;
-                war.endedTurn = Mathf.Max(0, currentTurn);
+                war.endedTurn = Mathf.Max(war.declaredTurn, currentTurn);
                 changes.Add(war.attackerId + " and " + war.defenderId +
                     (sameRealm ? " ended hostilities after entering the same political realm." :
                     " ended hostilities after a war signatory lost sovereign status."));
@@ -556,7 +556,7 @@ namespace Eldoria
             }
 
             war.isActive = false;
-            war.endedTurn = Mathf.Max(0, currentTurn);
+            war.endedTurn = Mathf.Max(war.declaredTurn, currentTurn);
             reason = requestsTransfer ? "Peace accepted; border territory transferred." : "Peace accepted; hostilities ended.";
             return true;
         }
