@@ -176,6 +176,13 @@ namespace Eldoria.WorldPrototype
                     }
                 }
                 SyncAiFactionProgress();
+                if (factionHierarchy != null)
+                {
+                    List<string> releasedVassals = factionHierarchy.ReconcileVassalCapacity();
+                    for (int i = 0; i < releasedVassals.Count; i++)
+                        RecordCampaignEvent(releasedVassals[i] +
+                            " regained independence after its overlord's ruler rank and vassal capacity declined.");
+                }
                 if (diplomacySystem != null)
                     diplomacySystem.AdvanceHour(territoryWorld.turn, territoryWorld, warSystem, factionHierarchy);
                 if (warSystem != null)
