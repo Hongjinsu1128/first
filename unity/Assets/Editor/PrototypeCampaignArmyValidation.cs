@@ -18,6 +18,12 @@ namespace Eldoria.Editor
             Check(PrototypeAiNationSimulation.AddCampaignTurns(int.MaxValue, 1) == int.MaxValue &&
                 PrototypeAiNationSimulation.AddCampaignTurns(0, 1) == 1,
                 "AI operated-turn counters remain stable at both ordinary and maximum values");
+            var extremeForceState = new PrototypeAiNationState {
+                spearmen=int.MaxValue, archers=int.MaxValue, cavalry=int.MaxValue,
+                rams=int.MaxValue, catapults=int.MaxValue
+            };
+            Check(extremeForceState.MilitaryStrength == int.MaxValue,
+                "AI military strength saturates instead of wrapping for extreme saved rosters");
             var siegeAttacker = new PrototypeForce { spearman=200, archer=20, ram=8, catapult=4 };
             var siegeDefender = new PrototypeForce { spearman=12, archer=6 };
             int siegeLoyalty = 100, siegeWalls = 2, siegeBuildings = 2, siegeRounds = 0;
