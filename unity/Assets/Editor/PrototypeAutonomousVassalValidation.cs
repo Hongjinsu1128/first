@@ -20,8 +20,9 @@ namespace Eldoria.Editor
             var territory = new PrototypeTerritoryWorld();
             Check(territory.Generate(width, height, 88231, ids, land, terrain),
                 "Vassal diplomacy test world generates");
-            Check(PrepareTransferFront(territory, "AI_001", "AI_002"),
-                "Candidate and overlord share a connected frontier");
+            bool frontierPrepared = PrepareTransferFront(territory, "AI_001", "AI_002");
+            Check(frontierPrepared, "Candidate and overlord share a connected frontier");
+            if (!frontierPrepared) return;
 
             var simulation = new PrototypeAiNationSimulation();
             simulation.Initialize(hierarchy);
@@ -58,7 +59,9 @@ namespace Eldoria.Editor
             Check(simulation.Nations[0].food > overlordFoodBefore,
                 "Overlord treasury receives the vassal tribute bundle");
 
-            hierarchy.Find("AI_002").vassalTerms.discontent = 90;
+            // AI overlords automatically switch to generous terms at 40 discontent.
+            // Starting at 100 ensures the post-policy tick still reaches Rebellion.
+            hierarchy.Find("AI_002").vassalTerms.discontent = 100;
             var rebellionTurn = simulation.AdvanceHour(territory, hierarchy, 2, 88231);
             bool rebelled = false;
             for (int i = 0; i < rebellionTurn.Count; i++)
@@ -78,34 +81,7 @@ namespace Eldoria.Editor
 
         private static bool PrepareTransferFront(PrototypeTerritoryWorld world, string attacker, string defender)
         {
-            int ax = -1, az = -1;
-            for (int z = 1; z < world.height - 2 && ax < 0; z++)
-            for (int x = 1; x < world.width - 3 && ax < 0; x++)
-            {
-                PrototypeTerritoryTile anchor = world.GetTile(x, z);
-                if (anchor == null || !anchor.isCapital || anchor.ownerFactionId != attacker) continue;
-                bool clear = true;
-                for (int dz = 0; dz <= 1; dz++)
-                for (int dx = 0; dx <= 2; dx++)
-                {
-                    PrototypeTerritoryTile t = world.GetTile(x + dx, z + dz);
-                    if (t == null || !t.isLand ||
-                        (!string.IsNullOrEmpty(t.ownerFactionId) && t.ownerFactionId != attacker)) clear = false;
-                }
-                if (clear) { ax = x; az = z; }
-            }
-            if (ax < 0) return false;
-            for (int i = 0; i < world.tiles.Count; i++)
-            {
-                PrototypeTerritoryTile t = world.tiles[i];
-                if (t.ownerFactionId == defender && t.isCapital)
-                { t.ownerFactionId = string.Empty; t.isCapital = false; break; }
-            }
-            PrototypeTerritoryTile newCapital = world.GetTile(ax + 1, az);
-            newCapital.ownerFactionId = defender;
-            newCapital.isCapital = true;
-            newCapital.settlementId = "CAPITAL_" + defender;
-            return true;
+            return PrototypeValidationTerritoryFactory.PrepareAdjacentRealm(world, attacker, defender);
         }
 
         private static void Check(bool condition, string label)
