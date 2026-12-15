@@ -426,15 +426,6 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added dedicated capital economic-district visuals: upgraded farms, lumberyards, quarries, mines, markets, and pastures now appear as distinct structures around the player's hilltop keep and refresh immediately after a successful capital upgrade.
 - Unity editor compilation, interaction, save/load, and screen-resolution testing remain pending; source has not been executed in Unity in this environment.
 
-## Foundation 77 — AI fortification investment
-
-- AI sovereigns pursuing military strength now invest in defensive walls and military works at their own settlements before expanding their field army further.
-- The territory layer selects an eligible settlement using capital status, settlement tier, prosperity, and current defense level; walls and defensive works share the existing level-10 limits.
-- Construction costs use the same escalating resource formulas as player upgrades. AI treasury balances are checked before the territory is changed, and all four material costs are deducted from that nation's economy.
-- Upgrades modify the authoritative tile wall/building levels already consumed by combat and settlement visuals; no parallel AI-only defense statistic was introduced.
-- AI defense investment runs through the existing StrengthenArmy decision, preserving its recruitment logic when no affordable defense upgrade is available.
-- Unity compilation, multi-faction campaign pacing, resource accounting, combat impact, and save/load checks remain pending in the Editor.
-
 ## Foundation 76 — Settlement fortifications
 
 - Added player settlement upgrades for defensive walls and military works, separate from economic specialist facilities.
@@ -444,3 +435,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The player's capital receives its own reinforced wall towers and military buildings, refreshed after a successful defense upgrade.
 - Existing combat already reads territory wall/building levels; the new upgrade actions modify those authoritative values rather than introducing a parallel defense stat.
 - Unity editor compilation, combat-balance verification, visual inspection, and save/load regression tests remain pending.
+
+## Foundation 77 — AI fortification investment
+
+- AI sovereigns pursuing military strength now invest in defensive walls and military works at their own settlements before expanding their field army further.
+- The territory layer selects an eligible settlement using capital status, settlement tier, prosperity, and current defense level; walls and defensive works share the existing level-10 limits.
+- Construction costs use the same escalating resource formulas as player upgrades. AI treasury balances are checked before the territory is changed, and all four material costs are deducted from that nation's economy.
+- Upgrades modify the authoritative tile wall/building levels already consumed by combat and settlement visuals; no parallel AI-only defense statistic was introduced.
+- AI defense investment runs through the existing StrengthenArmy decision, preserving its recruitment logic when no affordable defense upgrade is available.
+- Unity compilation, multi-faction campaign pacing, resource accounting, combat impact, and save/load checks remain pending in the Editor.
+
