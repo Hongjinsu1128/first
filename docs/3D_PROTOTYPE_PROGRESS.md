@@ -1026,3 +1026,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 288. Only valid sovereign conflicts use the primary-front lookup to determine the QUEUED annotation.
 - 289. The summary continues to display the recorded opponent and relative score, preserving useful context while reconciliation is pending.
 - 290. This keeps the political overview consistent with campaign diagnostics and primary-front scheduling without changing war state. Static source checks only; Unity compilation and in-game summary readability remain pending.
+
+
+## Foundations 291–295 — war record integrity diagnostics
+
+- 291. Added a read-only campaign war-record integrity scan covering null records and invalid or self-referencing signatory IDs.
+- 292. The scan checks declared turn, battle count, signed war-score bounds, and recognized outcome values.
+- 293. Active records are checked for ongoing outcomes and duplicate active signatory pairs, while concluded records must end no earlier than their declaration.
+- 294. Campaign diagnostics now include these war-record findings alongside hierarchy, army, territory, and sovereign-war counts.
+- 295. The scan reports corruption without mutating or deleting records; restore-time validation remains in place as the load rejection boundary. Static source checks only; Unity compilation and deliberately corrupted runtime fixtures remain pending.
