@@ -134,16 +134,18 @@ namespace Eldoria
             int next = Mathf.Clamp(v.discontent + discontentDelta, 0, 100);
             if (v.powerRatio < 1.5f) next = Mathf.Min(100, next + 4);
             PrototypeVassalState state = GetVassalState(next);
-            float stateMultiplier = state == PrototypeVassalState.Loyal ? 1f :
-                state == PrototypeVassalState.Restless ? 0.75f : 0f;
-            float effectiveRate = policyRate * 0.01f * stateMultiplier;
+            int stateMultiplierPercent = state == PrototypeVassalState.Loyal ? 100 :
+                state == PrototypeVassalState.Restless ? 75 : 0;
 
+            // Tribute is a discrete resource transfer. Calculate it as an exact
+            // integer ratio so binary floating-point representation can never
+            // turn an exact 10% or 15% result into one unit less.
             var tribute = new PrototypeResourceBundle {
-                wood = Mathf.FloorToInt(Mathf.Max(0, hourlyProduction.wood) * effectiveRate),
-                stone = Mathf.FloorToInt(Mathf.Max(0, hourlyProduction.stone) * effectiveRate),
-                iron = Mathf.FloorToInt(Mathf.Max(0, hourlyProduction.iron) * effectiveRate),
-                food = Mathf.FloorToInt(Mathf.Max(0, hourlyProduction.food) * effectiveRate),
-                gold = Mathf.FloorToInt(Mathf.Max(0, hourlyProduction.gold) * effectiveRate)
+                wood = CalculateTribute(hourlyProduction.wood, policyRate, stateMultiplierPercent),
+                stone = CalculateTribute(hourlyProduction.stone, policyRate, stateMultiplierPercent),
+                iron = CalculateTribute(hourlyProduction.iron, policyRate, stateMultiplierPercent),
+                food = CalculateTribute(hourlyProduction.food, policyRate, stateMultiplierPercent),
+                gold = CalculateTribute(hourlyProduction.gold, policyRate, stateMultiplierPercent)
             };
 
             return new PrototypeVassalTickResult {
@@ -154,6 +156,15 @@ namespace Eldoria
                 independenceCheckChance = state == PrototypeVassalState.Disloyal ? 0.15f : 0f,
                 rebelsNow = state == PrototypeVassalState.Rebellion
             };
+        }
+
+        private static int CalculateTribute(int hourlyProduction, int policyRatePercent,
+            int stateMultiplierPercent)
+        {
+            long production = Math.Max(0, hourlyProduction);
+            long numerator = production * policyRatePercent * stateMultiplierPercent;
+            long amount = numerator / 10000L;
+            return amount >= int.MaxValue ? int.MaxValue : (int)amount;
         }
 
         public static bool CanAcceptVassal(PrototypeRulerRank rank, int currentVassals,
