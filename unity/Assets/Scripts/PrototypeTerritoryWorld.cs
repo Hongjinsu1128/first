@@ -45,6 +45,7 @@ namespace Eldoria
         public List<string> factionIds = new List<string>();
         public List<string> eliminatedFactionIds = new List<string>();
         public List<PrototypeTerritoryTile> tiles = new List<PrototypeTerritoryTile>();
+        public string generationFailureReason { get; private set; }
 
         public bool IsFactionEliminated(string factionId)
         {
@@ -62,20 +63,37 @@ namespace Eldoria
         public bool Generate(int mapWidth, int mapHeight, int worldSeed, IList<string> ids,
             bool[] landMask, int[] terrainClasses)
         {
+            generationFailureReason = string.Empty;
             if (mapWidth < 8 || mapHeight < 8 || mapWidth > int.MaxValue / mapHeight ||
                 ids == null || ids.Count < 45 || ids.Count > 54 ||
                 landMask == null || terrainClasses == null ||
                 landMask.Length != mapWidth * mapHeight || terrainClasses.Length != landMask.Length)
+            {
+                generationFailureReason = "Invalid generation inputs (map, faction count, or mask dimensions).";
                 return false;
+            }
 
+            int rawLandCount = 0;
+            for (int i = 0; i < landMask.Length; i++) if (landMask[i]) rawLandCount++;
             bool[] connectedLand = (bool[])landMask.Clone();
             KeepLargestLandComponent(mapWidth, mapHeight, connectedLand);
             int landCount = 0;
             for (int i = 0; i < connectedLand.Length; i++) if (connectedLand[i]) landCount++;
-            if (landCount < ids.Count * 4 + 26) return false;
+            int requiredLandCount = ids.Count * 4 + 26;
+            if (landCount < requiredLandCount)
+            {
+                generationFailureReason = "Largest connected land component has " + landCount +
+                    " tiles (raw land " + rawLandCount + "); at least " + requiredLandCount +
+                    " are required for " + ids.Count + " factions.";
+                return false;
+            }
             var uniqueIds = new HashSet<string>();
             for (int i = 0; i < ids.Count; i++)
-                if (string.IsNullOrEmpty(ids[i]) || !uniqueIds.Add(ids[i])) return false;
+                if (string.IsNullOrEmpty(ids[i]) || !uniqueIds.Add(ids[i]))
+                {
+                    generationFailureReason = "Faction IDs contain an empty or duplicate entry at index " + i + ".";
+                    return false;
+                }
 
             width = mapWidth; height = mapHeight; seed = worldSeed; turn = 0;
             factionIds = new List<string>(ids);
@@ -116,7 +134,11 @@ namespace Eldoria
                     double score = nearest + terrainBias + tie;
                     if (score > bestScore) { bestScore = score; best = index; }
                 }
-                if (best < 0) return false;
+                if (best < 0)
+                {
+                    generationFailureReason = "No unclaimed land tile remained for capital " + factionIds[factionIndex] + ".";
+                    return false;
+                }
                 PrototypeTerritoryTile capital = tiles[best];
                 capital.ownerFactionId = factionIds[factionIndex];
                 capital.isCapital = true;
@@ -144,7 +166,22 @@ namespace Eldoria
                     if (distance < nearestCapitalDistance[index]) nearestCapitalDistance[index] = distance;
                 }
             }
-            return SeedInitialRealms() && PlaceFamilyHeirloomSites() && PlaceImperialHeirloomSites();
+            if (!SeedInitialRealms())
+            {
+                generationFailureReason = "Initial realm expansion failed: a faction could not receive its connected four-tile starting core.";
+                return false;
+            }
+            if (!PlaceFamilyHeirloomSites())
+            {
+                generationFailureReason = "Family heirloom placement failed: insufficient eligible unclaimed land for all 20 sites.";
+                return false;
+            }
+            if (!PlaceImperialHeirloomSites())
+            {
+                generationFailureReason = "Imperial heirloom placement failed: insufficient eligible unclaimed land for all 6 sites.";
+                return false;
+            }
+            return true;
         }
 
         private bool SeedInitialRealms()
