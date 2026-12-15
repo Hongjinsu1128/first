@@ -125,7 +125,7 @@ namespace Eldoria
                 int beforeArmy = n.MilitaryStrength;
                 int beforeSettlements = n.settlements;
                 PrototypeResourceBundle production = Produce(n, territoryWorld, diplomacySystem, currentTurn);
-                PayUpkeep(n);
+                PayUpkeep(n, territoryWorld);
 
                 string overlordId = string.Empty;
                 PrototypeResourceBundle tribute = null;
@@ -354,9 +354,10 @@ namespace Eldoria
             return false;
         }
 
-        private static void PayUpkeep(PrototypeAiNationState n)
+        private static void PayUpkeep(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld)
         {
             int upkeep = n.spearmen + n.archers + (n.cavalry * 2) + (n.rams * 2) + (n.catapults * 3);
+            if (territoryWorld != null) upkeep += territoryWorld.GetFactionGarrisonUpkeep(n.factionId);
             n.food = Mathf.Max(0, n.food - upkeep);
             if (n.food == 0) n.foodShortageHours++;
             else n.foodShortageHours = 0;
@@ -432,6 +433,22 @@ namespace Eldoria
                     return "Accumulating materials for prestige development.";
                 }
                 case PrototypeAiStrategicGoal.StrengthenArmy:
+                    PrototypeTerritoryTile garrisonSite;
+                    int garrisonUnits, garrisonFood, garrisonIron, garrisonGold;
+                    if (territoryWorld != null && n.food >= 140 && n.iron >= 6 && n.gold >= 14 &&
+                        territoryWorld.TryRecruitFactionGarrison(n.factionId, false, n.food, n.iron, n.gold,
+                            out garrisonSite, out garrisonUnits, out garrisonFood, out garrisonIron, out garrisonGold))
+                    {
+                        n.food -= garrisonFood; n.iron -= garrisonIron; n.gold -= garrisonGold;
+                        return "Raised " + garrisonUnits + " settlement spearmen at " + garrisonSite.x + ", " + garrisonSite.z + ".";
+                    }
+                    if (territoryWorld != null && n.food >= 150 && n.iron >= 9 && n.gold >= 18 &&
+                        territoryWorld.TryRecruitFactionGarrison(n.factionId, true, n.food, n.iron, n.gold,
+                            out garrisonSite, out garrisonUnits, out garrisonFood, out garrisonIron, out garrisonGold))
+                    {
+                        n.food -= garrisonFood; n.iron -= garrisonIron; n.gold -= garrisonGold;
+                        return "Raised " + garrisonUnits + " settlement archers at " + garrisonSite.x + ", " + garrisonSite.z + ".";
+                    }
                     PrototypeTerritoryTile defenseSite;
                     int defenseWood, defenseStone, defenseIron, defenseGold;
                     if (territoryWorld != null && n.wood >= 30 && n.stone >= 25 && n.iron >= 4 && n.gold >= 20 &&
