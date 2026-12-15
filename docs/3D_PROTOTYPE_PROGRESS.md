@@ -770,3 +770,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 154. Battle results now expose total vassal ration expenditure across both sides, including player-frontier battles. The existing per-vassal food inventory remains authoritative; no new persistent campaign resource ledger was added.
 - 155. Campaign chronicle entries report levy ration expenditure alongside participating vassal identities, making the economic cost of realm-wide mobilization visible.
 - Static source checks only. Unity compilation, food-reserve tuning, repeated battle accounting, and save/load regression tests remain pending.
+
+
+## Foundations 156–160 — policy-aware vassal mobilization and war strain
+
+- 156. Vassal levy size now follows the existing tribute-policy mobilization rates. Generous, standard, and harsh policies produce distinct commitment levels, capped to prevent a single vassal from surrendering an excessive share of its standing army.
+- 157. Loyalty modifies the policy-based levy. Restless and disloyal vassals contribute less, while a vassal already in the rebellion state is not mobilized for its overlord.
+- 158. Battle resolution records the actual number of vassal troops lost by each dispatch, separately from sovereign field-army and local-garrison losses.
+- 159. Vassal battle casualties increase that vassal's discontent in proportion to losses. This feeds into the existing autonomy, tribute refusal, and rebellion rules on subsequent campaign hours.
+- 160. AI wars and attacks on the player's frontier now report vassal casualties in the campaign chronicle alongside levy ration expenditure. Existing faction rosters and vassal records remain authoritative; no new persistent save schema was introduced.
+- Static source checks only. Unity compilation, casualty rounding, player-vassal autonomy response, repeated-battle behavior, and save/load regression tests remain pending.
