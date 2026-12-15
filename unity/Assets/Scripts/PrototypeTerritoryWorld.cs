@@ -1155,7 +1155,10 @@ namespace Eldoria
                     settlementId=t.settlementId, settlementTier=t.settlementTier,
                     settlementPopulation=t.settlementPopulation, settlementProsperity=t.settlementProsperity,
                     settlementSpecialization=t.settlementSpecialization,
-                    settlementDevelopmentLevel=t.settlementDevelopmentLevel, familyHeirloomId=t.familyHeirloomId,
+                    settlementDevelopmentLevel=t.settlementDevelopmentLevel,
+                    farmLevel=t.farmLevel, lumberyardLevel=t.lumberyardLevel, quarryLevel=t.quarryLevel,
+                    mineLevel=t.mineLevel, marketLevel=t.marketLevel, pastureLevel=t.pastureLevel,
+                    familyHeirloomId=t.familyHeirloomId,
                     heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
                 });
