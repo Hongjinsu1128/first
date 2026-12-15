@@ -382,3 +382,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Growth thresholds promote hamlets to towns and towns to cities; only established capitals can advance to the highest tier. Unowned neutral sites do not accumulate population before being claimed.
 - Campaign settlement markers now use tier-specific footprints, halls, storage buildings, watch towers, gates, and banner heights. Marker visuals rebuild only when a settlement changes tier, not every hour.
 - Validation pending in Unity: verify serialized tile data, inspect all four tiers, allow enough campaign time for growth, and check that AI-owned settlements progress while unclaimed relic sites remain dormant.
+
+## Foundation 73 — terrain-based settlement specialization and local economy
+
+- Added persistent settlement specialization to campaign territory data: agriculture, forestry, mining, trade, and pastoral.
+- Specialization is assigned deterministically from the settlement's surrounding 3×3 land/terrain mix, so local geography shapes the economic role of each town rather than giving every settlement identical output.
+- Settlement hourly production now combines the existing tile yields with specialization bonuses scaled by settlement tier. Farms improve food, forestry improves wood, mines improve stone and iron, trade centers improve gold, and pastoral settlements add food with a smaller gold contribution.
+- Initial capitals, starting towns, neutral villages, and newly founded settlements all receive a specialization. Older saves with no specialization value assign one lazily when production is calculated.
+- Settlement tier, population, prosperity, and specialization are included in territory save copies and restore validation.
+- Selected territory details now display settlement tier, population, specialization, and prosperity.
+- Validation pending in Unity: inspect all five specializations across multiple seeds, compare faction hourly yields, verify specialization persists through save/load, and confirm newly founded settlements receive a valid specialization. Balance values remain prototype tuning.
