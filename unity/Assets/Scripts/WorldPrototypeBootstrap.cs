@@ -988,19 +988,29 @@ namespace Eldoria.WorldPrototype
 
         public string GetPlayerVassalSummary()
         {
-            if (factionHierarchy == null) return "VASSALS: unavailable";
+            if (factionHierarchy == null) return "REALM: unavailable";
             PrototypeFaction player = factionHierarchy.Find("PLAYER");
-            if (player == null) return "VASSALS: unavailable";
+            if (player == null) return "REALM: unavailable";
             if (!string.IsNullOrEmpty(player.overlordId) && player.vassalTerms != null)
                 return "VASSAL OF " + player.overlordId + "  |  DISCONTENT " +
                     player.vassalTerms.discontent + "  |  POLICY " + player.vassalTerms.policy;
-            List<PrototypeFaction> vassals = factionHierarchy.GetDirectVassals("PLAYER");
-            if (vassals.Count == 0) return "VASSALS: none";
+            List<PrototypeFaction> members = factionHierarchy.GetRealmMembers("PLAYER");
             var summaries = new List<string>();
-            for (int i = 0; i < vassals.Count; i++)
+            for (int i = 0; i < members.Count; i++)
             {
-                PrototypeFaction vassal = vassals[i];
-                if (vassal == null || vassal.vassalTerms == null) continue;
+                PrototypeFaction vassal = members[i];
+                if (vassal == null || vassal.isPlayer || vassal.vassalTerms == null) continue;
+                int depth = 1;
+                string parentId = vassal.overlordId;
+                var visited = new HashSet<string>();
+                while (!string.IsNullOrEmpty(parentId) && parentId != "PLAYER" &&
+                    visited.Add(parentId) && depth < 32)
+                {
+                    PrototypeFaction parent = factionHierarchy.Find(parentId);
+                    if (parent == null) break;
+                    parentId = parent.overlordId;
+                    depth++;
+                }
                 PrototypeVassalState state = PrototypeVassalRules.GetVassalState(vassal.vassalTerms.discontent);
                 int army = 0;
                 if (aiNationSimulation != null)
@@ -1008,12 +1018,15 @@ namespace Eldoria.WorldPrototype
                         if (aiNationSimulation.Nations[n] != null &&
                             aiNationSimulation.Nations[n].factionId == vassal.factionId)
                         { army = aiNationSimulation.Nations[n].MilitaryStrength; break; }
-                summaries.Add(vassal.factionId + "  " + state.ToString().ToUpperInvariant() +
+                summaries.Add(new string(' ', Mathf.Clamp(depth - 1, 0, 8) * 2) +
+                    vassal.factionId + "  " + state.ToString().ToUpperInvariant() +
                     "  DIS " + vassal.vassalTerms.discontent + "/100  " + vassal.vassalTerms.policy +
                     "  ARMY " + army + "  LAND " +
                     (territoryWorld == null ? 0 : territoryWorld.CountOwnedTiles(vassal.factionId)));
             }
-            return "DIRECT VASSALS " + summaries.Count + "/" +
+            if (summaries.Count == 0) return "REALM VASSALS: none";
+            return "REALM VASSALS " + summaries.Count + "  |  DIRECT CAPACITY " +
+                factionHierarchy.GetDirectVassals("PLAYER").Count + "/" +
                 PrototypeVassalRules.GetMaxVassals(player.rank) + "\n" +
                 string.Join("\n", summaries.ToArray());
         }
