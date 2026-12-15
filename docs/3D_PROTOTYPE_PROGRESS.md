@@ -999,3 +999,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 273. The pass runs before war-conclusion diplomacy processing and before campaign army movement, preventing stale subordinate war parties from reaching later phases.
 - 274. Ordinary AI peace without a hierarchy change remains safe: the reconciliation pass only closes wars whose signatories are no longer sovereign or whose sides now share a realm.
 - 275. Cleanup events are added to the campaign chronicle and existing war records are reused. Static source checks only; Unity compilation and multi-war AI submission regression remain pending.
+
+
+## Foundations 276–280 — queued war save/load continuity
+
+- 276. Removed the restore-time rule that rejected every campaign save containing more than one active war per faction.
+- 277. This aligns save validation with the campaign's existing deterministic queue scheduler, which intentionally supports legacy overlapping wars while assigning each AI sovereign only its primary front at a time.
+- 278. Multiple independent AI wars against the player can now also survive restore; the player is not incorrectly treated as a single-front AI army.
+- 279. Duplicate active war pairs, missing signatories, invalid score ranges, invalid outcomes, and impossible concluded-war end turns remain rejected.
+- 280. War list order is preserved during restore, retaining the deterministic primary-front ordering used by campaign movement and peace evaluation. Static source checks only; Unity save/load round trips and legacy multi-front fixtures remain pending.
