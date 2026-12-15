@@ -907,8 +907,10 @@ namespace Eldoria
                     ? w.attackerId + "|" + w.defenderId : w.defenderId + "|" + w.attackerId;
                 if (w.isActive && (hierarchy.Find(w.attackerId).isEliminated ||
                     hierarchy.Find(w.defenderId).isEliminated || !pairs.Add(key))) return false;
-                if (w.isActive && w.outcome != PrototypeWarOutcome.Ongoing) return false;
-                if (!w.isActive && w.endedTurn < w.declaredTurn) return false;
+                if (w.isActive && (w.outcome != PrototypeWarOutcome.Ongoing ||
+                    w.endedTurn != -1)) return false;
+                if (!w.isActive && (w.endedTurn < w.declaredTurn ||
+                    w.outcome == PrototypeWarOutcome.Ongoing)) return false;
                 copy.Add(new PrototypeWarRecord {
                     attackerId=w.attackerId, defenderId=w.defenderId, declaredTurn=w.declaredTurn,
                     endedTurn=w.endedTurn, warScore=w.warScore, battleCount=w.battleCount,
