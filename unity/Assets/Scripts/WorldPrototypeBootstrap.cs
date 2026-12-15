@@ -874,13 +874,9 @@ namespace Eldoria.WorldPrototype
 
             woodStock=treasury.wood; stoneStock=treasury.stone; ironStock=treasury.iron;
             foodStock=treasury.food; goldStock=treasury.gold;
-            Vector3 rallyPosition = new Vector3((rally.x + 0.5f) * cellSize,
-                HeightAt((rally.x + 0.5f) * cellSize, (rally.z + 0.5f) * cellSize),
-                (rally.z + 0.5f) * cellSize);
-            army.SetCampaignPosition(rallyPosition);
             army.AddPlayerUnits(force.spearman-oldSpearmen, force.archer-oldArchers,
                 force.cavalry-oldCavalry, force.ram-oldRams, force.catapult-oldCatapults);
-            reason += " Rallied at " + rally.settlementId + ".";
+            reason += " Recruits from " + rally.settlementId + " joined the field army without interrupting its orders.";
             RecordCampaignEvent("PLAYER recruited " + unitType + " at " + rally.settlementId + ".");
             return true;
         }
