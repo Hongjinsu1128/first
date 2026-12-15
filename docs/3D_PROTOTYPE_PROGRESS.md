@@ -466,3 +466,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Recruiting a player garrison immediately refreshes hourly food upkeep using the current field-army composition plus all stationed garrisons.
 - Existing territory save-copy/restore already carries garrison unit counts and settlement growth/defense fields; this pass adds no parallel persistence fields.
 - Unity compilation and in-editor validation remain pending. Verify recruitment at each settlement tier, capacity changes after daily growth and defensive upgrades, garrison-only local defense, field-army movement without garrison transfer, food upkeep immediately after recruitment, AI vassal power comparisons, and save/load persistence.
+
+## Foundation 80 — realm military ranking and frontline garrison casualties
+
+- Added a ranked military comparison to the Military tab. It lists the 12 strongest active factions, with the full active-faction count, and separates field-army power, stationed garrison power, and fortification rating.
+- Realm troop power is calculated as mobile field-army strength plus stationed garrison strength. Fortifications remain a separate defensive rating rather than being misleadingly added to troop counts.
+- AI border-war declarations now compare total realm power, including garrisons, on both sides. The player's realm power passed into AI diplomacy/war evaluation also includes local garrisons.
+- Audited the campaign battle paths: AI-vs-AI frontline battles already combine the defender's local settlement garrison with its field army, then apply battle casualties to the field force and the specific defending tile's garrison. Player frontier defense similarly applies local garrison losses, and applies field-army losses only when the field army is actually within support distance.
+- Player-initiated assaults, raids, and skirmishes already resolve against the target tile's garrison and apply casualties to that tile only. Garrison units are not transferred into the marching army.
+- Siege damage continues to reduce the attacked settlement's walls and defensive works; the comparison display reports those works separately.
+- Unity compilation, runtime battle validation, and save/load regression checks remain pending. Verify the top-12 ranking against faction ownership, war declaration thresholds with and without garrisons, local-only garrison casualty application, field-army support-distance behavior, and persistence after battle.
