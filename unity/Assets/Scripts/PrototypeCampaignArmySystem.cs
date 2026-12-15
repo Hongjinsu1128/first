@@ -33,6 +33,7 @@ namespace Eldoria
         public bool playerArmyEngaged;
         public int capturedX, capturedZ;
         public int supportingVassals;
+        public string supportingVassalIds;
         public int garrisonCasualties, garrisonSurvivors;
         public int siegeWallDamage, siegeBuildingDamage;
         public bool armyRetreated;
@@ -221,6 +222,9 @@ namespace Eldoria
                     attackerId=war.attackerId, defenderId=war.defenderId, winner=combat.winner,
                     attackerLoss=combat.attackerLoss, defenderLoss=combat.defenderLoss,
                     supportingVassals=attackerDispatches.Count + defenderDispatches.Count,
+                    supportingVassalIds=GetDispatchFactionIds(attackerDispatches) +
+                        (attackerDispatches.Count > 0 && defenderDispatches.Count > 0 ? ", " : string.Empty) +
+                        GetDispatchFactionIds(defenderDispatches),
                     garrisonCasualties=Mathf.Max(0, garrisonBefore -
                         battleTile.garrisonSpearmen - battleTile.garrisonArchers),
                     garrisonSurvivors=battleTile.garrisonSpearmen + battleTile.garrisonArchers,
@@ -350,6 +354,12 @@ namespace Eldoria
                     };
 
                 int garrisonBefore = playerBorder.garrisonSpearmen + playerBorder.garrisonArchers;
+                List<PrototypeVassalDispatchRecord> playerDispatches;
+                PrototypeForce playerVassalSupport = PrepareVassalStrike(hierarchy, nations, wars,
+                    "PLAYER", war.attackerId, currentTurn, territory.seed, out playerDispatches);
+                AddForce(defenderForce, playerVassalSupport);
+                result.supportingVassals = playerDispatches.Count;
+                result.supportingVassalIds = GetDispatchFactionIds(playerDispatches);
                 string terrain = TerrainName(playerBorder.terrainClass);
                 PrototypeForce attackerForce = ToForce(attacker);
                 PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
@@ -357,6 +367,7 @@ namespace Eldoria
                     playerBorder.buildingLevel, playerBorder.loyalty, terrain,
                     playerBorder.garrisonSpearmen + playerBorder.garrisonArchers > 0);
                 ApplyLoss(attacker, combat.attackerLoss);
+                ApplyVassalStrikeLosses(playerDispatches, nations, combat.defenderLoss);
                 defenderForce.ApplyLoss(combat.defenderLoss);
                 result.winner = combat.winner;
                 result.attackerLoss = combat.attackerLoss;
@@ -640,8 +651,9 @@ namespace Eldoria
                 if (member == null || member.isPlayer || member.isEliminated ||
                     member.factionId == realmId || member.IsIndependent) continue;
                 PrototypeWarRecord memberWar = wars.GetActiveWarForFaction(hierarchy, member.factionId);
-                if (memberWar == null || memberWar.attackerId != realmId ||
-                    memberWar.defenderId != opponentId) continue;
+                if (memberWar == null ||
+                    !((memberWar.attackerId == realmId && memberWar.defenderId == opponentId) ||
+                      (memberWar.defenderId == realmId && memberWar.attackerId == opponentId))) continue;
                 PrototypeAiNationState nation = FindNation(nations, member.factionId);
                 if (nation == null || nation.MilitaryStrength < 18) continue;
 
@@ -703,6 +715,16 @@ namespace Eldoria
             if (target == null || extra == null) return;
             target.spearman += extra.spearman; target.archer += extra.archer;
             target.cavalry += extra.cavalry; target.ram += extra.ram; target.catapult += extra.catapult;
+        }
+
+        private static string GetDispatchFactionIds(List<PrototypeVassalDispatchRecord> dispatches)
+        {
+            if (dispatches == null || dispatches.Count == 0) return string.Empty;
+            var ids = new List<string>();
+            for (int i = 0; i < dispatches.Count; i++)
+                if (dispatches[i] != null && !string.IsNullOrEmpty(dispatches[i].factionId))
+                    ids.Add(dispatches[i].factionId);
+            return string.Join(", ", ids.ToArray());
         }
 
         private static int GetDispatchSurvivorStrength(List<PrototypeVassalDispatchRecord> dispatches,
