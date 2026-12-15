@@ -180,13 +180,34 @@ namespace Eldoria.Editor
             bool battleResolved = battles.Count == 1 && battles[0].winner == "attacker";
             Check(battleResolved, "AI armies march to the frontier and resolve a deterministic battle");
             if (!battleResolved) return;
-            PrototypeTerritoryTile capturedTile = territory.GetTile(battles[0].capturedX, battles[0].capturedZ);
-            Check(battles[0].territoryCaptured && capturedTile != null &&
-                capturedTile.ownerFactionId == "AI_001",
-                "A victorious army captures a connected non-capital border tile");
+            bool frontierCaptured = false;
+            int capturedX = -1, capturedZ = -1;
+            int assaultBattles = battles.Count;
+            for (int turn = 2; turn <= 100 && !frontierCaptured; turn++)
+            {
+                List<PrototypeCampaignBattleResult> hourlyBattles = armies.AdvanceHour(
+                    hierarchy, territory, simulation.Nations, wars, turn);
+                assaultBattles += hourlyBattles.Count;
+                for (int battle = 0; battle < hourlyBattles.Count; battle++)
+                {
+                    if (!hourlyBattles[battle].territoryCaptured) continue;
+                    frontierCaptured = true;
+                    capturedX = hourlyBattles[battle].capturedX;
+                    capturedZ = hourlyBattles[battle].capturedZ;
+                    break;
+                }
+            }
+            PrototypeTerritoryTile capturedTile = frontierCaptured
+                ? territory.GetTile(capturedX, capturedZ) : null;
+            Check(frontierCaptured && capturedTile != null &&
+                capturedTile.ownerFactionId == "AI_001" && !capturedTile.isCapital &&
+                territory.HasConnectedOwnership("AI_001") &&
+                territory.HasConnectedOwnership("AI_002"),
+                "A victorious army completes the assault, breaks the garrison and captures a connected non-capital border tile after loyalty reaches zero (battles " +
+                assaultBattles + ", captured " + frontierCaptured + ")");
             PrototypeWarRecord campaignWar = wars.GetActiveWar("AI_001", "AI_002");
-            Check(campaignWar != null && campaignWar.warScore == 10,
-                "Campaign battle result updates war score");
+            Check(campaignWar != null && campaignWar.warScore >= 10,
+                "Campaign battle and territorial results accumulate war score");
             if (campaignWar == null) return;
 
             var saved = armies.CreateSaveCopy();
