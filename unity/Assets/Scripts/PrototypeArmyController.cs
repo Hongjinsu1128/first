@@ -861,8 +861,15 @@ namespace Eldoria.WorldPrototype
         {
             GUILayout.Label("FIELD COMMAND", campaignSectionStyle);
             GUILayout.Label("Select your army, move across friendly land, then click a hostile frontier tile during war to raid, skirmish, or besiege it.", campaignMutedStyle);
-            GUILayout.Label("YOUR FORCE  S:" + playerForce.spearman + "  A:" + playerForce.archer +
+            GUILayout.Label("YOUR FIELD ARMY  S:" + playerForce.spearman + "  A:" + playerForce.archer +
                 "  C:" + playerForce.cavalry + "  R:" + playerForce.ram + "  T:" + playerForce.catapult, campaignBodyStyle);
+            if (worldBootstrap != null)
+            {
+                GUILayout.Label("REALM MILITARY POWER  " + worldBootstrap.GetPlayerTotalMilitaryStrength() +
+                    "  |  GARRISON " + worldBootstrap.GetPlayerGarrisonMilitaryStrength() +
+                    "  |  FORTIFICATIONS " + worldBootstrap.GetPlayerFortificationRating(), campaignBodyStyle);
+                GUILayout.Label("Garrisons defend their own settlements; only the field army marches and campaigns.", campaignMutedStyle);
+            }
             GUILayout.Label("BATTLE ORDER", campaignSectionStyle);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(selectedCommand == "raid" ? "Raid ✓" : "1 Raid", campaignButtonStyle)) SetCommand("raid");
