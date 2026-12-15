@@ -885,6 +885,48 @@ namespace Eldoria
             return true;
         }
 
+        public int GetFactionGarrisonUpkeep(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || tiles == null) return 0;
+            int upkeep = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                upkeep += Mathf.Max(0, tile.garrisonSpearmen) + Mathf.Max(0, tile.garrisonArchers);
+            }
+            return upkeep;
+        }
+
+        public int GetSettlementGarrisonCount(string factionId, int x, int z)
+        {
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) return 0;
+            return Mathf.Max(0, tile.garrisonSpearmen) + Mathf.Max(0, tile.garrisonArchers);
+        }
+
+        public bool TryRecruitSettlementGarrison(string factionId, int x, int z, bool archers,
+            int availableFood, int availableIron, int availableGold,
+            out int recruited, out int foodCost, out int ironCost, out int goldCost)
+        {
+            recruited = foodCost = ironCost = goldCost = 0;
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) return false;
+            int total = Mathf.Max(0, tile.garrisonSpearmen) + Mathf.Max(0, tile.garrisonArchers);
+            int tier = Mathf.Clamp(tile.settlementTier, 1, 4);
+            int capacity = tier == 1 ? 12 : tier == 2 ? 30 : tier == 3 ? 60 : 100;
+            int company = archers ? 3 : 4;
+            if (total + company > capacity) return false;
+            foodCost = archers ? 24 : 20;
+            ironCost = archers ? 9 : 6;
+            goldCost = archers ? 18 : 14;
+            if (availableFood < foodCost || availableIron < ironCost || availableGold < goldCost) return false;
+            if (archers) tile.garrisonArchers += company;
+            else tile.garrisonSpearmen += company;
+            recruited = company;
+            return true;
+        }
+
         public bool TryUpgradeSettlementFacility(string factionId, int x, int z, int facility)
         {
             PrototypeTerritoryTile tile = GetTile(x, z);
