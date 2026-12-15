@@ -1663,7 +1663,7 @@ namespace Eldoria.WorldPrototype
                  save.pendingCampaignAttackX >= save.territoryWidth ||
                  save.pendingCampaignAttackZ >= save.territoryHeight || !save.hasArmyDestination))
                 return false;
-            if (save.saveVersion >= 5 && save.hasGarrisonState &&
+            if (save.hasGarrisonState &&
                 (float.IsNaN(save.garrisonPosition.x) || float.IsNaN(save.garrisonPosition.y) ||
                  float.IsNaN(save.garrisonPosition.z) || float.IsInfinity(save.garrisonPosition.x) ||
                  float.IsInfinity(save.garrisonPosition.y) || float.IsInfinity(save.garrisonPosition.z) ||
@@ -1863,6 +1863,8 @@ namespace Eldoria.WorldPrototype
                  save.enemyRam < 0 || save.enemyCatapult < 0 || save.enemyWallLevel < 0 ||
                  save.enemyBuildingLevel < 0 || save.enemyLoyalty < 0 || save.enemyLoyalty > 100 ||
                  save.enemyInitialForceTotal < 0))
+                return false;
+            if ((save.hasArmyDestination || save.hasPendingCampaignAttack) && !save.hasArmyState)
                 return false;
             if (save.hasArmyState && (float.IsNaN(save.armyPosition.x) ||
                 float.IsNaN(save.armyPosition.y) || float.IsNaN(save.armyPosition.z) ||
