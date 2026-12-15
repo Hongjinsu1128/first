@@ -893,24 +893,31 @@ namespace Eldoria
             return true;
         }
 
+        private static int ClampLongToInt(long value)
+        {
+            if (value > int.MaxValue) return int.MaxValue;
+            if (value < int.MinValue) return int.MinValue;
+            return (int)value;
+        }
+
         public int GetFactionGarrisonUpkeep(string factionId)
         {
             if (string.IsNullOrEmpty(factionId) || tiles == null) return 0;
-            int upkeep = 0;
+            long upkeep = 0;
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
-                upkeep += Mathf.Max(0, tile.garrisonSpearmen) + Mathf.Max(0, tile.garrisonArchers);
+                upkeep += (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
             }
-            return upkeep;
+            return ClampLongToInt(upkeep);
         }
 
         public int GetSettlementGarrisonCount(string factionId, int x, int z)
         {
             PrototypeTerritoryTile tile = GetTile(x, z);
             if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) return 0;
-            return Mathf.Max(0, tile.garrisonSpearmen) + Mathf.Max(0, tile.garrisonArchers);
+            return ClampLongToInt((long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers));
         }
 
         /// <summary>
@@ -934,28 +941,28 @@ namespace Eldoria
         public int GetFactionGarrisonMilitaryStrength(string factionId)
         {
             if (string.IsNullOrEmpty(factionId) || tiles == null) return 0;
-            float strength = 0f;
+            double strength = 0d;
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
-                strength += Mathf.Max(0, tile.garrisonSpearmen);
-                strength += Mathf.Max(0, tile.garrisonArchers) * 1.2f;
+                strength += Math.Max(0, tile.garrisonSpearmen);
+                strength += Math.Max(0, tile.garrisonArchers) * 1.2d;
             }
-            return Mathf.RoundToInt(strength);
+            return ClampLongToInt((long)Math.Round(Math.Min(int.MaxValue, strength)));
         }
 
         public int GetFactionFortificationRating(string factionId)
         {
             if (string.IsNullOrEmpty(factionId) || tiles == null) return 0;
-            int rating = 0;
+            long rating = 0;
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
-                rating += Mathf.Max(0, tile.wallLevel) * 3 + Mathf.Max(0, tile.buildingLevel) * 4;
+                rating += (long)Math.Max(0, tile.wallLevel) * 3L + (long)Math.Max(0, tile.buildingLevel) * 4L;
             }
-            return rating;
+            return ClampLongToInt(rating);
         }
 
         public bool TryRecruitSettlementGarrison(string factionId, int x, int z, bool archers,
@@ -965,7 +972,7 @@ namespace Eldoria
             recruited = foodCost = ironCost = goldCost = 0;
             PrototypeTerritoryTile tile = GetTile(x, z);
             if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) return false;
-            int total = Mathf.Max(0, tile.garrisonSpearmen) + Mathf.Max(0, tile.garrisonArchers);
+            long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
             int capacity = GetSettlementGarrisonCapacity(tile);
             int company = archers ? 3 : 4;
             if (total + company > capacity) return false;
@@ -994,7 +1001,7 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
                 int capacity = GetSettlementGarrisonCapacity(tile);
-                int total = Mathf.Max(0, tile.garrisonSpearmen) + Mathf.Max(0, tile.garrisonArchers);
+                long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
                 if (total + company > capacity) continue;
                 int exposedEdges = CountHostileAdjacentEdges(tile, factionId);
                 int priority = exposedEdges * 100 - total * 4 +
