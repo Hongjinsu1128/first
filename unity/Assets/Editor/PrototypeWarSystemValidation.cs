@@ -78,6 +78,16 @@ namespace Eldoria.Editor
                 aiSimulation.Nations, 100, 6);
             Check(aiWars.GetActiveWar("AI_001", "AI_002") != null,
                 "AI autonomously declares war when a strong border advantage exists");
+            PrototypeWarRecord eliminationWar = aiWars.GetActiveWar("AI_001", "AI_002");
+            aiWars.ConcludeWarsForEliminatedFaction("AI_002", 101);
+            Check(eliminationWar != null && !eliminationWar.isActive &&
+                eliminationWar.outcome == PrototypeWarOutcome.AttackerVictory &&
+                eliminationWar.endedTurn == 101 && aiWars.CountActiveWars() == 0,
+                "Eliminating a defending faction concludes its active war as attacker victory");
+            aiWars.ConcludeWarsForEliminatedFaction("AI_002", 105);
+            Check(eliminationWar != null && eliminationWar.endedTurn == 101 &&
+                aiWars.Wars.Count == 1,
+                "Repeated elimination cleanup preserves the original war conclusion and history");
             var independenceHierarchy = new PrototypeFactionHierarchy();
             independenceHierarchy.CreateStartingFactions(45);
             independenceHierarchy.SetFactionProgress("AI_001", 3, 1, 300, 2, 0);
