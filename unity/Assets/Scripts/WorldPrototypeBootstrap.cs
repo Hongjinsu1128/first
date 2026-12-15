@@ -1867,9 +1867,10 @@ namespace Eldoria.WorldPrototype
             {
                 PrototypeFaction faction = factionHierarchy.Factions[i];
                 if (faction == null || !territoryWorld.factionIds.Contains(faction.factionId) ||
-                    faction.isEliminated != territoryWorld.IsFactionEliminated(faction.factionId)) return false;
+                    faction.isEliminated != territoryWorld.IsFactionEliminated(faction.factionId) ||
+                    !territoryWorld.HasValidFactionTerritory(faction.factionId)) return false;
             }
-            return true;
+            return territoryWorld.HasValidTerritoryOwnership();
         }
 
         public string GetFactionHierarchySummary()
