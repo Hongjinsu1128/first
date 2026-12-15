@@ -228,7 +228,8 @@ namespace Eldoria.WorldPrototype
                         RecordCampaignEvent(battle.attackerId + " fought " + battle.defenderId +
                             "; " + battle.winner +
                             (battle.supportingVassals > 0 ? " / VASSAL LEVIES " + battle.supportingVassalIds +
-                                " / LEVY RATIONS -" + battle.vassalFoodSpent : string.Empty) +
+                                " / LEVY RATIONS -" + battle.vassalFoodSpent +
+                                " / VASSAL LOSSES -" + battle.vassalCasualties : string.Empty) +
                             " / LOCAL GARRISON -" + battle.garrisonCasualties +
                             " (" + battle.garrisonSurvivors + " remain)" +
                             (battle.siegeWallDamage > 0 || battle.siegeBuildingDamage > 0
