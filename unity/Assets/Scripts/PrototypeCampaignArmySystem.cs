@@ -209,7 +209,7 @@ namespace Eldoria
                         attackerArmy.order = PrototypeCampaignArmyOrder.Occupy;
                         result.territoryCaptured = true; result.capturedX = dx; result.capturedZ = dz;
                         PrototypeTerritoryTile captured = territory.GetTile(dx, dz);
-                        wars.AddWarScore(war.attackerId, war.defenderId, GetCaptureWarScore(captured));
+                        wars.AddTerritorialWarScore(war.attackerId, war.defenderId, GetCaptureWarScore(captured));
                         if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) attacker.prestige += 12;
                         if (defenderEliminated)
                         {
@@ -231,7 +231,7 @@ namespace Eldoria
                         defenderArmy.order = PrototypeCampaignArmyOrder.Occupy;
                         result.territoryCaptured = true; result.capturedX = ax; result.capturedZ = az;
                         PrototypeTerritoryTile captured = territory.GetTile(ax, az);
-                        wars.AddWarScore(war.defenderId, war.attackerId, GetCaptureWarScore(captured));
+                        wars.AddTerritorialWarScore(war.defenderId, war.attackerId, GetCaptureWarScore(captured));
                         if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) defender.prestige += 12;
                         if (attackerEliminated)
                         {
@@ -359,7 +359,7 @@ namespace Eldoria
                     {
                         result.territoryCaptured = true;
                         result.capturedX = px; result.capturedZ = pz;
-                        wars.AddWarScore(war.attackerId, "PLAYER",
+                        wars.AddTerritorialWarScore(war.attackerId, "PLAYER",
                             GetCaptureWarScore(playerBorder));
                         attackerArmy.tileX = px; attackerArmy.tileZ = pz;
                         attackerArmy.order = PrototypeCampaignArmyOrder.Occupy;
@@ -380,7 +380,7 @@ namespace Eldoria
                         {
                             result.territoryCaptured = true;
                             result.capturedX = ax; result.capturedZ = az;
-                            wars.AddWarScore("PLAYER", war.attackerId,
+                            wars.AddTerritorialWarScore("PLAYER", war.attackerId,
                                 GetCaptureWarScore(territory.GetTile(ax, az)));
                             if (attackerEliminated)
                             {
