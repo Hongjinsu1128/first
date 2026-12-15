@@ -19,6 +19,9 @@ namespace Eldoria.Editor
                 !world.HasValidTerritoryOwnership())
                 return false;
 
+            PrototypeTerritoryTile attackerCapital = FindCapital(world, attackerId);
+            if (attackerCapital == null) return false;
+
             int blockX = -1, blockZ = -1, capitalIndex = -1, borderIndex = -1;
             for (int z = 1; z < world.height - 2 && blockX < 0; z++)
             for (int x = 1; x < world.width - 2 && blockX < 0; x++)
@@ -29,6 +32,7 @@ namespace Eldoria.Editor
                 };
                 bool available = true;
                 var frontier = new List<int>(4);
+                int capitalFrontierIndex = -1;
                 for (int i = 0; i < block.Length; i++)
                 {
                     PrototypeTerritoryTile tile = block[i];
@@ -40,13 +44,19 @@ namespace Eldoria.Editor
                         available = false;
                         break;
                     }
-                    if (TouchesFaction(world, tile, attackerId)) frontier.Add(i);
+                    if (TouchesFaction(world, tile, attackerId))
+                    {
+                        frontier.Add(i);
+                        if (TouchesTile(tile, attackerCapital) && capitalFrontierIndex < 0)
+                            capitalFrontierIndex = i;
+                    }
                 }
-                if (!available || frontier.Count < 2) continue;
+                if (!available || capitalFrontierIndex < 0 || frontier.Count < 2) continue;
                 blockX = x;
                 blockZ = z;
-                capitalIndex = frontier[0];
-                borderIndex = frontier[1];
+                capitalIndex = capitalFrontierIndex;
+                for (int i = 0; i < frontier.Count; i++)
+                    if (frontier[i] != capitalIndex) { borderIndex = frontier[i]; break; }
             }
             if (blockX < 0) return false;
 
@@ -112,6 +122,20 @@ namespace Eldoria.Editor
 
             return world.AreFactionsAdjacent(attackerId, defenderId) &&
                 world.HasValidTerritoryOwnership();
+        }
+
+        private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
+        {
+            for (int i = 0; i < world.tiles.Count; i++)
+                if (world.tiles[i] != null && world.tiles[i].isCapital &&
+                    world.tiles[i].ownerFactionId == factionId) return world.tiles[i];
+            return null;
+        }
+
+        private static bool TouchesTile(PrototypeTerritoryTile tile, PrototypeTerritoryTile target)
+        {
+            return tile != null && target != null &&
+                System.Math.Abs(tile.x - target.x) + System.Math.Abs(tile.z - target.z) == 1;
         }
 
         private static bool TouchesFaction(PrototypeTerritoryWorld world,
