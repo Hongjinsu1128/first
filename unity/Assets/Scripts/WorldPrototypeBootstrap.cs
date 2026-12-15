@@ -691,6 +691,24 @@ namespace Eldoria.WorldPrototype
             return territoryWorld == null ? null : territoryWorld.GetTile(x, z);
         }
 
+        public bool IsPlayerRealmFaction(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || factionHierarchy == null) return false;
+            var visited = new HashSet<string>();
+            string currentId = factionId;
+            int maximumDepth = factionHierarchy.Factions == null ? 0 : factionHierarchy.Factions.Count;
+            for (int depth = 0; depth <= maximumDepth; depth++)
+            {
+                if (currentId == "PLAYER") return true;
+                if (!visited.Add(currentId)) return false;
+                PrototypeFaction faction = factionHierarchy.Find(currentId);
+                if (faction == null || faction.isEliminated || string.IsNullOrEmpty(faction.overlordId))
+                    return false;
+                currentId = faction.overlordId;
+            }
+            return false;
+        }
+
         public bool TryMovePlayerArmyToSelectedTile(out string reason)
         {
             if (!IsCampaignRunning() || territoryWorld == null ||
@@ -700,9 +718,9 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
             PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
-            if (tile == null || !tile.isLand || tile.ownerFactionId != "PLAYER")
+            if (tile == null || !tile.isLand || !IsPlayerRealmFaction(tile.ownerFactionId))
             {
-                reason = "Field armies can use this command only for player-owned land. Select an enemy frontier to attack.";
+                reason = "Field armies can use this command only for your realm's land. Select an enemy frontier to attack.";
                 return false;
             }
             PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
@@ -728,7 +746,7 @@ namespace Eldoria.WorldPrototype
             int tileZ = Mathf.FloorToInt(worldZ / safeCellSize);
             PrototypeTerritoryTile tile = territoryWorld.GetTile(tileX, tileZ);
             if (tile == null || !tile.isLand) return false;
-            if (tile.ownerFactionId == "PLAYER") return true;
+            if (IsPlayerRealmFaction(tile.ownerFactionId)) return true;
 
             return allowEnemyFrontier &&
                 IsPlayerAtWarWith(tile.ownerFactionId) &&
