@@ -24,6 +24,8 @@ namespace Eldoria
         [Range(0, 100)] public int settlementProsperity = 50;
         // 0 agriculture, 1 forestry, 2 mining, 3 trade, 4 pastoral.
         [Range(-1, 4)] public int settlementSpecialization = -1;
+        // Visible and economic development of the settlement's built-up area.
+        [Range(0, 5)] public int settlementDevelopmentLevel = 1;
         public string familyHeirloomId;
         public string heirloomOwnerFactionId;
         public string imperialHeirloomId;
@@ -129,6 +131,7 @@ namespace Eldoria
                 capital.settlementPopulation = 15000;
                 capital.settlementProsperity = 72;
                 capital.settlementSpecialization = DetermineSettlementSpecialization(capital);
+                capital.settlementDevelopmentLevel = 4;
                 capitals.Add(best);
             }
             return SeedInitialRealms() && PlaceFamilyHeirloomSites() && PlaceImperialHeirloomSites();
@@ -184,6 +187,7 @@ namespace Eldoria
                 town.settlementPopulation = 2800;
                 town.settlementProsperity = 58;
                 town.settlementSpecialization = DetermineSettlementSpecialization(town);
+                town.settlementDevelopmentLevel = 2;
                 town.garrisonSpearmen = 6;
                 town.garrisonArchers = 3;
                 town.wallLevel = 1;
@@ -228,6 +232,13 @@ namespace Eldoria
                 tile.settlementPopulation += growth;
                 tile.settlementProsperity = Mathf.Clamp(tile.settlementProsperity +
                     (support >= 2 ? 1 : support == 0 ? -1 : 0), 0, 100);
+
+                int nextDevelopment = Mathf.Clamp(1 + tile.settlementTier + tile.settlementProsperity / 35, 1, 5);
+                if (tile.settlementDevelopmentLevel != nextDevelopment)
+                {
+                    tile.settlementDevelopmentLevel = nextDevelopment;
+                    changed = true;
+                }
 
                 int nextTier = tile.settlementTier;
                 if (tile.settlementTier == 1 && tile.settlementPopulation >= 900) nextTier = 2;
@@ -330,6 +341,7 @@ namespace Eldoria
                 site.settlementPopulation = 420;
                 site.settlementProsperity = 46;
                 site.settlementSpecialization = DetermineSettlementSpecialization(site);
+                site.settlementDevelopmentLevel = 1;
                 site.familyHeirloomId = "FAMILY_" + relic.ToString("D3");
                 sites.Add(best);
             }
@@ -760,6 +772,7 @@ namespace Eldoria
             established.settlementPopulation = 420;
             established.settlementProsperity = 50;
             established.settlementSpecialization = DetermineSettlementSpecialization(established);
+            established.settlementDevelopmentLevel = 1;
             return true;
         }
 
@@ -808,13 +821,14 @@ namespace Eldoria
                     if (tile.settlementSpecialization < 0 || tile.settlementSpecialization > 4)
                         tile.settlementSpecialization = DetermineSettlementSpecialization(tile);
                     int scale = Mathf.Clamp(tile.settlementTier, 1, 4);
+                    int development = Mathf.Clamp(tile.settlementDevelopmentLevel, 1, 5);
                     switch (tile.settlementSpecialization)
                     {
-                        case 0: production.food += scale * 2; break;
-                        case 1: production.wood += scale * 2; break;
-                        case 2: production.stone += scale; production.iron += scale; break;
-                        case 3: production.gold += scale * 2; production.food += scale; break;
-                        case 4: production.food += scale; production.gold += Mathf.Max(1, scale / 2); break;
+                        case 0: production.food += scale * 2 + development; break;
+                        case 1: production.wood += scale * 2 + development; break;
+                        case 2: production.stone += scale + development / 2; production.iron += scale + development / 2; break;
+                        case 3: production.gold += scale * 2 + development; production.food += scale; break;
+                        case 4: production.food += scale + development; production.gold += Mathf.Max(1, scale / 2); break;
                     }
                 }
             }
@@ -969,7 +983,8 @@ namespace Eldoria
                     wallLevel=t.wallLevel, buildingLevel=t.buildingLevel, loyalty=t.loyalty,
                     settlementId=t.settlementId, settlementTier=t.settlementTier,
                     settlementPopulation=t.settlementPopulation, settlementProsperity=t.settlementProsperity,
-                    settlementSpecialization=t.settlementSpecialization, familyHeirloomId=t.familyHeirloomId,
+                    settlementSpecialization=t.settlementSpecialization,
+                    settlementDevelopmentLevel=t.settlementDevelopmentLevel, familyHeirloomId=t.familyHeirloomId,
                     heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
                 });
@@ -1021,6 +1036,7 @@ namespace Eldoria
                     t.settlementTier < 0 || t.settlementTier > 4 || t.settlementPopulation < 0 ||
                     t.settlementProsperity < 0 || t.settlementProsperity > 100 ||
                     t.settlementSpecialization < -1 || t.settlementSpecialization > 4 ||
+                    t.settlementDevelopmentLevel < 0 || t.settlementDevelopmentLevel > 5 ||
                     (!string.IsNullOrEmpty(t.ownerFactionId) && !ids.Contains(t.ownerFactionId)) ||
                     (t.isCapital && (!t.isLand || string.IsNullOrEmpty(t.ownerFactionId) ||
                      !capitals.Add(t.ownerFactionId))) || (!t.isLand && !string.IsNullOrEmpty(t.ownerFactionId)) ||
