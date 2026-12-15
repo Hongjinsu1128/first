@@ -423,4 +423,5 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Each action displays the current facility level and its calculated upgrade costs; clicking invokes the existing authoritative upgrade API, which validates ownership, level cap, and available resources before charging the player.
 - The HUD is attached automatically by the world bootstrap and uses Unity's built-in IMGUI, avoiding a new UI package dependency. It is an initial functional interface; final visual polish and responsive layout should be reviewed in the Unity editor.
 - Added a read-only selected-facility-level accessor to keep UI presentation separate from territory data ownership.
+- Added dedicated capital economic-district visuals: upgraded farms, lumberyards, quarries, mines, markets, and pastures now appear as distinct structures around the player's hilltop keep and refresh immediately after a successful capital upgrade.
 - Unity editor compilation, interaction, save/load, and screen-resolution testing remain pending; source has not been executed in Unity in this environment.
