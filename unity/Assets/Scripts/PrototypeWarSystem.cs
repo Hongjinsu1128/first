@@ -605,6 +605,8 @@ namespace Eldoria
             for (int i = 0; i < active.Count; i++)
             {
                 PrototypeWarRecord war = active[i];
+                if (GetActiveWarForFaction(hierarchy, war.attackerId) != war ||
+                    GetActiveWarForFaction(hierarchy, war.defenderId) != war) continue;
                 PrototypeFaction a = hierarchy.Find(war.attackerId);
                 PrototypeFaction b = hierarchy.Find(war.defenderId);
                 if (a == null || b == null || a.isPlayer || b.isPlayer ||
