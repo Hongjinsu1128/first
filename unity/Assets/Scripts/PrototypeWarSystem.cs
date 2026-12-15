@@ -388,12 +388,28 @@ namespace Eldoria
                 PrototypeFaction a = hierarchy.Find(war.attackerId);
                 PrototypeFaction b = hierarchy.Find(war.defenderId);
                 if (a == null || b == null || a.isPlayer || b.isPlayer ||
-                    a.isEliminated || b.isEliminated || Mathf.Abs(war.warScore) < 20)
-                    continue;
+                    a.isEliminated || b.isEliminated) continue;
+
+                int warDuration = Mathf.Max(0, currentTurn - war.declaredTurn);
                 string reason;
-                if (TryConcludePeaceWithBorderTransfer(war.attackerId, war.defenderId,
-                    territory, currentTurn, out reason))
-                    concluded.Add(war.attackerId + " / " + war.defenderId + ": " + reason);
+                if (Mathf.Abs(war.warScore) >= 20)
+                {
+                    if (TryConcludePeaceWithBorderTransfer(war.attackerId, war.defenderId,
+                        territory, currentTurn, out reason))
+                        concluded.Add(war.attackerId + " / " + war.defenderId + ": " + reason);
+                    else if (warDuration >= 72 &&
+                        TryConcludePeace(war.attackerId, war.defenderId, territory,
+                            -1, -1, currentTurn, out reason))
+                        concluded.Add(war.attackerId + " / " + war.defenderId +
+                            ": prolonged war ended without a safe border transfer.");
+                }
+                else if (warDuration >= 48 &&
+                    TryConcludePeace(war.attackerId, war.defenderId, territory,
+                        -1, -1, currentTurn, out reason))
+                {
+                    concluded.Add(war.attackerId + " / " + war.defenderId +
+                        ": stalemate peace after " + warDuration + " campaign hours.");
+                }
             }
             return concluded;
         }
