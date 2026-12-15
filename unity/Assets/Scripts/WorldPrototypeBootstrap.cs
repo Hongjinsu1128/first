@@ -1517,7 +1517,10 @@ namespace Eldoria.WorldPrototype
         {
             if (territoryWorld == null || factionHierarchy == null ||
                 aiNationSimulation == null || warSystem == null || diplomacySystem == null ||
-                campaignArmySystem == null || !TerritoryRosterMatchesHierarchy())
+                campaignArmySystem == null || regionEconomies == null || regionEconomies.Length != 9 ||
+                prototypeRegionOwners == null || prototypeRegionOwners.Length != 9 ||
+                fractionalProduction == null || fractionalProduction.Length != 5 ||
+                campaignChronicle == null || !TerritoryRosterMatchesHierarchy())
             {
                 Debug.LogWarning("ELDORIA: campaign save skipped because the world state is incomplete or inconsistent.");
                 return false;
