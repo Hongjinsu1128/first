@@ -917,3 +917,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 228. This closes wars whose signatories just lost sovereign status before campaign army movement or player-frontier battle processing can use stale war records.
 - 229. The second reconciliation is conditional on an accepted vassal offer, avoiding redundant scans on ordinary hours.
 - 230. Diplomacy relation reconciliation still follows the hierarchy change, keeping treaty and war cleanup aligned in the same turn. Static source checks only; Unity compilation and autonomous vassal-offer war-transition tests remain pending.
+
+
+## Foundations 231–235 — player-frontier primary-war scheduling
+
+- 231. AI attacks against the player's frontier now verify that the attacking AI sovereign's war is its primary active campaign front.
+- 232. If an AI faction is already committed to an earlier AI-vs-AI war, its later player-frontier war waits instead of reusing the same field army in parallel.
+- 233. The player's own sovereign may still face multiple independent AI attackers in the same campaign period because each attacker has its own field army.
+- 234. Once an earlier AI war concludes, the queued player-frontier war becomes eligible automatically through the existing ordered active-war lookup.
+- 235. AI-vs-AI battles, AI peace decisions, and AI attacks on the player now share the same primary-front scheduling rule. Static source checks only; Unity compilation and multi-front transition playtests remain pending.
