@@ -717,7 +717,8 @@ namespace Eldoria.WorldPrototype
             return army.TryIssueMoveOrder(destination, out reason);
         }
 
-        public bool IsPlayerOwnedLandAtWorldPosition(float worldX, float worldZ)
+        public bool IsPlayerArmyRouteTileAllowedAtWorldPosition(
+            float worldX, float worldZ, bool allowEnemyFrontier)
         {
             if (territoryWorld == null || float.IsNaN(worldX) || float.IsNaN(worldZ) ||
                 float.IsInfinity(worldX) || float.IsInfinity(worldZ)) return false;
@@ -726,7 +727,12 @@ namespace Eldoria.WorldPrototype
             int tileX = Mathf.FloorToInt(worldX / safeCellSize);
             int tileZ = Mathf.FloorToInt(worldZ / safeCellSize);
             PrototypeTerritoryTile tile = territoryWorld.GetTile(tileX, tileZ);
-            return tile != null && tile.isLand && tile.ownerFactionId == "PLAYER";
+            if (tile == null || !tile.isLand) return false;
+            if (tile.ownerFactionId == "PLAYER") return true;
+
+            return allowEnemyFrontier &&
+                IsPlayerAtWarWith(tile.ownerFactionId) &&
+                IsPlayerBorderTile(tile.ownerFactionId, tileX, tileZ);
         }
 
         public int GetCampaignTileWidth() { return territoryWorld == null ? 0 : territoryWorld.width; }
