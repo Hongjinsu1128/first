@@ -183,17 +183,38 @@ namespace Eldoria
                     PrototypeDiplomacyRelation relation = GetOrCreate(a.factionId, b.factionId);
                     if (relation.treaty != PrototypeTreatyType.None && relation.endTurn >= currentTurn) continue;
                     bool sharedEnemy = wars != null && wars.SharesActiveEnemy(a.factionId, b.factionId);
-                    PrototypeTreatyType desired = sharedEnemy && relation.relationScore >= 40
+                    int doctrineA = GetDiplomaticDoctrine(a.factionId);
+                    int doctrineB = GetDiplomaticDoctrine(b.factionId);
+                    bool mercantile = doctrineA == 1 || doctrineB == 1;
+                    bool martial = doctrineA == 3 || doctrineB == 3;
+                    int allianceThreshold = martial ? 36 : 42;
+                    int tradeThreshold = mercantile ? 20 : (martial ? 32 : 25);
+                    int nonAggressionThreshold = martial ? 20 : 15;
+                    PrototypeTreatyType desired = sharedEnemy &&
+                        relation.relationScore >= allianceThreshold
                         ? PrototypeTreatyType.Alliance
-                        : relation.relationScore >= 25 ? PrototypeTreatyType.TradePact
-                        : relation.relationScore >= 15 ? PrototypeTreatyType.NonAggression
-                        : PrototypeTreatyType.None;
+                        : relation.relationScore >= tradeThreshold ? PrototypeTreatyType.TradePact
+                        : relation.relationScore >= nonAggressionThreshold
+                            ? PrototypeTreatyType.NonAggression
+                            : PrototypeTreatyType.None;
                     if (desired == PrototypeTreatyType.None) continue;
                     relation.treaty = desired;
                     relation.startTurn = Mathf.Max(0, currentTurn);
                     relation.endTurn = relation.startTurn + (desired == PrototypeTreatyType.Alliance ? 36 : 24);
                     relation.lastInteractionTurn = relation.startTurn;
                 }
+            }
+        }
+
+        private static int GetDiplomaticDoctrine(string factionId)
+        {
+            unchecked
+            {
+                uint hash = 2166136261u;
+                if (factionId != null)
+                    for (int i = 0; i < factionId.Length; i++)
+                        hash = (hash ^ factionId[i]) * 16777619u;
+                return (int)(hash % 4u);
             }
         }
 
