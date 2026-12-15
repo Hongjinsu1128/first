@@ -63,6 +63,14 @@ namespace Eldoria.Editor
 
             var simulation = new PrototypeAiNationSimulation();
             simulation.Initialize(hierarchy);
+            PrototypeAiNationState resourceProbe = null;
+            for (int i = 0; i < simulation.Nations.Count; i++)
+                if (simulation.Nations[i] != null && simulation.Nations[i].factionId == "AI_001")
+                    resourceProbe = simulation.Nations[i];
+            if (resourceProbe != null) resourceProbe.wood = int.MaxValue - 2;
+            Check(resourceProbe != null && simulation.AddResources("AI_001",
+                new PrototypeResourceBundle { wood = 10 }) && resourceProbe.wood == int.MaxValue,
+                "AI treasury transfers saturate at the resource limit without wrapping negative");
             for (int i = 0; i < simulation.Nations.Count; i++)
             {
                 PrototypeAiNationState nation = simulation.Nations[i];
