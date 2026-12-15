@@ -67,6 +67,55 @@ namespace Eldoria.Editor
             Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
             Check(world.HasValidTerritoryOwnership(),
                 "Every living starting faction has exactly one capital and connected land ownership");
+            // Capital-loss probe: the defeated realm must inherit a complete capital,
+            // not merely an isCapital flag on an undeveloped tile.
+            var captureProbe = new PrototypeTerritoryWorld {
+                width=16, height=16, seed=seed, turn=12,
+                factionIds=new List<string> { "PLAYER", "AI_001" },
+                eliminatedFactionIds=new List<string>(),
+                tiles=new List<PrototypeTerritoryTile>(16 * 16)
+            };
+            for (int z = 0; z < 16; z++)
+            for (int x = 0; x < 16; x++)
+                captureProbe.tiles.Add(new PrototypeTerritoryTile {
+                    x=x, z=z, isLand=true, terrainClass=0,
+                    ownerFactionId=string.Empty, loyalty=100
+                });
+            PrototypeTerritoryTile playerCapitalProbe = captureProbe.GetTile(4, 4);
+            playerCapitalProbe.ownerFactionId = "PLAYER";
+            playerCapitalProbe.isCapital = true;
+            playerCapitalProbe.settlementId = "CAPITAL_PLAYER";
+            playerCapitalProbe.settlementTier = 4;
+            captureProbe.GetTile(4, 5).ownerFactionId = "PLAYER";
+            captureProbe.GetTile(4, 6).ownerFactionId = "PLAYER";
+            captureProbe.GetTile(5, 4).ownerFactionId = "PLAYER";
+            PrototypeTerritoryTile defeatedCapitalProbe = captureProbe.GetTile(6, 4);
+            defeatedCapitalProbe.ownerFactionId = "AI_001";
+            defeatedCapitalProbe.isCapital = true;
+            defeatedCapitalProbe.settlementId = "CAPITAL_AI_001";
+            defeatedCapitalProbe.settlementTier = 4;
+            PrototypeTerritoryTile replacementCapitalProbe = captureProbe.GetTile(7, 4);
+            replacementCapitalProbe.ownerFactionId = "AI_001";
+            replacementCapitalProbe.settlementId = "TOWN_AI_001";
+            replacementCapitalProbe.settlementTier = 2;
+            replacementCapitalProbe.settlementPopulation = 2800;
+            replacementCapitalProbe.settlementProsperity = 58;
+            captureProbe.GetTile(7, 5).ownerFactionId = "AI_001";
+            captureProbe.GetTile(7, 6).ownerFactionId = "AI_001";
+            bool captureProbeEliminated;
+            bool replacementCaptureSucceeded = captureProbe.TryCaptureCapital(
+                "AI_001", "PLAYER", 6, 4, out captureProbeEliminated);
+            Check(replacementCaptureSucceeded && !captureProbeEliminated &&
+                replacementCapitalProbe.isCapital && replacementCapitalProbe.settlementTier == 4 &&
+                replacementCapitalProbe.settlementPopulation >= 15000 &&
+                replacementCapitalProbe.settlementProsperity >= 72 &&
+                replacementCapitalProbe.settlementDevelopmentLevel >= 4 &&
+                replacementCapitalProbe.garrisonSpearmen >= 12 &&
+                replacementCapitalProbe.garrisonArchers >= 6 &&
+                replacementCapitalProbe.wallLevel >= 2 && replacementCapitalProbe.buildingLevel >= 2,
+                "A realm that loses its capital promotes its replacement into a fully developed capital");
+            Check(captureProbe.HasValidTerritoryOwnership(),
+                "Capital succession preserves connected ownership and exactly one capital per living realm");
             PrototypeTerritoryTile integrityProbe = null;
             for (int i = 0; i < world.tiles.Count; i++)
                 if (world.tiles[i] != null && world.tiles[i].ownerFactionId == "AI_001" &&
