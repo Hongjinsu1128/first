@@ -689,3 +689,14 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 115. Every policy change and peaceful release is written to the campaign chronicle. Eliminating an overlord continues to release its direct vassals through the existing hierarchy cleanup.
 - No new serialized fields were added; all calculations derive from existing hierarchy, holdings, prestige, tribute policy, and discontent fields.
 - Static source checks only. Unity compilation, save/load validation, and runtime campaign playtesting remain pending.
+
+
+## Foundations 116–120 — internal realm influence and political balance
+
+- 116. Added a deterministic political-influence score derived from settlements, regions, prestige, ruler rank, and direct vassal count.
+- 117. Added realm-wide influence aggregation across the complete political-root hierarchy, including nested vassals.
+- 118. AI vassal autonomy now considers relative political influence as well as settlement counts. A highly discontented vassal can secure independence when its influence exceeds its overlord by 15% or more, even if raw settlement counts alone would not trigger release.
+- 119. When an overlord exceeds its vassal capacity, the existing highest-discontent release priority remains; ties now release the lower-influence vassal first.
+- 120. Peaceful independence chronicle entries include the relative influence ratio and total realm influence at the time of release.
+- All scores are derived from existing faction fields; no new serialized state was introduced. Player vassal behavior remains unchanged.
+- Static source checks only. Unity compilation, save/load validation, and runtime campaign playtesting remain pending.
