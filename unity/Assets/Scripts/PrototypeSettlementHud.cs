@@ -79,7 +79,7 @@ namespace Eldoria.WorldPrototype
             GUI.Box(new Rect(12, 12, width - 24, 48), GUIContent.none, panelStyle);
             GUI.Label(new Rect(28, 19, width - 56, 34), world.GetPrototypeEconomySummary(), resourceStyle);
 
-            float panelHeight = 250f;
+            float panelHeight = 292f;
             float panelWidth = Mathf.Min(1040f, width - 32f);
             float left = 16f;
             float top = height - panelHeight - 16f;
@@ -153,7 +153,21 @@ namespace Eldoria.WorldPrototype
             GUI.Label(new Rect(left + 475f, defenseTop + 2f, panelWidth - 490f, 44f),
                 "Walls increase garrison protection. Defensive works improve the settlement's military infrastructure.",
                 bodyStyle);
-            GUI.Label(new Rect(left + 14, defenseTop + 51f, panelWidth - 28, 22),
+            float garrisonTop = defenseTop + 55f;
+            int spearmen = world.GetSelectedSettlementGarrisonSpearmen();
+            int archers = world.GetSelectedSettlementGarrisonArchers();
+            int capacity = world.GetSelectedSettlementGarrisonCapacity();
+            GUI.Label(new Rect(left + 14f, garrisonTop, 250f, 30f),
+                "GARRISON  S " + Mathf.Max(0, spearmen) + "  A " + Mathf.Max(0, archers) +
+                " / " + capacity + "  |  upkeep " + (Mathf.Max(0, spearmen) + Mathf.Max(0, archers)) + "/h", bodyStyle);
+            GUI.enabled = spearmen >= 0 && world.CanRecruitSelectedGarrison(false);
+            if (GUI.Button(new Rect(left + 270f, garrisonTop, 180f, 34f), "Recruit Spearmen +4", buttonStyle))
+                feedback = world.TryRecruitSelectedGarrison(false) ? "Four spearmen recruited." : "Recruitment unavailable.";
+            GUI.enabled = archers >= 0 && world.CanRecruitSelectedGarrison(true);
+            if (GUI.Button(new Rect(left + 458f, garrisonTop, 180f, 34f), "Recruit Archers +3", buttonStyle))
+                feedback = world.TryRecruitSelectedGarrison(true) ? "Three archers recruited." : "Recruitment unavailable.";
+            GUI.enabled = true;
+            GUI.Label(new Rect(left + 14f, garrisonTop + 34f, panelWidth - 28f, 22f),
                 feedback + "  " + stateHint, bodyStyle);
             GUI.Label(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
                 "Select a player-owned settlement on the map. Facility levels are capped at 5.", bodyStyle);
