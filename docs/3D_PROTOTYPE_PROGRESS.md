@@ -1287,3 +1287,133 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 398. Verified treaty summary integration, diplomacy expiry arithmetic, war duration/queue-age arithmetic, hierarchy profile checks, and army recovery chronology are present in their intended scripts.
 - 399. Verified the campaign bootstrap still exposes the player diplomacy summary and includes diplomacy integrity findings in campaign diagnostics.
 - 400. Completed Foundations 351–400 static integration review. No Unity editor compile, play-mode test, or save/load round trip was executed; those remain required before treating runtime behavior as verified.
+
+## Foundations 401–410 — AI campaign clock safety
+
+- 401. Added a shared campaign-turn addition routine using a 64-bit intermediate.
+- 402. Negative durations are treated as zero so a deadline cannot move backwards through an invalid interval.
+- 403. Positive overflow saturates at `int.MaxValue` instead of wrapping to a negative turn.
+- 404. Signed starting-turn values remain stable when a non-negative duration is added.
+- 405. AI expansion deadlines now use the safe addition routine.
+- 406. AI operated-turn counters use the same saturating arithmetic.
+- 407. Consecutive food-shortage hour counters also stop safely at the integer ceiling.
+- 408. Added a boundary check for a deadline near `int.MaxValue`.
+- 409. Added a negative-duration check.
+- 410. Added ordinary-turn increment checks to the campaign army validation menu.
+
+## Foundations 411–420 — AI treasury and production overflow protection
+
+- 411. Added a shared non-negative resource addition routine with saturation.
+- 412. Food production can no longer wrap the AI food stockpile.
+- 413. Wood and stone production use the same protected addition path.
+- 414. Iron and gold production use the same protected addition path.
+- 415. Diplomatic trade income is added without overflowing the gold production bundle.
+- 416. AI resource transfers now use protected addition for all five resource types.
+- 417. The mapless fallback economy calculates land scale with a 64-bit intermediate.
+- 418. Fallback farm, lumber, quarry, mine, and market yields use safe scaled multiplication.
+- 419. AI farm, market, lumber, quarry, mine, prestige, and military growth counters now saturate rather than wrap.
+- 420. Added a validation scenario that advances an AI nation with maximum treasury and development values.
+
+## Foundations 421–430 — food upkeep and economy clock consistency
+
+- 421. AI troop upkeep is accumulated as a 64-bit value.
+- 422. The existing food coefficients remain unchanged: spearmen and archers use one, cavalry and rams two, catapults three.
+- 423. Territory garrison upkeep is included in the same wide accumulator.
+- 424. Food subtraction is performed with a 64-bit intermediate and cannot become negative through integer wrap.
+- 425. Food-shortage duration increments through the safe campaign-turn routine.
+- 426. Production still occurs before upkeep, preserving the existing hourly simulation order.
+- 427. The maximum-value AI validation checks that food remains non-negative.
+- 428. The same scenario checks that all five resource stockpiles remain at or below the integer ceiling.
+- 429. The validation also checks that the operated-turn counter remains saturated at the ceiling.
+- 430. These checks are editor validation code; they have not been executed in the user's Unity Editor.
+
+## Foundations 431–440 — AI force strength and military summaries
+
+- 431. Replaced the AI force-strength expression with a 64-bit accumulation.
+- 432. Negative unit values are treated as zero when deriving a read-only strength snapshot.
+- 433. Spearmen and archers retain their one-point contribution.
+- 434. Cavalry and rams retain their two-point contribution.
+- 435. Catapults retain their three-point contribution.
+- 436. Extreme totals saturate at `int.MaxValue` instead of becoming negative.
+- 437. Combined AI army summaries accumulate in a 64-bit value across nations.
+- 438. The hierarchy-aware summary continues to exclude eliminated factions from active totals.
+- 439. Added a maximum-roster force-state validation case.
+- 440. Existing combat unit counts and combat resolution coefficients were not changed by this safety pass.
+
+## Foundations 441–450 — territory garrison arithmetic
+
+- 441. Added a shared long-to-int clamp for territory military summaries.
+- 442. Faction garrison food upkeep now sums in a 64-bit accumulator.
+- 443. Individual settlement garrison counts now saturate safely.
+- 444. Faction garrison military strength now uses double precision for weighted archers.
+- 445. Weighted garrison strength is rounded and capped before returning an integer result.
+- 446. Fortification ratings now accumulate in a 64-bit value.
+- 447. Settlement recruitment capacity checks use a 64-bit garrison total.
+- 448. Faction-wide recruitment selection uses the same safe total calculation.
+- 449. Recruitment costs, company sizes, and settlement capacity rules remain unchanged.
+- 450. Added editor checks for extreme garrison, upkeep, strength, and fortification values.
+
+## Foundations 451–460 — territory dimension validation
+
+- 451. Territory generation now checks width-times-height overflow before comparing backing-array lengths.
+- 452. Territory save restoration applies the same dimension multiplication guard.
+- 453. Invalid dimensions are rejected before tile allocation or restore copying begins.
+- 454. Existing minimum generation dimensions and 45–54 faction constraints remain in place.
+- 455. Valid map dimensions continue to be configurable rather than tied to a fixed 30×30 world.
+- 456. Land-mask and terrain-class arrays must still match the exact requested cell count.
+- 457. Restore still validates tile coordinates against their row-major positions.
+- 458. Added an editor check for generation dimensions that would overflow the cell count.
+- 459. Added an editor check for restore dimensions that would overflow the cell count.
+- 460. Invalid-dimension checks are source-level additions and await execution in Unity.
+
+## Foundations 461–470 — deterministic capital placement performance
+
+- 461. Added a nearest-capital squared-distance cache during sovereign capital placement.
+- 462. The first capital retains its existing preferred continental-center bias.
+- 463. Subsequent capitals continue to maximize distance from already placed capitals.
+- 464. Each newly placed capital updates the cached distance for remaining unowned land.
+- 465. Terrain suitability bias for lowland capital candidates remains intact.
+- 466. Seeded tie-breaking remains in the same candidate scan order.
+- 467. The algorithm still uses squared distances and does not introduce square-root calculations.
+- 468. Repeated candidate-to-all-capitals distance loops were removed from the inner placement scan.
+- 469. Existing same-seed capital determinism checks remain active in territory validation.
+- 470. The optimization changes placement calculation cost, not faction count, ownership rules, or starting realm size.
+
+## Foundations 471–480 — minimum and maximum campaign roster coverage
+
+- 471. Extended territory validation to generate a 45-faction boundary world.
+- 472. Extended territory validation to generate a 54-faction boundary world.
+- 473. Both boundary fixtures use deterministic faction identifiers.
+- 474. Each generated faction is checked for exactly four starting owned tiles.
+- 475. Each starting realm is checked for connected ownership.
+- 476. Each faction is checked for a capital in the generated world.
+- 477. Both boundary fixtures are passed through territory save restoration.
+- 478. The existing 50-faction fixture remains in place as the middle-range regression case.
+- 479. The AI validation now initializes all 53 AI nations in a 54-faction hierarchy.
+- 480. The maximum-roster AI state is also copied and restored against the same hierarchy.
+
+## Foundations 481–490 — military and economy boundary regression coverage
+
+- 481. Added an extreme AI force-state check covering all five unit categories.
+- 482. Added an AI treasury transfer check close to the integer ceiling.
+- 483. Added a maximum-value AI hourly simulation scenario.
+- 484. Added checks for saturated food, wood, stone, iron, and gold.
+- 485. Added a check for the AI operated-turn counter at its maximum value.
+- 486. Added a territory garrison-upkeep ceiling check.
+- 487. Added a settlement garrison-count ceiling check.
+- 488. Added a weighted military-strength ceiling check.
+- 489. Added a fortification-rating ceiling check.
+- 490. Added a recruitment rejection check when the saved garrison already exceeds practical capacity.
+
+## Foundations 491–500 — cross-system static review and handoff
+
+- 491. Re-fetched the updated AI simulation source from the development branch after the edits.
+- 492. Re-fetched the updated territory model source after the edits.
+- 493. Re-fetched both editor validation scripts after the edits.
+- 494. Confirmed balanced C# brace structure in the four inspected files.
+- 495. Confirmed the AI clock helper is connected to expansion scheduling and operated-turn progression.
+- 496. Confirmed resource saturation is connected to production and resource transfer paths.
+- 497. Confirmed territory garrison arithmetic uses wide accumulators and capped integer results.
+- 498. Confirmed territory generation and restore both guard dimension multiplication.
+- 499. Confirmed the 45/54 roster boundary checks and extreme-value validation cases are present in the editor scripts.
+- 500. Completed Foundations 401–500 as a source and validation expansion pass. Unity compilation, menu-driven validation execution, play-mode behavior, save/load round trips, and Windows builds remain unverified.
