@@ -2563,6 +2563,65 @@ namespace Eldoria.WorldPrototype
             return true;
         }
 
+        public int GetSelectedWallLevel()
+        {
+            if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0) return -1;
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
+            return tile == null || tile.ownerFactionId != "PLAYER" || string.IsNullOrEmpty(tile.settlementId)
+                ? -1 : tile.wallLevel;
+        }
+
+        public int GetSelectedDefensiveBuildingLevel()
+        {
+            if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0) return -1;
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
+            return tile == null || tile.ownerFactionId != "PLAYER" || string.IsNullOrEmpty(tile.settlementId)
+                ? -1 : tile.buildingLevel;
+        }
+
+        public bool CanUpgradeSelectedDefense(bool wall)
+        {
+            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
+            if (tile == null) return false;
+            int level = wall ? tile.wallLevel : tile.buildingLevel;
+            if (level < 0 || level >= 10) return false;
+            int wood = (wall ? 18 : 24) + level * (wall ? 12 : 15);
+            int stone = (wall ? 22 : 14) + level * (wall ? 14 : 10);
+            int iron = (wall ? 2 : 5) + level * (wall ? 2 : 4);
+            int gold = 12 + level * 10;
+            return woodStock >= wood && stoneStock >= stone && ironStock >= iron && goldStock >= gold;
+        }
+
+        public bool TryUpgradeSelectedDefense(bool wall)
+        {
+            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
+            if (tile == null) return false;
+            int level = wall ? tile.wallLevel : tile.buildingLevel;
+            if (level < 0 || level >= 10 || !CanUpgradeSelectedDefense(wall)) return false;
+            int wood = (wall ? 18 : 24) + level * (wall ? 12 : 15);
+            int stone = (wall ? 22 : 14) + level * (wall ? 14 : 10);
+            int iron = (wall ? 2 : 5) + level * (wall ? 2 : 4);
+            int gold = 12 + level * 10;
+            if (wall) tile.wallLevel++;
+            else tile.buildingLevel++;
+            woodStock -= wood; stoneStock -= stone; ironStock -= iron; goldStock -= gold;
+            BuildCampaignSettlementMarkers();
+            if (tile.isCapital) RefreshPlayerCapitalFacilityVisuals(tile);
+            SelectCampaignTile(new Vector3((tile.x + 0.5f) * cellSize, 0f,
+                (tile.z + 0.5f) * cellSize));
+            RecordCampaignEvent(tile.settlementId + (wall ? " strengthened its walls to level " :
+                " improved its defensive works to level ") + (level + 1) + ".");
+            return true;
+        }
+
+        private PrototypeTerritoryTile GetSelectedPlayerSettlement()
+        {
+            if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0) return null;
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
+            return tile != null && tile.ownerFactionId == "PLAYER" && !string.IsNullOrEmpty(tile.settlementId)
+                ? tile : null;
+        }
+
         public bool CanUpgradeSelectedSettlementFacility(int facility)
         {
             if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0 ||
@@ -2735,6 +2794,47 @@ namespace Eldoria.WorldPrototype
                         new Vector3(footprint * 0.68f, 0.18f, -footprint * 0.52f),
                         new Vector3(footprint * 0.42f, 0.36f, footprint * 0.42f),
                         new Color(0.43f, 0.34f, 0.22f));
+                int defensiveLevel = Mathf.Clamp(tile.wallLevel, 0, 10);
+                if (defensiveLevel > 0)
+                {
+                    float wallHeight = 0.12f + defensiveLevel * 0.055f;
+                    float wallLength = footprint * (1.45f + defensiveLevel * 0.035f);
+                    Color wallColor = new Color(0.48f, 0.46f, 0.40f);
+                    CreatePrimitive(settlement, PrimitiveType.Cube, "North Palisade",
+                        new Vector3(0f, wallHeight, -wallLength * 0.5f),
+                        new Vector3(wallLength, wallHeight * 2f, 0.10f), wallColor);
+                    CreatePrimitive(settlement, PrimitiveType.Cube, "South Palisade",
+                        new Vector3(0f, wallHeight, wallLength * 0.5f),
+                        new Vector3(wallLength, wallHeight * 2f, 0.10f), wallColor);
+                    CreatePrimitive(settlement, PrimitiveType.Cube, "East Palisade",
+                        new Vector3(wallLength * 0.5f, wallHeight, 0f),
+                        new Vector3(0.10f, wallHeight * 2f, wallLength), wallColor);
+                    CreatePrimitive(settlement, PrimitiveType.Cube, "West Palisade",
+                        new Vector3(-wallLength * 0.5f, wallHeight, 0f),
+                        new Vector3(0.10f, wallHeight * 2f, wallLength), wallColor);
+                    if (defensiveLevel >= 3)
+                    {
+                        for (int corner = -1; corner <= 1; corner += 2)
+                        for (int side = -1; side <= 1; side += 2)
+                            CreatePrimitive(settlement, PrimitiveType.Cylinder, "Palisade Watch Post",
+                                new Vector3(corner * wallLength * 0.5f, wallHeight * 2f, side * wallLength * 0.5f),
+                                new Vector3(0.12f, wallHeight * 1.4f, 0.12f), wallColor);
+                    }
+                }
+                int defensiveWorks = Mathf.Clamp(tile.buildingLevel, 0, 10);
+                if (defensiveWorks > 0)
+                {
+                    float size = 0.24f + defensiveWorks * 0.035f;
+                    CreatePrimitive(settlement, PrimitiveType.Cube, "Defensive Barracks",
+                        new Vector3(footprint * 0.78f, size, footprint * 0.70f),
+                        new Vector3(size * 1.8f, size * 2f, size * 1.5f),
+                        new Color(0.34f, 0.31f, 0.27f));
+                    if (defensiveWorks >= 3)
+                        CreatePrimitive(settlement, PrimitiveType.Cylinder, "Training Yard",
+                            new Vector3(-footprint * 0.78f, 0.04f, footprint * 0.70f),
+                            new Vector3(0.32f + defensiveWorks * 0.04f, 0.04f, 0.32f + defensiveWorks * 0.04f),
+                            new Color(0.42f, 0.39f, 0.29f));
+                }
                 if (tier >= 3)
                 {
                     for (int tower = -1; tower <= 1; tower += 2)
