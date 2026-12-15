@@ -717,6 +717,18 @@ namespace Eldoria.WorldPrototype
             return army.TryIssueMoveOrder(destination, out reason);
         }
 
+        public bool IsPlayerOwnedLandAtWorldPosition(float worldX, float worldZ)
+        {
+            if (territoryWorld == null || float.IsNaN(worldX) || float.IsNaN(worldZ) ||
+                float.IsInfinity(worldX) || float.IsInfinity(worldZ)) return false;
+
+            float safeCellSize = Mathf.Max(0.2f, cellSize);
+            int tileX = Mathf.FloorToInt(worldX / safeCellSize);
+            int tileZ = Mathf.FloorToInt(worldZ / safeCellSize);
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(tileX, tileZ);
+            return tile != null && tile.isLand && tile.ownerFactionId == "PLAYER";
+        }
+
         public int GetCampaignTileWidth() { return territoryWorld == null ? 0 : territoryWorld.width; }
         public int GetCampaignTileHeight() { return territoryWorld == null ? 0 : territoryWorld.height; }
 
