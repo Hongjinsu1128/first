@@ -65,6 +65,20 @@ namespace Eldoria.Editor
                     "Economic province ownership counts reconcile to the realm's actual tiles");
             }
             Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
+            Check(world.HasValidTerritoryOwnership(),
+                "Every living starting faction has exactly one capital and connected land ownership");
+            PrototypeTerritoryTile integrityProbe = null;
+            for (int i = 0; i < world.tiles.Count; i++)
+                if (world.tiles[i] != null && world.tiles[i].ownerFactionId == "AI_001" &&
+                    !world.tiles[i].isCapital)
+                { integrityProbe = world.tiles[i]; break; }
+            string integrityOwner = integrityProbe == null ? string.Empty : integrityProbe.ownerFactionId;
+            if (integrityProbe != null) integrityProbe.ownerFactionId = "PLAYER";
+            Check(integrityProbe != null && !world.HasValidTerritoryOwnership(),
+                "Territory integrity validation detects disconnected or invalid faction ownership");
+            if (integrityProbe != null) integrityProbe.ownerFactionId = integrityOwner;
+            Check(world.HasValidTerritoryOwnership(),
+                "Territory integrity validation recovers after the ownership record is restored");
             Check(world.CountFamilyHeirloomSites() == 20,
                 "Twenty unique neutral family-heirloom villages are seeded across the continent");
             Check(world.CountImperialHeirloomSites() == 6,
@@ -135,6 +149,8 @@ namespace Eldoria.Editor
                 "Territory ownership survives save and restore");
             Check(restored.CountOwnedTiles("AI_001") == world.CountOwnedTiles("AI_001"),
                 "Restored ownership counts match the source world");
+            Check(restored.HasValidTerritoryOwnership(),
+                "Restored campaign retains one connected capital per living faction");
             PrototypeTerritoryTile restoredCapital = FindCapital(restored, "AI_001");
             Check(restoredCapital != null && restoredCapital.garrisonSpearmen == 12 &&
                 restoredCapital.garrisonArchers == 6 && restoredCapital.wallLevel == 2 &&
