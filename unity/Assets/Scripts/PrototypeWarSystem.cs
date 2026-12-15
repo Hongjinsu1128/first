@@ -410,7 +410,18 @@ namespace Eldoria
                 {
                     if (TryConcludePeaceWithBorderTransfer(war.attackerId, war.defenderId,
                         territory, currentTurn, out reason))
-                        concluded.Add(war.attackerId + " / " + war.defenderId + ": " + reason);
+                    {
+                        string winnerId = war.warScore > 0 ? war.attackerId : war.defenderId;
+                        string loserId = war.warScore > 0 ? war.defenderId : war.attackerId;
+                        int submissionScore;
+                        string submissionReason;
+                        bool submitted = hierarchy.TryAcceptDefeatedVassal(winnerId, loserId,
+                            Mathf.Abs(war.warScore), territory.AreFactionsAdjacent(winnerId, loserId),
+                            out submissionScore, out submissionReason);
+                        concluded.Add(war.attackerId + " / " + war.defenderId + ": " + reason +
+                            (submitted ? " " + loserId + " submitted as a vassal of " + winnerId +
+                                " (acceptance " + submissionScore + ")." : string.Empty));
+                    }
                     else if (warDuration >= 72 &&
                         TryConcludePeace(war.attackerId, war.defenderId, territory,
                             -1, -1, currentTurn, out reason))
