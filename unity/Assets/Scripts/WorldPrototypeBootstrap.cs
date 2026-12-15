@@ -1684,6 +1684,8 @@ namespace Eldoria.WorldPrototype
                         return false;
             }
 
+            if (!ValidatePrototypeSaveBeforeRestore(save)) return false;
+
             if (save.worldMapSize > 0 && save.worldMapSize < 45) return false;
             if (save.worldMapSize >= 45)
             {
@@ -1793,6 +1795,137 @@ namespace Eldoria.WorldPrototype
             BuildTerritoryBorders();
             UpdateCampaignArmyMarkers();
             if (importedLegacyPlayerPrefs) SavePrototypeWorld();
+            return true;
+        }
+
+        private bool ValidatePrototypeSaveBeforeRestore(PrototypeWorldSaveData save)
+        {
+            if (save == null || save.saveVersion < 0 || save.saveVersion > 5) return false;
+            if (save.wood < 0 || save.stone < 0 || save.iron < 0 || save.food < 0 || save.gold < 0)
+                return false;
+            if (save.worldMapSize != 0 && save.worldMapSize < 45) return false;
+            if (save.worldMapSize > 0 &&
+                (save.worldMapSize > 4096 || float.IsNaN(save.worldCellSize) ||
+                 float.IsInfinity(save.worldCellSize) || save.worldCellSize <= 0f ||
+                 float.IsNaN(save.worldHeightScale) || float.IsInfinity(save.worldHeightScale) ||
+                 save.worldHeightScale < 0f || float.IsNaN(save.worldNoiseScale) ||
+                 float.IsInfinity(save.worldNoiseScale) || save.worldNoiseScale <= 0f ||
+                 save.worldSeed < 0 || save.worldSeed > 99999 || save.worldTreeCount < 0 ||
+                 save.startingFactionCount < 45 || save.startingFactionCount > 54))
+                return false;
+            if (save.owners == null || save.owners.Length != 9 ||
+                save.farmLevels == null || save.farmLevels.Length != 9 ||
+                save.lumberLevels == null || save.lumberLevels.Length != 9 ||
+                save.quarryLevels == null || save.quarryLevels.Length != 9 ||
+                save.mineLevels == null || save.mineLevels.Length != 9 ||
+                save.marketLevels == null || save.marketLevels.Length != 9)
+                return false;
+            for (int i = 0; i < 9; i++)
+                if ((save.owners[i] != "Player" && save.owners[i] != "Hostile" &&
+                     save.owners[i] != "Unclaimed") || save.farmLevels[i] < 0 ||
+                    save.lumberLevels[i] < 0 || save.quarryLevels[i] < 0 ||
+                    save.mineLevels[i] < 0 || save.marketLevels[i] < 0)
+                    return false;
+            if (save.saveVersion >= 3)
+            {
+                if (save.fractionalProduction == null ||
+                    save.fractionalProduction.Length != fractionalProduction.Length ||
+                    float.IsNaN(save.fractionalFoodUpkeep) || float.IsInfinity(save.fractionalFoodUpkeep) ||
+                    save.fractionalFoodUpkeep < 0f || save.fractionalFoodUpkeep >= 1f)
+                    return false;
+                for (int i = 0; i < save.fractionalProduction.Length; i++)
+                    if (float.IsNaN(save.fractionalProduction[i]) ||
+                        float.IsInfinity(save.fractionalProduction[i]) ||
+                        save.fractionalProduction[i] < 0f || save.fractionalProduction[i] >= 1f)
+                        return false;
+            }
+            if (save.saveVersion >= 4 &&
+                ((save.hasArmyDestination && (float.IsNaN(save.armyDestination.x) ||
+                  float.IsNaN(save.armyDestination.y) || float.IsNaN(save.armyDestination.z) ||
+                  float.IsInfinity(save.armyDestination.x) || float.IsInfinity(save.armyDestination.y) ||
+                  float.IsInfinity(save.armyDestination.z))) ||
+                 (save.hasPendingCampaignAttack && (!save.hasArmyDestination ||
+                  save.pendingCampaignAttackX < 0 || save.pendingCampaignAttackZ < 0 ||
+                  save.pendingCampaignAttackX >= save.territoryWidth ||
+                  save.pendingCampaignAttackZ >= save.territoryHeight))))
+                return false;
+            if (save.saveVersion >= 5 && save.hasGarrisonState &&
+                (float.IsNaN(save.garrisonPosition.x) || float.IsNaN(save.garrisonPosition.y) ||
+                 float.IsNaN(save.garrisonPosition.z) || float.IsInfinity(save.garrisonPosition.x) ||
+                 float.IsInfinity(save.garrisonPosition.y) || float.IsInfinity(save.garrisonPosition.z) ||
+                 (save.enemyHasRetreatDestination && (float.IsNaN(save.retreatDestination.x) ||
+                  float.IsNaN(save.retreatDestination.y) || float.IsNaN(save.retreatDestination.z) ||
+                  float.IsInfinity(save.retreatDestination.x) || float.IsInfinity(save.retreatDestination.y) ||
+                  float.IsInfinity(save.retreatDestination.z)) ||
+                 save.enemySpearman < 0 || save.enemyArcher < 0 || save.enemyCavalry < 0 ||
+                 save.enemyRam < 0 || save.enemyCatapult < 0 || save.enemyWallLevel < 0 ||
+                 save.enemyBuildingLevel < 0 || save.enemyLoyalty < 0 || save.enemyLoyalty > 100 ||
+                 save.enemyInitialForceTotal < 0))
+                return false;
+            if (save.hasArmyState && (float.IsNaN(save.armyPosition.x) ||
+                float.IsNaN(save.armyPosition.y) || float.IsNaN(save.armyPosition.z) ||
+                float.IsInfinity(save.armyPosition.x) || float.IsInfinity(save.armyPosition.y) ||
+                float.IsInfinity(save.armyPosition.z) || save.playerSpearman < 0 ||
+                save.playerArcher < 0 || save.playerCavalry < 0 || save.playerRam < 0 ||
+                save.playerCatapult < 0))
+                return false;
+            if (save.campaignEndgame != null &&
+                (!Enum.IsDefined(typeof(PrototypeCampaignOutcome), save.campaignEndgame.outcome) ||
+                 save.campaignEndgame.endTurn < -1 || save.campaignEndgame.lastEvaluatedTurn < 0 ||
+                 save.campaignEndgame.elapsedTurns < 0 ||
+                 (save.campaignEndgame.outcome == PrototypeCampaignOutcome.InProgress &&
+                  save.campaignEndgame.endTurn != -1) ||
+                 (save.campaignEndgame.outcome != PrototypeCampaignOutcome.InProgress &&
+                  save.campaignEndgame.endTurn < 0)))
+                return false;
+
+            PrototypeFactionHierarchy candidateHierarchy = new PrototypeFactionHierarchy();
+            List<PrototypeFaction> factionCopy = save.factions;
+            if (factionCopy == null && factionHierarchy != null)
+                factionCopy = factionHierarchy.CreateSaveCopy();
+            if (factionCopy == null || !candidateHierarchy.Restore(factionCopy)) return false;
+
+            PrototypeTerritoryWorld candidateTerritory = new PrototypeTerritoryWorld();
+            if (save.territoryTiles != null)
+            {
+                if (!candidateTerritory.Restore(save.territoryWidth, save.territoryHeight,
+                    save.territorySeed, save.territoryTurn, save.territoryFactionIds,
+                    save.territoryTiles, save.territoryEliminatedFactionIds))
+                    return false;
+            }
+            else if (territoryWorld != null)
+            {
+                if (!candidateTerritory.Restore(territoryWorld.width, territoryWorld.height,
+                    territoryWorld.seed, territoryWorld.turn, territoryWorld.factionIds,
+                    territoryWorld.CreateSaveCopy(), territoryWorld.CreateEliminatedFactionSaveCopy()))
+                    return false;
+            }
+            else return false;
+
+            if (candidateTerritory.width != candidateTerritory.height ||
+                (save.worldMapSize >= 45 && candidateTerritory.width != save.worldMapSize))
+                return false;
+            if (save.aiNations != null)
+            {
+                PrototypeAiNationSimulation candidateAi = new PrototypeAiNationSimulation();
+                if (!candidateAi.Restore(save.aiNations, candidateHierarchy)) return false;
+            }
+            if (save.wars != null)
+            {
+                PrototypeWarSystem candidateWars = new PrototypeWarSystem();
+                if (!candidateWars.Restore(save.wars, candidateHierarchy)) return false;
+            }
+            if (save.diplomacy != null)
+            {
+                PrototypeDiplomacySystem candidateDiplomacy = new PrototypeDiplomacySystem();
+                if (!candidateDiplomacy.Restore(save.diplomacy, candidateHierarchy)) return false;
+            }
+            if (save.campaignArmies != null)
+            {
+                PrototypeCampaignArmySystem candidateArmies = new PrototypeCampaignArmySystem();
+                if (!candidateArmies.Restore(save.campaignArmies, candidateHierarchy, candidateTerritory))
+                    return false;
+            }
             return true;
         }
 
