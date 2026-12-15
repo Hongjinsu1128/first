@@ -2519,7 +2519,7 @@ namespace Eldoria.WorldPrototype
                 "  /  " + terrain + "  /  " + owner + rank + "\n" +
                 settlement + settlementDetails + relic + "  /  Garrison S" + tile.garrisonSpearmen +
                 " A" + tile.garrisonArchers + "  /  Walls " + tile.wallLevel +
-                "  /  Loyalty " + tile.loyalty + "  /  Claimed turn " + tile.claimedTurn;
+                "  /  Defensive works " + tile.buildingLevel + "  /  Loyalty " + tile.loyalty + "  /  Claimed turn " + tile.claimedTurn;
             UpdateSelectedTerritoryOutline();
         }
 
