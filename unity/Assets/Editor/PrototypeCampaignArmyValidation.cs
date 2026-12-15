@@ -62,6 +62,29 @@ namespace Eldoria.Editor
                 maxRosterAiRestore.Restore(maxRosterAi.CreateSaveCopy(), maxRosterHierarchy),
                 "AI initialization and save restore support the maximum 54-faction campaign roster");
 
+            var overflowAi = new PrototypeAiNationSimulation();
+            overflowAi.Initialize(maxRosterHierarchy);
+            PrototypeAiNationState overflowNation = null;
+            for (int i = 0; i < overflowAi.Nations.Count; i++)
+                if (overflowAi.Nations[i] != null && overflowAi.Nations[i].factionId == "AI_001")
+                    overflowNation = overflowAi.Nations[i];
+            if (overflowNation != null)
+            {
+                overflowNation.wood = overflowNation.stone = overflowNation.iron =
+                    overflowNation.food = overflowNation.gold = int.MaxValue;
+                overflowNation.farms = overflowNation.lumberyards = overflowNation.quarries =
+                    overflowNation.mines = overflowNation.markets = int.MaxValue;
+                overflowNation.settlements = overflowNation.ownedTiles = int.MaxValue;
+                overflowNation.turnsOperated = int.MaxValue;
+                overflowNation.nextExpansionTurn = int.MaxValue;
+            }
+            overflowAi.AdvanceHour(null, maxRosterHierarchy, int.MaxValue, 271828);
+            Check(overflowNation != null && overflowNation.wood == int.MaxValue &&
+                overflowNation.stone == int.MaxValue && overflowNation.iron == int.MaxValue &&
+                overflowNation.food == int.MaxValue && overflowNation.gold == int.MaxValue &&
+                overflowNation.turnsOperated == int.MaxValue,
+                "AI fallback production, upkeep, and operated-turn counters remain safe at maximum values");
+
             var hierarchy = new PrototypeFactionHierarchy();
             hierarchy.CreateStartingFactions(45);
             var ids = new List<string>();
