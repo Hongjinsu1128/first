@@ -239,6 +239,47 @@ namespace Eldoria
             return true;
         }
 
+        public List<string> ReconcileAiRealmStability()
+        {
+            var events = new List<string>();
+            RefreshAllRanks();
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction vassal = factions[i];
+                if (vassal == null || vassal.isPlayer || vassal.isEliminated ||
+                    string.IsNullOrEmpty(vassal.overlordId) || vassal.vassalTerms == null) continue;
+                PrototypeFaction overlord = Find(vassal.overlordId);
+                if (overlord == null || overlord.isPlayer || overlord.isEliminated) continue;
+
+                int overlordHoldings = Mathf.Max(1, overlord.controlledSettlements);
+                int vassalHoldings = Mathf.Max(1, vassal.controlledSettlements);
+                vassal.vassalTerms.powerRatio = overlordHoldings / (float)vassalHoldings;
+                vassal.vassalTerms.overlordPrestigeHigher = overlord.prestige > vassal.prestige;
+
+                int discontent = vassal.vassalTerms.discontent;
+                if (discontent >= 55 && vassal.vassalTerms.policy != PrototypeTributePolicy.Generous)
+                {
+                    vassal.vassalTerms.policy = PrototypeTributePolicy.Generous;
+                    events.Add(overlord.factionId + " granted generous tribute terms to calm " +
+                        vassal.factionId + " (discontent " + discontent + ").");
+                }
+                else if (discontent <= 20 && vassal.vassalTerms.policy == PrototypeTributePolicy.Generous)
+                {
+                    vassal.vassalTerms.policy = PrototypeTributePolicy.Standard;
+                    events.Add(overlord.factionId + " restored standard tribute from " + vassal.factionId + ".");
+                }
+
+                if (discontent >= 85 && vassal.vassalTerms.powerRatio < 0.8f)
+                {
+                    string overlordId = overlord.factionId;
+                    if (ReleaseVassal(overlordId, vassal.factionId))
+                        events.Add(vassal.factionId + " secured peaceful independence as " +
+                            overlordId + " could no longer maintain political control.");
+                }
+            }
+            return events;
+        }
+
         public List<string> ReconcileVassalCapacity()
         {
             var released = new List<string>();
