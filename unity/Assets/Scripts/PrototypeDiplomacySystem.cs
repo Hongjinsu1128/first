@@ -187,19 +187,34 @@ namespace Eldoria
         {
             var changes = new List<string>();
             if (hierarchy == null) return changes;
-            for (int i = 0; i < relations.Count; i++)
+            for (int i = relations.Count - 1; i >= 0; i--)
             {
                 PrototypeDiplomacyRelation relation = relations[i];
-                if (relation == null || relation.treaty == PrototypeTreatyType.None) continue;
+                if (relation == null) { relations.RemoveAt(i); continue; }
+                PrototypeFaction factionA = hierarchy.Find(relation.factionA);
+                PrototypeFaction factionB = hierarchy.Find(relation.factionB);
+                if (factionA == null || factionB == null ||
+                    factionA.isEliminated || factionB.isEliminated)
+                {
+                    if (relation.treaty != PrototypeTreatyType.None)
+                        changes.Add(relation.factionA + " and " + relation.factionB +
+                            " lost their treaty after a signatory was eliminated.");
+                    relations.RemoveAt(i);
+                    continue;
+                }
+                if (relation.treaty == PrototypeTreatyType.None) continue;
                 string rootA = hierarchy.GetPoliticalRoot(relation.factionA);
                 string rootB = hierarchy.GetPoliticalRoot(relation.factionB);
-                if (string.IsNullOrEmpty(rootA) || rootA != rootB) continue;
+                bool sameRealm = !string.IsNullOrEmpty(rootA) && rootA == rootB;
+                bool lostSovereignty = !factionA.IsIndependent || !factionB.IsIndependent;
+                if (!sameRealm && !lostSovereignty) continue;
                 relation.treaty = PrototypeTreatyType.None;
                 relation.endTurn = Mathf.Max(0, currentTurn);
                 relation.relationScore = Mathf.Clamp(relation.relationScore + 5, -100, 100);
                 relation.lastInteractionTurn = Mathf.Max(0, currentTurn);
                 changes.Add(relation.factionA + " and " + relation.factionB +
-                    " ended sovereign treaties after entering the same realm.");
+                    (sameRealm ? " ended sovereign treaties after entering the same realm." :
+                    " ended sovereign treaties after a signatory lost independence."));
             }
             return changes;
         }
