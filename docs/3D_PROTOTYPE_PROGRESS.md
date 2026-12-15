@@ -506,3 +506,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Food security remains higher priority: a nation with an active food shortage is not forced to spend scarce reserves on recruitment. Existing field-army and local-garrison upkeep continues to apply each campaign hour.
 - This pass uses existing serialized nation force and war state; no new save fields or transient random decisions were introduced.
 - Unity compilation and runtime verification remain pending. Test AI armies after severe and minor losses, confirm recovery is faster during active wars, ensure garrison troops do not mask mobile army losses, and verify food-shortage nations prioritize food before recruitment.
+
+## Foundation 84 — deterministic AI economic doctrines
+
+- AI factions now derive a stable economic doctrine from their faction ID using a deterministic hash: agrarian, mercantile, industrial, or martial. The doctrine does not reroll each hour and requires no additional serialized state.
+- Goal selection now varies by doctrine. Mercantile factions reach the territorial-expansion milestone later while agrarian factions reach it earlier; military investment targets also vary, with martial factions maintaining the highest mobile-force target.
+- When pursuing the existing economy goal, each doctrine gets a distinct first investment: farms for agrarian realms, markets for mercantile realms, and iron mines for industrial and martial realms. Existing balanced investment rules remain as fallbacks when the preferred investment is unavailable or its reserve threshold is not met.
+- The doctrine layer does not bypass food security, territory ownership, facility upgrade costs, or active-war field-army recovery from Foundation 83. Doctrine is derived from the persistent faction ID, so save format and faction hierarchy remain unchanged.
+- Unity compilation and runtime verification remain pending. Compare multiple AI factions over extended campaigns and confirm doctrine consistency across reloads, facility costs/resource deductions, food-shortage priority, and wartime recovery precedence.
