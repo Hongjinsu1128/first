@@ -143,6 +143,41 @@ namespace Eldoria.Editor
             Check(!rejected.Restore(world.width, world.height, world.seed, world.turn,
                 new List<string>(world.factionIds), malformed),
                 "Restore rejects a missing sovereign capital");
+            // Exercise both supported roster boundaries, not only the 50-faction fixture above.
+            for (int rosterSize = 45; rosterSize <= 54; rosterSize += 9)
+            {
+                var boundaryIds = new List<string> { "PLAYER" };
+                for (int i = 1; i < rosterSize; i++) boundaryIds.Add("AI_" + i.ToString("D3"));
+                var boundaryLand = new bool[width * height];
+                var boundaryTerrain = new int[boundaryLand.Length];
+                for (int i = 0; i < boundaryLand.Length; i++)
+                {
+                    boundaryLand[i] = true;
+                    boundaryTerrain[i] = i % 4;
+                }
+                var boundaryWorld = new PrototypeTerritoryWorld();
+                bool generated = boundaryWorld.Generate(width, height, seed + rosterSize,
+                    boundaryIds, boundaryLand, boundaryTerrain);
+                Check(generated && boundaryWorld.factionIds.Count == rosterSize,
+                    "Campaign territory supports the " + rosterSize + "-faction roster boundary");
+                bool completeStartingRealms = generated;
+                if (generated)
+                    for (int i = 0; i < boundaryIds.Count; i++)
+                        if (boundaryWorld.CountOwnedTiles(boundaryIds[i]) != 4 ||
+                            FindCapital(boundaryWorld, boundaryIds[i]) == null ||
+                            !IsOwnedRealmConnected(boundaryWorld, boundaryIds[i]))
+                            completeStartingRealms = false;
+                Check(completeStartingRealms,
+                    "Every faction at roster size " + rosterSize + " receives one connected four-tile realm");
+                if (generated)
+                {
+                    var boundaryRestore = new PrototypeTerritoryWorld();
+                    Check(boundaryRestore.Restore(boundaryWorld.width, boundaryWorld.height,
+                        boundaryWorld.seed, boundaryWorld.turn, new List<string>(boundaryWorld.factionIds),
+                        boundaryWorld.CreateSaveCopy()),
+                        "Territory save/restore accepts the " + rosterSize + "-faction roster boundary");
+                }
+            }
         }
 
         private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
