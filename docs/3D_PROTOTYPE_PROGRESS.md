@@ -678,3 +678,14 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The campaign chronicle records political treaty integration and peace-related diplomatic outcomes.
 - All changes reuse existing serialized relation fields; no new save schema fields were introduced.
 - Unity Editor compilation, long-run diplomatic balance, save/load regression, and AI-vs-player treaty tests remain pending.
+
+
+## Foundations 111–115 — AI realm cohesion and vassal autonomy
+
+- 111. Refresh AI vassal power balance from current controlled-settlement counts instead of leaving accession-time strength ratios stale.
+- 112. AI overlords respond to rising vassal discontent by switching to Generous tribute at 55 discontent, then return to Standard only after it falls to 20 or below.
+- 113. A severely discontent AI vassal can regain independence peacefully when its AI overlord's current territorial strength falls below 0.8 of the vassal's strength and discontent is at least 85.
+- 114. The autonomy check is restricted to AI-to-AI relationships; player vassal rules and player sovereignty remain under the existing player-facing flow. Existing sovereign submission and rank-capacity systems continue to handle later reunification.
+- 115. Every policy change and peaceful release is written to the campaign chronicle. Eliminating an overlord continues to release its direct vassals through the existing hierarchy cleanup.
+- No new serialized fields were added; all calculations derive from existing hierarchy, holdings, prestige, tribute policy, and discontent fields.
+- Static source checks only. Unity compilation, save/load validation, and runtime campaign playtesting remain pending.
