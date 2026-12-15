@@ -710,3 +710,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 124. AI war target validation uses the same sovereign eligibility rule through the central declaration gate, while existing AI candidate filtering remains intact.
 - 125. Existing faction identity, territory ownership, vassal autonomy, and war records are preserved. No additional serialized war participants or save migration were introduced.
 - Static source checks only. Unity compilation, player UI messaging for invalid vassal targets, multi-level vassal war scenarios, and save/load regression tests remain pending.
+
+
+## Foundations 126–130 — realm-scale AI war assessment
+
+- 126. AI war assessment now resolves border contacts through political roots, so a sovereign realm can recognize an adjacent territory held by a nested vassal as an enemy frontier.
+- 127. Attacking and defending military estimates aggregate mobile forces and garrisons across all living members of each political realm.
+- 128. AI war-declaration food checks aggregate the food reserves of the realm's AI members and scale the reserve threshold to the combined settlement count.
+- 129. Strategic target value and shared-border width now include all holdings within the target political realm, rather than only the sovereign's personally owned tiles.
+- 130. AI war declarations and postponement reasons report combined realm power and realm frontier values. The existing war record remains one sovereign-versus-sovereign record; no duplicate vassal wars or new serialized fields were introduced.
+- Static source checks only. Unity compilation, nested-vassal border scenarios, combined reserve tuning, campaign battle dispatch, and save/load regression tests remain pending.
