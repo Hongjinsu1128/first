@@ -870,8 +870,14 @@ namespace Eldoria.WorldPrototype
 
             GUILayout.Space(5);
             GUILayout.Label("REALM ROSTER  /  LIVE TERRITORY", campaignSectionStyle);
-            GUILayout.Label("FACTION                 RANK          POLITICAL STATUS                         LAND   SETTLEMENTS",
-                campaignMutedStyle);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("FACTION", campaignMutedStyle, GUILayout.Width(105f));
+            GUILayout.Label("RANK", campaignMutedStyle, GUILayout.Width(72f));
+            GUILayout.Label("POLITICAL STATUS", campaignMutedStyle, GUILayout.Width(145f));
+            GUILayout.Label("LAND", campaignMutedStyle, GUILayout.Width(38f));
+            GUILayout.Label("SITES", campaignMutedStyle, GUILayout.Width(42f));
+            GUILayout.Label("CAP", campaignMutedStyle, GUILayout.Width(32f));
+            GUILayout.EndHorizontal();
             IReadOnlyList<PrototypeFaction> factions = hierarchy.Factions;
             for (int i = 0; i < factions.Count; i++)
             {
@@ -884,21 +890,19 @@ namespace Eldoria.WorldPrototype
                 string politicalStatus = faction.isEliminated ? "ELIMINATED" :
                     string.IsNullOrEmpty(faction.overlordId) ? "INDEPENDENT" : "VASSAL OF " + faction.overlordId;
                 string identity = faction.isPlayer ? "★ PLAYER" : faction.factionId;
-                string line = identity.PadRight(23) + faction.rank.ToString().ToUpperInvariant().PadRight(14) +
-                    politicalStatus.PadRight(37) + land.ToString().PadLeft(4) +
-                    settlements.ToString().PadLeft(8);
-                GUILayout.Label(line, faction.isEliminated ? campaignMutedStyle :
-                    faction.isPlayer ? campaignStatusStyle : campaignBodyStyle);
+                GUIStyle rowStyle = faction.isEliminated ? campaignMutedStyle :
+                    faction.isPlayer ? campaignStatusStyle : campaignBodyStyle;
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(identity, rowStyle, GUILayout.Width(105f));
+                GUILayout.Label(faction.rank.ToString().ToUpperInvariant(), rowStyle, GUILayout.Width(72f));
+                GUILayout.Label(politicalStatus, rowStyle, GUILayout.Width(145f));
+                GUILayout.Label(land.ToString(), rowStyle, GUILayout.Width(38f));
+                GUILayout.Label(settlements.ToString(), rowStyle, GUILayout.Width(42f));
+                GUILayout.Label(capitals.ToString(), rowStyle, GUILayout.Width(32f));
+                GUILayout.EndHorizontal();
             }
-            GUILayout.Label("Land = currently owned map tiles; settlements = placed settlement sites; capitals = " +
-                SumValues(capitalsByFaction) + " across the living and eliminated roster.", campaignMutedStyle);
-        }
-
-        private static int SumValues(Dictionary<string, int> values)
-        {
-            int total = 0;
-            foreach (KeyValuePair<string, int> entry in values) total += entry.Value;
-            return total;
+            GUILayout.Label("LAND = owned map tiles  /  SITES = placed settlements  /  CAP = capital sites",
+                campaignMutedStyle);
         }
 
         private void DrawEconomyTab()
