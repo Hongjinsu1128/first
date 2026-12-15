@@ -108,6 +108,9 @@ namespace Eldoria.WorldPrototype
             save.armyPosition = transform.position;
             save.hasArmyDestination = hasDestination && route.Count > 0 && routeIndex < route.Count;
             save.armyDestination = save.hasArmyDestination ? route[route.Count - 1] : transform.position;
+            save.hasPendingCampaignAttack = save.hasArmyDestination && hasPendingCampaignAttack;
+            save.pendingCampaignAttackX = pendingCampaignAttackX;
+            save.pendingCampaignAttackZ = pendingCampaignAttackZ;
             save.playerSpearman = playerForce.spearman;
             save.playerArcher = playerForce.archer;
             save.playerCavalry = playerForce.cavalry;
@@ -147,7 +150,14 @@ namespace Eldoria.WorldPrototype
             {
                 if (terrainCollider == null) FindTerrain();
                 if (BuildRoute(save.armyDestination))
-                    status = "Saved army order restored. Resuming march.";
+                {
+                    hasPendingCampaignAttack = save.hasPendingCampaignAttack;
+                    pendingCampaignAttackX = save.pendingCampaignAttackX;
+                    pendingCampaignAttackZ = save.pendingCampaignAttackZ;
+                    status = hasPendingCampaignAttack
+                        ? "Saved frontier attack restored. Resuming march."
+                        : "Saved army order restored. Resuming march.";
+                }
                 else
                     status = "Saved army destination is no longer reachable; issue a new order.";
             }
