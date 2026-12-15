@@ -29,6 +29,11 @@ namespace Eldoria.WorldPrototype
         private PrototypeCampaignEndgameState campaignEndgame = new PrototypeCampaignEndgameState();
         private Transform campaignArmyVisualRoot;
         private Transform campaignSettlementVisualRoot;
+        private readonly List<Transform> campaignSettlementDetailRoots = new List<Transform>();
+        [Header("Strategic map visual detail")]
+        [Min(1f)] public float settlementDetailMaxOrthographicSize = 28f;
+        [Min(5f)] public float settlementDetailMaxCameraDistance = 65f;
+        private float settlementDetailRefreshTimer;
         private readonly Dictionary<string, Transform> campaignArmyMarkers = new Dictionary<string, Transform>();
 
         [Header("Visual palette")]
@@ -129,6 +134,12 @@ namespace Eldoria.WorldPrototype
 
         private void Update()
         {
+            settlementDetailRefreshTimer -= Time.deltaTime;
+            if (settlementDetailRefreshTimer <= 0f)
+            {
+                settlementDetailRefreshTimer = 0.25f;
+                RefreshSettlementDetailVisibility();
+            }
             economyHourTimer += Time.deltaTime;
             if (economyHourTimer < prototypeHourSeconds) return;
             economyHourTimer -= prototypeHourSeconds;
@@ -3155,6 +3166,7 @@ namespace Eldoria.WorldPrototype
             }
             campaignSettlementVisualRoot = new GameObject("Campaign Settlements").transform;
             campaignSettlementVisualRoot.SetParent(generatedRoot, false);
+            campaignSettlementDetailRoots.Clear();
             if (territoryWorld.tiles == null) return;
 
             for (int i = 0; i < territoryWorld.tiles.Count; i++)
@@ -3177,14 +3189,17 @@ namespace Eldoria.WorldPrototype
                 float footprint = tier == 4 ? 1.18f : tier == 3 ? 1.0f : tier == 2 ? 0.82f : 0.62f;
                 float height = tier == 4 ? 1.05f : tier == 3 ? 0.82f : tier == 2 ? 0.62f : 0.46f;
                 Vector3 hallSize = new Vector3(footprint, height, footprint * 0.90f);
-                CreatePrimitive(settlement, PrimitiveType.Cube, capital ? "Keep" :
+                CreatePrimitive(detailsRoot, PrimitiveType.Cube, capital ? "Keep" :
                     tier == 3 ? "Stone Hall" : tier == 2 ? "Town Hall" : "Hearth Hall",
                     new Vector3(0f, hallSize.y * 0.5f, 0f), hallSize, timber);
-                CreatePrimitive(settlement, PrimitiveType.Cube, "Roof",
+                CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Roof",
                     new Vector3(0f, hallSize.y + 0.08f, 0f),
                     new Vector3(footprint * 1.18f, 0.16f, footprint * 1.04f), factionColor);
+                var detailsRoot = new GameObject("Zoom Detail").transform;
+                detailsRoot.SetParent(settlement, false);
+                campaignSettlementDetailRoots.Add(detailsRoot);
                 if (tier >= 2)
-                    CreatePrimitive(settlement, PrimitiveType.Cube, "Storehouse",
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Storehouse",
                         new Vector3(footprint * 0.68f, 0.18f, -footprint * 0.52f),
                         new Vector3(footprint * 0.42f, 0.36f, footprint * 0.42f),
                         new Color(0.43f, 0.34f, 0.22f));
@@ -3194,23 +3209,23 @@ namespace Eldoria.WorldPrototype
                     float wallHeight = 0.12f + defensiveLevel * 0.055f;
                     float wallLength = footprint * (1.45f + defensiveLevel * 0.035f);
                     Color wallColor = new Color(0.48f, 0.46f, 0.40f);
-                    CreatePrimitive(settlement, PrimitiveType.Cube, "North Palisade",
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, "North Palisade",
                         new Vector3(0f, wallHeight, -wallLength * 0.5f),
                         new Vector3(wallLength, wallHeight * 2f, 0.10f), wallColor);
-                    CreatePrimitive(settlement, PrimitiveType.Cube, "South Palisade",
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, "South Palisade",
                         new Vector3(0f, wallHeight, wallLength * 0.5f),
                         new Vector3(wallLength, wallHeight * 2f, 0.10f), wallColor);
-                    CreatePrimitive(settlement, PrimitiveType.Cube, "East Palisade",
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, "East Palisade",
                         new Vector3(wallLength * 0.5f, wallHeight, 0f),
                         new Vector3(0.10f, wallHeight * 2f, wallLength), wallColor);
-                    CreatePrimitive(settlement, PrimitiveType.Cube, "West Palisade",
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, "West Palisade",
                         new Vector3(-wallLength * 0.5f, wallHeight, 0f),
                         new Vector3(0.10f, wallHeight * 2f, wallLength), wallColor);
                     if (defensiveLevel >= 3)
                     {
                         for (int corner = -1; corner <= 1; corner += 2)
                         for (int side = -1; side <= 1; side += 2)
-                            CreatePrimitive(settlement, PrimitiveType.Cylinder, "Palisade Watch Post",
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Palisade Watch Post",
                                 new Vector3(corner * wallLength * 0.5f, wallHeight * 2f, side * wallLength * 0.5f),
                                 new Vector3(0.12f, wallHeight * 1.4f, 0.12f), wallColor);
                     }
@@ -3219,12 +3234,12 @@ namespace Eldoria.WorldPrototype
                 if (defensiveWorks > 0)
                 {
                     float size = 0.24f + defensiveWorks * 0.035f;
-                    CreatePrimitive(settlement, PrimitiveType.Cube, "Defensive Barracks",
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Defensive Barracks",
                         new Vector3(footprint * 0.78f, size, footprint * 0.70f),
                         new Vector3(size * 1.8f, size * 2f, size * 1.5f),
                         new Color(0.34f, 0.31f, 0.27f));
                     if (defensiveWorks >= 3)
-                        CreatePrimitive(settlement, PrimitiveType.Cylinder, "Training Yard",
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Training Yard",
                             new Vector3(-footprint * 0.78f, 0.04f, footprint * 0.70f),
                             new Vector3(0.32f + defensiveWorks * 0.04f, 0.04f, 0.32f + defensiveWorks * 0.04f),
                             new Color(0.42f, 0.39f, 0.29f));
@@ -3232,7 +3247,7 @@ namespace Eldoria.WorldPrototype
                 if (tier >= 3)
                 {
                     for (int tower = -1; tower <= 1; tower += 2)
-                        CreatePrimitive(settlement, PrimitiveType.Cylinder, "Watch Tower",
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Watch Tower",
                             new Vector3(tower * footprint * 0.62f, 0.58f, footprint * 0.42f),
                             new Vector3(0.16f, 0.72f, 0.16f), new Color(0.40f, 0.41f, 0.42f));
                 }
@@ -3250,30 +3265,30 @@ namespace Eldoria.WorldPrototype
                     switch (tile.settlementSpecialization)
                     {
                         case 0: // Agriculture: cultivated field plots.
-                            CreatePrimitive(settlement, PrimitiveType.Cube, "Farm Plot",
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Farm Plot",
                                 districtPosition, new Vector3(0.30f, 0.035f, 0.22f),
                                 new Color(0.39f, 0.48f, 0.25f));
                             break;
                         case 1: // Forestry: timber stacks and a saw shed.
-                            CreatePrimitive(settlement, PrimitiveType.Cylinder, "Timber Stack",
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Timber Stack",
                                 districtPosition, new Vector3(0.12f, 0.18f, 0.12f),
                                 new Color(0.35f, 0.22f, 0.12f));
                             break;
                         case 2: // Mining: stone stockpiles.
-                            CreatePrimitive(settlement, PrimitiveType.Cube, "Ore Stockpile",
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Ore Stockpile",
                                 districtPosition, new Vector3(0.22f, 0.16f, 0.20f),
                                 new Color(0.42f, 0.43f, 0.44f));
                             break;
                         case 3: // Trade: market stalls.
-                            CreatePrimitive(settlement, PrimitiveType.Cube, "Market Stall",
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Market Stall",
                                 districtPosition, new Vector3(0.24f, 0.18f, 0.20f),
                                 new Color(0.55f, 0.39f, 0.22f));
-                            CreatePrimitive(settlement, PrimitiveType.Cube, "Market Canopy",
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Market Canopy",
                                 districtPosition + new Vector3(0f, 0.13f, 0f),
                                 new Vector3(0.28f, 0.035f, 0.24f), factionColor);
                             break;
                         default: // Pastoral: pens and barns.
-                            CreatePrimitive(settlement, PrimitiveType.Cube, "Livestock Pen",
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Livestock Pen",
                                 districtPosition, new Vector3(0.28f, 0.10f, 0.24f),
                                 new Color(0.48f, 0.40f, 0.27f));
                             break;
@@ -3299,7 +3314,7 @@ namespace Eldoria.WorldPrototype
                     Vector3 facilityPosition = new Vector3(
                         side * footprint * (0.90f + row * 0.24f), 0.12f,
                         footprint * (0.72f + row * 0.22f));
-                    CreatePrimitive(settlement, PrimitiveType.Cube, facilityNames[facility],
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, facilityNames[facility],
                         facilityPosition, new Vector3(0.18f + visualLevel * 0.035f,
                             0.16f + visualLevel * 0.045f, 0.18f + visualLevel * 0.035f),
                         facilityColors[facility]);
@@ -3311,25 +3326,48 @@ namespace Eldoria.WorldPrototype
                     float angle = home * 2.39996f;
                     Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) *
                         footprint * (1.05f + (home % 2) * 0.22f);
-                    CreatePrimitive(settlement, PrimitiveType.Cube, "Residential House",
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Residential House",
                         offset + new Vector3(0f, 0.10f, 0f),
                         new Vector3(0.20f, 0.20f, 0.18f),
                         new Color(0.38f, 0.29f, 0.21f));
                 }
                 if (capital)
-                    CreatePrimitive(settlement, PrimitiveType.Cube, "Keep Gate",
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Keep Gate",
                         new Vector3(0f, 0.24f, footprint * 0.72f),
                         new Vector3(footprint * 0.62f, 0.48f, 0.18f),
                         new Color(0.43f, 0.39f, 0.32f));
                 float bannerHeight = tier == 4 ? 1.42f : tier == 3 ? 1.12f :
                     tier == 2 ? 0.90f : 0.72f;
-                CreatePrimitive(settlement, PrimitiveType.Cylinder, "Settlement Banner Pole",
+                CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Settlement Banner Pole",
                     new Vector3(-footprint * 0.48f, bannerHeight * 0.72f, footprint * 0.34f),
                     new Vector3(0.025f, bannerHeight * 0.62f, 0.025f),
                     new Color(0.62f, 0.49f, 0.30f));
-                CreatePrimitive(settlement, PrimitiveType.Cube, "Settlement Banner",
+                CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Settlement Banner",
                     new Vector3(-footprint * 0.35f, bannerHeight, footprint * 0.34f),
                     new Vector3(0.25f, 0.22f, 0.035f), factionColor);
+            }
+        }
+
+        private void RefreshSettlementDetailVisibility()
+        {
+            if (campaignSettlementDetailRoots.Count == 0) return;
+            Camera viewCamera = Camera.main;
+            if (viewCamera == null) return;
+            bool showDetails;
+            if (viewCamera.orthographic)
+                showDetails = viewCamera.orthographicSize <= settlementDetailMaxOrthographicSize;
+            else
+                showDetails = viewCamera.transform.position.y <= settlementDetailMaxCameraDistance;
+            for (int i = campaignSettlementDetailRoots.Count - 1; i >= 0; i--)
+            {
+                Transform detailRoot = campaignSettlementDetailRoots[i];
+                if (detailRoot == null)
+                {
+                    campaignSettlementDetailRoots.RemoveAt(i);
+                    continue;
+                }
+                if (detailRoot.gameObject.activeSelf != showDetails)
+                    detailRoot.gameObject.SetActive(showDetails);
             }
         }
 
