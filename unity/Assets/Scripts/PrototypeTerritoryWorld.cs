@@ -62,7 +62,8 @@ namespace Eldoria
         public bool Generate(int mapWidth, int mapHeight, int worldSeed, IList<string> ids,
             bool[] landMask, int[] terrainClasses)
         {
-            if (mapWidth < 8 || mapHeight < 8 || ids == null || ids.Count < 45 || ids.Count > 54 ||
+            if (mapWidth < 8 || mapHeight < 8 || mapWidth > int.MaxValue / mapHeight ||
+                ids == null || ids.Count < 45 || ids.Count > 54 ||
                 landMask == null || terrainClasses == null ||
                 landMask.Length != mapWidth * mapHeight || terrainClasses.Length != landMask.Length)
                 return false;
@@ -91,6 +92,9 @@ namespace Eldoria
             }
 
             var capitals = new List<int>();
+            var nearestCapitalDistance = new double[tiles.Count];
+            for (int i = 0; i < nearestCapitalDistance.Length; i++)
+                nearestCapitalDistance[i] = double.PositiveInfinity;
             var random = new System.Random(worldSeed ^ 0x51ED270B);
             for (int factionIndex = 0; factionIndex < factionIds.Count; factionIndex++)
             {
@@ -100,13 +104,7 @@ namespace Eldoria
                 {
                     PrototypeTerritoryTile candidate = tiles[index];
                     if (!candidate.isLand || !string.IsNullOrEmpty(candidate.ownerFactionId)) continue;
-                    double nearest = double.PositiveInfinity;
-                    for (int c = 0; c < capitals.Count; c++)
-                    {
-                        PrototypeTerritoryTile placed = tiles[capitals[c]];
-                        double dx = candidate.x - placed.x, dz = candidate.z - placed.z;
-                        nearest = Math.Min(nearest, dx * dx + dz * dz);
-                    }
+                    double nearest = nearestCapitalDistance[index];
                     if (capitals.Count == 0)
                     {
                         double centerX = (width - 1) * 0.70, centerZ = (height - 1) * 0.58;
@@ -136,6 +134,15 @@ namespace Eldoria
                 capital.settlementDevelopmentLevel = 4;
                 SetInitialSpecialistFacility(capital, 2);
                 capitals.Add(best);
+                for (int index = 0; index < tiles.Count; index++)
+                {
+                    PrototypeTerritoryTile candidate = tiles[index];
+                    if (candidate == null || !candidate.isLand || !string.IsNullOrEmpty(candidate.ownerFactionId))
+                        continue;
+                    double dx = candidate.x - capital.x, dz = candidate.z - capital.z;
+                    double distance = dx * dx + dz * dz;
+                    if (distance < nearestCapitalDistance[index]) nearestCapitalDistance[index] = distance;
+                }
             }
             return SeedInitialRealms() && PlaceFamilyHeirloomSites() && PlaceImperialHeirloomSites();
         }
