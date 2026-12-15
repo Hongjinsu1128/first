@@ -455,3 +455,14 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The player food upkeep calculation now includes every spearman and archer stationed across player-owned territory, in addition to the existing field-army upkeep. The HUD shows the selected settlement's garrison and local upkeep.
 - AI garrison recruitment and starvation policy are not yet connected; this pass establishes the shared territory recruitment and player economy path first.
 - Unity compilation, recruitment UI interaction, upkeep over multiple campaign hours, garrison combat, capacity limits, and save/load checks remain pending in the Editor.
+
+## Foundation 79 — developed garrison capacity and realm military power
+
+- Replaced fixed settlement-tier garrison limits with a shared capacity calculation. Population, prosperity, settlement development, and defensive works add capacity on top of the settlement tier baseline; each tier has a hard cap to prevent small settlements from scaling without limit.
+- Player and AI recruitment now call the same territory capacity helper, so the displayed limit and the actual recruitment rule cannot drift apart.
+- Added separate realm military summaries: field-army strength remains based on mobile troops, stationed garrison strength is calculated from local spearmen and archers, and fortification rating is reported separately from troop strength.
+- The player Military tab now distinguishes the marching field army from settlement garrisons and defensive infrastructure. Garrison troops remain local defenders and are not added to the movable army.
+- AI vassal power-ratio calculations now include stationed garrisons, while the existing AI field-army strength value remains available for decisions that specifically concern mobile forces.
+- Recruiting a player garrison immediately refreshes hourly food upkeep using the current field-army composition plus all stationed garrisons.
+- Existing territory save-copy/restore already carries garrison unit counts and settlement growth/defense fields; this pass adds no parallel persistence fields.
+- Unity compilation and in-editor validation remain pending. Verify recruitment at each settlement tier, capacity changes after daily growth and defensive upgrades, garrison-only local defense, field-army movement without garrison transfer, food upkeep immediately after recruitment, AI vassal power comparisons, and save/load persistence.
