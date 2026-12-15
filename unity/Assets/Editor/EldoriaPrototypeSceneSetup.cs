@@ -1,0 +1,92 @@
+#if UNITY_EDITOR
+using Eldoria.WorldPrototype;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Eldoria.Editor
+{
+    public static class EldoriaPrototypeSceneSetup
+    {
+        private const string ScenePath = "Assets/Scenes/EldoriaWorldPrototype.unity";
+
+        [MenuItem("ELDORIA/Setup World Prototype Scene")]
+        public static void CreatePrototypeScene()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
+                AssetDatabase.CreateFolder("Assets", "Scenes");
+            if (!AssetDatabase.IsValidFolder("Assets/Settings"))
+                AssetDatabase.CreateFolder("Assets", "Settings");
+
+            const string pipelinePath = "Assets/Settings/Eldoria_URP.asset";
+            const string rendererPath = "Assets/Settings/Eldoria_ForwardRenderer.asset";
+
+            // Rebuild both assets together. Creating a URP asset without renderer data
+            // leaves the pipeline with no default renderer in some Unity 6 versions.
+            GraphicsSettings.defaultRenderPipeline = null;
+            QualitySettings.renderPipeline = null;
+            AssetDatabase.DeleteAsset(pipelinePath);
+            AssetDatabase.DeleteAsset(rendererPath);
+
+            var rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
+            rendererData.name = "Eldoria Forward Renderer";
+            AssetDatabase.CreateAsset(rendererData, rendererPath);
+
+            var pipeline = UniversalRenderPipelineAsset.Create(rendererData);
+            pipeline.name = "Eldoria URP";
+            AssetDatabase.CreateAsset(pipeline, pipelinePath);
+
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            QualitySettings.renderPipeline = pipeline;
+
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var root = new GameObject("ELDORIA — World Prototype");
+            var world = root.AddComponent<WorldPrototypeBootstrap>();
+            // Explicit fixture values ensure regenerated scenes use the expanded continent view.
+            world.mapSize = 60;
+            world.treeCount = 720;
+
+            var target = new GameObject("Camera Target");
+            target.transform.position = new Vector3(world.mapSize * world.cellSize * 0.5f, 0, world.mapSize * world.cellSize * 0.5f);
+            var cameraObject = new GameObject("Strategy Camera");
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.fieldOfView = 42f;
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 500f;
+            cameraObject.AddComponent<AudioListener>();
+            var controller = cameraObject.AddComponent<StrategyCameraController>();
+            controller.target = target.transform;
+            controller.distance = 145f;
+            controller.maxDistance = 280f;
+            controller.pitch = 54f;
+
+            var lightObject = new GameObject("Fantasy Key Light");
+            var light = lightObject.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1.25f;
+            light.color = new Color(1f, 0.88f, 0.72f);
+            light.shadows = LightShadows.Soft;
+            lightObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.47f, 0.55f, 0.68f);
+            RenderSettings.ambientEquatorColor = new Color(0.36f, 0.39f, 0.32f);
+            RenderSettings.ambientGroundColor = new Color(0.20f, 0.19f, 0.16f);
+            RenderSettings.fog = true;
+            RenderSettings.fogColor = new Color(0.55f, 0.61f, 0.63f);
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = 0.0025f;
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            AssetDatabase.Refresh();
+            EditorSceneManager.OpenScene(ScenePath);
+            Selection.activeGameObject = root;
+            Debug.Log("ELDORIA prototype scene created. Press Play to explore; WASD/arrows pan, middle mouse drag pans, right mouse rotates, wheel zooms.");
+        }
+    }
+}
+#endif

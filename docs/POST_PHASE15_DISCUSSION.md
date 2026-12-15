@@ -21,7 +21,7 @@ The unified draft v0.4 records the user's approval of U1–U15 as the C0 baselin
 
 ## 2. World dimensions and regional concepts
 
-- Setting/CORE materials have referenced a 30×30 world; current web default is 48×32.
+- The Unity campaign uses one configurable full-continent map; the current prototype default is 60×60.
 - Four climate zones are used by current world generation and victory logic.
 - Other setting text references nine political regions. Political regions and climate zones must be defined as separate concepts.
 - Decide the canonical world dimensions and the role/identity of political regions before changing generation or victory logic.

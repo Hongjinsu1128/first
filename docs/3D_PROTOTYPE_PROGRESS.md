@@ -1,0 +1,1419 @@
+# ELDORIA 3D Prototype — Implementation Progress
+
+Updated: 2026-12-14  
+Branch: `feat/fantasy-manhwa-3d-foundation`  
+Tracking PR: #88 (draft)
+
+## Implemented in the repository
+
+- Unity 6000.6.12f1 editor target (the user's active editor version) and URP 17.0.3 package manifest.
+- One-click editor command: **ELDORIA → Setup World Prototype Scene**.
+- Editor setup creates/assigns a URP asset, generates a scene, and adds it to build scenes.
+- Runtime-generated configurable large-continent visual fixture (current default 60×60):
+  - height-varied continuous mesh with a stylized vertex-color lighting shader;
+  - irregular coastal falloff and surrounding sea;
+  - winding river overlay;
+  - clustered forest props;
+  - hilltop keep and small army formation.
+- Strategy camera: keyboard pan, middle-mouse drag pan, right-mouse rotation, wheel zoom.
+- Shared prop materials to avoid creating a separate material for every tree component.
+- Visual iteration 2: 3× terrain mesh subdivision per fixture cell; stronger procedural ridge/mountain variation; larger sea framing; varied multi-layer forest canopies; fortified keep silhouette.
+- Visual iteration 3 (source committed, Unity validation pending): 5× terrain subdivision; stronger broad landform and ridge relief; elevation/slope-aware vertex palette; corrected stylized diffuse lighting; deterministic grove-based forest placement.
+- Visual iteration 4 (source committed, Unity validation pending): replaced square-edge coast falloff with an irregular elliptical island mask; added sandy shoreline vertex-color transition; strengthened warped ridge formation; replaced the flat LineRenderer river with a terrain-conforming ribbon mesh.
+- Visual iteration 5 (source committed, Unity validation pending): shifted the fixture toward a single continental landmass composition; introduced a long diagonal continental mountain spine with parallel foothill ridges; broadened low-frequency landforms and added moisture-driven grassland color variation. The early visual fixture was subsequently expanded; the world dimensions remain configurable.
+- Visual iteration 6 (source committed, Unity validation pending): added smoothly blended cosmetic palette variation across the canonical 3×3 region layout; added high-altitude snow caps and three low-cost forest silhouettes (broadleaf, conifer, rounded canopy). These are presentation-only and do not modify the CORE SPEC combat terrain enum or simulation rules.
+- Visual iteration 7 (source committed, Unity validation pending): added two irregular, terrain-conforming lake surfaces as supplementary inland water landmarks. They are visual fixtures only; hydrology simulation, navigability, and gameplay effects are not implied.
+- Visual iteration 8 (source committed, Unity validation pending): added three curved, terrain-following dirt roads linking the hilltop keep with three hamlet landmarks, plus small clusters of timber-and-thatch cottages. These roads and settlements are decorative map readability elements; they do not alter movement, ownership, economy, or campaign simulation.
+- Visual iteration 9 (source committed, Unity validation pending): added two curved tributaries connecting the inland lake landmarks toward the main river, creating a more coherent visible watershed. Water remains a visual fixture; no hydrology, navigation, or gameplay rules are introduced.
+- Visual iteration 10 (source committed, Unity validation pending): added a stone-and-timber bridge across the main river, with parapets, posts, and piers. It is a visual crossing landmark only; no pathfinding, movement cost, or ownership logic is connected.
+- Visual iteration 11 (source committed, Unity validation pending): expanded the early presentation fixture to the current 60×60 default; increased woodland density and corrected grove distribution; added a more irregular continental coastline, climate-driven southeast dryland tint, two regional borough landmarks, a southern market settlement, and additional trade roads. Strategy camera now supports a much wider far-zoom range. This is still a single visual fixture, not a claim that campaign world generation is complete.
+- Visual iteration 12 (source committed, Unity validation pending): added nine jagged rock summits with selective snow crowns along the continental mountain spine, highland boulder fields, region-biased forest silhouettes (northern conifers and southeast drought-tolerant crowns), two terrain-conforming cultivated field plots, crop furrows, and a southern windmill landmark; corrected mountain mesh face winding; and quantized forest canopy colors to improve shared-material reuse and GPU-instancing opportunities. These are visual-only props and do not alter terrain simulation, economy, ownership, or movement.
+- Visual iteration 13 (source committed, Unity validation pending): added a western coastal harbor district with quay, three timber piers, mooring posts, storehouse, beacon tower, and a merchant cog; connected the port visually to the western borough. Added a stone curtain wall and gatehouse to the western borough and a distinct timber palisade to the northern borough. These are visual-only landmarks, not navigable ports, trade simulation, siege rules, or ownership boundaries.
+- Terrain generation foundation 14 (source committed, Unity validation pending): replaced angular coastline scalloping with low-frequency domain-warped continental shelf geometry; replaced the previous loosely layered height noise with a broad continental uplift, coherent orogenic mountain belt, foothill decay, rolling plateau relief, and gradual coastal plain; added a prevailing-wind orographic moisture approximation with windward rainfall and leeward rain shadow; terrain biome color now samples this moisture field. Disabled standalone mountain-peak and boulder overlays so mountain forms must emerge from the terrain heightfield itself. This is a deterministic stylized geomorphology approximation, not a plate-tectonics or erosion simulation. Rivers, lakes, roads, settlements, and harbor coordinates are still partly hand-authored and are explicitly the next systems to make terrain-dependent.
+- Hydrology/landmark integration 16 (source committed, Unity validation pending): the bridge now selects its crossing point and orientation from the generated main-river path. This removes the prior independent guessed river curve from bridge placement, so the bridge follows the actual drainage trace. It remains a visual crossing only; road routing, bank clearance, and traversability are not yet gameplay-connected.
+- Hydrology foundation 15 (source committed, Unity validation pending): replaced the hand-authored sinusoidal main river with a deterministic 8-neighbour downhill trace from the highest inland sampled point toward the coast; river ribbon geometry now follows that sampled path and terrain elevation. Disabled fixed-coordinate lake placement and hand-drawn Bézier tributaries rather than presenting them as physically grounded. This is an initial steepest-descent drainage approximation; it does not yet perform depression filling, flow accumulation, watershed partitioning, lake basin detection, or erosion. Existing roads, settlements, and harbor still require terrain-aware routing and siting.
+
+- Combat encounter foundation 19 (source committed, Unity validation pending): added a visible hostile border garrison with a selectable hit area, three player commands (1 raid, 2 skirmish, 3 full assault), persistent attacker/defender force counts, wall/building damage state, loyalty, and assault capture checks. The C# prototype resolver ports the CORE SPEC v1.0 counter-weighted attack/defense and command casualty/siege/loyalty ratios for the default plains case. Repeated assaults can continue loyalty pressure after the garrison is eliminated, matching the separation between defeating defenders and reaching the capture threshold. This is a first encounter loop, not yet the complete combat engine: terrain-specific combat modifiers, reinforcement aggregation, vassal dispatch, raid loot/return, battle animation, and campaign persistence remain unimplemented.
+
+- Field movement foundation 18 (source committed, Unity validation pending): replaced direct point-to-point army movement with a terrain-sampled A* route. The route grid samples the actual terrain collider, rejects water/steep cells, prevents diagonal corner-cutting through blocked cells, and weights elevation changes so units prefer gentler ground. The army follows the resulting waypoint chain and turns toward travel direction. This remains prototype-only movement; it does not yet include campaign movement points, unit formations, roads/bridges as traversal modifiers, enemy collision, or multiplayer synchronization.
+
+- First playable interaction 17 (source committed, Unity validation pending): added a single-player field-command layer to the prototype army. The player can select the army with a left-click and issue a move order by left-clicking the terrain; the formation moves across the terrain heightfield and rejects clicks on water/other props. A compact in-game instruction/status panel is included. This is a first interaction test, not yet the campaign unit/order/combat/economy implementation, and movement now uses a coarse terrain-grid A* prototype; it still lacks campaign movement points, road/bridge traversal modifiers, dynamic unit collision, and combat integration.
+
+## Latest iteration — capture state and terrain-aware combat 20 awaiting Unity confirmation
+
+Foundations 15–20 require rerunning **ELDORIA → Setup World Prototype Scene** once to regenerate terrain, river, bridge, and army interaction, then pressing Play. Select the army by clicking ground near its formation, then left-click land to issue a move order. Use 1/2/3 to choose raid/skirmish/full assault and click the hostile red garrison to engage. Repeated full assaults can reduce loyalty to zero; a captured outpost changes to friendly colors and rejects further attacks. The panel displays player survivors and recent battle results. Use WASD/arrows, middle-drag, right-drag, and wheel for camera control. Confirm the bridge is centered on the generated river and oriented across its local direction. Inspect whether the river starts inland, descends continuously, reaches the coast, and stays visually close to the terrain surface. Fixed lakes and decorative tributaries are intentionally absent until a basin and drainage accumulation solver is implemented. Existing roads, harbor, and settlements are not yet routed/sited by terrain suitability. This remains a deterministic stylized approximation: no true plate simulation, hydraulic erosion, sediment transport, or full campaign continent generator has been implemented.
+
+The terrain/prop changes above are source-committed but have not yet been re-imported and rendered in the user's Unity 6000.6.12f1 editor. Foundation 14 should be checked for a connected coast-bounded landmass, broad coastal plains, coherent mountain/foothill transition, and a visible windward/leeward moisture gradient. Iteration 5 should be checked for one connected coast-bounded landmass and a readable mountain chain at far zoom. Iteration 6 should be checked for subtle region-to-region palette differences, snow on the highest peaks only, and visibly varied forest silhouettes. Iteration 7 should be checked for the two inland lake surfaces sitting cleanly on the terrain without z-fighting or floating. Iteration 8 should be checked for road continuity, terrain conformity, and cottage visibility. Iteration 9 should be checked for clean tributary joins and water-surface visibility. Iteration 10 should be checked for bridge alignment, river clearance, and visible parapets. Iteration 11 should be checked for far-zoom framing, acceptable frame time with 720 trees, settlement separation, and legible biome transitions. Iteration 12 should be checked for mountain silhouette overlap, snow-cap visibility, boulder clipping, field conformity, and windmill readability. Iteration 13 should be checked for port placement relative to the coast, dock/ship waterline, borough wall openings, and performance impact from additional props. Existing fixed river/lake/road/settlement placements are not yet physically routed against Foundation 14 terrain. Confirm C# compilation, regenerate the scene if needed, then inspect far/middle/close zoom. The extra terrain vertices and additional forest meshes may affect performance; measure before increasing density.
+
+- Defeat-state handling (source committed, Unity validation pending): when the player's field force reaches zero, movement orders and further combat commands are disabled; hostile field AI also stops treating the defeated army as a valid pursuit target. This prevents a zero-strength formation from continuing to issue orders or triggering repeated battles. Campaign defeat/recovery, prisoner handling, replacement recruitment, and reload persistence are not yet implemented.
+
+
+
+- Hostile retreat and regroup foundation 23 (source committed, Unity validation pending): hostile garrisons now disengage once their remaining force falls to the configurable 35% threshold. They select a safe land point away from the player and follow a terrain-aware A* route to it; they stop attacking while retreating and remain regrouped at the destination. This is a tactical disengagement prototype, not reinforcement or automatic healing.
+- Prototype territory control foundation 24 (source committed, Unity validation pending): the visual 3×3 region fixture now tracks runtime ownership labels. The player's starting region and hostile outpost region are initialized separately; capturing the outpost transfers its containing region to the player and updates the controlled-region counter. This state resets when the prototype world is regenerated and is not yet connected to CORE SPEC campaign ownership, economy, diplomacy, or save/load.
+
+- Regional economy foundation 25 (source committed, Unity validation pending): each of the nine prototype regions receives deterministic resource yields sampled from its generated terrain. Fertile lowlands favor food, moist regions favor wood, elevated terrain favors stone and iron, and inhabited land produces a small gold baseline. Player-owned regions add hourly production to the five-resource treasury; capturing a region therefore expands income. The panel shows stockpiles and hourly rates. These are explicitly tunable prototype rates because CORE SPEC defines the five resource types and troop FOOD coefficients but does not prescribe regional extraction rates.
+- Army food upkeep foundation 26 (source committed, Unity validation pending): the field army's hourly food demand now uses the CORE SPEC unit FOOD coefficients (spearman 1, archer 1, cavalry 2, ram 2, catapult 3). The prototype economy applies upkeep each simulated hour after food production and exposes the net food rate in the treasury readout. Zero-food attrition, recruitment costs, construction costs, storage caps, and persistence are not yet implemented.
+
+- Regional development foundation 27 (source committed, Unity validation pending): added five resource-producing regional industries accessible from the field-command panel in the region currently occupied by the player's army: farms (+food), lumber camps (+wood), quarries (+stone), mines (+iron), and markets (+gold). Each upgrade spends wood, stone, and gold; only player-controlled regions can be developed. Costs and yields are prototype balance values and remain adjustable. Terrain-derived base yields now aggregate the region's sampled land sites rather than averaging them away.
+
+- Prototype campaign save foundation 28 (source committed, Unity validation pending): added device-local save/load for the nine region owners, five resource stockpiles, and all five industry upgrade levels. The prototype loads a valid saved state after regenerating its deterministic terrain fixture; saved building levels are reapplied to terrain-derived regional yields. This is an isolated Unity prototype save using PlayerPrefs/JSON, not the web game's campaign save format and not yet a migration-safe production save system.
+- Prototype campaign save foundation 29 (source committed, Unity validation pending): extended the local save to include player army position and all five surviving unit counts, plus hostile garrison position, surviving unit counts, wall/building levels, loyalty, defeated/captured state, and retreat state/destination. Loading restores those values after deterministic scene generation; captured outposts reapply their friendly visual palette. In-progress movement routes and camera state are intentionally not restored. Existing V1 saves remain readable because the added fields default to empty/false. Still a prototype PlayerPrefs/JSON format, not the web campaign save or a migration-safe production format.
+
+## Not yet verified
+
+The repository connector can commit source files but does not run the Unity Editor. Therefore:
+- C# compilation is not yet verified in Unity.
+- URP asset creation and scene generation are not yet editor-tested.
+- Rendering, input behavior, frame time, and memory use are not yet measured.
+- No Windows executable has been built.
+
+## Required first machine-side validation
+
+1. Open `unity/` with Unity 6000.6.12f1.
+2. Wait for URP 17.0.3 package resolution and check Console for compile/package errors.
+3. Run **ELDORIA → Setup World Prototype Scene** (recreates the scene; unsaved scene edits will be lost).
+4. Press Play and inspect coastline, terrain shading, forest placement, keep, army, and camera controls.
+5. Record screenshots at far, middle, and close zoom.
+6. Profile frame time and memory; adjust tree density/instancing/LOD before expanding the fixture.
+
+## Scope guard
+
+This is presentation-only blockout work. It does not change campaign map size, deterministic simulation, CORE SPEC, combat/economy/diplomacy rules, existing saves, the web release, or the separately preserved Godot project.
+
+
+- Capture persistence and battle readout (source committed, Unity validation pending): enemy outposts now store a captured state, reject repeat attacks after capture, and switch their standard/armor palette to friendly colors. The field-command panel shows remaining player unit counts, the latest encounter summary, and a five-entry battle log. Encounter terrain is classified from the generated height/moisture fields and feeds the CORE SPEC plains/highland/forest/snow combat modifiers (plains cavalry +12%, highland cavalry -12% and defense +12%, forest archer +10%, snow defense +10%). Terrain classification thresholds are prototype mapping values; combat multipliers remain CORE SPEC-owned. Territory economy, ownership persistence across reloads, and save/load are still not connected.
+
+
+- Combat integration 20 (source committed, Unity validation pending): made capture an explicit outpost state with a friendly visual conversion and repeat-attack guard; added remaining player force counts and a rolling battle log; wired the generated terrain's height/moisture classification into CORE SPEC terrain combat modifiers. This still does not transfer campaign-region ownership, persist the capture across save/load, or trigger enemy diplomacy/economy updates.
+
+
+- Hostile field AI foundation 21 (source committed, Unity validation pending): the border garrison detects the player army within a configurable radius, advances, and initiates recurring contact battles when close. Enemy casualties persist between contacts; defeated or captured garrisons stop pursuing. Enemy attacks use the CORE SPEC terrain combat modifier at the player army's current position.
+
+- Hostile pursuit pathfinding foundation 22 (source committed, Unity validation pending): replaced local steering with a terrain-sampled 8-neighbour A* pursuit route. The enemy samples the generated land mask and elevation on a 48×48 grid, rejects water and steep transitions, prevents diagonal corner-cutting, and weights slope in route cost. It periodically replans when the player moves, then follows terrain-height waypoints until entering attack range. This is still prototype pursuit AI; tactical formations, patrol schedules, multiple coordinated armies, and campaign-level orders remain future work.
+
+- Hydrology foundation 30 (source committed, Unity validation pending): replaced the single downhill-with-pit-escape trace with a deterministic 72×72 Priority-Flood drainage field. Coastal land cells seed the flood; enclosed depressions are raised to spill elevation, D8 receivers route each connected land cell toward an outlet, and reverse traversal computes contributing flow accumulation. The main river follows the strongest inland drainage path; up to five tributaries are selected from accumulated flow and must physically join the main channel. This is a stylized grid hydrology approximation: no sediment transport, channel erosion, seasonal discharge, or terrain mesh carving yet.
+- Settlement road foundation 31 (source committed, Unity validation pending): replaced straight Bézier presentation roads with 64×64 terrain-sampled A* paths between settlement landmarks. Routes reject ocean and very steep transitions, weight elevation change and dense-moisture woodland, snap endpoints to nearby walkable land, and render as terrain-conforming road ribbons. Harbor access now uses the same router. Settlement locations remain authored prototype landmarks; route costs are visual placement heuristics, not campaign movement rules.
+- Terrain-aware settlement siting 32 (source committed, Unity validation pending): keep, boroughs, hamlets, army and hostile camp now search deterministic local candidate sites and score local slope, elevation band, moisture and distance from the authored landmark. Candidate footprints must remain on land at four surrounding probes. Roads and settlement roots share the same deterministic site calculation, so their endpoints stay aligned. This is a local site-selection heuristic, not a full settlement suitability/economic simulation.
+- Basin lake foundation 33 (source committed, Unity validation pending): derives up to three small lake surfaces from connected Priority-Flood depression cells. Candidate basins require sufficient filled-depth and area, use a median spill elevation, and render a shared-grid water mesh with deterministic low-amplitude shoreline warping. This replaces fixed-coordinate decorative lake placement; the underlying terrain is not yet hydraulically carved, so lake shore fit still needs visual tuning in Unity.
+- Regional ownership visualization 34 (source committed, Unity validation pending): added subtle, deterministic, terrain-clipped administrative boundary ribbons along the canonical 3×3 region divisions. Internal borders disappear when adjacent regions share an owner; player and hostile frontiers use distinct restrained colors. Border visibility refreshes on capture and save-load restoration, making the existing region ownership state visible on the world map without changing simulation rules.
+- Prototype world-time controls 35 (source committed, Unity validation pending): added pause/resume (Space) and explicit 1×, 2×, 3× simulation speed controls. Unity time scaling affects economy ticks, army movement, camera motion, and hostile AI together; no separate simulation clock is introduced.
+- Road geometry refinement 36 (source committed, Unity validation pending): applies slope-checked line-of-sight string-pulling after A* so roads do not retain every raster-grid corner. Simplification samples the entire candidate segment for land continuity and grade limits before removing intermediate nodes; it cannot shortcut across water or steep terrain.
+- Field-command usability 37 (source committed, Unity validation pending): added direct Raid/Skirmish/Assault buttons with active-order feedback and blocked world raycasts inside the command panel, preventing UI clicks from accidentally issuing movement orders. Keyboard shortcuts remain available.
+
+- Prototype save/load hardening 38 (source committed, Unity validation pending): made repeated Load operations idempotent by rebuilding terrain-derived regional base yields before reapplying saved industry levels. This prevents farms, lumber camps, quarries, mines, and markets from multiplying their production bonuses each time the player presses Load. Malformed JSON is rejected safely, unknown ownership labels fall back to Unclaimed, and the prototype economy's partial-hour accumulators reset on restore. Existing V1 saves remain compatible.
+
+- Field-command save continuity 39 (source committed, Unity validation pending): prototype saves now preserve the selected march command, latest encounter summary, and up to five recent battle-log entries alongside army composition and position. Loading validates the saved command against the three supported prototype orders and safely falls back to full assault for unknown/older values. Existing saves remain compatible because the new fields are optional.
+
+- Combat parity foundation 40 (source committed, Unity validation pending): tightened the Unity resolver against the canonical CORE SPEC v1.0 TypeScript contract. Empty defender forces now use the spec's defined default composition shares; loss ratios are rounded to three decimals before unit casualties; skirmish cap is clamped to the specified 40–50% interval; and garrison archers receive the specified +15% defensive bonus only when defending an outpost. Player attacks now explicitly identify the hostile garrison as a garrison defense context. This narrows known parity gaps but still requires golden-vector tests against the TypeScript reference before the C# port can be considered authoritative.
+
+- Vassal governance rules foundation 41: added a C# port of CORE SPEC v1.0 for ruler rank thresholds, rank-based vassal caps, acceptance scoring, tribute policies, hourly discontent/state transitions, tribute resource rounding, strike refusal chance, and independence-check chance. Added Unity Editor menu checks for rank thresholds, acceptance score, tribute rounding, restless-state behavior, and weak-overlord pressure. The rules engine is isolated and deterministic; it does not yet attach vassal identities to map regions or automatically transfer tribute into the player treasury. Random refusal/independence outcomes, prestige/heirloom acquisition, and rebellion consequences remain caller-owned / not yet implemented. Run via Eldoria > Validation > Run Vassal Rule Golden Checks after Unity compiles.
+
+- Dynamic faction hierarchy foundation 42: introduced a configurable 45–54 faction roster (player plus AI), with every faction independent at world start. Promotion reads the canonical ruler-profile thresholds; successful vassal acceptance changes only the candidate's overlord ID, preserving the same faction identity and roster count. Added release-to-independence, hierarchy-cycle validation, and Unity save/load persistence. The starting count is exposed as a 45–54 world-generation setting (prototype default 50, matching the CORE SPEC faction range); loading an existing save restores its original roster. This is the political identity layer; visual territory assignment, map banners, AI diplomacy decisions, and automatic rank progression from live campaign events remain separate follow-up work. The current 3×3 Unity art fixture is not treated as the full campaign world.
+
+- Faction progression foundation 43: enforced the CORE SPEC 45–54 starting-faction range in the roster itself and save validation (default world setup remains 50). Added campaign progression input for settlement/region/prestige/heirloom totals, rank refresh across all factions, independent/vassal/rank counters, and a hierarchy summary API for the gameplay UI. Editor checks now cover minimum/maximum faction count, player and AI independence at start, rank promotion, vassal acceptance without faction deletion, release, and count stability. Territory ownership assignment and AI diplomacy decisions are still not connected; this foundation does not pretend the current 3×3 visual fixture can spatially place 50 sovereign territories.
+
+## Foundation 44 — deterministic AI vassal diplomacy
+
+- Added `PrototypeFactionDiplomacy` as an AI-only political decision pass.
+- Campaign callers submit current relationship inputs from the canonical acceptance model: relative power, war pressure, adjacency, shared enemy, and existing-overlord context.
+- The evaluator refreshes ruler ranks, orders proposals by acceptance score (descending), then stable faction IDs, and submits them through the same `TryAcceptVassal` validation used by the hierarchy.
+- Only independent AI rulers can negotiate in this pass; it cannot alter the player faction. Existing factions retain their IDs and roster entries when vassalized.
+- No arbitrary AI diplomacy bonuses, random acceptance rolls, or invented relationship values were added. The campaign simulation must supply grounded world-state inputs.
+- Added Unity Editor checks for qualifying/rejected proposals, player isolation, faction identity/count preservation, stable tie ordering, and persistence/release of vassal terms.
+- Added a per-vassal hourly governance call that applies the canonical policy/discontent/tribute calculation and stores the next discontent value. It returns tribute and rebellion/refusal check data to the caller; resource transfer and random state transitions remain caller-owned.
+- This is a deterministic AI diplomacy engine interface, not yet an autonomous campaign loop: the current 60×60 Unity art fixture still lacks 45–54 faction territory ownership, war/adjacency data, and an AI campaign scheduler. No claim of live autonomous diplomacy until those systems are connected.
+
+## Foundation 45 — political UI and save integrity
+
+- The field-command panel now displays total factions, independent factions, vassals, the player's rank/direct-vassal count, and AI grand-lord/king counts.
+- Faction hierarchy restore now requires exactly one canonical `PLAYER` faction, valid parent links, acyclic ancestry, matching vassal relationship records, and parent-rank vassal capacity.
+- Invalid saves with missing vassal terms or malformed player identity are rejected instead of silently restoring a broken political tree.
+- Added Editor checks for malformed hierarchy saves and player identity validation.
+- The political summary is observational only. It does not imply the 3×3 prototype region ownership has been mapped to the 45–54 campaign factions.
+
+## Foundation 46 — withdrawn duplicate campaign-grid experiment
+
+- The temporary fixed-size / 900-tile campaign-grid experiment has been withdrawn at the user's direction.
+- Its data class, validation menu, save integration, HUD summary, and duplicate bootstrap path have been removed.
+- No separate campaign grid, fixed nine-region division, or duplicate map layer remains in the active Unity implementation.
+- The configurable 60×60 visual world fixture remains the current shared world foundation; it is not a final map-size lock.
+
+## Foundation 47 — retire duplicate campaign grid
+
+- The fixed-size / 900-tile campaign data layer has been retired by design decision.
+- Removed the duplicate campaign grid, its validation menu, bootstrap generation/save/restore integration, and its HUD summary.
+- The Unity world fixture remains 60x60 by default and is the single world presentation foundation; dimensions remain configurable rather than a new permanent hard limit.
+- The 45–54 faction roster and political hierarchy are retained. This change does not yet implement faction territory simulation; that work proceeds in the campaign systems sequence.
+- CORE SPEC dimension wording is superseded: map size and regional partitioning remain configurable.
+
+
+## Foundation 48 — autonomous AI nation administration
+
+- Added a persistent administration record for each AI sovereign; the player faction is excluded from autonomous decisions.
+- Each campaign hour, all AI nations collect prototype resource income, pay food upkeep, reassess a long-term strategic goal, and execute one deterministic action.
+- Strategic priorities include food security, territorial expansion preparation, prestige/economic development, and army strengthening.
+- AI states include treasury, production buildings, army composition, prestige, food-shortage history, turn count, current goal, and last decision.
+- AI nation states are included in local save/load; legacy saves without AI records initialize a fresh AI administration layer.
+- Added Editor validation for all-AI turn coverage, deterministic resource/upkeep behavior, food-priority response, save/restore, and player-identity rejection. Run via **Eldoria > Validation > Run AI Nation Administration Checks**.
+- Construction costs and initial AI stockpiles are explicitly prototype tuning values, not canonical balance values.
+- Actual settlement completion, diplomatic/war inputs, and rendered AI armies remain separate campaign tasks. Adjacent territory claiming is connected in Foundation 49.
+
+
+## Foundation 49 — contiguous faction territories and frontier expansion
+
+- Added a configurable-resolution territory grid sampled directly from the generated Unity continent; it uses the current visual world dimensions rather than a second fixed-size map.
+- The largest cardinally connected landmass is retained for playable territory; detached land fragments are excluded.
+- Places one distinct capital for each of the 45–54 starting sovereign factions. The player capital is biased toward the main keep landmark; AI capitals use deterministic farthest-point spacing.
+- AI nations with an expansion goal claim one unowned cardinally adjacent land cell per campaign hour. Expansion never jumps across ocean or creates disconnected claims.
+- The player can claim an adjacent frontier using the new **Claim Frontier** field-command button.
+- A terrain-conforming combined mesh renders current faction frontier edges on the 3D world. Borders refresh after AI or player claims.
+- Territory dimensions, faction IDs, terrain classes, capital identity, ownership, and campaign turn are included in local save/load. Restore validates the contiguous landmass, unique capitals, faction identity, and connected ownership for every sovereign.
+- Added Editor validation for deterministic capital placement, detached-island exclusion, adjacent AI expansion, disconnected player-claim rejection, save/restore, and malformed capital data. Run via **Eldoria > Validation > Run Territory Expansion Checks**.
+- AI settlement counts advance after territory accumulation thresholds; these are prototype progression rules. Actual settlement buildings, siege conquest, diplomatic claims, and war settlement remain unimplemented.
+
+
+## Foundation 50 — campaign wars and territorial peace
+
+- Added persistent war records between sovereign factions. A declaration requires adjacent frontiers, distinct political roots, and no existing war between the pair.
+- AI sovereigns evaluate neighboring independent factions each campaign hour. A deterministic military advantage threshold is used for declarations; each faction is limited to one active war at a time.
+- Field battle outcomes against a faction-associated border garrison feed the campaign war score. The current prototype score increment is ±10 per resolved battle.
+- The player can declare a border war, conclude a white peace, or demand one eligible connected non-capital border tile in a decisive peace settlement.
+- Capturing a faction-associated garrison during an active war can transfer an eligible border holding to the player.
+- War history, score, participants, battle count, and outcome are saved and validated.
+- Added Editor checks for adjacent declarations, duplicate war rejection, war score, territorial peace transfer, save/restore, and autonomous AI declarations. Run via **Eldoria > Validation > Run Campaign War Checks**.
+- At the time of this milestone, AI wars were diplomatic-only. This limitation was superseded by **Foundation 53**, which added AI army movement, frontier battles, territorial capture, and automatic AI peace settlements.
+
+## Foundation 51 — vassal government, tribute, and rebellion
+
+- AI rulers derive settlements, controlled macro-regions, prestige, family heirlooms, and imperial heirlooms from actual territory holdings. Neutral village sites carry 20 unique family heirlooms; six ancient ruin sites carry imperial heirlooms; capitals and neutral villages have persistent settlement identities.
+- Resource production now combines the terrain and settlement yields of owned territory with the existing industry layer. Expansion therefore increases faction income, and vassal tribute is calculated from hourly production.
+- AI Grand Lords and Kings evaluate adjacent independent AI candidates using the canonical acceptance-score inputs: military power ratio, ruler rank, war pressure, adjacency, and shared enemies.
+- Player rulers can offer vassalage to adjacent AI sovereigns. The faction remains in the roster and keeps its identity; only its political overlord changes.
+- Player overlords can cycle each direct vassal's tribute policy between Generous, Standard, and Harsh.
+- Each hour, AI and player vassals calculate tribute from hourly production. Resources are removed from the vassal treasury and transferred to the direct overlord's treasury, including player↔AI transfers.
+- Vassal discontent advances using the canonical policy rules. Restless vassals can refuse tribute; disloyal vassals can seek independence; rebellion releases the vassal and attempts to open a war against the former overlord.
+- Vassal relationships, policy, discontent, ruler progression, and AI treasuries persist in local saves.
+- Added Editor checks for autonomous vassal acceptance, identity preservation, tribute transfer, policy-driven discontent, and rebellion. Run via **Eldoria > Validation > Run Autonomous Vassal Checks**.
+- King rank progression now has the required imperial heirloom sites and tracks all canonical thresholds; reaching the full threshold still depends on acquiring the holdings and prestige in an actual campaign. Player prestige currently comes from market upgrades and settlement captures. Detailed tribute ledgers remain unfinished; vassal dispatch was subsequently added in Foundations 55–56.
+
+
+## Foundation 52 — sovereign diplomacy and treaties
+
+- Added persistent bilateral relation scores and timed Non-Aggression, Trade Pact, and Alliance treaties.
+- Adjacent AI sovereigns improve relations while at peace and can autonomously form non-aggression pacts, trade pacts, or shared-enemy alliances at deterministic thresholds.
+- The player can negotiate all three treaty types with a neighboring sovereign, inspect the current relation score/treaty, and break an active treaty.
+- Active treaties block player and AI war declarations. Breaking a treaty applies a relation penalty.
+- Trade pacts add recurring gold income to both AI and player economies. Treaty state and relation scores persist in local saves.
+- Added Editor checks for treaty rejection/acceptance, war blocking, treaty breaking, trade income, and save/restore. Run via **Eldoria > Validation > Run Campaign Diplomacy Checks**.
+- Alliance military support, trade routes/caravans, resource-specific trade agreements, diplomatic envoys, and treaty negotiations with non-neighboring powers remain unimplemented.
+
+
+## Foundation 53 — AI campaign armies and frontier battles
+
+- Every AI sovereign receives a persistent campaign army positioned at its capital. Army positions, targets, orders, cooldowns, and last battle turn are saved.
+- During active AI-versus-AI wars, both armies path through their own connected territory toward the nearest non-capital frontier pair. They meet at the border and resolve a deterministic battle using the shared combat rules and terrain class.
+- Battle casualties update the participating AI nation forces. Direct vassals can dispatch policy-based troop shares to their overlord's AI war; dispatched troops take proportional casualties. A decisive victory can transfer one connected non-capital border tile, move the victorious army into the captured tile, and update settlement/region/relic progress and war score.
+- AI wars reaching a decisive score can conclude automatically with a border settlement; army positions are reconciled after the transfer.
+- AI armies are rendered as faction-colored banners on the 3D world and update when campaign turns advance.
+- Added Editor checks for border movement, combat resolution, territorial capture, war-score changes, and army save/restore. Run via **Eldoria > Validation > Run Campaign Army Checks**.
+- Player field combat uses the existing player army and frontier garrison integration. Loyal vassals can dispatch policy-based forces for the player's Vassal Strike order and reinforce defense during enemy contacts; dispatched casualties are applied to their own armies. AI-versus-player strategic army movement, full fortress sieges, multi-army formations, retreats/reinforcements, and tactical battle scenes remain unfinished.
+
+
+## Foundation 54 — deeper AI realm administration
+
+- AI strategic turns now choose among farm, lumberyard, quarry, iron mine, and market development according to food, material, and treasury reserves.
+- AI recruitment now develops infantry, archers, light cavalry, battering rams, and catapults rather than repeatedly adding only spearmen.
+- Siege-unit upkeep uses the CORE SPEC food coefficients, and AI siege-unit counts persist in save/restore.
+- Settlement projects complete into persistent settlement identities on eligible land already owned by the faction; the project counter is consumed when a settlement is founded.
+- Editor validation covers permanent settlement founding, stone/iron industry development, ranged recruitment, and siege inventory persistence. Run via **Eldoria > Validation > Run AI Nation Administration Checks**.
+- Economic costs and production priorities remain prototype balancing values, not canonical combat rules.
+
+## Foundation 55 — vassal joint-strike integrity
+
+- Vassal support now respects the current political loyalty state: loyal vassals may dispatch, restless vassals can refuse with the CORE SPEC refusal probability using a deterministic campaign roll, and disloyal/rebellious vassals do not dispatch.
+- Joint attacks include dispatched battering rams and catapults as well as infantry, archers, and cavalry.
+- Casualties are applied to the dispatched share of every unit type; siege forces are no longer treated as free support.
+- Editor validation covers siege-force participation and proportional support casualties. Run via **Eldoria > Validation > Run Campaign Army Checks**.
+
+
+## Foundation 56 — player vassal strike orders
+
+- Added a dedicated **Vassal Strike** field command, available to a Grand Lord or King with direct vassals.
+- The strike assembles policy-scaled shares of each answering vassal's infantry, archers, cavalry, battering rams, and catapults.
+- Restless vassals can refuse using the canonical refusal probability and a deterministic campaign roll; disloyal/rebellious vassals do not dispatch.
+- Battle casualties are applied only to the dispatched share and are deducted from each vassal's own persistent army.
+- Vassal strike command selection persists with the player army save. Editor checks cover dispatch composition, siege participation, casualty return, and disloyal refusal.
+
+## Foundation 57 — campaign command screen
+
+- Replaced the single long field-command panel with five navigable campaign tabs: Overview, Economy, Military, Diplomacy, and Chronicle.
+- Added a dark, restrained fantasy strategy HUD with a persistent world-speed bar and scrollable tab content, keeping the 3D continent visible behind the interface.
+- Economy, field orders, vassal strike, save/load, frontier claims, treaty negotiation, vassal policy, war declarations, and peace actions are grouped by their gameplay role.
+- Expanded the UI click-blocking region to match the responsive campaign panel so diplomacy and lower-panel buttons cannot accidentally issue map movement orders.
+- This is the integrated prototype campaign HUD; final visual QA and interaction verification still require the Unity Editor.
+
+
+## Foundation 58 — player recruitment and territorial income
+
+- Added player recruitment for spearmen, archers, light cavalry, battering rams, and catapults from the Military campaign tab.
+- Recruitment consumes food, wood, iron, and gold; the new force is added to the persistent player army and its food upkeep is reflected in the next campaign hour.
+- Player and AI territorial holdings contribute terrain/settlement-based hourly yields. Trade pacts add recurring gold income to both sides.
+- The Overview tab now reports campaign army movement/support state alongside territory, ruler hierarchy, wars, vassals, and treaties.
+- Recruitment costs and terrain yields are prototype tuning values; no supply system has been reintroduced.
+
+
+## Foundation 59 — playable territorial map layer
+
+- The authoritative territory grid now uses the same configurable dimensions and tile coordinates as the actual generated Unity continent; the default presentation/campaign map is 60×60.
+- World clicks now select the corresponding campaign tile and show its coordinates, terrain class, current faction owner/rank, settlement or open-land status, relic presence, and claim turn in the Overview screen.
+- Sovereign frontiers are rendered per actual faction-pair instead of collapsing every rival realm into one generic red border. Neutral frontiers and the selected-tile outline remain distinct.
+- Territory data, terrain, faction ownership, army markers, and map interaction share the same world-space tile coordinates. The 3D terrain remains the visual source; campaign ownership is projected onto it.
+- Unity Editor visual verification is still required for border readability, camera zoom levels, and click accuracy on steep terrain.
+
+## Foundation 60 — developed sovereign starting realms
+
+- Every one of the 45–54 starting sovereign factions now begins with a connected four-tile core rather than a lone capital tile.
+- Each starting realm receives a capital and a second settlement on its owned land. Both settlements and all four owned terrain tiles contribute recurring resource income through the existing territory economy.
+- Starting cores are seeded deterministically from the world seed, grow only through cardinally adjacent land, and favor productive terrain while avoiding overlap with other factions.
+- Territory validation now checks four connected owned tiles, two settlements, deterministic capital placement, and starting food/gold/material income for every sovereign.
+- The AI administration layer already operates on these holdings with treasury, industries, recruitment, expansion, diplomatic status, and war state; the next pass is to validate and deepen how those systems scale from the richer initial realm.
+
+
+## Foundation 61 — sovereign settlement markers and AI campaign pacing
+
+- Player field army now begins at the player's actual capital tile, rather than an unrelated authored point on the continent.
+- Every owned non-capital settlement is represented by a small faction-colored 3D settlement marker. Markers rebuild when ownership or settlement identity changes, so captured towns change realm color with their owner.
+- AI sovereigns make their first adjacent expansion on the opening campaign hour, then use a deterministic 4–7 hour expansion interval. The schedule is saved with each AI nation; intervening hours are used for economy, settlement works, and recruitment instead of claiming a tile every hour.
+- Territory validation checks that every starting four-tile realm is cardinally connected and has exactly two settlements.
+- AI validation checks the first expansion, the expansion cooldown, and persistence of the next scheduled expansion turn.
+
+
+## Foundation 62 — territory-owned economy
+
+- Player hourly production now comes from tiles actually owned by the player, plus industry bonuses in provinces where at least one player-owned tile remains.
+- Removed the old free baseline income from a hard-coded Player/Hostile 3×3 ownership array. The legacy array is no longer authoritative for production or campaign conquest.
+- Regional industry construction now checks real player tile ownership in the target province. Losing the last owned tile in a province suspends that province's industry output until it is retaken.
+- Economy HUD rates now include territory yields, active industry bonuses, trade income, and field-army food upkeep from the same production calculation used by the hourly tick and vassal tribute.
+- Capturing a campaign outpost transfers actual connected territory; it no longer grants an entire 3×3 region as a side effect.
+- The 3×3 province layer remains a prototype economic grouping for industry placement; it is not a separate territory ownership map.
+
+
+## Foundation 63 — persistent settlement garrisons and AI invasions
+
+- Every starting capital, town, and core holding receives a persistent local garrison. Newly claimed land receives a small militia; founded settlements strengthen their local garrison.
+- Garrison unit counts are part of the territory save data. Captured tiles lose the previous owner's garrison, and malformed negative garrison values are rejected on restore.
+- An AI invasion now fights the player's field army only when it is physically close to the attacked frontier. Otherwise, the attacker must overcome that tile's local garrison and settlement defenses; the field army is never treated as teleporting to the border.
+- Garrison casualties persist between attacks. A defeated garrison can result in a connected tile transfer or capital succession/elimination; a surviving garrison can force the attacking army to regroup.
+- The selected tile panel displays local spearmen and archer garrison strength. Editor checks cover starting garrisons, save persistence, field-army engagement, and multi-step AI conquest of the player's realm.
+
+
+## Foundation 64 — campaign save migration
+
+- Campaign saves now carry an explicit schema version. Current saves write version 2 and preserve tile garrisons, developed starting realms, AI expansion schedules, wars, treaties, vassal state, and campaign endgame.
+- Older 60×60 prototype saves migrate single-capital realms into connected holdings, add a second settlement where possible, and seed missing local garrisons without changing faction identities or existing ownership.
+- Legacy industry levels are retained; the player's starting province receives the minimum agricultural base needed to sustain the rebalanced field army.
+- Obsolete worlds below the supported minimum map resolution are rejected instead of silently recreating an undersized campaign map.
+
+
+## Foundation 65 — player-led frontier warfare
+
+- Clicking a hostile tile now selects its owner in the campaign map. A declared war is required before the field army can march to and attack that enemy frontier.
+- The player army uses its terrain-aware route to reach the chosen tile. Only enemy tiles adjacent to current player territory can be assaulted; conquest therefore advances through a connected front instead of remote tile selection.
+- Player attacks resolve against persistent tile garrisons and, when the enemy field army is within one tile, that army joins the defense. Enemy field-army casualties update the AI nation and a surviving army withdraws from captured land.
+- Assaults damage walls/buildings and reduce settlement loyalty. A holding changes hands only when assault loyalty reaches zero; repeated attacks can complete a siege. Skirmishes reduce pressure without direct capture.
+- Raids remove a bounded share of the enemy AI treasury and automatically withdraw the player army to friendly land; vassal strikes add direct-vassal forces to the assault.
+- Campaign battle results, war score, garrison casualties, fortification damage, loyalty, plunder, and territory transfer feed the existing save, diplomacy, and endgame systems.
+- Sovereign capitals now have visible castle landmarks, towns have settlement landmarks, and AI field armies have separate faction banners on the same clickable continent.
+
+
+## Foundation 66 — persistent campaign chronicle
+
+- The Chronicle tab now shows a rolling 24-event campaign history alongside current faction hierarchy, territory, AI nation, war, army, and recent player battle summaries.
+- Events record AI settlement founding and expansion, vassal tribute and rebellion, autonomous vassal acceptance, war declarations, battles, peace, player settlement founding, frontier claims, diplomacy, raids, industry upgrades, and conquests.
+- The event list is included in versioned campaign saves and restored with the campaign, so the world history remains visible after closing and reopening the prototype.
+
+
+## Foundation 67 — economy-funded expansion
+
+- Both player and AI frontier claims now consume the same prototype cost: 10 wood, 5 food, and 5 gold per adjacent tile.
+- Player claims no longer advance the campaign turn merely by clicking the expansion control; campaign time remains governed by the hourly simulation.
+- Expansion costs are deducted only after a connected unclaimed tile is successfully secured. AI nations postpone expansion when their treasury cannot cover the cost.
+- The campaign UI displays the frontier claim cost and reports insufficient resources separately from the need for a reachable unclaimed tile.
+
+
+## Foundation 68 — complete player vassal administration
+
+- The Diplomacy tab now exposes a release action for each direct player vassal. Releasing a vassal clears its overlord link and tribute terms without deleting its faction or territory; the faction immediately returns to independent-sovereign diplomacy and AI decision eligibility.
+- The vassal roster no longer truncates after the first three entries. It lists every direct vassal with current loyalty state, discontent, tribute policy, field-army strength, and owned tile count.
+- The displayed vassal state is derived from the canonical discontent thresholds; it is not a separate presentation-only value.
+- Release actions are blocked after campaign end and recorded in the persistent campaign chronicle.
+- The existing hierarchy validation already covers release invariants (independent status, cleared terms, unchanged faction identity/count). The new UI path is statically checked; Unity Editor interaction and compilation remain to be verified.
+
+
+## Foundation 69 — player independence and sovereign release
+
+- A player who is currently a vassal can now declare independence from the Diplomacy tab.
+- The political relationship and tribute terms are removed first; the player remains the same faction with the same holdings and army.
+- If a shared border exists, independence starts a war against the former overlord. An already-active war is preserved rather than duplicated. If no legal border war is possible, the player still regains independence peacefully.
+- A sovereign player can also release any direct vassal. Released factions retain their identity and holdings and return to autonomous AI diplomacy and war eligibility.
+- The war validation suite now checks that same-root vassals cannot declare war before release and can declare a border war after independence.
+
+## Foundation 70 — resolution-aware continental hydrology
+
+- Replaced the fixed 72×72 drainage sampling grid with a deterministic resolution derived from the configured campaign map width: 60×60 retains the existing 72×72 sample grid, while larger worlds scale up proportionally to a bounded 240×240 maximum.
+- The same computed grid resolution is used consistently by Priority-Flood depression filling, flow accumulation, main-river tracing, basin-lake extraction, tributary routing, and drainage-to-world coordinate conversion.
+- This preserves the default world's existing hydrology layout while preventing large configurable maps from using an increasingly coarse river and watershed network.
+- The cap bounds CPU and memory cost; terrain mesh density and overall map-size performance still require profiling in the Unity Editor.
+- Validation pending in Unity: generate the default 60×60 world and a larger configured world, confirm drainage outlets remain coastal, river paths terminate without loops, tributaries join the main river, basin lakes remain inside the landmass, and generation time/memory remain acceptable.
+
+## Foundation 71 — campaign-aware trade road links
+
+- The road layer now reads the generated campaign territory data and locates the player's actual capital rather than assuming a fixed map coordinate.
+- It selects up to five nearest real settlement tiles (sovereign towns, capitals, and neutral villages) and routes trade-road links from the player capital to those sites.
+- Each link reuses the terrain-aware A* road planner, which rejects water and overly steep cells; deterministic distance/name sorting keeps route selection stable for a given campaign state.
+- Existing regional landmark roads and hamlets remain as visual world dressing; the new routes add strategic links grounded in the live campaign settlement layout.
+- Validation pending in Unity: inspect a newly generated campaign with different seeds/map sizes, confirm roads terminate at settlement markers, avoid coast/water, and do not create excessive overlapping routes.
+
+## Foundation 72 — settlement tiers and campaign growth
+
+- Added authoritative settlement tier, population, and prosperity fields to campaign territory tiles. Tiers are hamlet, town, city, and capital; initial sovereign capitals, secondary towns, and neutral relic villages receive distinct starting values.
+- Added daily settlement growth, processed every 24 campaign hours. Population growth is influenced by settlement tier, adjacent owned territory, terrain class, and prosperity; prosperity responds to local territorial support.
+- Growth thresholds promote hamlets to towns and towns to cities; only established capitals can advance to the highest tier. Unowned neutral sites do not accumulate population before being claimed.
+- Campaign settlement markers now use tier-specific footprints, halls, storage buildings, watch towers, gates, and banner heights. Marker visuals rebuild only when a settlement changes tier, not every hour.
+- Validation pending in Unity: verify serialized tile data, inspect all four tiers, allow enough campaign time for growth, and check that AI-owned settlements progress while unclaimed relic sites remain dormant.
+
+## Foundation 73 — terrain-based settlement specialization and local economy
+
+- Added persistent settlement specialization to campaign territory data: agriculture, forestry, mining, trade, and pastoral.
+- Specialization is assigned deterministically from the settlement's surrounding 3×3 land/terrain mix, so local geography shapes the economic role of each town rather than giving every settlement identical output.
+- Settlement hourly production now combines the existing tile yields with specialization bonuses scaled by settlement tier. Farms improve food, forestry improves wood, mines improve stone and iron, trade centers improve gold, and pastoral settlements add food with a smaller gold contribution.
+- Initial capitals, starting towns, neutral villages, and newly founded settlements all receive a specialization. Older saves with no specialization value assign one lazily when production is calculated.
+- Settlement tier, population, prosperity, and specialization are included in territory save copies and restore validation.
+- Selected territory details now display settlement tier, population, specialization, and prosperity.
+- Validation pending in Unity: inspect all five specializations across multiple seeds, compare faction hourly yields, verify specialization persists through save/load, and confirm newly founded settlements receive a valid specialization. Balance values remain prototype tuning.
+
+## Foundation 74 — settlement districts and visible development
+
+- Added a persistent settlement development level (1–5), separate from fortification/building level. It advances from settlement tier and prosperity during the existing daily growth pass.
+- Settlement development contributes additional output to the settlement's existing geographic specialization, allowing a prosperous, mature settlement to become a stronger local production center.
+- Settlement markers now render specialization-specific district props: farm plots, timber stacks, ore stockpiles, market stalls, or livestock pens. The number of district props follows the saved development level.
+- Residential houses are added around the central hall as settlements mature, while the existing tier-specific hall, storehouse, towers, gate, and banner remain intact.
+- Territory details display development level alongside population, specialization, tier, and prosperity.
+- Development level is persisted in campaign save copies and validated during restore.
+- Validation pending in Unity: inspect all five district types at development levels 1–5, verify marker rebuild after daily development changes, profile object counts with 45–54 factions, and test save/load migration for older campaigns. These district props are prototype representations; final modular building art and performance batching remain future work.
+
+## Foundation 74 — persistent settlement facilities and construction
+
+- Added six persistent facility tracks to each settlement: farms, lumberyards, quarries, mines, markets, and pasture facilities. Each track supports five levels.
+- Starting capitals and towns receive a small initial facility appropriate to their geographic specialization. Newly founded settlements also receive a starter facility.
+- Settlement production now includes facility output on top of the existing terrain and specialization yields.
+- AI economic decisions now upgrade facilities on actual owned settlements instead of only incrementing abstract economy counters. Food security develops farms; timber, stone, iron, and gold shortages develop their corresponding facilities; prestige investment develops markets.
+- When a campaign territory map is active, AI production uses the territory model as its authoritative source, avoiding duplicate output from both abstract counters and physical facilities. The abstract economy remains available for mapless simulation tests.
+- Added a targeted player construction API for the currently selected owned settlement. It checks resource costs, spends food/wood/stone/iron/gold, upgrades the selected facility, refreshes settlement visuals, and updates the territory inspection text. The API is ready for the campaign settlement panel; visible UI button wiring remains pending. Facility IDs: 0 farm, 1 lumberyard, 2 quarry, 3 mine, 4 market, 5 pasture.
+- Settlement markers now display dedicated facility structures whose scale reflects facility level. Territory inspection shows all six facility levels.
+- Facility levels are included in both save-copy and restore-copy data and validated to remain within 0–5.
+- Web-game code was not copied wholesale: the Unity campaign already has its own territory, AI, and resource contracts. The existing AI construction priorities were retained and connected to persistent Unity settlement facilities instead of introducing a parallel web-game economy.
+- Validation pending in Unity: compile, start a new campaign, inspect a player settlement, invoke the selected-facility construction API from the campaign UI, advance AI hours, and verify save/load preserves all facility levels. Balance values remain prototype tuning.
+
+## Foundation 75 — Settlement construction HUD
+
+- Added a compact in-game campaign HUD with a top resource/economy strip and a settlement-management panel.
+- Selecting a player-owned settlement exposes six facility actions: farm, lumberyard, quarry, mine, market, and pasture.
+- Each action displays the current facility level and its calculated upgrade costs; unaffordable or max-level actions are disabled, and clicking invokes the existing authoritative upgrade API, which validates ownership, level cap, and available resources before charging the player.
+- The HUD is attached automatically by the world bootstrap and uses Unity's built-in IMGUI, avoiding a new UI package dependency. It is an initial functional interface; final visual polish and responsive layout should be reviewed in the Unity editor.
+- Added a read-only selected-facility-level accessor to keep UI presentation separate from territory data ownership.
+- Added dedicated capital economic-district visuals: upgraded farms, lumberyards, quarries, mines, markets, and pastures now appear as distinct structures around the player's hilltop keep and refresh immediately after a successful capital upgrade.
+- Unity editor compilation, interaction, save/load, and screen-resolution testing remain pending; source has not been executed in Unity in this environment.
+
+## Foundation 76 — Settlement fortifications
+
+- Added player settlement upgrades for defensive walls and military works, separate from economic specialist facilities.
+- Wall and defensive-work upgrades have escalating wood, stone, iron, and gold costs, a level cap of 10, ownership validation, and affordability checks before resources are deducted.
+- Added two defense controls to the settlement HUD. The interface displays levels and costs and disables actions that cannot currently be purchased.
+- Fortification levels now affect settlement presentation: owned towns receive progressively taller palisades and watch posts, while defensive works add a barracks/training-yard silhouette.
+- The player's capital receives its own reinforced wall towers and military buildings, refreshed after a successful defense upgrade.
+- Existing combat already reads territory wall/building levels; the new upgrade actions modify those authoritative values rather than introducing a parallel defense stat.
+- Unity editor compilation, combat-balance verification, visual inspection, and save/load regression tests remain pending.
+
+## Foundation 77 — AI fortification investment
+
+- AI sovereigns pursuing military strength now invest in defensive walls and military works at their own settlements before expanding their field army further.
+- The territory layer selects an eligible settlement using capital status, settlement tier, prosperity, and current defense level; walls and defensive works share the existing level-10 limits.
+- Construction costs use the same escalating resource formulas as player upgrades. AI treasury balances are checked before the territory is changed, and all four material costs are deducted from that nation's economy.
+- Upgrades modify the authoritative tile wall/building levels already consumed by combat and settlement visuals; no parallel AI-only defense statistic was introduced.
+- AI defense investment runs through the existing StrengthenArmy decision, preserving its recruitment logic when no affordable defense upgrade is available.
+- Unity compilation, multi-faction campaign pacing, resource accounting, combat impact, and save/load checks remain pending in the Editor.
+
+## Foundation 78 — settlement garrison recruitment
+
+- AI nations now recruit local garrison companies at their least-defended eligible settlements when pursuing military strength. The same settlement-tier capacity and resource costs apply, and AI food upkeep includes both field forces and all local garrisons.
+
+- Player-owned settlements now recruit local spearmen and archers directly from the selected settlement panel. A recruitment action adds a company of four spearmen or three archers.
+- Recruitment consumes food, iron, and gold and is restricted by settlement tier capacity (hamlet 12, town 30, city 60, capital 100 total garrison units).
+- Local garrisons remain stored on their territory tiles, so their composition and casualties persist through the existing campaign save/load data and participate in local defense.
+- The player food upkeep calculation now includes every spearman and archer stationed across player-owned territory, in addition to the existing field-army upkeep. The HUD shows the selected settlement's garrison and local upkeep.
+- AI garrison recruitment and starvation policy are not yet connected; this pass establishes the shared territory recruitment and player economy path first.
+- Unity compilation, recruitment UI interaction, upkeep over multiple campaign hours, garrison combat, capacity limits, and save/load checks remain pending in the Editor.
+
+## Foundation 79 — developed garrison capacity and realm military power
+
+- Replaced fixed settlement-tier garrison limits with a shared capacity calculation. Population, prosperity, settlement development, and defensive works add capacity on top of the settlement tier baseline; each tier has a hard cap to prevent small settlements from scaling without limit.
+- Player and AI recruitment now call the same territory capacity helper, so the displayed limit and the actual recruitment rule cannot drift apart.
+- Added separate realm military summaries: field-army strength remains based on mobile troops, stationed garrison strength is calculated from local spearmen and archers, and fortification rating is reported separately from troop strength.
+- The player Military tab now distinguishes the marching field army from settlement garrisons and defensive infrastructure. Garrison troops remain local defenders and are not added to the movable army.
+- AI vassal power-ratio calculations now include stationed garrisons, while the existing AI field-army strength value remains available for decisions that specifically concern mobile forces.
+- Recruiting a player garrison immediately refreshes hourly food upkeep using the current field-army composition plus all stationed garrisons.
+- Existing territory save-copy/restore already carries garrison unit counts and settlement growth/defense fields; this pass adds no parallel persistence fields.
+- Unity compilation and in-editor validation remain pending. Verify recruitment at each settlement tier, capacity changes after daily growth and defensive upgrades, garrison-only local defense, field-army movement without garrison transfer, food upkeep immediately after recruitment, AI vassal power comparisons, and save/load persistence.
+
+## Foundation 80 — realm military ranking and frontline garrison casualties
+
+- Added a ranked military comparison to the Military tab. It lists the 12 strongest active factions, with the full active-faction count, and separates field-army power, stationed garrison power, and fortification rating.
+- Realm troop power is calculated as mobile field-army strength plus stationed garrison strength. Fortifications remain a separate defensive rating rather than being misleadingly added to troop counts.
+- AI border-war declarations now compare total realm power, including garrisons, on both sides. The player's realm power passed into AI diplomacy/war evaluation also includes local garrisons.
+- Audited the campaign battle paths: AI-vs-AI frontline battles already combine the defender's local settlement garrison with its field army, then apply battle casualties to the field force and the specific defending tile's garrison. Player frontier defense similarly applies local garrison losses, and applies field-army losses only when the field army is actually within support distance.
+- Added exact garrison casualty and survivor counts to campaign battle results. AI-vs-AI battles, AI attacks on the player, and player-initiated assaults/raids/skirmishes now record the actual number of stationed troops lost and remaining at the attacked settlement, in addition to percentage losses.
+- Player-initiated assaults, raids, and skirmishes resolve against the target tile's garrison and apply casualties to that tile only. Garrison units are not transferred into the marching army.
+- Siege damage continues to reduce the attacked settlement's walls and defensive works; the comparison display reports those works separately.
+- Unity compilation, runtime battle validation, and save/load regression checks remain pending. Verify the top-12 ranking against faction ownership, war declaration thresholds with and without garrisons, local-only garrison casualty application, field-army support-distance behavior, and persistence after battle.
+
+## Foundation 81 — strategic AI war target selection
+
+- Replaced the AI's previous "attack the weakest adjacent faction" rule with a deterministic frontier evaluation. Candidate targets are scored using shared border length, realm power ratio, diplomatic relation, target settlement value, and the attacking faction's stable aggression profile.
+- AI aggression is derived from the faction ID, so nations retain distinct cautious/aggressive tendencies without rerolling personality every campaign hour or requiring a new save field.
+- A candidate must remain an independent sovereign outside the attacker's political root, have no active war, and have no active treaty blocking hostilities. The existing one-active-war-per-faction rule prevents opportunistic AI from opening multiple simultaneous fronts.
+- Declaration thresholds now vary by the faction's deterministic aggression profile. Better-developed capitals, cities, population, prosperity, and settlement development increase strategic target value; larger shared frontiers are considered but very wide fronts carry an exposure penalty.
+- War decisions now report the selected frontier's border count, relative realm strength, and diplomatic relation in their reason text, including when the AI postpones a declaration. Successful AI declarations copy that strategic rationale into the persistent campaign chronicle.
+- AI-vs-AI frontline battle positioning now favors a more valuable border settlement when candidate positions are similarly reachable, while retaining distance as the primary consideration. Existing capital-protection rules remain unchanged.
+- No artificial army movement or unsupported war-goal behavior was added: this pass improves target selection and the existing frontline battle-position choice using the territory and campaign army systems already in place.
+- Unity compilation and runtime verification remain pending. Test several world seeds and faction counts, confirm stable personality across saves/reloads, ensure vassals and same-root factions are never selected, verify treaty protection and single-front limits, and compare target choices around capitals, cities, and narrow/wide borders.
+
+## Foundation 82 — campaign frontline objectives and conquest scoring
+
+- AI campaign armies now compare candidate border positions using travel distance, settlement value, garrison size, wall level, defensive building level, and loyalty. Distance remains the dominant factor, but when routes are comparable the AI prefers valuable, less-defended weak points instead of repeatedly selecting the most fortified tile.
+- The same target evaluation is used by AI-vs-AI campaigns and AI invasions against the player, so both campaign paths seek a practical frontline rather than choosing solely by proximity.
+- Successful territorial captures now award additional war score scaled by settlement tier, settlement presence, and capital status. This gives meaningful progress to capturing developed holdings rather than treating every battle result as equal.
+- Added a separate territorial war-score operation so conquest rewards do not incorrectly increment the war's battle count a second time. Battle count continues to represent resolved battles only.
+- Existing connected-territory capture rules, capital protection, garrison combat, cooldowns, and army retreat/reconciliation remain authoritative.
+- Unity compilation and runtime verification remain pending. Validate AI target choices against weak and heavily fortified border settlements, confirm score changes for ordinary tiles/towns/capitals, and ensure each resolved battle increments battle count exactly once.
+
+## Foundation 83 — wartime field-army recovery
+
+- AI strategic goal selection now detects active wars and compares the mobile field army against a settlement-scaled recovery target (36–120 weighted strength). When food reserves are adequate, a damaged army moves back to the military-strengthening priority even if its total realm power remains high from local garrisons.
+- The StrengthenArmy decision now rebuilds the mobile field force before adding more static garrisons or fortifications when it is below that recovery target. It recruits an archer company when the infantry ratio needs support, otherwise a spear company, using the existing AI iron/gold recruitment costs.
+- Once the field force reaches its recovery target, the existing AI priorities resume: settlement garrisons, defensive works, siege equipment, and broader economic/territorial development remain available.
+- Food security remains higher priority: a nation with an active food shortage is not forced to spend scarce reserves on recruitment. Existing field-army and local-garrison upkeep continues to apply each campaign hour.
+- This pass uses existing serialized nation force and war state; no new save fields or transient random decisions were introduced.
+- Unity compilation and runtime verification remain pending. Test AI armies after severe and minor losses, confirm recovery is faster during active wars, ensure garrison troops do not mask mobile army losses, and verify food-shortage nations prioritize food before recruitment.
+
+## Foundation 84 — deterministic AI economic doctrines
+
+- AI factions now derive a stable economic doctrine from their faction ID using a deterministic hash: agrarian, mercantile, industrial, or martial. The doctrine does not reroll each hour and requires no additional serialized state.
+- Goal selection now varies by doctrine. Mercantile factions reach the territorial-expansion milestone later while agrarian factions reach it earlier; military investment targets also vary, with martial factions maintaining the highest mobile-force target.
+- When pursuing the existing economy goal, each doctrine gets a distinct first investment: farms for agrarian realms, markets for mercantile realms, and iron mines for industrial and martial realms. Existing balanced investment rules remain as fallbacks when the preferred investment is unavailable or its reserve threshold is not met.
+- The doctrine layer does not bypass food security, territory ownership, facility upgrade costs, or active-war field-army recovery from Foundation 83. Doctrine is derived from the persistent faction ID, so save format and faction hierarchy remain unchanged.
+- Unity compilation and runtime verification remain pending. Compare multiple AI factions over extended campaigns and confirm doctrine consistency across reloads, facility costs/resource deductions, food-shortage priority, and wartime recovery precedence.
+
+## Foundation 85 — faction-specific field armies and siege investment
+
+- Extended the stable faction doctrine into military recruitment without adding serialized personality fields: agrarian factions maintain dependable spear levies, mercantile factions invest in stronger archer support, industrial factions build battering rams and catapults, and martial factions raise larger cavalry patrols.
+- Doctrine-specific mobile-force investment runs after the existing wartime field-army recovery check and before additional static garrison/fortification investment. Food and material affordability checks remain in place, and each branch uses the existing unit costs and upkeep rules.
+- Industrial siege equipment uses the existing `PrototypeForce` ram/catapult fields, so it participates in campaign combat snapshots, casualties, weighted military strength, upkeep, and existing save-copy/restore data rather than introducing a disconnected siege inventory.
+- Recruitment is bounded by settlement-scaled siege limits, cavalry limits, and doctrine-specific composition thresholds. Existing generic recruitment and defensive investment remain available when the preferred doctrine investment is unavailable.
+- No new save fields or campaign data migration were introduced.
+- Unity compilation and runtime verification remain pending. Compare the four doctrine compositions over several campaign years, confirm industrial siege units affect battle outcomes, verify cavalry and archers persist through save/load and casualties, and check that food shortages and wartime recovery still take precedence.
+
+## Foundation 86 — siege equipment and fortification damage
+
+- AI field armies now apply additional settlement damage from their existing siege inventory after the normal battle resolution: battering rams contribute wall damage, while catapults contribute wall and defensive-work damage.
+- Siege damage is applied to the authoritative territory wall/building levels, so it affects later battles and the existing settlement visuals rather than creating a separate siege-health track.
+- Battle results now report additional siege wall and defensive-work damage. Player frontier-defense battles use the same siege calculation for attacking AI armies.
+- Damage is capped per battle to prevent large siege inventories from deleting fortifications in a single campaign tick. No new save fields were introduced.
+
+## Foundation 87 — AI field-army withdrawal and regrouping
+
+- In AI-vs-AI wars, an attacking field army withdraws when its weighted mobile strength is below the minimum readiness threshold and is severely outmatched by the opposing field army plus the local garrison.
+- A withdrawing army relocates to a friendly holding selected by distance, settlement development, fortifications, and capital status, then enters Regroup with a three-turn cooldown.
+- Withdrawal is recorded as a campaign event, not as a resolved battle: it does not add battle count or war score and causes no artificial casualties.
+- This is a conservative first-pass retreat rule for AI-vs-AI fronts; player-directed field movement and player-vs-AI defense behavior remain unchanged.
+
+## Foundation 88 — AI war exhaustion and stalemate peace
+
+- AI-vs-AI wars that remain indecisive for 48 campaign hours can now conclude in white peace without transferring territory.
+- Wars with a decisive score continue to seek a connected non-capital border transfer. If no safe transfer can be made after 72 campaign hours, the war can end without a forced territorial transfer.
+- Peace decisions are deterministic and use the existing war score, declaration turn, and territory-transfer rules. No additional war-state fields or save migration are required.
+- Wars involving the player are not automatically ended by this AI exhaustion rule.
+
+## Foundation 89 — doctrine-aware AI diplomacy
+
+- AI treaty preferences now reflect the same stable faction-ID doctrine used by the economic and military systems.
+- A mercantile faction lowers the relationship threshold for a trade pact; a martial faction is more cautious about trade and non-aggression agreements but is more willing to form an alliance when both realms share an active enemy.
+- Treaty durations, diplomatic relation limits, shared-enemy checks, sovereign eligibility, and existing treaty validation remain unchanged.
+- Doctrine is derived deterministically and adds no serialized diplomacy or personality fields.
+
+## Foundation 90 — campaign chronicle for siege and withdrawals
+
+- Campaign battle events now include additional siege wall and defensive-work damage when siege equipment contributes to the assault.
+- AI withdrawals are logged as strategic regrouping events rather than being mislabeled as battles.
+- Existing peace-resolution events continue to be recorded in the chronicle, so siege progress, tactical withdrawals, conquests, and negotiated endings are visible in the same campaign history.
+- Unity compilation, multi-faction runtime balance, siege damage pacing, retreat/recovery cycles, stalemate timing, treaty formation rates, and save/load regression checks remain pending.
+
+
+## Foundation 91 — terrain-aware campaign army movement
+
+- AI campaign armies now find shortest owned-territory routes while preferring easier terrain when multiple routes have the same number of steps.
+- Plains/lowland routes are preferred over forest, highland, and snow routes without allowing armies to cross foreign territory or skip tiles.
+- Route selection remains deterministic and uses the existing territory ownership model; no new save fields were added.
+
+## Foundation 92 — practical frontline approach selection
+
+- Border target scoring now includes a terrain approach modifier, so otherwise comparable targets favor more accessible lowland approaches.
+- Travel distance remains the dominant factor, while settlement value, garrison strength, walls, defensive works, and loyalty continue to shape target selection.
+- This is a local approach preference rather than a full terrain-cost simulation across the entire strategic map.
+
+## Foundation 93 — siege readiness before fortified assaults
+
+- AI attackers now assess whether a heavily fortified border settlement is a sensible assault target.
+- Against wall level 4 or higher, an attacker without rams or catapults pauses and regroups when its field strength is below the defender's field strength plus local garrison by the configured readiness margin.
+- The army returns to a friendly holding with a longer regroup cooldown, allowing the existing military investment system to build siege equipment before another attempt.
+- Existing severe-outmatch withdrawal remains in place; withdrawals do not create battle casualties or war score.
+
+## Foundation 94 — frontier-prioritized AI garrisons
+
+- AI garrison recruitment now prioritizes settlements with more adjacent foreign-owned edges rather than always filling the least-populated garrison first.
+- Within comparable exposure, lower garrison totals remain preferred, with modest capital and settlement-tier weighting.
+- Recruitment capacity, company sizes, resource costs, and persistent tile-based garrison storage are unchanged.
+
+## Foundation 95 — frontier-prioritized AI fortifications
+
+- AI wall and defensive-work upgrades now account for exposed foreign borders, directing defensive investment toward settlements that are more likely to face an invasion.
+- Capital importance, settlement tier, prosperity, and current fortification level remain part of the score.
+- Player upgrade behavior and the shared combat-facing wall/building levels are unchanged.
+- Unity compilation, campaign runtime balance, route behavior, siege preparation loops, exposed-front defense distribution, and save/load regression checks remain pending in the Editor.
+
+
+## Foundation 96 — independent campaign army regroup movement
+
+- An army that has completed its own regroup cooldown can resume marching even while its opponent is still recovering.
+- Battle resolution still waits until both armies have reached their selected border positions and both cooldowns have expired.
+- This avoids freezing an entire front because only one side is recovering, without allowing premature repeat battles.
+
+## Foundation 97 — food reserves before AI war declarations
+
+- Independent AI realms now require a settlement-scaled food reserve before initiating a new offensive war.
+- Candidate selection also considers an AI opponent's low food reserves as a limited vulnerability factor, alongside military power, border width, strategic value, and diplomatic relations.
+- Player realms are not assigned inferred food values; the AI does not use hidden player food data for target scoring.
+
+## Foundation 98 — battle-exhaustion peace timing
+
+- AI stalemate peace timing now responds to accumulated battle count.
+- Wars with repeated battles can conclude earlier than quiet stalemates, while low-intensity wars retain the longer baseline duration.
+- Decisive wars and wars involving the player retain their existing peace-resolution rules.
+
+## Foundation 99 — siege-aware frontline selection
+
+- Border target scoring now adds a readiness penalty to heavily fortified settlements when the attacking AI has no rams or catapults.
+- The penalty is a preference, not a hard prohibition; actual assault readiness and withdrawal checks remain authoritative at the selected battle tile.
+- Siege equipment, target defenses, terrain approach, distance, and settlement value now all contribute to frontier selection.
+
+## Foundation 100 — casualty-scaled field army recovery
+
+- Post-battle army cooldowns now scale with each side's casualty ratio.
+- Attacking armies also receive a modest additional recovery delay when siege operations damage walls or defensive works.
+- Recovery remains bounded, deterministic, and stored in the existing army cooldown field, so no new save data is required.
+- Unity compilation, long-running campaign balance, AI food-reserve tuning, peace timing, and save/load regression checks remain pending in the Editor.
+
+## Foundation 101 — defeated sovereign submission
+
+- Added a postwar submission path for decisive AI-vs-AI victories. After a safe border holding is transferred in a negotiated AI peace, the victor may accept the defeated independent realm as a vassal when war score is at least 35 and normal rank capacity and acceptance rules permit it.
+- The defeated realm remains a distinct faction with its own territory and administration; this changes political allegiance only. Player realms are not automatically subordinated by this rule.
+- Submission starts with generous tribute and modest discontent to represent negotiated surrender rather than immediate harsh occupation.
+
+## Foundation 102 — postwar vassalization and realm consolidation
+
+- Connected decisive AI peace resolution to the faction hierarchy. A successful territorial settlement can now lead to vassal submission, while white peace and player-involved wars retain their prior behavior.
+- The outcome is deterministic and respects independence, ruler rank, direct-vassal capacity, and the existing acceptance score. If the victor cannot legally accept another vassal, the defeated realm remains independent.
+
+## Foundation 103 — adaptive AI tribute policy
+
+- AI overlords now respond to a subordinate's discontent: at 40 or more they switch to Generous tribute, and once discontent recovers to 15 or less they return to Standard.
+- This creates a feedback loop using the existing vassal discontent and policy fields. It does not add serialized state or override player-controlled tribute policies.
+
+## Foundation 104 — sovereignty and hierarchy capacity reconciliation
+
+- AI factions with no remaining territorial holdings are reconciled as eliminated after campaign simulation. Their wars and campaign armies are closed/removed, and their direct vassals are released by the existing elimination rules.
+- When an overlord's ruler rank falls and its legal vassal capacity shrinks, excess direct vassals are released deterministically, prioritizing the most discontented subordinate. This prevents rank progression and hierarchy save validation from disagreeing about legal capacity.
+- The player faction is excluded from automatic zero-territory elimination and retains its existing endgame handling.
+
+## Foundation 105 — postwar and vassal-strike chronicle
+
+- Campaign history now records AI vassal strike tribute refusals with the current discontent value.
+- Decisive AI peace entries include whether the defeated realm submitted as a vassal and the resulting acceptance score. Final-territory losses are recorded as sovereign extinction events.
+- Unity compilation, multi-year AI diplomacy balance, rank-capacity transitions, elimination timing, and save/load regression checks remain pending in the Unity Editor.
+
+## Foundation 106 — sovereign treaty authority
+
+- External non-aggression, trade, and alliance treaties now require both signatories to be independent rulers. Vassals remain part of their overlord's political realm and cannot independently bind that realm through a sovereign treaty.
+- Existing same-root protection remains as a second validation layer.
+
+## Foundation 107 — paced diplomatic relationship drift
+
+- Passive border goodwill now changes at a controlled interval instead of every simulated hour: adjacent peaceful neighbors gain one relation point per six turns.
+- Active enemies lose two points per six turns. Remote, treaty-free rivals gradually lose one point per 24 turns.
+- Every drift updates the existing interaction timestamp, preventing rapid repeated drift and avoiding new save fields.
+
+## Foundation 108 — political integration of treaty networks
+
+- When two formerly independent signatories enter the same political realm through vassalization, their sovereign treaty is retired and its relation score receives a small integration bonus.
+- The change is chronicle-visible and uses the existing political-root hierarchy.
+
+## Foundation 109 — postwar diplomatic consequences
+
+- Concluding peace now records a diplomatic relationship consequence. Costly wars cause stronger relation damage based on battle count; white peace causes a smaller diplomatic chill.
+- Existing treaties between former belligerents end when peace is concluded. Both AI peace and player peace paths are connected.
+
+## Foundation 110 — campaign diplomacy chronicle
+
+- The campaign chronicle records political treaty integration and peace-related diplomatic outcomes.
+- All changes reuse existing serialized relation fields; no new save schema fields were introduced.
+- Unity Editor compilation, long-run diplomatic balance, save/load regression, and AI-vs-player treaty tests remain pending.
+
+
+## Foundations 111–115 — AI realm cohesion and vassal autonomy
+
+- 111. Refresh AI vassal power balance from current controlled-settlement counts instead of leaving accession-time strength ratios stale.
+- 112. AI overlords respond to rising vassal discontent by switching to Generous tribute at 55 discontent, then return to Standard only after it falls to 20 or below.
+- 113. A severely discontent AI vassal can regain independence peacefully when its AI overlord's current territorial strength falls below 0.8 of the vassal's strength and discontent is at least 85.
+- 114. The autonomy check is restricted to AI-to-AI relationships; player vassal rules and player sovereignty remain under the existing player-facing flow. Existing sovereign submission and rank-capacity systems continue to handle later reunification.
+- 115. Every policy change and peaceful release is written to the campaign chronicle. Eliminating an overlord continues to release its direct vassals through the existing hierarchy cleanup.
+- No new serialized fields were added; all calculations derive from existing hierarchy, holdings, prestige, tribute policy, and discontent fields.
+- Static source checks only. Unity compilation, save/load validation, and runtime campaign playtesting remain pending.
+
+
+## Foundations 116–120 — internal realm influence and political balance
+
+- 116. Added a deterministic political-influence score derived from settlements, regions, prestige, ruler rank, and direct vassal count.
+- 117. Added realm-wide influence aggregation across the complete political-root hierarchy, including nested vassals.
+- 118. AI vassal autonomy now considers relative political influence as well as settlement counts. A highly discontented vassal can secure independence when its influence exceeds its overlord by 15% or more, even if raw settlement counts alone would not trigger release.
+- 119. When an overlord exceeds its vassal capacity, the existing highest-discontent release priority remains; ties now release the lower-influence vassal first.
+- 120. Peaceful independence chronicle entries include the relative influence ratio and total realm influence at the time of release.
+- All scores are derived from existing faction fields; no new serialized state was introduced. Player vassal behavior remains unchanged.
+- Static source checks only. Unity compilation, save/load validation, and runtime campaign playtesting remain pending.
+
+
+## Foundations 121–125 — sovereign war authority and realm membership
+
+- 121. Added hierarchy queries for sovereign status, same-realm membership, and all living members of a political realm. These queries derive from the existing overlord chain and add no serialized state.
+- 122. External war declarations now require both sides to be independent sovereign rulers. A vassal cannot be selected as a separate diplomatic/war target; its political realm is represented by its sovereign root.
+- 123. War validation uses the hierarchy's shared same-realm query, preventing a declaration against another member of the same overlord chain, including nested vassals.
+- 124. AI war target validation uses the same sovereign eligibility rule through the central declaration gate, while existing AI candidate filtering remains intact.
+- 125. Existing faction identity, territory ownership, vassal autonomy, and war records are preserved. No additional serialized war participants or save migration were introduced.
+- Static source checks only. Unity compilation, player UI messaging for invalid vassal targets, multi-level vassal war scenarios, and save/load regression tests remain pending.
+
+
+## Foundations 126–130 — realm-scale AI war assessment
+
+- 126. AI war assessment now resolves border contacts through political roots, so a sovereign realm can recognize an adjacent territory held by a nested vassal as an enemy frontier.
+- 127. Attacking and defending military estimates aggregate mobile forces and garrisons across all living members of each political realm.
+- 128. AI war-declaration food checks aggregate the food reserves of the realm's AI members and scale the reserve threshold to the combined settlement count.
+- 129. Strategic target value and shared-border width now include all holdings within the target political realm, rather than only the sovereign's personally owned tiles.
+- 130. AI war declarations and postponement reasons report combined realm power and realm frontier values. The existing war record remains one sovereign-versus-sovereign record; no duplicate vassal wars or new serialized fields were introduced.
+- Static source checks only. Unity compilation, nested-vassal border scenarios, combined reserve tuning, campaign battle dispatch, and save/load regression tests remain pending.
+
+
+## Foundations 131–135 — realm-level war access and reporting
+
+- 131. Added a hierarchy-aware active-war lookup that resolves any living faction to its sovereign political root and finds that realm's single active war record.
+- 132. Added opponent resolution for vassal members, so subordinate-state systems can identify the realm-level enemy without creating duplicate wars.
+- 133. Added realm-aware battle and territorial war-score entry points. Events attributed to a vassal can be credited to the correct sovereign war record.
+- 134. Added realm-aware peace negotiation routing. A request originating from a subordinate resolves to the two sovereign signatories before using the existing safe territorial settlement rules.
+- 135. The player war-status summary now reports the political realm's active wars. Existing exact-faction methods remain available for compatibility; no new serialized fields were introduced.
+- Static source checks only. Unity compilation, nested-vassal peace authorization, duplicate score prevention, player UI verification, and save/load regression remain pending.
+
+
+## Foundations 136–140 — vassal levy dispatch and battle losses
+
+- 136. Implemented the missing AI vassal dispatch and casualty-resolution routines used by the campaign battle loop.
+- 137. Eligible AI vassals in the active sovereign war contribute a bounded share of their existing army to the realm battle. Nested vassals are included; independent factions, eliminated factions, and player-controlled factions are excluded from this AI dispatch path.
+- 138. Contribution size responds to vassal discontent: content vassals commit a larger levy, while highly discontent vassals limit their contribution.
+- 139. Dispatch losses are deducted from the contributing vassal's persistent military roster, while survivors remain with that vassal. No duplicate army inventory or new save fields are created.
+- 140. Vassal siege equipment and troop strength are included in the assault readiness and fortified-target checks, preventing the sovereign army from withdrawing when its realm levy makes the assault viable.
+- Static source checks only. Unity compilation, nested vassal support, repeated-battle depletion, and save/load verification remain pending.
+
+
+## Foundations 141–145 — player and nested-vassal levy access
+
+- 141. Exposed the shared vassal levy preparation and casualty routines as campaign-system APIs, matching the existing player battle integration points as well as AI-vs-AI combat.
+- 142. Player-controlled sovereigns can now call eligible nested vassals, not only direct vassals, when the existing rank and campaign conditions are met.
+- 143. Player and AI battles use the same contribution sizing and persistent casualty deductions, avoiding separate levy rules for the two combat paths.
+- 144. The dispatch routine validates that each contributor belongs to the correct active sovereign war before adding troops.
+- 145. Existing force snapshots and faction military rosters remain the source of truth; no duplicate campaign army inventory or save schema changes were added.
+- Static source checks only. Unity compilation, player battle UI flow, nested vassal levy availability, and repeated dispatch/casualty testing remain pending.
+
+
+## Foundations 146–150 — realm levy integration and campaign chronicle
+
+- 146. Battles on the player frontier now dispatch levies from both the attacking AI realm and the defending player realm. Eligible player vassals reinforce the defense, while enemy vassals reinforce the assault; both sides suffer persistent losses from the same casualty ratios.
+- 147. Levy eligibility now recognizes either side of the sovereign war record, allowing vassals to reinforce an attacking or defending realm.
+- 148. Battle results carry the identities of participating vassal factions alongside the existing support count.
+- 149. Campaign chronicle entries identify which vassals supplied levies in both AI wars and attacks against the player.
+- 150. Player garrison casualties are calculated only from the actual tile garrison, preventing surviving vassal troops from being accidentally duplicated into the garrison roster. Vassal survivors remain in their own faction armies.
+- Static source checks only. Unity compilation, player/AI battle tests, nested vassal support, casualty accounting, and save/load regression remain pending.
+
+
+## Foundations 151–155 — vassal levy food reserves and campaign ration costs
+
+- 151. Vassal levy dispatch now protects a settlement-scaled minimum food reserve. A vassal with insufficient food does not empty its stores merely to support a battle.
+- 152. Requested levy size is reduced proportionally when the vassal cannot afford the full mobilized force while preserving its food reserve.
+- 153. Each dispatched levy receives a deterministic ration cost based on the number of troops committed. The cost is charged when battle casualties are applied, so a force that only passes readiness checks or withdraws before combat is not charged.
+- 154. Battle results now expose total vassal ration expenditure across both sides, including player-frontier battles. The existing per-vassal food inventory remains authoritative; no new persistent campaign resource ledger was added.
+- 155. Campaign chronicle entries report levy ration expenditure alongside participating vassal identities, making the economic cost of realm-wide mobilization visible.
+- Static source checks only. Unity compilation, food-reserve tuning, repeated battle accounting, and save/load regression tests remain pending.
+
+
+## Foundations 156–160 — policy-aware vassal mobilization and war strain
+
+- 156. Vassal levy size now follows the existing tribute-policy mobilization rates. Generous, standard, and harsh policies produce distinct commitment levels, capped to prevent a single vassal from surrendering an excessive share of its standing army.
+- 157. Loyalty modifies the policy-based levy. Restless and disloyal vassals contribute less, while a vassal already in the rebellion state is not mobilized for its overlord.
+- 158. Battle resolution records the actual number of vassal troops lost by each dispatch, separately from sovereign field-army and local-garrison losses.
+- 159. Vassal battle casualties increase that vassal's discontent in proportion to losses. This feeds into the existing autonomy, tribute refusal, and rebellion rules on subsequent campaign hours.
+- 160. AI wars and attacks on the player's frontier now report vassal casualties in the campaign chronicle alongside levy ration expenditure. Existing faction rosters and vassal records remain authoritative; no new persistent save schema was introduced.
+- Static source checks only. Unity compilation, casualty rounding, player-vassal autonomy response, repeated-battle behavior, and save/load regression tests remain pending.
+
+
+## Foundations 161–165 — sovereign treaty continuity
+
+- 161. Diplomatic treaty reconciliation now validates both signatories against the current political hierarchy before preserving a treaty.
+- 162. A treaty ends when either signatory becomes a vassal, because subordinate factions no longer hold independent authority to maintain external sovereign treaties.
+- 163. Treaties between factions absorbed into the same political realm are also terminated, preserving the rule that a realm does not maintain external sovereign treaties with itself.
+- 164. Relations involving eliminated or missing signatories are removed from the active diplomacy collection, preventing stale treaty records from surviving faction removal.
+- 165. Treaty termination updates the relation interaction turn and applies the existing reconciliation adjustment. No new persistent treaty fields were introduced.
+- Static source checks only. Unity compilation, treaty expiry ordering, vassalization during active treaties, and diplomacy save/load regression remain pending.
+
+
+## Foundations 166–170 — sovereign war lifecycle reconciliation
+
+- 166. Added a campaign-level reconciliation pass for active wars whose original signatories no longer exist or are no longer independent sovereigns.
+- 167. A war is closed as a white peace if a signatory is eliminated, becomes a vassal, or otherwise loses sovereign status; a subordinate cannot remain an independent war party.
+- 168. Active wars between factions that enter the same political realm are also closed, preventing a realm from remaining at war with itself.
+- 169. The campaign hour loop runs this check after hierarchy capacity and realm-stability reconciliation, so political changes are applied before subsequent diplomacy and battle processing.
+- 170. Reconciliation produces chronicle messages and uses existing war outcome fields; no new serialized war state was added.
+- Static source checks only. Unity compilation, mid-war vassalization, elimination, and campaign save/load regression remain pending.
+
+
+## Foundations 171–175 — nested realm overview
+
+- 171. The player realm summary now enumerates every living member returned by the political-root hierarchy, not only direct vassals.
+- 172. Nested vassals display indentation based on their overlord chain, preserving the visible political structure.
+- 173. Each listed vassal reports its current loyalty state, discontent, tribute policy, military strength, and owned land.
+- 174. Direct-vassal capacity remains separately displayed against the player's current ruler-rank limit; nested vassals do not incorrectly consume direct-vassal slots.
+- 175. The summary reads existing hierarchy and faction rosters without introducing duplicate realm membership or save data.
+- Static source checks only. Unity UI layout, long hierarchy readability, and nested realm display remain pending.
+
+
+## Foundations 176–180 — realm war visibility
+
+- 176. The player political overview now includes the realm's sovereign-level active war summary, rather than requiring the player to inspect a vassal's individual status.
+- 177. Players ruling as a vassal see the same realm war summary for their overlord's sovereign wars.
+- 178. The overview keeps direct-vassal capacity separate from the total nested realm membership count.
+- 179. A realm with no vassals still displays its current war status, so military diplomacy is not hidden by an empty hierarchy.
+- 180. War visibility is sourced from the existing hierarchy-aware war summary API and does not create a second war list or save state.
+- Static source checks only. Unity UI layout, long war-summary clipping, and in-game readability remain pending.
+
+
+## Foundations 181–185 — dynamic sovereign campaign armies
+
+- 181. Campaign army records are reconciled against the live political hierarchy at the start of each campaign battle hour.
+- 182. Armies belonging to eliminated factions, player-controlled factions, or factions that have become vassals are removed from the sovereign field-army roster; their national troop inventories remain intact.
+- 183. A faction that regains independence receives a new campaign army anchored at its capital or first remaining owned tile, allowing it to participate in later sovereign wars.
+- 184. Armies without an active realm war clear stale targets, return to a defensive order, and relocate to owned territory if their previous tile changed hands.
+- 185. The roster is reconciled before active war movement, so new sovereigns and political changes are reflected in the same campaign-hour battle phase. No duplicate troop inventory or new save fields were introduced.
+- Static source checks only. Unity compilation, independence restoration, captured-capital fallback, and army movement regression remain pending.
+
+
+## Foundations 186–190 — postwar submission and autonomy terms
+
+- 186. Defeated-vassal submission is no longer restricted to AI overlords; an independent player sovereign can also receive a defeated faction through the same rank, capacity, and acceptance rules.
+- 187. A decisive player victory with at least 35 relative war score can trigger a postwar submission attempt when peace is concluded, including peace with a border transfer.
+- 188. Victory score determines the defeated faction's starting discontent: overwhelming victories establish lower initial unrest, while narrow submissions begin with more autonomy pressure.
+- 189. The new vassal retains its own faction and army roster; submission changes political hierarchy and vassal terms rather than transferring or duplicating troops.
+- 190. Successful player submissions are recorded in the campaign chronicle and faction progress is synchronized immediately.
+- Static source checks only. Unity compilation, player peace UI feedback, vassal-capacity rejection, and postwar hierarchy save/load remain pending.
+
+
+## Foundations 191–195 — campaign political integrity diagnostics
+
+- 191. Added a runtime hierarchy integrity scan for empty or duplicate faction IDs, broken overlord links, invalid vassal terms, eliminated factions retaining political links, and cyclic ancestry.
+- 192. Added a campaign diagnostics summary that reports hierarchy integrity, territory-roster consistency, active and invalid sovereign wars, and campaign army roster size.
+- 193. The diagnostics read current campaign objects directly and do not mutate political relationships or silently repair state.
+- 194. Existing territory-to-hierarchy consistency checks are reused, avoiding a second implementation of faction roster validation.
+- 195. Diagnostics are exposed through a public summary API for future debug UI and regression testing; no additional serialized state was introduced.
+- Static source checks only. Unity compilation, intentionally corrupted hierarchy fixtures, territory mismatch reporting, and runtime diagnostics UI remain pending.
+
+
+## Foundations 196–200 — realm warfare integration and regression safeguards
+
+- 196. Integrated policy-aware levy commitments, food-reserve protection, persistent casualty deductions, and post-battle vassal discontent across AI wars and player-frontier battles.
+- 197. Updated the player-triggered levy casualty API to use the same hierarchy-aware discontent consequences as automated campaign battles.
+- 198. Player peace resolution now identifies the ended war regardless of whether the player was the attacker or defender, and applies decisive-victory submission checks using the player's relative war score.
+- 199. Completed cross-system source checks for campaign army, hierarchy, diplomacy, war reconciliation, player bootstrap integration, and progress documentation. All inspected C# files have balanced braces and all vassal casualty call sites use the updated hierarchy-aware signature.
+- 200. Exposed campaign diagnostics for political hierarchy integrity, territory roster consistency, invalid active wars, and campaign army count. The 151–200 realm warfare milestone is documented; Unity compilation and in-editor gameplay regression remain mandatory before treating the systems as verified.
+- Static source checks only. Unity compilation, full campaign playthrough, player/AI peace edge cases, repeated vassal mobilization, and save/load regression remain pending.
+
+
+## Foundations 201–205 — safer vassal levy composition and casualty accounting
+
+- 201. Vassal mobilization now reserves a minimum weighted military strength for home defense based on the vassal's settlement count before calculating the deployable levy.
+- 202. If the policy and loyalty levy exceeds the available field strength, each troop category is scaled down proportionally; the existing food-reserve affordability check is then applied to the reduced force.
+- 203. Siege engines are not dispatched as a stand-alone levy when no spearmen, archers, or cavalry accompany them, preventing siege-only support from entering ordinary field engagements.
+- 204. Battle casualties are rounded once against the total dispatched headcount, then distributed across troop categories by largest fractional remainder. This prevents per-category rounding from reporting more casualties than the levy actually contained.
+- 205. The exact category losses are deducted from the vassal's persistent troop roster, and the resulting total continues to drive its post-battle discontent increase.
+- Static source checks only. Unity compilation, edge cases with tiny troop categories, reserve balance tuning, and repeated battle/save-load tests remain pending.
+
+
+## Foundations 206–210 — campaign army roster integrity
+
+- 206. Campaign-hour reconciliation now removes duplicate army records for the same faction, keeping a single sovereign field-army entry.
+- 207. Campaign armies are removed when their faction no longer owns any territory; a later return to independent sovereignty with owned land allows the normal roster reconciliation to recreate the army.
+- 208. Added a read-only army integrity scan for null records, duplicate or empty faction IDs, non-sovereign owners, and armies positioned on tiles not owned by their faction.
+- 209. The campaign diagnostics summary now includes army integrity findings alongside political hierarchy and territory consistency checks.
+- 210. Army cleanup remains separate from national troop inventories: removing an invalid field-army record does not delete the faction's persistent soldiers or change its political status.
+- Static source checks only. Unity compilation, duplicate-save fixtures, landless faction recovery, and campaign army save/load regression remain pending.
+
+
+## Foundations 211–215 — AI war-front capacity
+
+- 211. War declarations now check whether an AI sovereign already has an active campaign war before accepting another front.
+- 212. The same restriction applies to an AI defender, preventing two unrelated sovereigns from assigning incompatible simultaneous fronts to its single campaign army.
+- 213. Player sovereigns remain exempt from the AI single-front restriction because player defense is resolved through the player frontier and garrison flow rather than a single AI field-army record.
+- 214. Campaign diagnostics now count legacy saves where an AI faction is already committed to multiple active wars and report the excess as AI front overload.
+- 215. Existing wars are not silently deleted or rewritten by the diagnostic; only new unsupported AI war declarations are blocked. Static source checks only; Unity compilation and multi-front campaign regression remain pending.
+
+
+## Foundations 216–220 — deterministic AI war-front scheduling
+
+- 216. AI-vs-AI campaign resolution now verifies that each active war is the primary active war returned for both sovereign participants before moving or fighting their armies.
+- 217. If an older save contains overlapping AI wars, only the first registered active war shared by both sovereigns receives the single field-army assignment.
+- 218. Other legacy wars remain active and visible rather than being silently canceled; they wait until the sovereigns' primary front is concluded.
+- 219. The scheduling check occurs before army lookup, movement, siege preparation, and battle resolution, preventing one army from being used in multiple simultaneous battles.
+- 220. Player-frontier defense remains independently processed, so separate AI attackers can still pressure the player's borders without requiring multiple AI field-army records for one faction.
+- Static source checks only. Unity compilation, legacy multi-war save fixtures, queue progression after peace, and player multi-attacker regression remain pending.
+
+
+## Foundations 221–225 — war exhaustion follows the active front
+
+- 221. AI peace evaluation now uses the same primary-front ownership check as AI campaign army movement and battle resolution.
+- 222. A legacy queued war cannot independently trigger an AI peace decision while either sovereign is committed to an earlier active front.
+- 223. War-score settlements, safe border-transfer attempts, and war-exhaustion peace remain unchanged for the primary active front.
+- 224. This prevents a dormant legacy war from ending through battle-count or duration thresholds while its armies are engaged elsewhere.
+- 225. The campaign now uses one consistent primary-war selection rule for AI war movement, battle resolution, and AI peace evaluation. Static source checks only; Unity compile and queued-war progression tests remain pending.
+
+
+## Foundations 226–230 — immediate war cleanup after autonomous vassalage
+
+- 226. The campaign hour now tracks whether an autonomous AI vassal offer was accepted and changed the political hierarchy.
+- 227. If an AI sovereign becomes a vassal through that offer, active wars are reconciled again immediately in the same campaign hour.
+- 228. This closes wars whose signatories just lost sovereign status before campaign army movement or player-frontier battle processing can use stale war records.
+- 229. The second reconciliation is conditional on an accepted vassal offer, avoiding redundant scans on ordinary hours.
+- 230. Diplomacy relation reconciliation still follows the hierarchy change, keeping treaty and war cleanup aligned in the same turn. Static source checks only; Unity compilation and autonomous vassal-offer war-transition tests remain pending.
+
+
+## Foundations 231–235 — player-frontier primary-war scheduling
+
+- 231. AI attacks against the player's frontier now verify that the attacking AI sovereign's war is its primary active campaign front.
+- 232. If an AI faction is already committed to an earlier AI-vs-AI war, its later player-frontier war waits instead of reusing the same field army in parallel.
+- 233. The player's own sovereign may still face multiple independent AI attackers in the same campaign period because each attacker has its own field army.
+- 234. Once an earlier AI war concludes, the queued player-frontier war becomes eligible automatically through the existing ordered active-war lookup.
+- 235. AI-vs-AI battles, AI peace decisions, and AI attacks on the player now share the same primary-front scheduling rule. Static source checks only; Unity compilation and multi-front transition playtests remain pending.
+
+
+## Foundations 236–240 — queued-front diagnostics
+
+- 236. Campaign diagnostics now count active wars that are waiting because one or both AI sovereigns are assigned to an earlier primary front.
+- 237. Queued wars are reported separately from invalid sovereign wars and from the excess active-front count on AI factions.
+- 238. Player participation is excluded from the AI queue test on the player side, preserving legitimate multiple independent AI attacks against the player.
+- 239. The diagnostics summary now exposes active wars, invalid wars, AI front overload, and queued war count in one compact report.
+- 240. Queue diagnostics are read-only and do not change war order, war score, or peace state. Static source checks only; Unity UI readability and multi-front diagnostics remain pending.
+
+
+## Foundations 241–245 — player border-peace submission parity
+
+- 241. Fixed a missing integration path: player peace without a territorial transfer already attempted defeated-vassal submission, but player peace with a border transfer did not.
+- 242. Border-transfer peace now passes the concluded war record through the same relative-score submission check as ordinary peace.
+- 243. The same acceptance, rank, direct-vassal capacity, adjacency, and autonomy terms are used for both player peace routes.
+- 244. Successful submission continues to record the political change and synchronize AI faction progress; unsuccessful submission leaves the defeated faction independent.
+- 245. This closes the behavior gap between the two player peace actions. Static source checks only; Unity compilation and both peace-route gameplay tests remain pending.
+
+
+## Foundations 246–250 — player peace record consistency
+
+- 246. Replaced duplicated ended-war lookup loops in ordinary and border-transfer player peace with one shared helper.
+- 247. The helper requires the war to be inactive and its ended turn to match the current campaign turn, preventing an older peace record against the same target from being mistaken for the newly concluded war.
+- 248. Both peace routes now use the exact same record selection before applying submission, diplomacy conclusion, and chronicle updates.
+- 249. The lookup supports either war direction, so player victory and player defeat resolve the correct relative war score.
+- 250. Foundations 201–250 are documented. Static source checks only; Unity compilation, player peace routes, queued AI wars, and full campaign save/load regression remain pending.
+
+
+
+## Foundations 251–255 — decisive player submission validation
+
+- 251. Postwar vassal submission now verifies that the concluded war contains the exact PLAYER/target pair in either attacker or defender position; unrelated same-turn war records cannot be applied to the target.
+- 252. Submission processing requires an inactive war whose end turn matches the current campaign turn, preserving the shared peace-record lookup contract.
+- 253. A positive relative score is no longer sufficient by itself: the stored war outcome must explicitly identify PLAYER as the victorious side.
+- 254. Relative score is derived only after validating the signatory direction, preventing a reversed or malformed war record from granting submission eligibility.
+- 255. Peace chronicle entries now explain when a defeated faction remains independent because victory score or vassal acceptance conditions were insufficient. Static source checks only; Unity compilation, both peace routes, submission rejection cases, and campaign save/load regression remain pending.
+
+
+## Foundations 256–260 — accurate queued-front diagnostics
+
+- 256. The campaign diagnostics now classify each active war's sovereign validity once before calculating queue and overload statistics.
+- 257. Wars with eliminated, subordinate, missing, or same-realm signatories are counted as invalid and excluded from queued-front totals.
+- 258. Invalid wars are also excluded from AI front-overload aggregation, preventing corrupt legacy records from inflating the number of supposedly competing AI armies.
+- 259. Valid active wars retain the existing primary-front comparison, so legitimate legacy overlaps remain visible as queued wars without being mutated by diagnostics.
+- 260. The active-war total still includes every active record, while invalid, queued, and overloaded counts now describe distinct conditions. Static source checks only; Unity compilation and corrupted-save diagnostic fixtures remain pending.
+
+
+## Foundations 261–265 — queued war visibility in realm diplomacy
+
+- 261. The hierarchy-aware realm war summary now marks wars waiting behind another active AI front with an explicit QUEUED label.
+- 262. Queue status is determined from the same primary active-war lookup used by campaign movement and peace evaluation.
+- 263. The summary checks both the displayed realm sovereign and its opponent, so an AI realm's own queued war is identified as well as a queued AI opponent facing the player.
+- 264. Player sovereigns remain exempt from the AI single-front queue label, preserving visibility of multiple independent AI attacks against the player's realm.
+- 265. War scores and opponent identities remain unchanged; this is a read-only presentation annotation and does not alter scheduling or war records. Static source checks only; Unity compilation and long multi-war UI readability remain pending.
+
+
+## Foundations 266–270 — consistent AI postwar submission
+
+- 266. Extracted AI defeated-vassal submission into one shared postwar helper that validates the concluded war and its victorious side.
+- 267. AI victories resolved through a safe border transfer continue to use the same 35-point decisive-victory threshold and hierarchy acceptance rules.
+- 268. AI victories that conclude after a prolonged war without a transferable border tile now also attempt submission when their score is decisive.
+- 269. The helper derives winner and loser from the attacker's signed war score, then verifies the stored attacker/defender victory outcome before changing hierarchy.
+- 270. Campaign chronicle summaries now include both successful AI submissions and explicit reasons a defeated faction remained independent. Static source checks only; Unity compilation and AI peace/submission gameplay tests remain pending.
+
+
+## Foundations 271–275 — immediate war cleanup after AI peace vassalage
+
+- 271. The campaign hour now performs a sovereign-war reconciliation pass after AI peace evaluation concludes one or more wars.
+- 272. This catches additional active wars whose signatory became a vassal through the just-completed AI submission, rather than leaving those wars active until the next campaign hour.
+- 273. The pass runs before war-conclusion diplomacy processing and before campaign army movement, preventing stale subordinate war parties from reaching later phases.
+- 274. Ordinary AI peace without a hierarchy change remains safe: the reconciliation pass only closes wars whose signatories are no longer sovereign or whose sides now share a realm.
+- 275. Cleanup events are added to the campaign chronicle and existing war records are reused. Static source checks only; Unity compilation and multi-war AI submission regression remain pending.
+
+
+## Foundations 276–280 — queued war save/load continuity
+
+- 276. Removed the restore-time rule that rejected every campaign save containing more than one active war per faction.
+- 277. This aligns save validation with the campaign's existing deterministic queue scheduler, which intentionally supports legacy overlapping wars while assigning each AI sovereign only its primary front at a time.
+- 278. Multiple independent AI wars against the player can now also survive restore; the player is not incorrectly treated as a single-front AI army.
+- 279. Duplicate active war pairs, missing signatories, invalid score ranges, invalid outcomes, and impossible concluded-war end turns remain rejected.
+- 280. War list order is preserved during restore, retaining the deterministic primary-front ordering used by campaign movement and peace evaluation. Static source checks only; Unity save/load round trips and legacy multi-front fixtures remain pending.
+
+
+## Foundations 281–285 — resilient primary-front selection
+
+- 281. Primary-war lookup now ignores active records whose attacker or defender is no longer an independent sovereign.
+- 282. Wars between signatories that have entered the same political realm are also skipped during primary-front selection.
+- 283. A stale invalid record can therefore no longer mask a later valid queued war before the normal campaign reconciliation pass runs.
+- 284. The lookup still preserves saved war-list order among valid wars, keeping deterministic queue priority intact.
+- 285. This hardens post-load and mid-turn scheduling without deleting or mutating invalid records; the existing reconciliation pass remains responsible for formally concluding them. Static source checks only; Unity compilation and stale-save queue transition tests remain pending.
+
+
+## Foundations 286–290 — distinguish invalid and queued realm wars
+
+- 286. Realm war summaries now classify stale active wars with invalid signatories separately from legitimate queued fronts.
+- 287. Wars involving a non-sovereign signatory or two factions already in the same realm display INVALID / PENDING CLEANUP instead of QUEUED.
+- 288. Only valid sovereign conflicts use the primary-front lookup to determine the QUEUED annotation.
+- 289. The summary continues to display the recorded opponent and relative score, preserving useful context while reconciliation is pending.
+- 290. This keeps the political overview consistent with campaign diagnostics and primary-front scheduling without changing war state. Static source checks only; Unity compilation and in-game summary readability remain pending.
+
+
+## Foundations 291–295 — war record integrity diagnostics
+
+- 291. Added a read-only campaign war-record integrity scan covering null records and invalid or self-referencing signatory IDs.
+- 292. The scan checks declared turn, battle count, signed war-score bounds, and recognized outcome values.
+- 293. Active records are checked for ongoing outcomes and duplicate active signatory pairs, while concluded records must end no earlier than their declaration.
+- 294. Campaign diagnostics now include these war-record findings alongside hierarchy, army, territory, and sovereign-war counts.
+- 295. The scan reports corruption without mutating or deleting records; restore-time validation remains in place as the load rejection boundary. Static source checks only; Unity compilation and deliberately corrupted runtime fixtures remain pending.
+
+
+## Foundations 296–300 — realm warfare integration audit
+
+- 296. Cross-checked player peace, border-transfer peace, and AI peace so decisive submission uses the concluded war's verified winner, relative score, and existing vassal acceptance rules.
+- 297. Cross-checked sovereign war cleanup after autonomous vassal offers and AI postwar submissions; newly subordinate signatories are reconciled before later campaign army processing.
+- 298. Cross-checked primary-front scheduling, queued-war visibility, invalid-war classification, and restore behavior; valid legacy overlaps remain ordered while invalid records cannot mask the next valid front.
+- 299. Integrated war-record structural findings into the campaign diagnostics alongside hierarchy, territory, and campaign army integrity checks.
+- 300. Completed static integration checks across bootstrap, war system, campaign army, faction hierarchy, and progress documentation. All inspected C# files have balanced braces and the expected integration points are present. Unity compilation, save/load round trips, and full in-editor campaign regression remain unverified and are still required.
+
+
+## Foundations 251–255 — deterministic sovereign front priority
+
+- 251. Reworked primary-war selection to choose the earliest declared valid active war for each sovereign realm.
+- 252. Equal-turn wars now use a stable signatory key as a tie-breaker, avoiding dependence on incidental list ordering.
+- 253. Added a sorted queued-war query that excludes the primary front and invalid/same-realm records.
+- 254. Added direct access to the next queued war and a faction's one-based queue position.
+- 255. Added a faction-level war queue summary showing the primary opponent, queued opponents, and next scheduled opponent. Static source checks only; Unity compilation and runtime ordering tests remain pending.
+
+## Foundations 256–260 — queue observability
+
+- 256. Added a sovereign queue-slot count so queued fronts can be distinguished from unique war records.
+- 257. Added oldest queued-front age in campaign hours.
+- 258. Campaign diagnostics now report queue slots and the oldest queued war age alongside active, invalid, overloaded, and queued war counts.
+- 259. Added a queue-order integrity scan that verifies primary/queued ordering against the deterministic turn and signatory tie-break.
+- 260. Integrated queue-order findings into campaign diagnostics without mutating active war records. Static source checks only; multi-front runtime scenarios remain pending.
+
+## Foundations 261–265 — queued-front inspection APIs
+
+- 261. Added a single-call API for retrieving the next queued front for a sovereign.
+- 262. Added an opponent-specific queue-position lookup for campaign UI and future diplomacy screens.
+- 263. Queue queries consistently resolve vassal faction IDs to their current political root.
+- 264. Faction war summaries distinguish invalid records and queued fronts while preserving relative war-score signs.
+- 265. The bootstrap queue summary now exposes the next queued opponent without requiring UI code to inspect raw war records. Static source checks only; UI hookup remains pending.
+
+## Foundations 266–270 — diplomacy war-conclusion idempotency
+
+- 266. Separated the last war-conclusion turn from the general last diplomatic interaction turn.
+- 267. Peace penalties can now be recorded even if another diplomatic interaction occurred earlier in the same campaign hour.
+- 268. Repeated processing of the same pair's war conclusion in the same turn is independently guarded.
+- 269. The new conclusion timestamp is included in diplomacy save copies and restore copies.
+- 270. Restore validation checks the new timestamp's valid lower bound while retaining compatibility with existing serialized relation data. Static source checks only; save migration and repeated-conclusion runtime tests remain pending.
+
+## Foundations 271–275 — diplomacy record integrity
+
+- 271. Added a read-only diplomacy integrity scan for null relations and invalid/duplicate signatory pairs.
+- 272. The scan checks relation score bounds and recognized treaty enum values.
+- 273. The scan checks treaty and interaction timeline fields, including the war-conclusion timestamp.
+- 274. Campaign diagnostics now include diplomacy integrity findings alongside hierarchy, war, queue, and army checks.
+- 275. The integrity scan reports malformed records without silently rewriting diplomatic state. Static source checks only; corrupted-save fixtures remain pending.
+
+## Foundations 276–280 — sovereign queue consistency audit
+
+- 276. Cross-checked primary-front selection against AI-versus-AI campaign battle scheduling.
+- 277. Cross-checked primary-front selection against player-border defense scheduling.
+- 278. Confirmed that queued records remain active and become eligible through the same deterministic selector after an earlier front concludes.
+- 279. Confirmed that queue inspection filters non-sovereign and same-realm wars without deleting historical records.
+- 280. Confirmed that campaign army reconciliation clears obsolete targets once a realm has no valid active front. Static source checks only; full turn-by-turn queue resumption remains pending.
+
+## Foundations 281–285 — campaign-facing queue visibility
+
+- 281. Added a compact per-realm summary with primary opponent and declaration turn.
+- 282. The summary lists queued opponents in deterministic order with their declaration turns.
+- 283. The next queued opponent is explicitly identified for future campaign UI use.
+- 284. Queue diagnostics expose both queued record counts and oldest wait duration.
+- 285. Kept the existing player war summary and broader campaign diagnostics APIs intact. Static source checks only; visual presentation and localization remain pending.
+
+## Foundations 286–290 — diplomacy and queue regression checks
+
+- 286. Audited diplomacy save-copy and restore-copy symmetry for the new war-conclusion timestamp.
+- 287. Audited queue ordering for stable ties and consistent faction-root resolution.
+- 288. Audited diagnostic integration to ensure scans remain read-only.
+- 289. Rechecked all modified C# files for balanced braces and required method integration points.
+- 290. No Unity editor compile, play-mode simulation, or save/load round trip was run; these remain explicit verification requirements.
+
+## Foundations 291–295 — integration hardening
+
+- 291. Verified the war queue summary resolves vassal IDs to their sovereign realm before listing fronts.
+- 292. Verified the next-queued API and queue-position API share the same sorted queue source.
+- 293. Verified queue integrity checks compare the same stable ordering used by primary selection.
+- 294. Verified diplomacy integrity diagnostics are included only when the diplomacy system is available.
+- 295. Verified campaign diagnostics continue to include existing hierarchy, war-record, army, and territory checks.
+
+## Foundations 296–300 — campaign warfare and diplomacy audit
+
+- 296. Completed a cross-file audit of war priority, queue inspection, queue aging, and campaign summary output.
+- 297. Completed a cross-file audit of war-conclusion diplomacy timestamps and save/restore copying.
+- 298. Confirmed no changes were made to the core map, territory ownership rules, or starting faction count in this batch.
+- 299. Rechecked static brace balance and expected integration symbols in the modified war, diplomacy, and bootstrap scripts.
+- 300. Completed Foundations 251–300 static integration pass. Unity compilation, save/load round trips, multi-front battle simulation, and in-editor UI validation remain unverified and required.
+
+
+## Foundations 301–305 — faction hierarchy data validation
+
+- 301. Expanded hierarchy diagnostics to validate ruler rank enums and non-negative prestige, settlement, and region progress.
+- 302. Added player identity checks so the player faction must retain the reserved PLAYER identity and cannot be marked eliminated.
+- 303. Added ruler-profile validation for settlement, region, prestige, and heirloom values.
+- 304. Added vassal-term validation for tribute policy, discontent bounds, finite power ratio, and war-pressure bounds.
+- 305. Restore now rejects invalid campaign progress, rank, player identity, and malformed vassal terms before replacing live hierarchy state. Static source checks only; save compatibility tests remain pending.
+
+## Foundations 306–310 — war record lifecycle invariants
+
+- 306. War diagnostics now detect active records that retain an ended-turn value.
+- 307. War diagnostics detect concluded records that still claim an ongoing outcome.
+- 308. Restore rejects active records with concluded outcomes or stale end timestamps.
+- 309. Restore rejects concluded records with ongoing outcomes or end turns before declaration.
+- 310. War lifecycle checks preserve the existing historical record list and do not rewrite malformed records during diagnostics. Static source checks only; save fixtures remain pending.
+
+## Foundations 311–315 — hierarchy consistency diagnostics
+
+- 311. Added an exact-one-living-player check to faction hierarchy diagnostics.
+- 312. Added cross-checks between faction progress fields and ruler-profile progress.
+- 313. Added a rank consistency check against the ruler profile's calculated rank.
+- 314. Kept vassal capacity as an acceptance limit rather than treating existing vassals after a ruler's rank loss as corruption.
+- 315. Hierarchy diagnostics now report player, progress, and rank inconsistencies without changing political relationships.
+
+## Foundations 316–320 — campaign army save/restore roster parity
+
+- 316. Fixed army restore's expected roster count to include only non-player, living sovereign factions.
+- 317. Restore now expects an army only when that sovereign actually owns territory.
+- 318. Restore rejects campaign army records assigned to vassals.
+- 319. The final roster check now mirrors runtime reconciliation for sovereign factions that own at least one tile.
+- 320. This resolves a save/load rejection case where a legitimate AI vassal had correctly lost its field army. Static source checks only; Unity save/load round trip remains pending.
+
+## Foundations 321–325 — campaign army state validation
+
+- 321. Army integrity diagnostics now validate order enum and campaign timing values.
+- 322. Army target validation rejects missing, eliminated, non-sovereign, or self targets.
+- 323. Restore applies the same sovereign-target restrictions to saved army orders.
+- 324. Army integrity diagnostics continue to verify that each army is stationed on territory owned by its faction.
+- 325. Validation remains read-only and does not move armies or rewrite orders during diagnostics.
+
+## Foundations 326–330 — missing army detection
+
+- 326. Army integrity checks now scan sovereign factions after validating existing army records.
+- 327. A living non-player sovereign that owns territory but has no campaign army is reported.
+- 328. Vassals and eliminated factions are excluded from the missing-army scan.
+- 329. Sovereigns without owned territory are excluded because runtime reconciliation does not create an army for them.
+- 330. Army diagnostics now cover duplicate, invalid, misplaced, malformed, and missing army records.
+
+## Foundations 331–335 — war conclusion diplomacy input safety
+
+- 331. War conclusion diplomacy now rejects empty or identical signatory IDs before creating a relation.
+- 332. Current campaign turn is normalized before checking the duplicate-conclusion guard.
+- 333. This prevents a negative turn value from colliding with the default -1 conclusion timestamp.
+- 334. Battle count is normalized before calculating the relation penalty.
+- 335. Peace outcome timestamps, relation interaction timestamps, and treaty end timestamps now use the same normalized turn value.
+
+## Foundations 336–340 — overflow-safe war scoring
+
+- 336. Added a shared signed war-score delta helper using 64-bit intermediate arithmetic.
+- 337. Both battle score and territorial score updates now use the shared overflow-safe helper.
+- 338. Score results remain clamped to the existing -100 to +100 range.
+- 339. Battle count increment now saturates at the integer maximum instead of overflowing.
+- 340. Extreme score inputs can no longer wrap an integer and reverse the intended war-score direction.
+
+## Foundations 341–345 — war conclusion chronology
+
+- 341. Sovereign reconciliation now ends wars no earlier than their declaration turn.
+- 342. Negotiated peace now uses the same declaration-bounded end-turn rule.
+- 343. This keeps lifecycle invariants valid even if a caller supplies a stale campaign turn.
+- 344. Eliminated-faction conclusion already used the declaration-bounded rule and remains unchanged.
+- 345. The war restore and integrity rules now align with all three conclusion paths.
+
+## Foundations 346–350 — treaty visibility and integration
+
+- 346. Added a detailed faction diplomacy summary listing active treaty partners.
+- 347. Each active treaty entry includes treaty type, relation score, and remaining campaign hours.
+- 348. Treaty entries are sorted by partner/treaty text for stable display ordering.
+- 349. The player diplomacy summary now combines treaty counts with the detailed active treaty list.
+- 350. Completed Foundations 301–350 static integration pass. Modified C# files have balanced braces and required integration symbols; Unity compilation, gameplay, and save/load verification remain unrun.
+
+
+## Foundations 351–355 — treaty expiry boundary and duration safety
+
+- 351. Treaty expiry now uses an exclusive end turn: a treaty is inactive as soon as the campaign reaches its recorded end turn.
+- 352. Hourly expiry processing uses the same boundary as treaty queries, war blocking, and summary output.
+- 353. AI treaty renewal checks now agree with the shared expiry boundary and cannot treat an end-turn treaty as still active.
+- 354. Treaty end-turn calculation uses a 64-bit intermediate and saturates at the integer maximum instead of overflowing.
+- 355. Integrity checks and restore reject active treaties with zero or negative duration; Unity runtime verification remains pending.
+
+## Foundations 356–360 — ruler profile restore consistency
+
+- 356. Faction restore now cross-checks a saved ruler profile against the faction's settlement progress.
+- 357. Region progress and prestige must also match the faction-level values when a profile is present.
+- 358. The restored rank must agree with the rank derived from the saved ruler profile.
+- 359. Legacy records with a null profile remain accepted and continue through the existing profile normalization path.
+- 360. This aligns restore-time acceptance with the hierarchy integrity diagnostics without rejecting valid legacy null-profile records.
+
+## Foundations 361–365 — campaign army recovery chronology
+
+- 361. Army integrity diagnostics now compare the last battle turn with the recovery cooldown end.
+- 362. A recorded battle cannot occur after the army's saved recovery window has already ended.
+- 363. Restore applies the same chronology check before replacing the live army roster.
+- 364. The initial no-battle sentinel remains valid and is not treated as a real campaign turn.
+- 365. Save validation and runtime diagnostics now share the same battle/recovery invariant.
+
+## Foundations 366–370 — overflow-safe war duration and queue age
+
+- 366. Added a shared elapsed-turn calculation using a 64-bit intermediate.
+- 367. AI peace evaluation now uses the safe elapsed duration when considering how long a war has lasted.
+- 368. Oldest queued-war age uses the same safe calculation.
+- 369. Negative or reversed time differences resolve to zero, while extreme positive durations saturate safely.
+- 370. War duration and queue-age summaries can no longer wrap around at integer boundaries.
+
+## Foundations 371–375 — diplomacy clock arithmetic
+
+- 371. Added safe elapsed-turn calculation for diplomatic interaction drift.
+- 372. Relation drift intervals no longer rely on potentially overflowing integer subtraction.
+- 373. Detailed treaty summaries now calculate remaining hours with a 64-bit intermediate.
+- 374. Extremely distant treaty end turns saturate safely in display calculations.
+- 375. Diplomacy timing queries and campaign summary output now share overflow-safe arithmetic.
+
+## Foundations 376–380 — established vassal restore compatibility
+
+- 376. Removed restore-time rejection based solely on an overlord's current vassal-capacity limit.
+- 377. Existing direct vassals remain valid when an overlord loses rank and therefore has a lower capacity for new submissions.
+- 378. New vassal acceptance limits remain enforced by the hierarchy's submission rules.
+- 379. This aligns restore behavior with the existing integrity policy that does not classify inherited capacity overages as corruption.
+- 380. Hierarchy restore no longer invalidates an otherwise valid save because of a legitimate rank decrease.
+
+## Foundations 381–385 — campaign army recovery overflow protection
+
+- 381. Added a shared safe campaign-turn addition helper for army recovery windows.
+- 382. Retreat recovery after an unsuccessful siege now uses the helper.
+- 383. Post-battle attacker and defender recovery windows use the same saturating calculation.
+- 384. The short recovery window after player-border combat is also protected.
+- 385. Recovery deadlines can no longer wrap to negative campaign turns at integer limits.
+
+## Foundations 386–390 — diplomacy and warfare integration audit
+
+- 386. Rechecked treaty end-turn semantics across treaty lookup, war blocking, treaty breaking, AI renewal, and detailed summaries.
+- 387. Rechecked that campaign player war declaration consults the diplomacy treaty guard before creating a war.
+- 388. Rechecked that war conclusion timestamps and diplomacy relation timestamps remain independent and idempotent.
+- 389. Rechecked deterministic queued-war selection after the elapsed-turn calculation changes.
+- 390. No changes were made to faction count, territory ownership, map generation, or the campaign's sovereign/vassal rules in this audit pass.
+
+## Foundations 391–395 — save and restore regression audit
+
+- 391. Rechecked diplomacy save-copy and restore-copy symmetry for all relation timeline fields.
+- 392. Rechecked war save-copy and restore-copy symmetry for war lifecycle and outcome fields.
+- 393. Rechecked campaign army save-copy and restore-copy symmetry for position, order, target, and recovery timing.
+- 394. Rechecked faction hierarchy restore for player identity, political links, ruler progress, and established vassal compatibility.
+- 395. Static review only; Unity editor compilation, runtime campaign simulation, and save/load round trips remain pending.
+
+## Foundations 396–400 — cross-system static verification
+
+- 396. Re-fetched the latest diplomacy, war, hierarchy, campaign army, bootstrap, and progress files from the development branch.
+- 397. Verified balanced brace counts in all six inspected files.
+- 398. Verified treaty summary integration, diplomacy expiry arithmetic, war duration/queue-age arithmetic, hierarchy profile checks, and army recovery chronology are present in their intended scripts.
+- 399. Verified the campaign bootstrap still exposes the player diplomacy summary and includes diplomacy integrity findings in campaign diagnostics.
+- 400. Completed Foundations 351–400 static integration review. No Unity editor compile, play-mode test, or save/load round trip was executed; those remain required before treating runtime behavior as verified.
+
+## Foundations 401–410 — AI campaign clock safety
+
+- 401. Added a shared campaign-turn addition routine using a 64-bit intermediate.
+- 402. Negative durations are treated as zero so a deadline cannot move backwards through an invalid interval.
+- 403. Positive overflow saturates at `int.MaxValue` instead of wrapping to a negative turn.
+- 404. Signed starting-turn values remain stable when a non-negative duration is added.
+- 405. AI expansion deadlines now use the safe addition routine.
+- 406. AI operated-turn counters use the same saturating arithmetic.
+- 407. Consecutive food-shortage hour counters also stop safely at the integer ceiling.
+- 408. Added a boundary check for a deadline near `int.MaxValue`.
+- 409. Added a negative-duration check.
+- 410. Added ordinary-turn increment checks to the campaign army validation menu.
+
+## Foundations 411–420 — AI treasury and production overflow protection
+
+- 411. Added a shared non-negative resource addition routine with saturation.
+- 412. Food production can no longer wrap the AI food stockpile.
+- 413. Wood and stone production use the same protected addition path.
+- 414. Iron and gold production use the same protected addition path.
+- 415. Diplomatic trade income is added without overflowing the gold production bundle.
+- 416. AI resource transfers now use protected addition for all five resource types.
+- 417. The mapless fallback economy calculates land scale with a 64-bit intermediate.
+- 418. Fallback farm, lumber, quarry, mine, and market yields use safe scaled multiplication.
+- 419. AI farm, market, lumber, quarry, mine, prestige, and military growth counters now saturate rather than wrap.
+- 420. Added a validation scenario that advances an AI nation with maximum treasury and development values.
+
+## Foundations 421–430 — food upkeep and economy clock consistency
+
+- 421. AI troop upkeep is accumulated as a 64-bit value.
+- 422. The existing food coefficients remain unchanged: spearmen and archers use one, cavalry and rams two, catapults three.
+- 423. Territory garrison upkeep is included in the same wide accumulator.
+- 424. Food subtraction is performed with a 64-bit intermediate and cannot become negative through integer wrap.
+- 425. Food-shortage duration increments through the safe campaign-turn routine.
+- 426. Production still occurs before upkeep, preserving the existing hourly simulation order.
+- 427. The maximum-value AI validation checks that food remains non-negative.
+- 428. The same scenario checks that all five resource stockpiles remain at or below the integer ceiling.
+- 429. The validation also checks that the operated-turn counter remains saturated at the ceiling.
+- 430. These checks are editor validation code; they have not been executed in the user's Unity Editor.
+
+## Foundations 431–440 — AI force strength and military summaries
+
+- 431. Replaced the AI force-strength expression with a 64-bit accumulation.
+- 432. Negative unit values are treated as zero when deriving a read-only strength snapshot.
+- 433. Spearmen and archers retain their one-point contribution.
+- 434. Cavalry and rams retain their two-point contribution.
+- 435. Catapults retain their three-point contribution.
+- 436. Extreme totals saturate at `int.MaxValue` instead of becoming negative.
+- 437. Combined AI army summaries accumulate in a 64-bit value across nations.
+- 438. The hierarchy-aware summary continues to exclude eliminated factions from active totals.
+- 439. Added a maximum-roster force-state validation case.
+- 440. Existing combat unit counts and combat resolution coefficients were not changed by this safety pass.
+
+## Foundations 441–450 — territory garrison arithmetic
+
+- 441. Added a shared long-to-int clamp for territory military summaries.
+- 442. Faction garrison food upkeep now sums in a 64-bit accumulator.
+- 443. Individual settlement garrison counts now saturate safely.
+- 444. Faction garrison military strength now uses double precision for weighted archers.
+- 445. Weighted garrison strength is rounded and capped before returning an integer result.
+- 446. Fortification ratings now accumulate in a 64-bit value.
+- 447. Settlement recruitment capacity checks use a 64-bit garrison total.
+- 448. Faction-wide recruitment selection uses the same safe total calculation.
+- 449. Recruitment costs, company sizes, and settlement capacity rules remain unchanged.
+- 450. Added editor checks for extreme garrison, upkeep, strength, and fortification values.
+
+## Foundations 451–460 — territory dimension validation
+
+- 451. Territory generation now checks width-times-height overflow before comparing backing-array lengths.
+- 452. Territory save restoration applies the same dimension multiplication guard.
+- 453. Invalid dimensions are rejected before tile allocation or restore copying begins.
+- 454. Existing minimum generation dimensions and 45–54 faction constraints remain in place.
+- 455. Valid map dimensions continue to be configurable rather than tied to a fixed 30×30 world.
+- 456. Land-mask and terrain-class arrays must still match the exact requested cell count.
+- 457. Restore still validates tile coordinates against their row-major positions.
+- 458. Added an editor check for generation dimensions that would overflow the cell count.
+- 459. Added an editor check for restore dimensions that would overflow the cell count.
+- 460. Invalid-dimension checks are source-level additions and await execution in Unity.
+
+## Foundations 461–470 — deterministic capital placement performance
+
+- 461. Added a nearest-capital squared-distance cache during sovereign capital placement.
+- 462. The first capital retains its existing preferred continental-center bias.
+- 463. Subsequent capitals continue to maximize distance from already placed capitals.
+- 464. Each newly placed capital updates the cached distance for remaining unowned land.
+- 465. Terrain suitability bias for lowland capital candidates remains intact.
+- 466. Seeded tie-breaking remains in the same candidate scan order.
+- 467. The algorithm still uses squared distances and does not introduce square-root calculations.
+- 468. Repeated candidate-to-all-capitals distance loops were removed from the inner placement scan.
+- 469. Existing same-seed capital determinism checks remain active in territory validation.
+- 470. The optimization changes placement calculation cost, not faction count, ownership rules, or starting realm size.
+
+## Foundations 471–480 — minimum and maximum campaign roster coverage
+
+- 471. Extended territory validation to generate a 45-faction boundary world.
+- 472. Extended territory validation to generate a 54-faction boundary world.
+- 473. Both boundary fixtures use deterministic faction identifiers.
+- 474. Each generated faction is checked for exactly four starting owned tiles.
+- 475. Each starting realm is checked for connected ownership.
+- 476. Each faction is checked for a capital in the generated world.
+- 477. Both boundary fixtures are passed through territory save restoration.
+- 478. The existing 50-faction fixture remains in place as the middle-range regression case.
+- 479. The AI validation now initializes all 53 AI nations in a 54-faction hierarchy.
+- 480. The maximum-roster AI state is also copied and restored against the same hierarchy.
+
+## Foundations 481–490 — military and economy boundary regression coverage
+
+- 481. Added an extreme AI force-state check covering all five unit categories.
+- 482. Added an AI treasury transfer check close to the integer ceiling.
+- 483. Added a maximum-value AI hourly simulation scenario.
+- 484. Added checks for saturated food, wood, stone, iron, and gold.
+- 485. Added a check for the AI operated-turn counter at its maximum value.
+- 486. Added a territory garrison-upkeep ceiling check.
+- 487. Added a settlement garrison-count ceiling check.
+- 488. Added a weighted military-strength ceiling check.
+- 489. Added a fortification-rating ceiling check.
+- 490. Added a recruitment rejection check when the saved garrison already exceeds practical capacity.
+
+## Foundations 491–500 — cross-system static review and handoff
+
+- 491. Re-fetched the updated AI simulation source from the development branch after the edits.
+- 492. Re-fetched the updated territory model source after the edits.
+- 493. Re-fetched both editor validation scripts after the edits.
+- 494. Confirmed balanced C# brace structure in the four inspected files.
+- 495. Confirmed the AI clock helper is connected to expansion scheduling and operated-turn progression.
+- 496. Confirmed resource saturation is connected to production and resource transfer paths.
+- 497. Confirmed territory garrison arithmetic uses wide accumulators and capped integer results.
+- 498. Confirmed territory generation and restore both guard dimension multiplication.
+- 499. Confirmed the 45/54 roster boundary checks and extreme-value validation cases are present in the editor scripts.
+- 500. Completed Foundations 401–500 as a source and validation expansion pass. Unity compilation, menu-driven validation execution, play-mode behavior, save/load round trips, and Windows builds remain unverified.

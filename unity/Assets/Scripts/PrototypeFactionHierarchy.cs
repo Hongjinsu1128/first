@@ -1,0 +1,630 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Eldoria
+{
+    [Serializable]
+    public sealed class PrototypeFaction
+    {
+        public string factionId;
+        public bool isPlayer;
+        public bool isEliminated;
+        public string overlordId;
+        public PrototypeRulerProfile profile = new PrototypeRulerProfile();
+        public PrototypeVassalRecord vassalTerms;
+        public PrototypeRulerRank rank = PrototypeRulerRank.Lord;
+        public int prestige;
+        public int controlledSettlements;
+        public int controlledRegions;
+
+        public bool IsIndependent => string.IsNullOrEmpty(overlordId);
+    }
+
+    /// <summary>
+    /// Campaign political roster. Starting factions are independent; vassalage changes
+    /// political allegiance only and never merges or deletes the subordinate faction.
+    /// Territory ownership remains a separate map-layer concern.
+    /// </summary>
+    [Serializable]
+    public sealed class PrototypeFactionHierarchy
+    {
+        [SerializeField] private List<PrototypeFaction> factions = new List<PrototypeFaction>();
+        public IReadOnlyList<PrototypeFaction> Factions => factions;
+
+        public void CreateStartingFactions(int count)
+        {
+            factions.Clear();
+            int safeCount = Mathf.Clamp(count, 45, 54);
+            for (int i = 0; i < safeCount; i++)
+            {
+                factions.Add(new PrototypeFaction
+                {
+                    factionId = i == 0 ? "PLAYER" : "AI_" + i.ToString("D3"),
+                    isPlayer = i == 0,
+                    overlordId = string.Empty,
+                    profile = new PrototypeRulerProfile(),
+                    rank = PrototypeRulerRank.Lord
+                });
+            }
+        }
+
+        public PrototypeFaction Find(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId)) return null;
+            return factions.Find(f => f != null && f.factionId == factionId);
+        }
+
+        public int CountVassals(string overlordId)
+        {
+            int count = 0;
+            for (int i = 0; i < factions.Count; i++)
+                if (factions[i] != null && !factions[i].isEliminated && factions[i].overlordId == overlordId) count++;
+            return count;
+        }
+
+        public List<PrototypeFaction> GetDirectVassals(string overlordId)
+        {
+            var result = new List<PrototypeFaction>();
+            for (int i = 0; i < factions.Count; i++)
+                if (factions[i] != null && !factions[i].isEliminated && factions[i].overlordId == overlordId) result.Add(factions[i]);
+            return result;
+        }
+
+        public bool IsSovereign(string factionId)
+        {
+            PrototypeFaction faction = Find(factionId);
+            return faction != null && !faction.isEliminated && faction.IsIndependent;
+        }
+
+        public bool AreInSameRealm(string factionA, string factionB)
+        {
+            string rootA = GetPoliticalRoot(factionA);
+            string rootB = GetPoliticalRoot(factionB);
+            return !string.IsNullOrEmpty(rootA) && rootA == rootB;
+        }
+
+        public List<PrototypeFaction> GetRealmMembers(string factionId)
+        {
+            var members = new List<PrototypeFaction>();
+            string rootId = GetPoliticalRoot(factionId);
+            if (string.IsNullOrEmpty(rootId)) return members;
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction member = factions[i];
+                if (member == null || member.isEliminated) continue;
+                if (GetPoliticalRoot(member.factionId) == rootId) members.Add(member);
+            }
+            return members;
+        }
+
+        public string GetPoliticalRoot(string factionId)
+        {
+            PrototypeFaction current = Find(factionId);
+            if (current == null) return string.Empty;
+            var visited = new HashSet<string>();
+            while (!string.IsNullOrEmpty(current.overlordId))
+            {
+                if (!visited.Add(current.factionId)) return string.Empty;
+                current = Find(current.overlordId);
+                if (current == null) return string.Empty;
+            }
+            return current.factionId;
+        }
+
+        private bool WouldCreateCycle(string overlordId, string candidateId)
+        {
+            string cursor = overlordId;
+            var visited = new HashSet<string>();
+            while (!string.IsNullOrEmpty(cursor))
+            {
+                if (cursor == candidateId) return true;
+                if (!visited.Add(cursor)) return true;
+                PrototypeFaction node = Find(cursor);
+                if (node == null) return true;
+                cursor = node.overlordId;
+            }
+            return false;
+        }
+
+        private static PrototypeVassalRecord CloneVassalTerms(PrototypeVassalRecord source, string vassalId)
+        {
+            if (source == null) return null;
+            return new PrototypeVassalRecord {
+                vassalId = vassalId ?? source.vassalId,
+                policy = source.policy,
+                discontent = Mathf.Clamp(source.discontent, 0, 100),
+                powerRatio = source.powerRatio,
+                hasExistingOverlord = source.hasExistingOverlord,
+                overlordPrestigeHigher = source.overlordPrestigeHigher,
+                isAdjacent = source.isAdjacent,
+                sharesEnemy = source.sharesEnemy,
+                warPressure = source.warPressure
+            };
+        }
+
+        public List<PrototypeFaction> CreateSaveCopy()
+        {
+            var copy = new List<PrototypeFaction>(factions.Count);
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction f = factions[i];
+                if (f == null) { copy.Add(null); continue; }
+                copy.Add(new PrototypeFaction {
+                    factionId = f.factionId, isPlayer = f.isPlayer, isEliminated = f.isEliminated, overlordId = f.overlordId,
+                    rank = f.rank, prestige = f.prestige,
+                    controlledSettlements = f.controlledSettlements, controlledRegions = f.controlledRegions,
+                    vassalTerms = CloneVassalTerms(f.vassalTerms, f.factionId),
+                    profile = f.profile == null ? new PrototypeRulerProfile() : new PrototypeRulerProfile {
+                        settlements = f.profile.settlements, regionsControlled = f.profile.regionsControlled,
+                        prestige = f.profile.prestige, familyHeirlooms = f.profile.familyHeirlooms,
+                        imperialHeirlooms = f.profile.imperialHeirlooms
+                    }
+                });
+            }
+            return copy;
+        }
+
+        public bool SetFactionProgress(string factionId, int settlements, int regions, int prestige,
+            int familyHeirlooms, int imperialHeirlooms)
+        {
+            PrototypeFaction faction = Find(factionId);
+            if (faction == null || faction.isEliminated) return false;
+            faction.controlledSettlements = Mathf.Max(0, settlements);
+            faction.controlledRegions = Mathf.Max(0, regions);
+            faction.prestige = Mathf.Max(0, prestige);
+            if (faction.profile == null) faction.profile = new PrototypeRulerProfile();
+            faction.profile.settlements = faction.controlledSettlements;
+            faction.profile.regionsControlled = faction.controlledRegions;
+            faction.profile.prestige = faction.prestige;
+            faction.profile.familyHeirlooms = Mathf.Max(0, familyHeirlooms);
+            faction.profile.imperialHeirlooms = Mathf.Max(0, imperialHeirlooms);
+            faction.rank = PrototypeVassalRules.GetRulerRank(faction.profile);
+            return true;
+        }
+
+        public void RefreshRank(string factionId)
+        {
+            PrototypeFaction faction = Find(factionId);
+            if (faction == null || faction.isEliminated) return;
+            if (faction.profile == null) faction.profile = new PrototypeRulerProfile();
+            faction.profile.settlements = Mathf.Max(0, faction.controlledSettlements);
+            faction.profile.regionsControlled = Mathf.Max(0, faction.controlledRegions);
+            faction.profile.prestige = Mathf.Max(0, faction.prestige);
+            faction.rank = PrototypeVassalRules.GetRulerRank(faction.profile);
+        }
+
+        public void RefreshAllRanks()
+        {
+            for (int i = 0; i < factions.Count; i++)
+                if (factions[i] != null) RefreshRank(factions[i].factionId);
+        }
+
+        public int CountIndependentFactions()
+        {
+            int count = 0;
+            for (int i = 0; i < factions.Count; i++)
+                if (factions[i] != null && !factions[i].isEliminated && factions[i].IsIndependent) count++;
+            return count;
+        }
+
+        public int CountFactionsAtRank(PrototypeRulerRank rank)
+        {
+            int count = 0;
+            for (int i = 0; i < factions.Count; i++)
+                if (factions[i] != null && !factions[i].isEliminated && factions[i].rank == rank) count++;
+            return count;
+        }
+
+        public bool TryAcceptVassal(string overlordId, string candidateId,
+            PrototypeVassalRecord relationship, out int acceptanceScore, out string reason)
+        {
+            acceptanceScore = 0;
+            PrototypeFaction overlord = Find(overlordId);
+            PrototypeFaction candidate = Find(candidateId);
+            if (overlord == null || candidate == null || overlord == candidate ||
+                overlord.isEliminated || candidate.isEliminated)
+            {
+                reason = "Unknown faction or self-vassalage.";
+                return false;
+            }
+            if (!candidate.IsIndependent)
+            {
+                reason = "Candidate already belongs to another overlord.";
+                return false;
+            }
+            if (WouldCreateCycle(overlordId, candidateId))
+            {
+                reason = "This relationship would create a political hierarchy cycle.";
+                return false;
+            }
+            if (relationship == null)
+            {
+                reason = "Acceptance conditions are missing.";
+                return false;
+            }
+
+            RefreshRank(overlordId);
+            acceptanceScore = PrototypeVassalRules.CalculateAcceptanceScore(overlord.rank, relationship);
+            int currentVassals = CountVassals(overlordId);
+            if (currentVassals >= PrototypeVassalRules.GetMaxVassals(overlord.rank))
+            {
+                reason = "Ruler rank vassal capacity reached.";
+                return false;
+            }
+            if (acceptanceScore < 100)
+            {
+                reason = "Acceptance score below 100.";
+                return false;
+            }
+
+            candidate.overlordId = overlordId;
+            candidate.vassalTerms = CloneVassalTerms(relationship, candidateId);
+            candidate.vassalTerms.hasExistingOverlord = false;
+            candidate.vassalTerms.overlordPrestigeHigher = false;
+            reason = "Vassal relationship established.";
+            return true;
+        }
+
+        public int GetPoliticalInfluence(string factionId)
+        {
+            PrototypeFaction faction = Find(factionId);
+            if (faction == null || faction.isEliminated) return 0;
+            int rankWeight = faction.rank == PrototypeRulerRank.King ? 500 :
+                faction.rank == PrototypeRulerRank.GrandLord ? 180 : 0;
+            int vassalWeight = CountVassals(factionId) * 75;
+            return Mathf.Max(0, faction.controlledSettlements) * 100 +
+                Mathf.Max(0, faction.controlledRegions) * 35 +
+                Mathf.Max(0, faction.prestige) / 5 + rankWeight + vassalWeight;
+        }
+
+        public int GetRealmPoliticalInfluence(string factionId)
+        {
+            string rootId = GetPoliticalRoot(factionId);
+            if (string.IsNullOrEmpty(rootId)) return 0;
+            int total = 0;
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction member = factions[i];
+                if (member == null || member.isEliminated ||
+                    GetPoliticalRoot(member.factionId) != rootId) continue;
+                total += GetPoliticalInfluence(member.factionId);
+            }
+            return total;
+        }
+
+        public float GetVassalInfluenceRatio(string vassalId)
+        {
+            PrototypeFaction vassal = Find(vassalId);
+            if (vassal == null || string.IsNullOrEmpty(vassal.overlordId)) return 0f;
+            return GetPoliticalInfluence(vassalId) /
+                (float)Mathf.Max(1, GetPoliticalInfluence(vassal.overlordId));
+        }
+
+        public List<string> ReconcileAiRealmStability()
+        {
+            var events = new List<string>();
+            RefreshAllRanks();
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction vassal = factions[i];
+                if (vassal == null || vassal.isPlayer || vassal.isEliminated ||
+                    string.IsNullOrEmpty(vassal.overlordId) || vassal.vassalTerms == null) continue;
+                PrototypeFaction overlord = Find(vassal.overlordId);
+                if (overlord == null || overlord.isPlayer || overlord.isEliminated) continue;
+
+                int overlordHoldings = Mathf.Max(1, overlord.controlledSettlements);
+                int vassalHoldings = Mathf.Max(1, vassal.controlledSettlements);
+                vassal.vassalTerms.powerRatio = overlordHoldings / (float)vassalHoldings;
+                vassal.vassalTerms.overlordPrestigeHigher = overlord.prestige > vassal.prestige;
+                float influenceRatio = GetVassalInfluenceRatio(vassal.factionId);
+                int realmInfluence = GetRealmPoliticalInfluence(overlord.factionId);
+
+                int discontent = vassal.vassalTerms.discontent;
+                if (discontent >= 55 && vassal.vassalTerms.policy != PrototypeTributePolicy.Generous)
+                {
+                    vassal.vassalTerms.policy = PrototypeTributePolicy.Generous;
+                    events.Add(overlord.factionId + " granted generous tribute terms to calm " +
+                        vassal.factionId + " (discontent " + discontent + ").");
+                }
+                else if (discontent <= 20 && vassal.vassalTerms.policy == PrototypeTributePolicy.Generous)
+                {
+                    vassal.vassalTerms.policy = PrototypeTributePolicy.Standard;
+                    events.Add(overlord.factionId + " restored standard tribute from " + vassal.factionId + ".");
+                }
+
+                if (discontent >= 85 &&
+                    (vassal.vassalTerms.powerRatio < 0.8f || influenceRatio >= 1.15f))
+                {
+                    string overlordId = overlord.factionId;
+                    if (ReleaseVassal(overlordId, vassal.factionId))
+                        events.Add(vassal.factionId + " secured peaceful independence from " +
+                            overlordId + " (vassal influence " +
+                            Mathf.RoundToInt(influenceRatio * 100f) + "%; realm influence " +
+                            realmInfluence + ").");
+                }
+            }
+            return events;
+        }
+
+        public List<string> ReconcileVassalCapacity()
+        {
+            var released = new List<string>();
+            RefreshAllRanks();
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction overlord = factions[i];
+                if (overlord == null || overlord.isEliminated) continue;
+                int capacity = PrototypeVassalRules.GetMaxVassals(overlord.rank);
+                while (CountVassals(overlord.factionId) > capacity)
+                {
+                    List<PrototypeFaction> vassals = GetDirectVassals(overlord.factionId);
+                    if (vassals.Count == 0) break;
+                    vassals.Sort((x, y) => {
+                        int discontentX = x.vassalTerms == null ? 0 : x.vassalTerms.discontent;
+                        int discontentY = y.vassalTerms == null ? 0 : y.vassalTerms.discontent;
+                        int compare = discontentY.CompareTo(discontentX);
+                        if (compare != 0) return compare;
+                        int influenceX = GetPoliticalInfluence(x.factionId);
+                        int influenceY = GetPoliticalInfluence(y.factionId);
+                        compare = influenceX.CompareTo(influenceY);
+                        return compare != 0 ? compare : string.CompareOrdinal(y.factionId, x.factionId);
+                    });
+                    string releasedId = vassals[0].factionId;
+                    if (!ReleaseVassal(overlord.factionId, releasedId)) break;
+                    released.Add(releasedId);
+                }
+            }
+            return released;
+        }
+
+        public bool TryAcceptDefeatedVassal(string overlordId, string defeatedId,
+            int warScore, bool sharesFrontier, out int acceptanceScore, out string reason)
+        {
+            acceptanceScore = 0;
+            PrototypeFaction overlord = Find(overlordId);
+            PrototypeFaction defeated = Find(defeatedId);
+            if (warScore < 35 || overlord == null || defeated == null ||
+                overlord.isEliminated || defeated.isEliminated ||
+                !overlord.IsIndependent || !defeated.IsIndependent)
+            {
+                reason = "Defeat terms do not meet sovereign submission conditions.";
+                return false;
+            }
+            float powerRatio = Mathf.Max(1, overlord.controlledSettlements) /
+                (float)Mathf.Max(1, defeated.controlledSettlements);
+            var terms = new PrototypeVassalRecord {
+                vassalId = defeatedId, policy = PrototypeTributePolicy.Generous,
+                discontent = warScore >= 75 ? 10 : warScore >= 55 ? 18 : 28,
+                powerRatio = powerRatio, hasExistingOverlord = false,
+                overlordPrestigeHigher = overlord.prestige > defeated.prestige,
+                isAdjacent = sharesFrontier, sharesEnemy = false, warPressure = 50f
+            };
+            return TryAcceptVassal(overlordId, defeatedId, terms, out acceptanceScore, out reason);
+        }
+
+        public bool TickVassalHour(string vassalId, PrototypeResourceBundle hourlyProduction,
+            out PrototypeVassalTickResult tickResult)
+        {
+            tickResult = default(PrototypeVassalTickResult);
+            PrototypeFaction vassal = Find(vassalId);
+            if (vassal == null || string.IsNullOrEmpty(vassal.overlordId) || vassal.vassalTerms == null)
+                return false;
+            tickResult = PrototypeVassalRules.TickHour(vassal.vassalTerms, hourlyProduction);
+            vassal.vassalTerms.discontent = tickResult.nextDiscontent;
+            return true;
+        }
+
+        public bool SetVassalPolicy(string overlordId, string vassalId, PrototypeTributePolicy policy)
+        {
+            PrototypeFaction vassal = Find(vassalId);
+            if (vassal == null || vassal.overlordId != overlordId || vassal.vassalTerms == null ||
+                !Enum.IsDefined(typeof(PrototypeTributePolicy), policy)) return false;
+            vassal.vassalTerms.policy = policy;
+            return true;
+        }
+
+        public bool ReleaseVassal(string overlordId, string vassalId)
+        {
+            PrototypeFaction candidate = Find(vassalId);
+            if (candidate == null || candidate.overlordId != overlordId) return false;
+            candidate.overlordId = string.Empty;
+            candidate.vassalTerms = null;
+            return true;
+        }
+
+        public bool MarkEliminated(string factionId)
+        {
+            PrototypeFaction faction = Find(factionId);
+            if (faction == null || faction.isEliminated) return false;
+            List<PrototypeFaction> vassals = GetDirectVassals(factionId);
+            for (int i = 0; i < vassals.Count; i++)
+            {
+                vassals[i].overlordId = string.Empty;
+                vassals[i].vassalTerms = null;
+            }
+            if (!string.IsNullOrEmpty(faction.overlordId))
+                ReleaseVassal(faction.overlordId, factionId);
+            faction.overlordId = string.Empty;
+            faction.vassalTerms = null;
+            faction.isEliminated = true;
+            faction.controlledSettlements = 0;
+            faction.controlledRegions = 0;
+            faction.rank = PrototypeRulerRank.Lord;
+            if (faction.profile == null) faction.profile = new PrototypeRulerProfile();
+            faction.profile.settlements = 0;
+            faction.profile.regionsControlled = 0;
+            return true;
+        }
+
+        public List<string> GetIntegrityIssues()
+        {
+            var issues = new List<string>();
+            var ids = new HashSet<string>();
+            int playerCount = 0;
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction faction = factions[i];
+                if (faction == null)
+                {
+                    issues.Add("Faction entry " + i + " is null.");
+                    continue;
+                }
+                if (string.IsNullOrEmpty(faction.factionId) || !ids.Add(faction.factionId))
+                    issues.Add("Faction ID is empty or duplicated: " + (faction.factionId ?? "<null>") + ".");
+                if (!Enum.IsDefined(typeof(PrototypeRulerRank), faction.rank) ||
+                    faction.prestige < 0 || faction.controlledSettlements < 0 ||
+                    faction.controlledRegions < 0)
+                    issues.Add((faction.factionId ?? "<null>") + " has invalid rank or negative campaign progress.");
+                if (faction.isPlayer)
+                {
+                    playerCount++;
+                    if (faction.factionId != "PLAYER" || faction.isEliminated)
+                        issues.Add((faction.factionId ?? "<null>") + " has an invalid player identity or status.");
+                }
+                if (faction.profile == null || faction.profile.settlements < 0 ||
+                    faction.profile.regionsControlled < 0 || faction.profile.prestige < 0 ||
+                    faction.profile.familyHeirlooms < 0 || faction.profile.imperialHeirlooms < 0)
+                    issues.Add((faction.factionId ?? "<null>") + " has invalid ruler profile values.");
+                if (faction.vassalTerms != null &&
+                    (!Enum.IsDefined(typeof(PrototypeTributePolicy), faction.vassalTerms.policy) ||
+                     faction.vassalTerms.discontent < 0 || faction.vassalTerms.discontent > 100 ||
+                     float.IsNaN(faction.vassalTerms.powerRatio) ||
+                     float.IsInfinity(faction.vassalTerms.powerRatio) || faction.vassalTerms.powerRatio < 0f ||
+                     float.IsNaN(faction.vassalTerms.warPressure) ||
+                     float.IsInfinity(faction.vassalTerms.warPressure) ||
+                     faction.vassalTerms.warPressure < 0f || faction.vassalTerms.warPressure > 50f))
+                    issues.Add((faction.factionId ?? "<null>") + " has invalid vassal terms.");
+            }
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction faction = factions[i];
+                if (faction == null || string.IsNullOrEmpty(faction.factionId)) continue;
+                if (faction.isEliminated &&
+                    (!string.IsNullOrEmpty(faction.overlordId) || faction.vassalTerms != null))
+                    issues.Add(faction.factionId + " is eliminated but retains vassal links.");
+                if (string.IsNullOrEmpty(faction.overlordId))
+                {
+                    if (faction.vassalTerms != null)
+                        issues.Add(faction.factionId + " has vassal terms without an overlord.");
+                    continue;
+                }
+                PrototypeFaction parent = Find(faction.overlordId);
+                if (parent == null || parent.isEliminated || parent == faction)
+                    issues.Add(faction.factionId + " has an invalid overlord link.");
+                if (faction.vassalTerms == null ||
+                    (!string.IsNullOrEmpty(faction.vassalTerms.vassalId) &&
+                     faction.vassalTerms.vassalId != faction.factionId))
+                    issues.Add(faction.factionId + " has missing or mismatched vassal terms.");
+                if (string.IsNullOrEmpty(GetPoliticalRoot(faction.factionId)))
+                    issues.Add(faction.factionId + " belongs to a cyclic or broken hierarchy chain.");
+            }
+            if (playerCount != 1)
+                issues.Add("Faction hierarchy must contain exactly one living player faction.");
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction overlord = factions[i];
+                if (overlord == null || overlord.isEliminated) continue;
+                if (overlord.profile != null &&
+                    (overlord.profile.settlements != overlord.controlledSettlements ||
+                     overlord.profile.regionsControlled != overlord.controlledRegions ||
+                     overlord.profile.prestige != overlord.prestige ||
+                     PrototypeVassalRules.GetRulerRank(overlord.profile) != overlord.rank))
+                    issues.Add(overlord.factionId + " has inconsistent ruler progress and rank fields.");
+            }
+            return issues;
+        }
+
+        public bool Restore(List<PrototypeFaction> savedFactions)
+        {
+            if (savedFactions == null || savedFactions.Count < 45 || savedFactions.Count > 54)
+                return false;
+            var ids = new HashSet<string>();
+            for (int i = 0; i < savedFactions.Count; i++)
+            {
+                PrototypeFaction faction = savedFactions[i];
+                if (faction == null || string.IsNullOrEmpty(faction.factionId) || !ids.Add(faction.factionId))
+                    return false;
+                if (!Enum.IsDefined(typeof(PrototypeRulerRank), faction.rank) ||
+                    faction.prestige < 0 || faction.controlledSettlements < 0 ||
+                    faction.controlledRegions < 0 ||
+                    (faction.isPlayer && (faction.factionId != "PLAYER" || faction.isEliminated)))
+                    return false;
+                if (faction.profile != null &&
+                    (faction.profile.settlements < 0 || faction.profile.regionsControlled < 0 ||
+                     faction.profile.prestige < 0 || faction.profile.familyHeirlooms < 0 ||
+                     faction.profile.imperialHeirlooms < 0))
+                    return false;
+                if (faction.profile != null &&
+                    (faction.profile.settlements != faction.controlledSettlements ||
+                     faction.profile.regionsControlled != faction.controlledRegions ||
+                     faction.profile.prestige != faction.prestige ||
+                     PrototypeVassalRules.GetRulerRank(faction.profile) != faction.rank))
+                    return false;
+                if (faction.vassalTerms != null &&
+                    (!Enum.IsDefined(typeof(PrototypeTributePolicy), faction.vassalTerms.policy) ||
+                     faction.vassalTerms.discontent < 0 || faction.vassalTerms.discontent > 100 ||
+                     float.IsNaN(faction.vassalTerms.powerRatio) ||
+                     float.IsInfinity(faction.vassalTerms.powerRatio) || faction.vassalTerms.powerRatio < 0f ||
+                     float.IsNaN(faction.vassalTerms.warPressure) ||
+                     float.IsInfinity(faction.vassalTerms.warPressure) ||
+                     faction.vassalTerms.warPressure < 0f || faction.vassalTerms.warPressure > 50f))
+                    return false;
+            }
+            int playerCount = 0;
+            for (int i = 0; i < savedFactions.Count; i++)
+            {
+                PrototypeFaction faction = savedFactions[i];
+                if (faction.isPlayer)
+                {
+                    playerCount++;
+                    if (faction.factionId != "PLAYER") return false;
+                }
+                string parent = faction.overlordId;
+                if (faction.isEliminated && (!string.IsNullOrEmpty(parent) || faction.vassalTerms != null ||
+                    faction.controlledSettlements != 0 || faction.controlledRegions != 0)) return false;
+                if (!string.IsNullOrEmpty(parent))
+                {
+                    PrototypeFaction savedParent = savedFactions.Find(x => x != null && x.factionId == parent);
+                    if (!ids.Contains(parent) || savedParent == null || savedParent.isEliminated || parent == faction.factionId ||
+                        faction.vassalTerms == null ||
+                        (!string.IsNullOrEmpty(faction.vassalTerms.vassalId) &&
+                         faction.vassalTerms.vassalId != faction.factionId)) return false;
+                    string cursor = parent;
+                    var visited = new HashSet<string> { faction.factionId };
+                    while (!string.IsNullOrEmpty(cursor))
+                    {
+                        if (!visited.Add(cursor)) return false;
+                        PrototypeFaction ancestor = savedFactions.Find(x => x != null && x.factionId == cursor);
+                        if (ancestor == null) return false;
+                        cursor = ancestor.overlordId;
+                    }
+                }
+                else if (faction.vassalTerms != null) return false;
+            }
+            if (playerCount != 1) return false;
+            // Existing vassals remain valid after an overlord loses rank; capacity only
+            // limits new submissions and must not invalidate an established save.
+            factions = new List<PrototypeFaction>();
+            for (int i = 0; i < savedFactions.Count; i++)
+            {
+                PrototypeFaction source = savedFactions[i];
+                if (source == null) return false;
+                PrototypeFaction clone = new PrototypeFaction {
+                    factionId = source.factionId, isPlayer = source.isPlayer, isEliminated = source.isEliminated,
+                    overlordId = source.overlordId,
+                    rank = source.rank, prestige = source.prestige,
+                    controlledSettlements = source.controlledSettlements, controlledRegions = source.controlledRegions,
+                    vassalTerms = CloneVassalTerms(source.vassalTerms, source.factionId),
+                    profile = source.profile == null ? new PrototypeRulerProfile() : new PrototypeRulerProfile {
+                        settlements = source.profile.settlements, regionsControlled = source.profile.regionsControlled,
+                        prestige = source.profile.prestige, familyHeirlooms = source.profile.familyHeirlooms,
+                        imperialHeirlooms = source.profile.imperialHeirlooms
+                    }
+                };
+                factions.Add(clone);
+            }
+            return true;
+        }
+    }
+}

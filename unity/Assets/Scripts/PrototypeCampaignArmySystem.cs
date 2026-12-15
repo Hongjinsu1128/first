@@ -1,0 +1,1147 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Eldoria.WorldPrototype;
+
+namespace Eldoria
+{
+    public enum PrototypeCampaignArmyOrder { Defend, March, Regroup, Occupy, Support }
+
+    [Serializable]
+    public sealed class PrototypeCampaignArmyState
+    {
+        public string factionId;
+        public int tileX, tileZ;
+        public string targetFactionId;
+        public PrototypeCampaignArmyOrder order = PrototypeCampaignArmyOrder.Defend;
+        public int cooldownUntilTurn;
+        public int lastBattleTurn = -1;
+    }
+
+    [Serializable]
+    public sealed class PrototypeVassalDispatchRecord
+    {
+        public string factionId;
+        public int spearmen, archers, cavalry, rams, catapults;
+        public int foodCost;
+        public int casualties;
+    }
+
+    public struct PrototypeCampaignBattleResult
+    {
+        public string attackerId, defenderId, winner;
+        public float attackerLoss, defenderLoss;
+        public bool territoryCaptured;
+        public bool playerArmyEngaged;
+        public int capturedX, capturedZ;
+        public int supportingVassals;
+        public int vassalFoodSpent;
+        public int vassalCasualties;
+        public string supportingVassalIds;
+        public int garrisonCasualties, garrisonSurvivors;
+        public int siegeWallDamage, siegeBuildingDamage;
+        public bool armyRetreated;
+    }
+
+    /// <summary>
+    /// Deterministic strategic movement and border battles for AI sovereign armies.
+    /// Player field movement remains controlled by PrototypeArmyController.
+    /// </summary>
+    [Serializable]
+    public sealed class PrototypeCampaignArmySystem
+    {
+        [SerializeField] private List<PrototypeCampaignArmyState> armies =
+            new List<PrototypeCampaignArmyState>();
+
+        public IReadOnlyList<PrototypeCampaignArmyState> Armies => armies;
+
+        public void Initialize(PrototypeFactionHierarchy hierarchy, PrototypeTerritoryWorld territory)
+        {
+            armies = new List<PrototypeCampaignArmyState>();
+            if (hierarchy == null || territory == null) return;
+            for (int i = 0; i < hierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = hierarchy.Factions[i];
+                if (faction == null || faction.isPlayer || faction.isEliminated) continue;
+                PrototypeTerritoryTile capital = FindCapital(territory, faction.factionId);
+                if (capital == null) continue;
+                armies.Add(new PrototypeCampaignArmyState {
+                    factionId=faction.factionId, tileX=capital.x, tileZ=capital.z,
+                    targetFactionId=string.Empty, order=PrototypeCampaignArmyOrder.Defend,
+                    cooldownUntilTurn=0, lastBattleTurn=-1
+                });
+            }
+        }
+
+        private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld territory, string factionId)
+        {
+            for (int i = 0; i < territory.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territory.tiles[i];
+                if (tile != null && tile.isCapital && tile.ownerFactionId == factionId) return tile;
+            }
+            return null;
+        }
+
+        public bool RemoveArmy(string factionId)
+        {
+            int index = armies.FindIndex(a => a != null && a.factionId == factionId);
+            if (index < 0) return false;
+            armies.RemoveAt(index);
+            return true;
+        }
+
+        public void RetreatArmyFromCapturedTile(PrototypeTerritoryWorld territory,
+            string factionId, int capturedX, int capturedZ)
+        {
+            PrototypeCampaignArmyState army = FindArmy(factionId);
+            if (army == null || territory == null) return;
+            MoveArmyToNearestOwnedTile(territory, army, factionId, capturedX, capturedZ);
+            army.order = PrototypeCampaignArmyOrder.Regroup;
+        }
+
+        public PrototypeCampaignArmyState FindArmy(string factionId)
+        {
+            for (int i = 0; i < armies.Count; i++)
+                if (armies[i] != null && armies[i].factionId == factionId) return armies[i];
+            return null;
+        }
+
+        private void ReconcileArmyRoster(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, PrototypeWarSystem wars, int currentTurn)
+        {
+            var seenFactionIds = new HashSet<string>();
+            for (int i = armies.Count - 1; i >= 0; i--)
+            {
+                PrototypeCampaignArmyState army = armies[i];
+                PrototypeFaction faction = army == null ? null : hierarchy.Find(army.factionId);
+                if (faction == null || faction.isPlayer || faction.isEliminated || !faction.IsIndependent ||
+                    !seenFactionIds.Add(army.factionId))
+                {
+                    armies.RemoveAt(i);
+                    continue;
+                }
+                bool ownsTerritory = false;
+                for (int tileIndex = 0; tileIndex < territory.tiles.Count; tileIndex++)
+                    if (territory.tiles[tileIndex] != null &&
+                        territory.tiles[tileIndex].ownerFactionId == army.factionId)
+                    { ownsTerritory = true; break; }
+                if (!ownsTerritory)
+                {
+                    armies.RemoveAt(i);
+                    continue;
+                }
+                if (wars == null || wars.GetActiveWarForFaction(hierarchy,
+                    army.factionId) == null)
+                {
+                    army.targetFactionId = string.Empty;
+                    army.order = PrototypeCampaignArmyOrder.Defend;
+                    army.cooldownUntilTurn = Mathf.Min(army.cooldownUntilTurn, currentTurn);
+                    PrototypeTerritoryTile currentTile = territory.GetTile(army.tileX, army.tileZ);
+                    if (currentTile == null || currentTile.ownerFactionId != army.factionId)
+                        MoveArmyToNearestOwnedTile(territory, army, army.factionId, army.tileX, army.tileZ);
+                }
+            }
+            for (int i = 0; i < hierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = hierarchy.Factions[i];
+                if (faction == null || faction.isPlayer || faction.isEliminated ||
+                    !faction.IsIndependent || FindArmy(faction.factionId) != null) continue;
+                PrototypeTerritoryTile anchor = FindCapital(territory, faction.factionId);
+                if (anchor == null)
+                {
+                    for (int t = 0; t < territory.tiles.Count; t++)
+                    {
+                        PrototypeTerritoryTile tile = territory.tiles[t];
+                        if (tile != null && tile.ownerFactionId == faction.factionId)
+                        { anchor = tile; break; }
+                    }
+                }
+                if (anchor == null) continue;
+                armies.Add(new PrototypeCampaignArmyState {
+                    factionId=faction.factionId, tileX=anchor.x, tileZ=anchor.z,
+                    targetFactionId=string.Empty, order=PrototypeCampaignArmyOrder.Defend,
+                    cooldownUntilTurn=currentTurn, lastBattleTurn=-1
+                });
+            }
+        }
+
+        public List<string> GetArmyIntegrityIssues(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory)
+        {
+            var issues = new List<string>();
+            if (hierarchy == null || territory == null)
+            {
+                issues.Add("Campaign army validation requires hierarchy and territory.");
+                return issues;
+            }
+            var seen = new HashSet<string>();
+            for (int i = 0; i < armies.Count; i++)
+            {
+                PrototypeCampaignArmyState army = armies[i];
+                if (army == null)
+                {
+                    issues.Add("Campaign army entry " + i + " is null.");
+                    continue;
+                }
+                if (string.IsNullOrEmpty(army.factionId) || !seen.Add(army.factionId))
+                    issues.Add("Campaign army faction ID is empty or duplicated: " +
+                        (army.factionId ?? "<null>") + ".");
+                PrototypeFaction faction = hierarchy.Find(army.factionId);
+                if (faction == null || faction.isPlayer || faction.isEliminated || !faction.IsIndependent)
+                    issues.Add(army.factionId + " has a campaign army without sovereign status.");
+                if (army.cooldownUntilTurn < 0 || army.lastBattleTurn < -1 ||
+                    (army.lastBattleTurn >= 0 && army.cooldownUntilTurn < army.lastBattleTurn) ||
+                    !Enum.IsDefined(typeof(PrototypeCampaignArmyOrder), army.order))
+                    issues.Add(army.factionId + " has invalid campaign army timing or order state.");
+                if (!string.IsNullOrEmpty(army.targetFactionId))
+                {
+                    PrototypeFaction target = hierarchy.Find(army.targetFactionId);
+                    if (target == null || target.isEliminated || !target.IsIndependent ||
+                        target.factionId == army.factionId)
+                        issues.Add(army.factionId + " has an invalid campaign army target.");
+                }
+                PrototypeTerritoryTile tile = territory.GetTile(army.tileX, army.tileZ);
+                if (tile == null || tile.ownerFactionId != army.factionId)
+                    issues.Add(army.factionId + " campaign army is not stationed on owned territory.");
+            }
+            for (int i = 0; i < hierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = hierarchy.Factions[i];
+                if (faction == null || faction.isPlayer || faction.isEliminated ||
+                    !faction.IsIndependent || FindArmy(faction.factionId) != null) continue;
+                bool ownsTerritory = false;
+                for (int t = 0; t < territory.tiles.Count; t++)
+                    if (territory.tiles[t] != null &&
+                        territory.tiles[t].ownerFactionId == faction.factionId)
+                    { ownsTerritory = true; break; }
+                if (ownsTerritory)
+                    issues.Add(faction.factionId + " owns territory but has no campaign army record.");
+            }
+            return issues;
+        }
+
+        public List<PrototypeCampaignBattleResult> AdvanceHour(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, IReadOnlyList<PrototypeAiNationState> nations,
+            PrototypeWarSystem wars, int currentTurn)
+        {
+            var battles = new List<PrototypeCampaignBattleResult>();
+            if (hierarchy == null || territory == null || nations == null || wars == null) return battles;
+            ReconcileArmyRoster(hierarchy, territory, wars, currentTurn);
+            for (int i = 0; i < armies.Count; i++)
+                if (armies[i] != null && armies[i].order == PrototypeCampaignArmyOrder.Support)
+                    armies[i].order = PrototypeCampaignArmyOrder.Defend;
+            for (int i = 0; i < wars.Wars.Count; i++)
+            {
+                PrototypeWarRecord war = wars.Wars[i];
+                if (war == null || !war.isActive) continue;
+                if (wars.GetActiveWarForFaction(hierarchy, war.attackerId) != war ||
+                    wars.GetActiveWarForFaction(hierarchy, war.defenderId) != war) continue;
+                PrototypeFaction attackerFaction = hierarchy.Find(war.attackerId);
+                PrototypeFaction defenderFaction = hierarchy.Find(war.defenderId);
+                if (attackerFaction == null || defenderFaction == null ||
+                    attackerFaction.isPlayer || defenderFaction.isPlayer ||
+                    attackerFaction.isEliminated || defenderFaction.isEliminated) continue;
+                PrototypeCampaignArmyState attackerArmy = FindArmy(war.attackerId);
+                PrototypeCampaignArmyState defenderArmy = FindArmy(war.defenderId);
+                PrototypeAiNationState attacker = FindNation(nations, war.attackerId);
+                PrototypeAiNationState defender = FindNation(nations, war.defenderId);
+                if (attackerArmy == null || defenderArmy == null || attacker == null || defender == null)
+                    continue;
+
+                int ax, az, dx, dz;
+                if (!FindNearestBorderPair(territory, war.attackerId, war.defenderId,
+                    attackerArmy, defenderArmy, attacker, out ax, out az, out dx, out dz))
+                {
+                    attackerArmy.order = PrototypeCampaignArmyOrder.Defend;
+                    defenderArmy.order = PrototypeCampaignArmyOrder.Defend;
+                    continue;
+                }
+
+                attackerArmy.targetFactionId = war.defenderId;
+                defenderArmy.targetFactionId = war.attackerId;
+                if (currentTurn >= attackerArmy.cooldownUntilTurn &&
+                    (attackerArmy.tileX != ax || attackerArmy.tileZ != az))
+                {
+                    MoveOneStep(territory, attackerArmy, war.attackerId, ax, az);
+                    attackerArmy.order = PrototypeCampaignArmyOrder.March;
+                }
+                if (currentTurn >= defenderArmy.cooldownUntilTurn &&
+                    (defenderArmy.tileX != dx || defenderArmy.tileZ != dz))
+                {
+                    MoveOneStep(territory, defenderArmy, war.defenderId, dx, dz);
+                    defenderArmy.order = PrototypeCampaignArmyOrder.March;
+                }
+                if (attackerArmy.tileX != ax || attackerArmy.tileZ != az ||
+                    defenderArmy.tileX != dx || defenderArmy.tileZ != dz ||
+                    currentTurn < attackerArmy.cooldownUntilTurn ||
+                    currentTurn < defenderArmy.cooldownUntilTurn) continue;
+
+                PrototypeTerritoryTile battleTile = territory.GetTile(dx, dz);
+                if (battleTile == null) continue;
+                List<PrototypeVassalDispatchRecord> attackerDispatches, defenderDispatches;
+                PrototypeForce attackerSupport = PrepareVassalStrike(hierarchy, nations, wars,
+                    war.attackerId, war.defenderId, currentTurn, territory.seed, out attackerDispatches);
+                PrototypeForce defenderSupport = PrepareVassalStrike(hierarchy, nations, wars,
+                    war.defenderId, war.attackerId, currentTurn, territory.seed, out defenderDispatches);
+                int attackingPower = attacker.MilitaryStrength + GetForceStrength(attackerSupport);
+                int defendingPower = defender.MilitaryStrength + GetForceStrength(defenderSupport) +
+                    battleTile.garrisonSpearmen + battleTile.garrisonArchers;
+                bool hasAttackingSiege = attacker.rams + attacker.catapults +
+                    attackerSupport.ram + attackerSupport.catapult > 0;
+                bool severelyOutmatched = attackingPower < 40 &&
+                    attackingPower * 100 < defendingPower * 38;
+                bool unpreparedForSiege = battleTile.wallLevel >= 4 &&
+                    !hasAttackingSiege && attackingPower * 100 < defendingPower * 125;
+                if (severelyOutmatched || unpreparedForSiege)
+                {
+                    RetreatToSafeSettlement(territory, attackerArmy, war.attackerId);
+                    attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
+                    attackerArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn, unpreparedForSiege ? 4 : 3);
+                    attackerArmy.lastBattleTurn = currentTurn;
+                    battles.Add(new PrototypeCampaignBattleResult {
+                        attackerId=war.attackerId, defenderId=war.defenderId,
+                        winner="retreated", armyRetreated=true,
+                        capturedX=-1, capturedZ=-1
+                    });
+                    continue;
+                }
+                string terrain = TerrainName(battleTile.terrainClass);
+                var attackerForce = ToForce(attacker);
+                var defenderForce = ToForce(defender);
+                defenderForce.spearman += battleTile.garrisonSpearmen;
+                defenderForce.archer += battleTile.garrisonArchers;
+                AddForce(attackerForce, attackerSupport);
+                AddForce(defenderForce, defenderSupport);
+                PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
+                    attackerForce, defenderForce, battleTile.wallLevel, battleTile.buildingLevel,
+                    battleTile.loyalty, terrain,
+                    battleTile.garrisonSpearmen + battleTile.garrisonArchers > 0);
+                ApplyLoss(attacker, combat.attackerLoss);
+                ApplyLoss(defender, combat.defenderLoss);
+                int attackerVassalCasualties = ApplyVassalStrikeLosses(attackerDispatches, nations,
+                    hierarchy, combat.attackerLoss);
+                int defenderVassalCasualties = ApplyVassalStrikeLosses(defenderDispatches, nations,
+                    hierarchy, combat.defenderLoss);
+                int garrisonBefore = battleTile.garrisonSpearmen + battleTile.garrisonArchers;
+                battleTile.garrisonSpearmen = Mathf.RoundToInt(
+                    battleTile.garrisonSpearmen * (1f - combat.defenderLoss));
+                battleTile.garrisonArchers = Mathf.RoundToInt(
+                    battleTile.garrisonArchers * (1f - combat.defenderLoss));
+                int siegeWallDamage = GetSiegeWallDamage(attacker);
+                int siegeBuildingDamage = GetSiegeBuildingDamage(attacker);
+                battleTile.wallLevel = Mathf.Max(0, battleTile.wallLevel -
+                    combat.wallReduction - siegeWallDamage);
+                battleTile.buildingLevel = Mathf.Max(0, battleTile.buildingLevel -
+                    combat.buildingDamage - siegeBuildingDamage);
+                battleTile.loyalty = Mathf.Clamp(battleTile.loyalty + combat.loyaltyDelta, 0, 100);
+                int attackerSurvivors = attacker.MilitaryStrength +
+                    GetDispatchSurvivorStrength(attackerDispatches, combat.attackerLoss);
+                int defenderSurvivors = defender.MilitaryStrength +
+                    GetDispatchSurvivorStrength(defenderDispatches, combat.defenderLoss) +
+                    battleTile.garrisonSpearmen + battleTile.garrisonArchers;
+
+                var result = new PrototypeCampaignBattleResult {
+                    attackerId=war.attackerId, defenderId=war.defenderId, winner=combat.winner,
+                    attackerLoss=combat.attackerLoss, defenderLoss=combat.defenderLoss,
+                    supportingVassals=attackerDispatches.Count + defenderDispatches.Count,
+                    vassalFoodSpent=GetDispatchFoodCost(attackerDispatches) + GetDispatchFoodCost(defenderDispatches),
+                    vassalCasualties=attackerVassalCasualties + defenderVassalCasualties,
+                    supportingVassalIds=GetDispatchFactionIds(attackerDispatches) +
+                        (attackerDispatches.Count > 0 && defenderDispatches.Count > 0 ? ", " : string.Empty) +
+                        GetDispatchFactionIds(defenderDispatches),
+                    garrisonCasualties=Mathf.Max(0, garrisonBefore -
+                        battleTile.garrisonSpearmen - battleTile.garrisonArchers),
+                    garrisonSurvivors=battleTile.garrisonSpearmen + battleTile.garrisonArchers,
+                    siegeWallDamage=siegeWallDamage, siegeBuildingDamage=siegeBuildingDamage,
+                    capturedX=-1, capturedZ=-1
+                };
+                if (combat.winner == "attacker")
+                    wars.AddWarScore(war.attackerId, war.defenderId, 10);
+                else if (combat.winner == "defender")
+                    wars.AddWarScore(war.defenderId, war.attackerId, 10);
+
+                if (combat.captured && attackerSurvivors > 0 && defenderSurvivors <= 0)
+                {
+                    bool defenderEliminated;
+                    if (TryCaptureTile(territory, war.defenderId, war.attackerId, dx, dz, out defenderEliminated))
+                    {
+                        attackerArmy.tileX = dx; attackerArmy.tileZ = dz;
+                        attackerArmy.order = PrototypeCampaignArmyOrder.Occupy;
+                        result.territoryCaptured = true; result.capturedX = dx; result.capturedZ = dz;
+                        PrototypeTerritoryTile captured = territory.GetTile(dx, dz);
+                        wars.AddTerritorialWarScore(war.attackerId, war.defenderId, GetCaptureWarScore(captured));
+                        if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) attacker.prestige += 12;
+                        if (defenderEliminated)
+                        {
+                            hierarchy.MarkEliminated(war.defenderId);
+                            wars.ConcludeWarsForEliminatedFaction(war.defenderId, currentTurn);
+                            RemoveArmy(war.defenderId);
+                        }
+                        else MoveArmyToNearestOwnedTile(territory, defenderArmy, war.defenderId, dx, dz);
+                        UpdateTerritoryProgress(attacker, territory);
+                        UpdateTerritoryProgress(defender, territory);
+                    }
+                }
+                else if (defenderSurvivors > 0 && attackerSurvivors <= 0)
+                {
+                    bool attackerEliminated;
+                    if (TryCaptureTile(territory, war.attackerId, war.defenderId, ax, az, out attackerEliminated))
+                    {
+                        defenderArmy.tileX = ax; defenderArmy.tileZ = az;
+                        defenderArmy.order = PrototypeCampaignArmyOrder.Occupy;
+                        result.territoryCaptured = true; result.capturedX = ax; result.capturedZ = az;
+                        PrototypeTerritoryTile captured = territory.GetTile(ax, az);
+                        wars.AddTerritorialWarScore(war.defenderId, war.attackerId, GetCaptureWarScore(captured));
+                        if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) defender.prestige += 12;
+                        if (attackerEliminated)
+                        {
+                            hierarchy.MarkEliminated(war.attackerId);
+                            wars.ConcludeWarsForEliminatedFaction(war.attackerId, currentTurn);
+                            RemoveArmy(war.attackerId);
+                        }
+                        else MoveArmyToNearestOwnedTile(territory, attackerArmy, war.attackerId, ax, az);
+                        UpdateTerritoryProgress(attacker, territory);
+                        UpdateTerritoryProgress(defender, territory);
+                    }
+                }
+                else
+                {
+                    attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
+                    defenderArmy.order = PrototypeCampaignArmyOrder.Regroup;
+                }
+
+                attackerArmy.lastBattleTurn = currentTurn;
+                defenderArmy.lastBattleTurn = currentTurn;
+                attackerArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn,
+                    GetPostBattleRecoveryCooldown(combat.attackerLoss, siegeWallDamage + siegeBuildingDamage));
+                defenderArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn,
+                    GetPostBattleRecoveryCooldown(combat.defenderLoss, 0));
+                battles.Add(result);
+            }
+            return battles;
+        }
+
+        public List<PrototypeCampaignBattleResult> AdvancePlayerDefenseHour(
+            PrototypeFactionHierarchy hierarchy, PrototypeTerritoryWorld territory,
+            IReadOnlyList<PrototypeAiNationState> nations, PrototypeWarSystem wars,
+            int currentTurn, PrototypeForce playerForce, int playerTileX, int playerTileZ)
+        {
+            var battles = new List<PrototypeCampaignBattleResult>();
+            if (hierarchy == null || territory == null || nations == null || wars == null ||
+                territory.IsFactionEliminated("PLAYER")) return battles;
+            PrototypeFaction player = hierarchy.Find("PLAYER");
+            if (player == null || player.isEliminated) return battles;
+            var playerPosition = new PrototypeCampaignArmyState {
+                factionId="PLAYER",
+                tileX=Mathf.Clamp(playerTileX, 0, territory.width - 1),
+                tileZ=Mathf.Clamp(playerTileZ, 0, territory.height - 1)
+            };
+
+            for (int i = 0; i < wars.Wars.Count; i++)
+            {
+                PrototypeWarRecord war = wars.Wars[i];
+                if (war == null || !war.isActive || war.defenderId != "PLAYER") continue;
+                if (wars.GetActiveWarForFaction(hierarchy, war.attackerId) != war) continue;
+                PrototypeFaction attackerFaction = hierarchy.Find(war.attackerId);
+                if (attackerFaction == null || attackerFaction.isPlayer || attackerFaction.isEliminated) continue;
+                PrototypeCampaignArmyState attackerArmy = FindArmy(war.attackerId);
+                PrototypeAiNationState attacker = FindNation(nations, war.attackerId);
+                if (attackerArmy == null || attacker == null ||
+                    currentTurn < attackerArmy.cooldownUntilTurn) continue;
+
+                int ax, az, px, pz;
+                if (!FindNearestBorderPair(territory, war.attackerId, "PLAYER",
+                    attackerArmy, playerPosition, attacker, out ax, out az, out px, out pz)) continue;
+                attackerArmy.targetFactionId = "PLAYER";
+                attackerArmy.order = PrototypeCampaignArmyOrder.March;
+                if (attackerArmy.tileX != ax || attackerArmy.tileZ != az)
+                    MoveOneStep(territory, attackerArmy, war.attackerId, ax, az);
+
+                PrototypeTerritoryTile playerBorder = territory.GetTile(px, pz);
+                if (playerBorder == null || playerBorder.ownerFactionId != "PLAYER") continue;
+                int playerDistance = Mathf.Abs(playerPosition.tileX - px) +
+                    Mathf.Abs(playerPosition.tileZ - pz);
+                bool fieldArmyEngaged = playerForce != null && playerForce.Total > 0 && playerDistance <= 2;
+                var result = new PrototypeCampaignBattleResult {
+                    attackerId=war.attackerId, defenderId="PLAYER",
+                    capturedX=-1, capturedZ=-1, playerArmyEngaged=fieldArmyEngaged
+                };
+
+                PrototypeForce defenderForce = fieldArmyEngaged
+                    ? new PrototypeForce {
+                        spearman=playerForce.spearman + playerBorder.garrisonSpearmen,
+                        archer=playerForce.archer + playerBorder.garrisonArchers,
+                        cavalry=playerForce.cavalry, ram=playerForce.ram, catapult=playerForce.catapult
+                    }
+                    : new PrototypeForce {
+                        spearman=playerBorder.garrisonSpearmen,
+                        archer=playerBorder.garrisonArchers
+                    };
+
+                int garrisonBefore = playerBorder.garrisonSpearmen + playerBorder.garrisonArchers;
+                List<PrototypeVassalDispatchRecord> playerDispatches;
+                PrototypeForce playerVassalSupport = PrepareVassalStrike(hierarchy, nations, wars,
+                    "PLAYER", war.attackerId, currentTurn, territory.seed, out playerDispatches);
+                AddForce(defenderForce, playerVassalSupport);
+                result.supportingVassals = playerDispatches.Count;
+                result.vassalFoodSpent = GetDispatchFoodCost(playerDispatches);
+                result.supportingVassalIds = GetDispatchFactionIds(playerDispatches);
+                string terrain = TerrainName(playerBorder.terrainClass);
+                PrototypeForce attackerForce = ToForce(attacker);
+                List<PrototypeVassalDispatchRecord> attackerDispatches;
+                PrototypeForce attackerVassalSupport = PrepareVassalStrike(hierarchy, nations, wars,
+                    war.attackerId, "PLAYER", currentTurn, territory.seed, out attackerDispatches);
+                AddForce(attackerForce, attackerVassalSupport);
+                result.supportingVassals += attackerDispatches.Count;
+                result.vassalFoodSpent += GetDispatchFoodCost(attackerDispatches);
+                string attackerVassalIds = GetDispatchFactionIds(attackerDispatches);
+                if (!string.IsNullOrEmpty(attackerVassalIds))
+                    result.supportingVassalIds = string.IsNullOrEmpty(result.supportingVassalIds)
+                        ? attackerVassalIds : result.supportingVassalIds + ", " + attackerVassalIds;
+                PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
+                    attackerForce, defenderForce, playerBorder.wallLevel,
+                    playerBorder.buildingLevel, playerBorder.loyalty, terrain,
+                    playerBorder.garrisonSpearmen + playerBorder.garrisonArchers > 0);
+                ApplyLoss(attacker, combat.attackerLoss);
+                result.vassalCasualties = ApplyVassalStrikeLosses(attackerDispatches, nations,
+                    hierarchy, combat.attackerLoss);
+                result.vassalCasualties += ApplyVassalStrikeLosses(playerDispatches, nations,
+                    hierarchy, combat.defenderLoss);
+                defenderForce.ApplyLoss(combat.defenderLoss);
+                result.winner = combat.winner;
+                result.attackerLoss = combat.attackerLoss;
+                result.defenderLoss = combat.defenderLoss;
+
+                playerBorder.garrisonSpearmen = Mathf.RoundToInt(
+                    playerBorder.garrisonSpearmen * (1f - combat.defenderLoss));
+                playerBorder.garrisonArchers = Mathf.RoundToInt(
+                    playerBorder.garrisonArchers * (1f - combat.defenderLoss));
+                int siegeWallDamage = GetSiegeWallDamage(attacker);
+                int siegeBuildingDamage = GetSiegeBuildingDamage(attacker);
+                playerBorder.wallLevel = Mathf.Max(0, playerBorder.wallLevel -
+                    combat.wallReduction - siegeWallDamage);
+                playerBorder.buildingLevel = Mathf.Max(0, playerBorder.buildingLevel -
+                    combat.buildingDamage - siegeBuildingDamage);
+                result.siegeWallDamage = siegeWallDamage;
+                result.siegeBuildingDamage = siegeBuildingDamage;
+                result.garrisonCasualties = Mathf.Max(0, garrisonBefore -
+                    playerBorder.garrisonSpearmen - playerBorder.garrisonArchers);
+                result.garrisonSurvivors = playerBorder.garrisonSpearmen + playerBorder.garrisonArchers;
+                playerBorder.loyalty = Mathf.Clamp(playerBorder.loyalty + combat.loyaltyDelta, 0, 100);
+
+                if (combat.winner == "attacker")
+                    wars.AddWarScore(war.attackerId, "PLAYER", 10);
+                else if (combat.winner == "defender")
+                    wars.AddWarScore("PLAYER", war.attackerId, 10);
+
+                if (combat.captured && attacker.MilitaryStrength > 0)
+                {
+                    bool playerEliminated;
+                    if (TryCaptureTile(territory, "PLAYER", war.attackerId, px, pz, out playerEliminated))
+                    {
+                        result.territoryCaptured = true;
+                        result.capturedX = px; result.capturedZ = pz;
+                        wars.AddTerritorialWarScore(war.attackerId, "PLAYER",
+                            GetCaptureWarScore(playerBorder));
+                        attackerArmy.tileX = px; attackerArmy.tileZ = pz;
+                        attackerArmy.order = PrototypeCampaignArmyOrder.Occupy;
+                        if (playerEliminated)
+                        {
+                            hierarchy.MarkEliminated("PLAYER");
+                            wars.ConcludeWarsForEliminatedFaction("PLAYER", currentTurn);
+                        }
+                        UpdateTerritoryProgress(attacker, territory);
+                    }
+                }
+                else if (defenderForce.Total > 0 && attacker.MilitaryStrength <= 0)
+                {
+                    if (fieldArmyEngaged)
+                    {
+                        bool attackerEliminated;
+                        if (TryCaptureTile(territory, war.attackerId, "PLAYER", ax, az, out attackerEliminated))
+                        {
+                            result.territoryCaptured = true;
+                            result.capturedX = ax; result.capturedZ = az;
+                            wars.AddTerritorialWarScore("PLAYER", war.attackerId,
+                                GetCaptureWarScore(territory.GetTile(ax, az)));
+                            if (attackerEliminated)
+                            {
+                                hierarchy.MarkEliminated(war.attackerId);
+                                wars.ConcludeWarsForEliminatedFaction(war.attackerId, currentTurn);
+                                RemoveArmy(war.attackerId);
+                            }
+                            else MoveArmyToNearestOwnedTile(territory, attackerArmy, war.attackerId, ax, az);
+                            UpdateTerritoryProgress(attacker, territory);
+                        }
+                    }
+                    else
+                    {
+                        attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
+                        MoveArmyToNearestOwnedTile(territory, attackerArmy, war.attackerId, ax, az);
+                    }
+                }
+                else attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
+
+                attackerArmy.lastBattleTurn = currentTurn;
+                attackerArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn, 2);
+                battles.Add(result);
+            }
+            return battles;
+        }
+
+        private static bool RetreatToSafeSettlement(PrototypeTerritoryWorld territory,
+            PrototypeCampaignArmyState army, string factionId)
+        {
+            if (territory == null || army == null) return false;
+            PrototypeTerritoryTile best = null;
+            int bestScore = int.MaxValue;
+            for (int i = 0; i < territory.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territory.tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                int distance = Mathf.Abs(tile.x - army.tileX) + Mathf.Abs(tile.z - army.tileZ);
+                int protection = tile.wallLevel * 3 + tile.buildingLevel * 2 +
+                    Mathf.Clamp(tile.settlementTier, 0, 4) * 4 +
+                    (tile.isCapital ? 12 : 0) +
+                    (!string.IsNullOrEmpty(tile.settlementId) ? 3 : 0);
+                int score = distance * 4 - protection;
+                if (score >= bestScore) continue;
+                bestScore = score;
+                best = tile;
+            }
+            if (best == null) return false;
+            army.tileX = best.x;
+            army.tileZ = best.z;
+            return true;
+        }
+
+        private static int GetPostBattleRecoveryCooldown(float lossRatio, int siegeDamage)
+        {
+            int casualtyRecovery = Mathf.CeilToInt(Mathf.Clamp01(lossRatio) * 4f);
+            int siegeRecovery = siegeDamage > 0 ? 1 : 0;
+            return Mathf.Clamp(2 + casualtyRecovery + siegeRecovery, 2, 7);
+        }
+
+        private static int GetSiegeWallDamage(PrototypeAiNationState attacker)
+        {
+            if (attacker == null) return 0;
+            return Mathf.Clamp((attacker.rams > 0 ? 1 : 0) +
+                Mathf.Min(2, attacker.catapults), 0, 3);
+        }
+
+        private static int GetSiegeBuildingDamage(PrototypeAiNationState attacker)
+        {
+            if (attacker == null || attacker.catapults <= 0) return 0;
+            return Mathf.Clamp(1 + (attacker.catapults - 1) / 3, 1, 2);
+        }
+
+        private static bool FindNearestBorderPair(PrototypeTerritoryWorld territory, string factionA,
+            string factionB, PrototypeCampaignArmyState armyA, PrototypeCampaignArmyState armyB,
+            PrototypeAiNationState attackerState,
+            out int ax, out int az, out int bx, out int bz)
+        {
+            ax = az = bx = bz = -1;
+            int best = int.MaxValue;
+            for (int z = 0; z < territory.height; z++)
+            for (int x = 0; x < territory.width; x++)
+            {
+                PrototypeTerritoryTile a = territory.GetTile(x, z);
+                if (a == null || a.ownerFactionId != factionA ||
+                    (a.isCapital && territory.CountOwnedTiles(factionA) > 1)) continue;
+                TestBorderNeighbor(territory, x - 1, z, factionB, armyA, armyB, attackerState, x, z, ref best, ref ax, ref az, ref bx, ref bz);
+                TestBorderNeighbor(territory, x + 1, z, factionB, armyA, armyB, attackerState, x, z, ref best, ref ax, ref az, ref bx, ref bz);
+                TestBorderNeighbor(territory, x, z - 1, factionB, armyA, armyB, attackerState, x, z, ref best, ref ax, ref az, ref bx, ref bz);
+                TestBorderNeighbor(territory, x, z + 1, factionB, armyA, armyB, attackerState, x, z, ref best, ref ax, ref az, ref bx, ref bz);
+            }
+            return best != int.MaxValue;
+        }
+
+        private static void TestBorderNeighbor(PrototypeTerritoryWorld territory, int x, int z,
+            string factionB, PrototypeCampaignArmyState armyA, PrototypeCampaignArmyState armyB,
+            PrototypeAiNationState attackerState,
+            int ownX, int ownZ, ref int best, ref int ax, ref int az, ref int bx, ref int bz)
+        {
+            PrototypeTerritoryTile b = territory.GetTile(x, z);
+            if (b == null || b.ownerFactionId != factionB ||
+                (b.isCapital && territory.CountOwnedTiles(factionB) > 1)) return;
+            int distance = Mathf.Abs(ownX - armyA.tileX) + Mathf.Abs(ownZ - armyA.tileZ) +
+                Mathf.Abs(x - armyB.tileX) + Mathf.Abs(z - armyB.tileZ);
+            // Prefer an accessible weak point with meaningful strategic value.
+            // Distance remains dominant; defenses discourage suicidal attacks on fortified tiles.
+            int strategicValue = (b.isCapital ? 24 : 0) + Mathf.Clamp(b.settlementTier, 0, 4) * 4 +
+                Mathf.Clamp(b.settlementProsperity / 10, 0, 10) +
+                Mathf.Clamp(b.settlementDevelopmentLevel, 0, 5) * 2;
+            int defensiveCost = (b.garrisonSpearmen + b.garrisonArchers) * 2 +
+                b.wallLevel * 7 + b.buildingLevel * 4 + Mathf.Clamp(b.loyalty, 0, 100) / 20;
+            // Prefer a practical lowland approach when two frontier targets are otherwise comparable.
+            // This is a local approach modifier; owned-territory connectivity remains enforced by pathfinding.
+            int approachCost = GetMovementTerrainCost(b.terrainClass) * 3;
+            int siegeReadinessPenalty = b.wallLevel >= 4 && attackerState != null &&
+                attackerState.rams + attackerState.catapults <= 0 ? 18 : 0;
+            int score = distance * 12 + defensiveCost + approachCost +
+                siegeReadinessPenalty - strategicValue;
+            if (score >= best) return;
+            best = score; ax = ownX; az = ownZ; bx = x; bz = z;
+        }
+
+        private static bool MoveOneStep(PrototypeTerritoryWorld territory, PrototypeCampaignArmyState army,
+            string factionId, int targetX, int targetZ)
+        {
+            if (army.tileX == targetX && army.tileZ == targetZ) return true;
+            PrototypeTerritoryTile startTile = territory.GetTile(army.tileX, army.tileZ);
+            if (startTile == null || startTile.ownerFactionId != factionId)
+                MoveArmyToNearestOwnedTile(territory, army, factionId, targetX, targetZ);
+            int start = army.tileZ * territory.width + army.tileX;
+            int target = targetZ * territory.width + targetX;
+            int nodeCount = territory.width * territory.height;
+            if (start < 0 || target < 0 || start >= nodeCount || target >= nodeCount) return false;
+            var previous = new int[nodeCount];
+            var steps = new int[nodeCount];
+            var terrainCost = new int[nodeCount];
+            for (int i = 0; i < nodeCount; i++)
+            {
+                previous[i] = -1;
+                steps[i] = int.MaxValue;
+                terrainCost[i] = int.MaxValue;
+            }
+            var queue = new Queue<int>();
+            previous[start] = start;
+            steps[start] = 0;
+            terrainCost[start] = 0;
+            queue.Enqueue(start);
+            while (queue.Count > 0)
+            {
+                int current = queue.Dequeue();
+                if (current == target) continue;
+                int x = current % territory.width, z = current / territory.width;
+                EnqueueOwned(territory, factionId, x - 1, z, current, previous, steps, terrainCost, queue);
+                EnqueueOwned(territory, factionId, x + 1, z, current, previous, steps, terrainCost, queue);
+                EnqueueOwned(territory, factionId, x, z - 1, current, previous, steps, terrainCost, queue);
+                EnqueueOwned(territory, factionId, x, z + 1, current, previous, steps, terrainCost, queue);
+            }
+            if (previous[target] < 0) return false;
+            int step = target;
+            while (previous[step] != start && step != start) step = previous[step];
+            army.tileX = step % territory.width; army.tileZ = step / territory.width;
+            return true;
+        }
+
+        private static void EnqueueOwned(PrototypeTerritoryWorld territory, string factionId,
+            int x, int z, int from, int[] previous, int[] steps, int[] terrainCost, Queue<int> queue)
+        {
+            PrototypeTerritoryTile tile = territory.GetTile(x, z);
+            if (tile == null || tile.ownerFactionId != factionId) return;
+            int index = z * territory.width + x;
+            int nextSteps = steps[from] + 1;
+            int nextTerrainCost = terrainCost[from] + GetMovementTerrainCost(tile.terrainClass);
+            if (nextSteps > steps[index] ||
+                (nextSteps == steps[index] && nextTerrainCost >= terrainCost[index])) return;
+            previous[index] = from;
+            steps[index] = nextSteps;
+            terrainCost[index] = nextTerrainCost;
+            queue.Enqueue(index);
+        }
+
+        private static int GetMovementTerrainCost(int terrainClass)
+        {
+            switch (terrainClass)
+            {
+                case 1: return 2; // Forest
+                case 2: return 4; // Highland
+                case 3: return 5; // Snow
+                default: return 1; // Plains and ordinary lowland
+            }
+        }
+
+        private static void MoveArmyToNearestOwnedTile(PrototypeTerritoryWorld territory,
+            PrototypeCampaignArmyState army, string factionId, int nearX, int nearZ)
+        {
+            int best = int.MaxValue;
+            for (int i = 0; i < territory.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territory.tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                int distance = Mathf.Abs(tile.x - nearX) + Mathf.Abs(tile.z - nearZ);
+                if (distance >= best) continue;
+                best = distance; army.tileX = tile.x; army.tileZ = tile.z;
+            }
+        }
+
+        public PrototypeForce PrepareVassalStrike(PrototypeFactionHierarchy hierarchy,
+            IReadOnlyList<PrototypeAiNationState> nations, PrototypeWarSystem wars,
+            string realmId, string opponentId, int currentTurn, int worldSeed,
+            out List<PrototypeVassalDispatchRecord> dispatches)
+        {
+            dispatches = new List<PrototypeVassalDispatchRecord>();
+            var support = new PrototypeForce();
+            if (hierarchy == null || nations == null || wars == null) return support;
+            List<PrototypeFaction> members = hierarchy.GetRealmMembers(realmId);
+            for (int i = 0; i < members.Count; i++)
+            {
+                PrototypeFaction member = members[i];
+                if (member == null || member.isPlayer || member.isEliminated ||
+                    member.factionId == realmId || member.IsIndependent) continue;
+                PrototypeWarRecord memberWar = wars.GetActiveWarForFaction(hierarchy, member.factionId);
+                if (memberWar == null ||
+                    !((memberWar.attackerId == realmId && memberWar.defenderId == opponentId) ||
+                      (memberWar.defenderId == realmId && memberWar.attackerId == opponentId))) continue;
+                PrototypeAiNationState nation = FindNation(nations, member.factionId);
+                if (nation == null || nation.MilitaryStrength < 18) continue;
+
+                int discontent = member.vassalTerms == null ? 0 : member.vassalTerms.discontent;
+                if (PrototypeVassalRules.GetVassalState(discontent) == PrototypeVassalState.Rebellion)
+                    continue;
+                PrototypeTributePolicy policy = member.vassalTerms == null
+                    ? PrototypeTributePolicy.Standard : member.vassalTerms.policy;
+                float policyShare = Mathf.Min(0.32f, PrototypeVassalRules.GetStrikeDispatchRate(policy));
+                float loyaltyFactor = discontent >= 70 ? 0.5f :
+                    discontent >= 45 ? 0.75f : discontent <= 20 ? 1f : 0.9f;
+                float share = policyShare * loyaltyFactor;
+                var record = new PrototypeVassalDispatchRecord {
+                    factionId = member.factionId,
+                    spearmen = Mathf.Clamp(Mathf.FloorToInt(nation.spearmen * share), 0, nation.spearmen),
+                    archers = Mathf.Clamp(Mathf.FloorToInt(nation.archers * share), 0, nation.archers),
+                    cavalry = Mathf.Clamp(Mathf.FloorToInt(nation.cavalry * share), 0, nation.cavalry),
+                    rams = Mathf.Clamp(Mathf.FloorToInt(nation.rams * share), 0, nation.rams),
+                    catapults = Mathf.Clamp(Mathf.FloorToInt(nation.catapults * share), 0, nation.catapults)
+                };
+                int dispatchedTroops = record.spearmen + record.archers + record.cavalry +
+                    record.rams + record.catapults;
+                int currentMilitaryStrength = nation.spearmen + nation.archers +
+                    nation.cavalry * 2 + nation.rams * 2 + nation.catapults * 3;
+                int reserveStrength = Mathf.Max(0, nation.settlements) * 8;
+                int dispatchStrength = record.spearmen + record.archers +
+                    record.cavalry * 2 + record.rams * 2 + record.catapults * 3;
+                int availableStrength = Mathf.Max(0, currentMilitaryStrength - reserveStrength);
+                if (dispatchStrength > availableStrength && dispatchStrength > 0)
+                {
+                    float reserveFactor = availableStrength / (float)dispatchStrength;
+                    record.spearmen = Mathf.FloorToInt(record.spearmen * reserveFactor);
+                    record.archers = Mathf.FloorToInt(record.archers * reserveFactor);
+                    record.cavalry = Mathf.FloorToInt(record.cavalry * reserveFactor);
+                    record.rams = Mathf.FloorToInt(record.rams * reserveFactor);
+                    record.catapults = Mathf.FloorToInt(record.catapults * reserveFactor);
+                    dispatchedTroops = record.spearmen + record.archers + record.cavalry +
+                        record.rams + record.catapults;
+                    dispatchStrength = record.spearmen + record.archers +
+                        record.cavalry * 2 + record.rams * 2 + record.catapults * 3;
+                }
+                int fieldTroops = record.spearmen + record.archers + record.cavalry;
+                if (fieldTroops <= 0)
+                {
+                    record.rams = 0;
+                    record.catapults = 0;
+                    dispatchedTroops = 0;
+                    dispatchStrength = 0;
+                }
+                int foodReserve = Mathf.Clamp(30 + nation.settlements * 12, 30, 180);
+                int availableFood = Mathf.Max(0, nation.food - foodReserve);
+                int affordableTroops = availableFood * 8;
+                if (dispatchedTroops > affordableTroops && dispatchedTroops > 0)
+                {
+                    float affordability = affordableTroops / (float)dispatchedTroops;
+                    record.spearmen = Mathf.FloorToInt(record.spearmen * affordability);
+                    record.archers = Mathf.FloorToInt(record.archers * affordability);
+                    record.cavalry = Mathf.FloorToInt(record.cavalry * affordability);
+                    record.rams = Mathf.FloorToInt(record.rams * affordability);
+                    record.catapults = Mathf.FloorToInt(record.catapults * affordability);
+                    dispatchedTroops = record.spearmen + record.archers + record.cavalry +
+                        record.rams + record.catapults;
+                }
+                if (dispatchedTroops <= 0) continue;
+                record.foodCost = Mathf.Max(1, Mathf.CeilToInt(dispatchedTroops / 8f));
+                dispatches.Add(record);
+                support.spearman += record.spearmen;
+                support.archer += record.archers;
+                support.cavalry += record.cavalry;
+                support.ram += record.rams;
+                support.catapult += record.catapults;
+            }
+            return support;
+        }
+
+        public int ApplyVassalStrikeLosses(List<PrototypeVassalDispatchRecord> dispatches,
+            IReadOnlyList<PrototypeAiNationState> nations, PrototypeFactionHierarchy hierarchy,
+            float lossRatio)
+        {
+            if (dispatches == null || nations == null) return 0;
+            lossRatio = Mathf.Clamp01(lossRatio);
+            int totalCasualties = 0;
+            for (int i = 0; i < dispatches.Count; i++)
+            {
+                PrototypeVassalDispatchRecord record = dispatches[i];
+                if (record == null) continue;
+                PrototypeAiNationState nation = FindNation(nations, record.factionId);
+                if (nation == null) continue;
+                nation.food = Mathf.Max(0, nation.food - Mathf.Max(0, record.foodCost));
+                int[] dispatched = { record.spearmen, record.archers, record.cavalry,
+                    record.rams, record.catapults };
+                int[] losses = new int[dispatched.Length];
+                float[] fractions = new float[dispatched.Length];
+                int dispatchedTotal = 0;
+                int roundedLossTotal = 0;
+                for (int unit = 0; unit < dispatched.Length; unit++)
+                {
+                    dispatchedTotal += dispatched[unit];
+                    float exactLoss = dispatched[unit] * lossRatio;
+                    losses[unit] = Mathf.Min(dispatched[unit], Mathf.FloorToInt(exactLoss));
+                    fractions[unit] = exactLoss - losses[unit];
+                    roundedLossTotal += losses[unit];
+                }
+                int targetLossTotal = Mathf.Clamp(Mathf.RoundToInt(dispatchedTotal * lossRatio),
+                    roundedLossTotal, dispatchedTotal);
+                while (roundedLossTotal < targetLossTotal)
+                {
+                    int bestUnit = -1;
+                    float bestFraction = -1f;
+                    for (int unit = 0; unit < dispatched.Length; unit++)
+                        if (losses[unit] < dispatched[unit] && fractions[unit] > bestFraction)
+                        { bestUnit = unit; bestFraction = fractions[unit]; }
+                    if (bestUnit < 0) break;
+                    losses[bestUnit]++;
+                    fractions[bestUnit] = -1f;
+                    roundedLossTotal++;
+                }
+                record.casualties = roundedLossTotal;
+                totalCasualties += record.casualties;
+                nation.spearmen = Mathf.Max(0, nation.spearmen - losses[0]);
+                nation.archers = Mathf.Max(0, nation.archers - losses[1]);
+                nation.cavalry = Mathf.Max(0, nation.cavalry - losses[2]);
+                nation.rams = Mathf.Max(0, nation.rams - losses[3]);
+                nation.catapults = Mathf.Max(0, nation.catapults - losses[4]);
+                PrototypeFaction vassal = hierarchy == null ? null : hierarchy.Find(record.factionId);
+                if (vassal != null && vassal.vassalTerms != null && record.casualties > 0)
+                    vassal.vassalTerms.discontent = Mathf.Clamp(vassal.vassalTerms.discontent +
+                        Mathf.Max(1, Mathf.CeilToInt(record.casualties / 12f)), 0, 100);
+            }
+            return totalCasualties;
+        }
+
+        private static int GetForceStrength(PrototypeForce force)
+        {
+            if (force == null) return 0;
+            return force.spearman + force.archer + force.cavalry * 2 +
+                force.ram * 2 + force.catapult * 3;
+        }
+
+        private static void AddForce(PrototypeForce target, PrototypeForce extra)
+        {
+            if (target == null || extra == null) return;
+            target.spearman += extra.spearman; target.archer += extra.archer;
+            target.cavalry += extra.cavalry; target.ram += extra.ram; target.catapult += extra.catapult;
+        }
+
+        private static int GetDispatchFoodCost(List<PrototypeVassalDispatchRecord> dispatches)
+        {
+            int total = 0;
+            if (dispatches == null) return total;
+            for (int i = 0; i < dispatches.Count; i++)
+                if (dispatches[i] != null) total += Mathf.Max(0, dispatches[i].foodCost);
+            return total;
+        }
+
+        private static string GetDispatchFactionIds(List<PrototypeVassalDispatchRecord> dispatches)
+        {
+            if (dispatches == null || dispatches.Count == 0) return string.Empty;
+            var ids = new List<string>();
+            for (int i = 0; i < dispatches.Count; i++)
+                if (dispatches[i] != null && !string.IsNullOrEmpty(dispatches[i].factionId))
+                    ids.Add(dispatches[i].factionId);
+            return string.Join(", ", ids.ToArray());
+        }
+
+        private static int GetDispatchSurvivorStrength(List<PrototypeVassalDispatchRecord> dispatches,
+            float lossRatio)
+        {
+            if (dispatches == null) return 0;
+            lossRatio = Mathf.Clamp01(lossRatio);
+            int total = 0;
+            for (int i = 0; i < dispatches.Count; i++)
+            {
+                PrototypeVassalDispatchRecord d = dispatches[i];
+                total += Mathf.Max(0, d.spearmen - Mathf.RoundToInt(d.spearmen * lossRatio));
+                total += Mathf.Max(0, d.archers - Mathf.RoundToInt(d.archers * lossRatio));
+                total += Mathf.Max(0, d.cavalry - Mathf.RoundToInt(d.cavalry * lossRatio)) * 2;
+                total += Mathf.Max(0, d.rams - Mathf.RoundToInt(d.rams * lossRatio)) * 2;
+                total += Mathf.Max(0, d.catapults - Mathf.RoundToInt(d.catapults * lossRatio)) * 3;
+            }
+            return total;
+        }
+
+        private static PrototypeAiNationState FindNation(IReadOnlyList<PrototypeAiNationState> nations, string id)
+        {
+            for (int i = 0; i < nations.Count; i++)
+                if (nations[i] != null && nations[i].factionId == id) return nations[i];
+            return null;
+        }
+
+        private static PrototypeForce ToForce(PrototypeAiNationState state)
+        {
+            return new PrototypeForce {
+                spearman=state.spearmen, archer=state.archers, cavalry=state.cavalry,
+                ram=state.rams, catapult=state.catapults
+            };
+        }
+
+        private static void ApplyLoss(PrototypeAiNationState state, float ratio)
+        {
+            ratio = Mathf.Clamp01(ratio);
+            state.spearmen = Mathf.Max(0, Mathf.RoundToInt(state.spearmen * (1f - ratio)));
+            state.archers = Mathf.Max(0, Mathf.RoundToInt(state.archers * (1f - ratio)));
+            state.cavalry = Mathf.Max(0, Mathf.RoundToInt(state.cavalry * (1f - ratio)));
+            state.rams = Mathf.Max(0, Mathf.RoundToInt(state.rams * (1f - ratio)));
+            state.catapults = Mathf.Max(0, Mathf.RoundToInt(state.catapults * (1f - ratio)));
+        }
+
+        private static int AddCampaignTurns(int currentTurn, int duration)
+        {
+            long result = (long)currentTurn + Math.Max(0, duration);
+            return result > int.MaxValue ? int.MaxValue : (int)result;
+        }
+
+        private static int GetCaptureWarScore(PrototypeTerritoryTile tile)
+        {
+            if (tile == null) return 8;
+            return 8 + Mathf.Clamp(tile.settlementTier, 0, 4) * 2 +
+                (tile.isCapital ? 10 : 0) +
+                (!string.IsNullOrEmpty(tile.settlementId) ? 2 : 0);
+        }
+
+        private static bool TryCaptureTile(PrototypeTerritoryWorld territory, string fromFactionId,
+            string toFactionId, int x, int z, out bool eliminated)
+        {
+            PrototypeTerritoryTile tile = territory.GetTile(x, z);
+            if (tile != null && tile.isCapital)
+                return territory.TryCaptureCapital(fromFactionId, toFactionId, x, z, out eliminated);
+            eliminated = false;
+            return territory.TryTransferBorderTile(fromFactionId, toFactionId, x, z);
+        }
+
+        private static void UpdateTerritoryProgress(PrototypeAiNationState state, PrototypeTerritoryWorld territory)
+        {
+            if (territory.IsFactionEliminated(state.factionId))
+            {
+                state.ownedTiles = 0; state.settlements = 0; state.regions = 0;
+                state.familyHeirlooms = 0; state.imperialHeirlooms = 0;
+                return;
+            }
+            state.ownedTiles = territory.CountOwnedTiles(state.factionId);
+            state.settlements = Mathf.Max(1, territory.CountOwnedSettlements(state.factionId));
+            state.regions = Mathf.Max(1, territory.CountOwnedRegions(state.factionId));
+            state.familyHeirlooms = territory.CountOwnedFamilyHeirlooms(state.factionId);
+            state.imperialHeirlooms = territory.CountOwnedImperialHeirlooms(state.factionId);
+        }
+
+        private static string TerrainName(int terrainClass)
+        {
+            switch (terrainClass)
+            {
+                case 1: return "forest";
+                case 2: return "highland";
+                case 3: return "snow";
+                default: return "plains";
+            }
+        }
+
+        public void ReconcilePositions(PrototypeTerritoryWorld territory)
+        {
+            if (territory == null) return;
+            for (int i = armies.Count - 1; i >= 0; i--)
+            {
+                PrototypeCampaignArmyState army = armies[i];
+                if (army == null) { armies.RemoveAt(i); continue; }
+                if (territory.IsFactionEliminated(army.factionId)) { armies.RemoveAt(i); continue; }
+                PrototypeTerritoryTile tile = territory.GetTile(army.tileX, army.tileZ);
+                if (tile == null || tile.ownerFactionId != army.factionId)
+                    MoveArmyToNearestOwnedTile(territory, army, army.factionId, army.tileX, army.tileZ);
+            }
+        }
+
+        public List<PrototypeCampaignArmyState> CreateSaveCopy()
+        {
+            var copy = new List<PrototypeCampaignArmyState>(armies.Count);
+            for (int i = 0; i < armies.Count; i++)
+            {
+                PrototypeCampaignArmyState a = armies[i];
+                copy.Add(a == null ? null : new PrototypeCampaignArmyState {
+                    factionId=a.factionId, tileX=a.tileX, tileZ=a.tileZ,
+                    targetFactionId=a.targetFactionId, order=a.order,
+                    cooldownUntilTurn=a.cooldownUntilTurn, lastBattleTurn=a.lastBattleTurn
+                });
+            }
+            return copy;
+        }
+
+        public bool Restore(List<PrototypeCampaignArmyState> saved, PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory)
+        {
+            if (saved == null || hierarchy == null || territory == null) return false;
+            int expected = 0;
+            for (int i = 0; i < hierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = hierarchy.Factions[i];
+                if (faction == null || faction.isPlayer || faction.isEliminated ||
+                    !faction.IsIndependent) continue;
+                for (int t = 0; t < territory.tiles.Count; t++)
+                    if (territory.tiles[t] != null &&
+                        territory.tiles[t].ownerFactionId == faction.factionId)
+                    { expected++; break; }
+            }
+            if (saved.Count != expected) return false;
+            var ids = new HashSet<string>();
+            var copy = new List<PrototypeCampaignArmyState>(saved.Count);
+            for (int i = 0; i < saved.Count; i++)
+            {
+                PrototypeCampaignArmyState a = saved[i];
+                PrototypeTerritoryTile tile = a == null ? null : territory.GetTile(a.tileX, a.tileZ);
+                if (a == null || string.IsNullOrEmpty(a.factionId) || hierarchy.Find(a.factionId) == null ||
+                    hierarchy.Find(a.factionId).isPlayer || hierarchy.Find(a.factionId).isEliminated ||
+                    !hierarchy.Find(a.factionId).IsIndependent ||
+                    !ids.Add(a.factionId) || tile == null ||
+                    tile.ownerFactionId != a.factionId || a.cooldownUntilTurn < 0 || a.lastBattleTurn < -1 ||
+                    (a.lastBattleTurn >= 0 && a.cooldownUntilTurn < a.lastBattleTurn) ||
+                    !Enum.IsDefined(typeof(PrototypeCampaignArmyOrder), a.order) ||
+                    (!string.IsNullOrEmpty(a.targetFactionId) &&
+                     (hierarchy.Find(a.targetFactionId) == null ||
+                      hierarchy.Find(a.targetFactionId).isEliminated ||
+                      !hierarchy.Find(a.targetFactionId).IsIndependent ||
+                      a.targetFactionId == a.factionId)))
+                    return false;
+                copy.Add(new PrototypeCampaignArmyState {
+                    factionId=a.factionId, tileX=a.tileX, tileZ=a.tileZ,
+                    targetFactionId=a.targetFactionId, order=a.order,
+                    cooldownUntilTurn=a.cooldownUntilTurn, lastBattleTurn=a.lastBattleTurn
+                });
+            }
+            for (int i = 0; i < hierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = hierarchy.Factions[i];
+                if (faction == null || faction.isPlayer || faction.isEliminated ||
+                    !faction.IsIndependent) continue;
+                bool ownsTerritory = false;
+                for (int t = 0; t < territory.tiles.Count; t++)
+                    if (territory.tiles[t] != null &&
+                        territory.tiles[t].ownerFactionId == faction.factionId)
+                    { ownsTerritory = true; break; }
+                if (ownsTerritory && !ids.Contains(faction.factionId)) return false;
+            }
+            armies = copy;
+            return true;
+        }
+
+        public string GetSummary()
+        {
+            int marching = 0, regrouping = 0, supporting = 0;
+            for (int i = 0; i < armies.Count; i++)
+            {
+                if (armies[i] == null) continue;
+                if (armies[i].order == PrototypeCampaignArmyOrder.March) marching++;
+                if (armies[i].order == PrototypeCampaignArmyOrder.Regroup) regrouping++;
+                if (armies[i].order == PrototypeCampaignArmyOrder.Support) supporting++;
+            }
+            return "AI ARMIES " + armies.Count + "  |  MARCHING " + marching + "  |  SUPPORTING " + supporting +
+                "  |  REGROUPING " + regrouping;
+        }
+    }
+}

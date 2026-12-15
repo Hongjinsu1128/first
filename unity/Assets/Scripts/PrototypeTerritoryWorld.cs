@@ -1,0 +1,1561 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Eldoria
+{
+    [Serializable]
+    public sealed class PrototypeTerritoryTile
+    {
+        public int x, z;
+        public bool isLand;
+        public int terrainClass;
+        public string ownerFactionId;
+        public bool isCapital;
+        public int claimedTurn;
+        public int garrisonSpearmen, garrisonArchers;
+        public int wallLevel, buildingLevel;
+        [Range(0, 100)] public int loyalty = 100;
+        public string settlementId;
+        // Settlement scale is campaign data, not inferred from its visual marker.
+        // Tiers: 1 hamlet, 2 town, 3 city, 4 capital.
+        [Range(0, 4)] public int settlementTier;
+        public int settlementPopulation;
+        [Range(0, 100)] public int settlementProsperity = 50;
+        // 0 agriculture, 1 forestry, 2 mining, 3 trade, 4 pastoral.
+        [Range(-1, 4)] public int settlementSpecialization = -1;
+        // Visible and economic development of the settlement's built-up area.
+        [Range(0, 5)] public int settlementDevelopmentLevel = 1;
+        // Persistent specialist facilities; each level adds a local production bonus.
+        [Range(0, 5)] public int farmLevel, lumberyardLevel, quarryLevel, mineLevel, marketLevel, pastureLevel;
+        public string familyHeirloomId;
+        public string heirloomOwnerFactionId;
+        public string imperialHeirloomId;
+        public string imperialHeirloomOwnerFactionId;
+    }
+
+    /// <summary>
+    /// Configurable-resolution ownership grid sampled from the actual Unity continent.
+    /// It is the authoritative territory layer; visual meshes remain projections.
+    /// </summary>
+    [Serializable]
+    public sealed class PrototypeTerritoryWorld
+    {
+        public int width, height, seed, turn;
+        public List<string> factionIds = new List<string>();
+        public List<string> eliminatedFactionIds = new List<string>();
+        public List<PrototypeTerritoryTile> tiles = new List<PrototypeTerritoryTile>();
+        public string generationFailureReason { get; private set; }
+
+        public bool IsFactionEliminated(string factionId)
+        {
+            return !string.IsNullOrEmpty(factionId) && eliminatedFactionIds != null &&
+                eliminatedFactionIds.Contains(factionId);
+        }
+
+        public PrototypeTerritoryTile GetTile(int x, int z)
+        {
+            if (x < 0 || z < 0 || x >= width || z >= height || tiles == null) return null;
+            int index = z * width + x;
+            return index >= 0 && index < tiles.Count ? tiles[index] : null;
+        }
+
+        public bool Generate(int mapWidth, int mapHeight, int worldSeed, IList<string> ids,
+            bool[] landMask, int[] terrainClasses)
+        {
+            generationFailureReason = string.Empty;
+            if (mapWidth < 8 || mapHeight < 8 || mapWidth > int.MaxValue / mapHeight ||
+                ids == null || ids.Count < 45 || ids.Count > 54 ||
+                landMask == null || terrainClasses == null ||
+                landMask.Length != mapWidth * mapHeight || terrainClasses.Length != landMask.Length)
+            {
+                generationFailureReason = "Invalid generation inputs (map, faction count, or mask dimensions).";
+                return false;
+            }
+
+            int rawLandCount = 0;
+            for (int i = 0; i < landMask.Length; i++) if (landMask[i]) rawLandCount++;
+            bool[] connectedLand = (bool[])landMask.Clone();
+            KeepLargestLandComponent(mapWidth, mapHeight, connectedLand);
+            int landCount = 0;
+            for (int i = 0; i < connectedLand.Length; i++) if (connectedLand[i]) landCount++;
+            int requiredLandCount = ids.Count * 4 + 26;
+            if (landCount < requiredLandCount)
+            {
+                generationFailureReason = "Largest connected land component has " + landCount +
+                    " tiles (raw land " + rawLandCount + "); at least " + requiredLandCount +
+                    " are required for " + ids.Count + " factions.";
+                return false;
+            }
+            var uniqueIds = new HashSet<string>();
+            for (int i = 0; i < ids.Count; i++)
+                if (string.IsNullOrEmpty(ids[i]) || !uniqueIds.Add(ids[i]))
+                {
+                    generationFailureReason = "Faction IDs contain an empty or duplicate entry at index " + i + ".";
+                    return false;
+                }
+
+            width = mapWidth; height = mapHeight; seed = worldSeed; turn = 0;
+            factionIds = new List<string>(ids);
+            eliminatedFactionIds = new List<string>();
+            tiles = new List<PrototypeTerritoryTile>(landMask.Length);
+            for (int z = 0; z < height; z++)
+            for (int x = 0; x < width; x++)
+            {
+                int index = z * width + x;
+                tiles.Add(new PrototypeTerritoryTile {
+                    x=x, z=z, isLand=connectedLand[index], terrainClass=terrainClasses[index],
+                    ownerFactionId=string.Empty, isCapital=false, claimedTurn=0
+                });
+            }
+
+            var capitals = new List<int>();
+            var nearestCapitalDistance = new double[tiles.Count];
+            for (int i = 0; i < nearestCapitalDistance.Length; i++)
+                nearestCapitalDistance[i] = double.PositiveInfinity;
+            var random = new System.Random(worldSeed ^ 0x51ED270B);
+            for (int factionIndex = 0; factionIndex < factionIds.Count; factionIndex++)
+            {
+                int best = -1;
+                double bestScore = double.NegativeInfinity;
+                for (int index = 0; index < tiles.Count; index++)
+                {
+                    PrototypeTerritoryTile candidate = tiles[index];
+                    if (!candidate.isLand || !string.IsNullOrEmpty(candidate.ownerFactionId)) continue;
+                    // A capital must have three free orthogonal land neighbors for its
+                    // connected four-tile starting realm. Keep capitals from consuming
+                    // one another's reserved core space.
+                    if (CountAvailableLandNeighbors(candidate) < 3)
+                        continue;
+                    double nearest = nearestCapitalDistance[index];
+                    if (capitals.Count == 0)
+                    {
+                        // Anchor the first realm near the geographic center of the usable
+                        // map instead of biasing it toward one quadrant. Subsequent realms
+                        // use farthest-point sampling, distributing starts across the landmass.
+                        double centerX = (width - 1) * 0.50;
+                        double centerZ = (height - 1) * 0.50;
+                        nearest = -((candidate.x - centerX) * (candidate.x - centerX) +
+                                    (candidate.z - centerZ) * (candidate.z - centerZ));
+                    }
+
+                    // Keep separation as the dominant criterion. Terrain quality only
+                    // breaks near-equal choices so the distribution does not collapse onto
+                    // one biome or resource class.
+                    double terrainBias = candidate.terrainClass == 0 ? 0.45 :
+                        candidate.terrainClass == 1 ? 0.25 :
+                        candidate.terrainClass == 2 ? 0.10 : 0.0;
+                    double tie = random.NextDouble() * 0.001;
+                    double score = nearest + terrainBias + tie;
+                    if (score > bestScore) { bestScore = score; best = index; }
+                }
+                if (best < 0)
+                {
+                    generationFailureReason = "No unclaimed land tile with three free orthogonal land neighbors remained for capital " +
+                        factionIds[factionIndex] + " (faction index " + factionIndex + ").";
+                    return false;
+                }
+                PrototypeTerritoryTile capital = tiles[best];
+                capital.ownerFactionId = factionIds[factionIndex];
+                capital.isCapital = true;
+                capital.claimedTurn = 0;
+                capital.garrisonSpearmen = 12;
+                capital.garrisonArchers = 6;
+                capital.wallLevel = 2;
+                capital.buildingLevel = 2;
+                capital.loyalty = 100;
+                capital.settlementId = "CAPITAL_" + factionIds[factionIndex];
+                capital.settlementTier = 4;
+                capital.settlementPopulation = 15000;
+                capital.settlementProsperity = 72;
+                capital.settlementSpecialization = DetermineSettlementSpecialization(capital);
+                capital.settlementDevelopmentLevel = 4;
+                SetInitialSpecialistFacility(capital, 2);
+
+                // Reserve the complete four-tile starting core immediately. Later
+                // capitals can only use land that remains free after this reservation.
+                var coreNeighbors = new List<PrototypeTerritoryTile>(4);
+                PrototypeTerritoryTile neighbor = GetTile(capital.x - 1, capital.z);
+                if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
+                neighbor = GetTile(capital.x + 1, capital.z);
+                if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
+                neighbor = GetTile(capital.x, capital.z - 1);
+                if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
+                neighbor = GetTile(capital.x, capital.z + 1);
+                if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
+                for (int coreIndex = 0; coreIndex < 3; coreIndex++)
+                {
+                    int bestNeighbor = -1;
+                    int bestNeighborScore = int.MinValue;
+                    for (int n = 0; n < coreNeighbors.Count; n++)
+                    {
+                        PrototypeTerritoryTile option = coreNeighbors[n];
+                        if (option == null || !string.IsNullOrEmpty(option.ownerFactionId)) continue;
+                        int terrainValue = option.terrainClass == 0 ? 4 :
+                            option.terrainClass == 1 ? 3 : option.terrainClass == 2 ? 2 : 1;
+                        int score = terrainValue * 100 + StableTieBreak(option.x, option.z, factionIds[factionIndex], coreIndex);
+                        if (score > bestNeighborScore) { bestNeighborScore = score; bestNeighbor = n; }
+                    }
+                    if (bestNeighbor < 0)
+                    {
+                        generationFailureReason = "Could not reserve the connected starting core for " +
+                            factionIds[factionIndex] + " (faction index " + factionIndex + ").";
+                        return false;
+                    }
+                    PrototypeTerritoryTile reserved = coreNeighbors[bestNeighbor];
+                    reserved.ownerFactionId = factionIds[factionIndex];
+                    reserved.claimedTurn = 0;
+                }
+                capitals.Add(best);
+                for (int index = 0; index < tiles.Count; index++)
+                {
+                    PrototypeTerritoryTile candidate = tiles[index];
+                    if (candidate == null || !candidate.isLand || !string.IsNullOrEmpty(candidate.ownerFactionId))
+                        continue;
+                    double dx = candidate.x - capital.x, dz = candidate.z - capital.z;
+                    double distance = dx * dx + dz * dz;
+                    if (distance < nearestCapitalDistance[index]) nearestCapitalDistance[index] = distance;
+                }
+            }
+            if (!SeedInitialRealms())
+            {
+                generationFailureReason = "Initial realm expansion failed: a faction could not receive its connected four-tile starting core.";
+                return false;
+            }
+            if (!PlaceFamilyHeirloomSites())
+            {
+                generationFailureReason = "Family heirloom placement failed: insufficient eligible unclaimed land for all 20 sites.";
+                return false;
+            }
+            if (!PlaceImperialHeirloomSites())
+            {
+                generationFailureReason = "Imperial heirloom placement failed: insufficient eligible unclaimed land for all 6 sites.";
+                return false;
+            }
+            return true;
+        }
+
+        private int CountAvailableLandNeighbors(PrototypeTerritoryTile tile)
+        {
+            if (tile == null) return 0;
+            int count = 0;
+            PrototypeTerritoryTile neighbor = GetTile(tile.x - 1, tile.z);
+            if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
+            neighbor = GetTile(tile.x + 1, tile.z);
+            if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
+            neighbor = GetTile(tile.x, tile.z - 1);
+            if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
+            neighbor = GetTile(tile.x, tile.z + 1);
+            if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
+            return count;
+        }
+
+        private bool IsWithinTwoTilesOfAnyCapital(PrototypeTerritoryTile tile)
+        {
+            if (tile == null) return false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile capital = tiles[i];
+                if (capital == null || !capital.isCapital) continue;
+                int distance = Mathf.Abs(tile.x - capital.x) + Mathf.Abs(tile.z - capital.z);
+                if (distance <= 2) return true;
+            }
+            return false;
+        }
+
+        private bool IsAdjacentToForeignCapital(PrototypeTerritoryTile tile, string factionId)
+        {
+            if (tile == null) return false;
+            PrototypeTerritoryTile neighbor = GetTile(tile.x - 1, tile.z);
+            if (neighbor != null && neighbor.isCapital && neighbor.ownerFactionId != factionId) return true;
+            neighbor = GetTile(tile.x + 1, tile.z);
+            if (neighbor != null && neighbor.isCapital && neighbor.ownerFactionId != factionId) return true;
+            neighbor = GetTile(tile.x, tile.z - 1);
+            if (neighbor != null && neighbor.isCapital && neighbor.ownerFactionId != factionId) return true;
+            neighbor = GetTile(tile.x, tile.z + 1);
+            return neighbor != null && neighbor.isCapital && neighbor.ownerFactionId != factionId;
+        }
+
+        private bool SeedInitialRealms()
+        {
+            // Every sovereign begins with a capital, a second settlement, and a connected
+            // four-tile core rather than a single isolated capital marker.
+            for (int factionIndex = 0; factionIndex < factionIds.Count; factionIndex++)
+            {
+                string factionId = factionIds[factionIndex];
+                PrototypeTerritoryTile capital = null;
+                for (int i = 0; i < tiles.Count; i++)
+                    if (tiles[i] != null && tiles[i].isCapital &&
+                        tiles[i].ownerFactionId == factionId) { capital = tiles[i]; break; }
+                if (capital == null) return false;
+
+                var holdings = new List<PrototypeTerritoryTile> { capital };
+                for (int i = 0; i < tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile reserved = tiles[i];
+                    if (reserved != null && reserved != capital &&
+                        reserved.ownerFactionId == factionId)
+                        holdings.Add(reserved);
+                }
+                if (holdings.Count != 4) return false;
+
+                PrototypeTerritoryTile town = holdings[1];
+                town.settlementId = "TOWN_" + factionId;
+                town.settlementTier = 2;
+                town.settlementPopulation = 2800;
+                town.settlementProsperity = 58;
+                town.settlementSpecialization = DetermineSettlementSpecialization(town);
+                town.settlementDevelopmentLevel = 2;
+                SetInitialSpecialistFacility(town, 1);
+                town.garrisonSpearmen = 6;
+                town.garrisonArchers = 3;
+                town.wallLevel = 1;
+                town.buildingLevel = 1;
+                for (int h = 2; h < holdings.Count; h++)
+                {
+                    holdings[h].garrisonSpearmen = 2;
+                    holdings[h].garrisonArchers = 1;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Advances settlement population and prosperity once per campaign day.
+        /// Growth is bounded by settlement scale and supported by adjacent owned land.
+        /// </summary>
+        public bool AdvanceSettlementGrowth()
+        {
+            if (tiles == null || tiles.Count != width * height) return false;
+            bool changed = false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || !tile.isLand || string.IsNullOrEmpty(tile.settlementId) ||
+                    string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                if (tile.settlementTier <= 0) tile.settlementTier = tile.isCapital ? 4 : 1;
+                if (tile.settlementPopulation <= 0)
+                    tile.settlementPopulation = tile.isCapital ? 15000 : tile.settlementTier == 2 ? 2800 : 420;
+
+                int support = 0;
+                PrototypeTerritoryTile neighbor;
+                neighbor = GetTile(tile.x - 1, tile.z); if (neighbor != null && neighbor.ownerFactionId == tile.ownerFactionId) support++;
+                neighbor = GetTile(tile.x + 1, tile.z); if (neighbor != null && neighbor.ownerFactionId == tile.ownerFactionId) support++;
+                neighbor = GetTile(tile.x, tile.z - 1); if (neighbor != null && neighbor.ownerFactionId == tile.ownerFactionId) support++;
+                neighbor = GetTile(tile.x, tile.z + 1); if (neighbor != null && neighbor.ownerFactionId == tile.ownerFactionId) support++;
+
+                int terrainBonus = tile.terrainClass == 0 ? 3 : tile.terrainClass == 1 ? 2 :
+                    tile.terrainClass == 2 ? 1 : 0;
+                int growth = Mathf.Max(1, tile.settlementTier * 2 + support * 3 + terrainBonus);
+                if (tile.settlementProsperity < 25) growth = Mathf.Max(1, growth / 2);
+                tile.settlementPopulation += growth;
+                tile.settlementProsperity = Mathf.Clamp(tile.settlementProsperity +
+                    (support >= 2 ? 1 : support == 0 ? -1 : 0), 0, 100);
+
+                int nextDevelopment = Mathf.Clamp(1 + tile.settlementTier + tile.settlementProsperity / 35, 1, 5);
+                if (tile.settlementDevelopmentLevel != nextDevelopment)
+                {
+                    tile.settlementDevelopmentLevel = nextDevelopment;
+                    changed = true;
+                }
+
+                int nextTier = tile.settlementTier;
+                if (tile.settlementTier == 1 && tile.settlementPopulation >= 900) nextTier = 2;
+                else if (tile.settlementTier == 2 && tile.settlementPopulation >= 4500) nextTier = 3;
+                else if (tile.isCapital && tile.settlementTier == 3 &&
+                    tile.settlementPopulation >= 18000) nextTier = 4;
+                if (nextTier != tile.settlementTier)
+                {
+                    tile.settlementTier = nextTier;
+                    changed = true;
+                }
+            }
+            return changed;
+        }
+
+        private bool PlaceImperialHeirloomSites()
+        {
+            var sites = new List<int>();
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && !string.IsNullOrEmpty(tiles[i].imperialHeirloomId)) sites.Add(i);
+            if (sites.Count == 6) return true;
+            if (sites.Count != 0) return false;
+            var random = new System.Random(seed ^ 0x5D13A7);
+            var placed = new List<int>();
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && (!string.IsNullOrEmpty(tiles[i].familyHeirloomId) ||
+                    tiles[i].isCapital)) placed.Add(i);
+            for (int relic = 1; relic <= 6; relic++)
+            {
+                int best = -1;
+                double bestScore = double.NegativeInfinity;
+                for (int i = 0; i < tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = tiles[i];
+                    if (candidate == null || !candidate.isLand || !string.IsNullOrEmpty(candidate.ownerFactionId) ||
+                        !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
+                        !string.IsNullOrEmpty(candidate.imperialHeirloomId)) continue;
+                    double nearest = double.PositiveInfinity;
+                    for (int p = 0; p < placed.Count; p++)
+                    {
+                        PrototypeTerritoryTile other = tiles[placed[p]];
+                        double dx = candidate.x - other.x, dz = candidate.z - other.z;
+                        nearest = Math.Min(nearest, dx * dx + dz * dz);
+                    }
+                    double terrainBias = candidate.terrainClass == 3 ? 2.0 :
+                        candidate.terrainClass == 2 ? 1.0 : candidate.terrainClass == 1 ? 0.0 : -1.0;
+                    double score = nearest + terrainBias + random.NextDouble() * 0.001;
+                    if (score > bestScore) { bestScore = score; best = i; }
+                }
+                if (best < 0) return false;
+                tiles[best].imperialHeirloomId = "IMPERIAL_" + relic.ToString("D3");
+                placed.Add(best);
+            }
+            return true;
+        }
+
+        private bool PlaceFamilyHeirloomSites()
+        {
+            var sites = new List<int>();
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && !string.IsNullOrEmpty(tiles[i].familyHeirloomId)) sites.Add(i);
+            if (sites.Count == 20) return true;
+            if (sites.Count != 0) return false;
+            var random = new System.Random(seed ^ 0x3A17C9);
+            var capitals = new List<int>();
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && tiles[i].isCapital) capitals.Add(i);
+            for (int relic = 1; relic <= 20; relic++)
+            {
+                int best = -1;
+                double bestScore = double.NegativeInfinity;
+                for (int i = 0; i < tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = tiles[i];
+                    if (candidate == null || !candidate.isLand || !string.IsNullOrEmpty(candidate.ownerFactionId) ||
+                        !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
+                        !string.IsNullOrEmpty(candidate.imperialHeirloomId)) continue;
+                    double nearest = double.PositiveInfinity;
+                    for (int c = 0; c < capitals.Count; c++)
+                    {
+                        PrototypeTerritoryTile placed = tiles[capitals[c]];
+                        double dx = candidate.x - placed.x, dz = candidate.z - placed.z;
+                        nearest = Math.Min(nearest, dx * dx + dz * dz);
+                    }
+                    for (int s = 0; s < sites.Count; s++)
+                    {
+                        PrototypeTerritoryTile placed = tiles[sites[s]];
+                        double dx = candidate.x - placed.x, dz = candidate.z - placed.z;
+                        nearest = Math.Min(nearest, dx * dx + dz * dz);
+                    }
+                    double terrainBias = candidate.terrainClass == 0 ? 1.0 :
+                        candidate.terrainClass == 1 ? 0.5 : candidate.terrainClass == 2 ? -1.0 : -4.0;
+                    double score = nearest + terrainBias + random.NextDouble() * 0.001;
+                    if (score > bestScore) { bestScore = score; best = i; }
+                }
+                if (best < 0) return false;
+                PrototypeTerritoryTile site = tiles[best];
+                site.settlementId = "NEUTRAL_VILLAGE_" + relic.ToString("D3");
+                site.settlementTier = 1;
+                site.settlementPopulation = 420;
+                site.settlementProsperity = 46;
+                site.settlementSpecialization = DetermineSettlementSpecialization(site);
+                site.settlementDevelopmentLevel = 1;
+                site.familyHeirloomId = "FAMILY_" + relic.ToString("D3");
+                sites.Add(best);
+            }
+            return true;
+        }
+
+        private static void KeepLargestLandComponent(int mapWidth, int mapHeight, bool[] land)
+        {
+            var visited = new bool[land.Length];
+            var largest = new List<int>();
+            var queue = new Queue<int>();
+            for (int start = 0; start < land.Length; start++)
+            {
+                if (!land[start] || visited[start]) continue;
+                var component = new List<int>();
+                queue.Clear(); queue.Enqueue(start); visited[start] = true;
+                while (queue.Count > 0)
+                {
+                    int index = queue.Dequeue();
+                    component.Add(index);
+                    int x = index % mapWidth, z = index / mapWidth;
+                    EnqueueLand(x - 1, z, mapWidth, mapHeight, land, visited, queue);
+                    EnqueueLand(x + 1, z, mapWidth, mapHeight, land, visited, queue);
+                    EnqueueLand(x, z - 1, mapWidth, mapHeight, land, visited, queue);
+                    EnqueueLand(x, z + 1, mapWidth, mapHeight, land, visited, queue);
+                }
+                if (component.Count > largest.Count) largest = component;
+            }
+            var keep = new bool[land.Length];
+            for (int i = 0; i < largest.Count; i++) keep[largest[i]] = true;
+            for (int i = 0; i < land.Length; i++) land[i] = keep[i];
+        }
+
+        private static void EnqueueLand(int x, int z, int mapWidth, int mapHeight,
+            bool[] land, bool[] visited, Queue<int> queue)
+        {
+            if (x < 0 || z < 0 || x >= mapWidth || z >= mapHeight) return;
+            int index = z * mapWidth + x;
+            if (!land[index] || visited[index]) return;
+            visited[index] = true;
+            queue.Enqueue(index);
+        }
+
+        public bool HasValidFactionTerritory(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || factionIds == null ||
+                !factionIds.Contains(factionId) || tiles == null) return false;
+
+            int ownedTiles = 0;
+            int capitalCount = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                if (!tile.isLand) return false;
+                ownedTiles++;
+                if (tile.isCapital) capitalCount++;
+            }
+
+            if (IsFactionEliminated(factionId))
+                return ownedTiles == 0 && capitalCount == 0;
+            return ownedTiles > 0 && capitalCount == 1 && HasConnectedOwnership(factionId);
+        }
+
+        public bool HasValidTerritoryOwnership()
+        {
+            if (factionIds == null || tiles == null) return false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                if (!tile.isLand || !factionIds.Contains(tile.ownerFactionId)) return false;
+            }
+            for (int i = 0; i < factionIds.Count; i++)
+                if (!HasValidFactionTerritory(factionIds[i])) return false;
+            return true;
+        }
+
+        private bool HasConnectedOwnership(string factionId)
+        {
+            int start = -1, owned = CountOwnedTiles(factionId);
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && tiles[i].ownerFactionId == factionId && tiles[i].isCapital)
+                { start = i; break; }
+            if (start < 0) return false;
+            var visited = new bool[tiles.Count];
+            var queue = new Queue<int>();
+            queue.Enqueue(start); visited[start] = true;
+            int reached = 0;
+            while (queue.Count > 0)
+            {
+                int index = queue.Dequeue(); reached++;
+                int x = index % width, z = index / width;
+                EnqueueOwned(x - 1, z, factionId, visited, queue);
+                EnqueueOwned(x + 1, z, factionId, visited, queue);
+                EnqueueOwned(x, z - 1, factionId, visited, queue);
+                EnqueueOwned(x, z + 1, factionId, visited, queue);
+            }
+            return reached == owned;
+        }
+
+        private void EnqueueOwned(int x, int z, string factionId, bool[] visited, Queue<int> queue)
+        {
+            PrototypeTerritoryTile t = GetTile(x, z);
+            if (t == null || !t.isLand || t.ownerFactionId != factionId) return;
+            int index = z * width + x;
+            if (visited[index]) return;
+            visited[index] = true;
+            queue.Enqueue(index);
+        }
+
+        public bool TryClaimAdjacent(string factionId, int claimTurn, out PrototypeTerritoryTile claimed)
+        {
+            claimed = null;
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
+                factionIds == null || !factionIds.Contains(factionId) ||
+                tiles == null || tiles.Count != width * height) return false;
+
+            int bestIndex = -1, bestScore = int.MinValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (!tile.isLand || !string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                int neighbors = CountOwnedCardinalNeighbors(tile.x, tile.z, factionId);
+                if (neighbors == 0) continue;
+                int terrainScore = tile.terrainClass == 0 ? 4 :
+                    tile.terrainClass == 1 ? 2 : tile.terrainClass == 2 ? 0 : -3;
+                int tie = StableTieBreak(tile.x, tile.z, factionId, claimTurn);
+                int settlementBonus = string.IsNullOrEmpty(tile.settlementId) ? 0 : 300;
+                int heirloomBonus = (string.IsNullOrEmpty(tile.familyHeirloomId) &&
+                    string.IsNullOrEmpty(tile.imperialHeirloomId)) ? 0 : 150;
+                int score = neighbors * 100 + settlementBonus + heirloomBonus + terrainScore * 10 + tie;
+                if (score > bestScore) { bestScore = score; bestIndex = i; }
+            }
+            if (bestIndex < 0) return false;
+            claimed = tiles[bestIndex];
+            claimed.ownerFactionId = factionId;
+            claimed.claimedTurn = Mathf.Max(0, claimTurn);
+            claimed.garrisonSpearmen = 1;
+            claimed.garrisonArchers = 0;
+            if (!string.IsNullOrEmpty(claimed.familyHeirloomId)) claimed.heirloomOwnerFactionId = factionId;
+            if (!string.IsNullOrEmpty(claimed.imperialHeirloomId)) claimed.imperialHeirloomOwnerFactionId = factionId;
+            return true;
+        }
+
+        public bool TryClaimTile(string factionId, int x, int z, int claimTurn)
+        {
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (tile == null || !tile.isLand || !string.IsNullOrEmpty(tile.ownerFactionId) ||
+                IsFactionEliminated(factionId) || factionIds == null || !factionIds.Contains(factionId) ||
+                CountOwnedCardinalNeighbors(x, z, factionId) == 0) return false;
+            tile.ownerFactionId = factionId;
+            tile.claimedTurn = Mathf.Max(0, claimTurn);
+            tile.garrisonSpearmen = 1;
+            tile.garrisonArchers = 0;
+            if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = factionId;
+            if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = factionId;
+            return true;
+        }
+
+        private int CountOwnedCardinalNeighbors(int x, int z, string factionId)
+        {
+            int count = 0;
+            PrototypeTerritoryTile t;
+            t = GetTile(x - 1, z); if (t != null && t.ownerFactionId == factionId) count++;
+            t = GetTile(x + 1, z); if (t != null && t.ownerFactionId == factionId) count++;
+            t = GetTile(x, z - 1); if (t != null && t.ownerFactionId == factionId) count++;
+            t = GetTile(x, z + 1); if (t != null && t.ownerFactionId == factionId) count++;
+            return count;
+        }
+
+        private static int StableTieBreak(int x, int z, string factionId, int turnIndex)
+        {
+            unchecked
+            {
+                int hash = 17;
+                hash = hash * 31 + x;
+                hash = hash * 31 + z;
+                hash = hash * 31 + turnIndex;
+                if (factionId != null)
+                    for (int i = 0; i < factionId.Length; i++) hash = hash * 31 + factionId[i];
+                return (hash & 0x7fffffff) % 10;
+            }
+        }
+
+        private bool IsLandmassConnected()
+        {
+            int first = -1, landCount = CountLandTiles();
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && tiles[i].isLand) { first = i; break; }
+            if (landCount == 0 || first < 0) return false;
+            var visited = new bool[tiles.Count];
+            var queue = new Queue<int>();
+            queue.Enqueue(first); visited[first] = true;
+            int reached = 0;
+            while (queue.Count > 0)
+            {
+                int index = queue.Dequeue(); reached++;
+                int x = index % width, z = index / width;
+                EnqueueLandTile(x - 1, z, visited, queue);
+                EnqueueLandTile(x + 1, z, visited, queue);
+                EnqueueLandTile(x, z - 1, visited, queue);
+                EnqueueLandTile(x, z + 1, visited, queue);
+            }
+            return reached == landCount;
+        }
+
+        private void EnqueueLandTile(int x, int z, bool[] visited, Queue<int> queue)
+        {
+            PrototypeTerritoryTile t = GetTile(x, z);
+            if (t == null || !t.isLand) return;
+            int index = z * width + x;
+            if (visited[index]) return;
+            visited[index] = true;
+            queue.Enqueue(index);
+        }
+
+        public string GetNearestOwnedFactionId(int tileX, int tileZ, string excludedFactionId)
+        {
+            string nearestFaction = string.Empty;
+            int bestDistance = int.MaxValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || string.IsNullOrEmpty(tile.ownerFactionId) ||
+                    tile.ownerFactionId == excludedFactionId) continue;
+                int dx = tile.x - tileX, dz = tile.z - tileZ;
+                int distance = dx * dx + dz * dz;
+                if (distance < bestDistance ||
+                    (distance == bestDistance && string.CompareOrdinal(tile.ownerFactionId, nearestFaction) < 0))
+                {
+                    bestDistance = distance;
+                    nearestFaction = tile.ownerFactionId;
+                }
+            }
+            return nearestFaction;
+        }
+
+        public bool TryTransferNearestBorderTile(string fromFactionId, string toFactionId,
+            int nearX, int nearZ, out PrototypeTerritoryTile transferred)
+        {
+            transferred = null;
+            int bestIndex = -1, bestDistance = int.MaxValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != fromFactionId || tile.isCapital ||
+                    CountOwnedCardinalNeighbors(tile.x, tile.z, toFactionId) == 0) continue;
+                int dx = tile.x - nearX, dz = tile.z - nearZ;
+                int distance = dx * dx + dz * dz;
+                if (distance < bestDistance) { bestDistance = distance; bestIndex = i; }
+            }
+            if (bestIndex < 0) return false;
+            PrototypeTerritoryTile candidate = tiles[bestIndex];
+            if (!TryTransferBorderTile(fromFactionId, toFactionId, candidate.x, candidate.z)) return false;
+            transferred = candidate;
+            return true;
+        }
+
+        public List<string> GetAdjacentFactionIds(string factionId)
+        {
+            var adjacent = new SortedSet<string>(StringComparer.Ordinal);
+            if (string.IsNullOrEmpty(factionId)) return new List<string>();
+            for (int z = 0; z < height; z++)
+            for (int x = 0; x < width; x++)
+            {
+                PrototypeTerritoryTile tile = GetTile(x, z);
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                PrototypeTerritoryTile neighbor;
+                neighbor = GetTile(x - 1, z); AddNeighborFaction(neighbor, factionId, adjacent);
+                neighbor = GetTile(x + 1, z); AddNeighborFaction(neighbor, factionId, adjacent);
+                neighbor = GetTile(x, z - 1); AddNeighborFaction(neighbor, factionId, adjacent);
+                neighbor = GetTile(x, z + 1); AddNeighborFaction(neighbor, factionId, adjacent);
+            }
+            return new List<string>(adjacent);
+        }
+
+        private static void AddNeighborFaction(PrototypeTerritoryTile tile, string ownFaction,
+            SortedSet<string> adjacent)
+        {
+            if (tile != null && !string.IsNullOrEmpty(tile.ownerFactionId) && tile.ownerFactionId != ownFaction)
+                adjacent.Add(tile.ownerFactionId);
+        }
+
+        public bool AreFactionsAdjacent(string factionA, string factionB)
+        {
+            if (string.IsNullOrEmpty(factionA) || string.IsNullOrEmpty(factionB) || factionA == factionB)
+                return false;
+            for (int z = 0; z < height; z++)
+            for (int x = 0; x < width; x++)
+            {
+                PrototypeTerritoryTile tile = GetTile(x, z);
+                if (tile == null || tile.ownerFactionId != factionA) continue;
+                PrototypeTerritoryTile neighbor;
+                neighbor = GetTile(x - 1, z); if (neighbor != null && neighbor.ownerFactionId == factionB) return true;
+                neighbor = GetTile(x + 1, z); if (neighbor != null && neighbor.ownerFactionId == factionB) return true;
+                neighbor = GetTile(x, z - 1); if (neighbor != null && neighbor.ownerFactionId == factionB) return true;
+                neighbor = GetTile(x, z + 1); if (neighbor != null && neighbor.ownerFactionId == factionB) return true;
+            }
+            return false;
+        }
+
+        public bool TryTransferBorderTile(string fromFactionId, string toFactionId, int x, int z)
+        {
+            if (string.IsNullOrEmpty(fromFactionId) || string.IsNullOrEmpty(toFactionId) ||
+                fromFactionId == toFactionId || IsFactionEliminated(fromFactionId) ||
+                IsFactionEliminated(toFactionId) || factionIds == null ||
+                !factionIds.Contains(fromFactionId) || !factionIds.Contains(toFactionId)) return false;
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (tile == null || !tile.isLand || tile.isCapital || tile.ownerFactionId != fromFactionId)
+                return false;
+            if (CountOwnedTiles(fromFactionId) <= 1 || CountOwnedTiles(toFactionId) < 1 ||
+                CountOwnedCardinalNeighbors(x, z, toFactionId) == 0) return false;
+
+            tile.ownerFactionId = toFactionId;
+            if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = toFactionId;
+            if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = toFactionId;
+            if (HasConnectedOwnership(fromFactionId) && HasConnectedOwnership(toFactionId))
+            {
+                tile.garrisonSpearmen = 0;
+                tile.garrisonArchers = 0;
+                tile.loyalty = 100;
+                return true;
+            }
+            tile.ownerFactionId = fromFactionId;
+            if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = fromFactionId;
+            if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = fromFactionId;
+            return false;
+        }
+
+        public bool TryCaptureCapital(string fromFactionId, string toFactionId, int x, int z,
+            out bool eliminated)
+        {
+            eliminated = false;
+            if (string.IsNullOrEmpty(fromFactionId) || string.IsNullOrEmpty(toFactionId) ||
+                fromFactionId == toFactionId || IsFactionEliminated(fromFactionId) ||
+                IsFactionEliminated(toFactionId) || factionIds == null ||
+                !factionIds.Contains(fromFactionId) || !factionIds.Contains(toFactionId) ||
+                CountOwnedCardinalNeighbors(x, z, toFactionId) == 0) return false;
+
+            PrototypeTerritoryTile capital = GetTile(x, z);
+            if (capital == null || !capital.isLand || !capital.isCapital ||
+                capital.ownerFactionId != fromFactionId) return false;
+
+            int remainingTiles = CountOwnedTiles(fromFactionId) - 1;
+            PrototypeTerritoryTile replacement = null;
+            if (remainingTiles > 0)
+            {
+                int bestScore = int.MinValue;
+                for (int i = 0; i < tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = tiles[i];
+                    if (candidate == null || candidate.ownerFactionId != fromFactionId ||
+                        candidate == capital) continue;
+                    int settlementBonus = string.IsNullOrEmpty(candidate.settlementId) ? 0 : 10000;
+                    int distancePenalty = Mathf.Abs(candidate.x - x) + Mathf.Abs(candidate.z - z);
+                    int score = settlementBonus - distancePenalty;
+                    if (score > bestScore) { bestScore = score; replacement = candidate; }
+                }
+                if (replacement == null) return false;
+            }
+
+            string oldSettlementId = capital.settlementId;
+            string oldOwner = capital.ownerFactionId;
+            bool oldCapital = capital.isCapital;
+            string oldFamilyOwner = capital.heirloomOwnerFactionId;
+            string oldImperialOwner = capital.imperialHeirloomOwnerFactionId;
+            bool oldReplacementCapital = replacement != null && replacement.isCapital;
+            string oldReplacementSettlement = replacement == null ? null : replacement.settlementId;
+
+            capital.ownerFactionId = toFactionId;
+            capital.isCapital = false;
+            capital.settlementId = "CAPTURED_CAPITAL_" + fromFactionId + "_" + x + "_" + z;
+            if (!string.IsNullOrEmpty(capital.familyHeirloomId)) capital.heirloomOwnerFactionId = toFactionId;
+            if (!string.IsNullOrEmpty(capital.imperialHeirloomId)) capital.imperialHeirloomOwnerFactionId = toFactionId;
+            if (replacement != null)
+            {
+                replacement.isCapital = true;
+                if (string.IsNullOrEmpty(replacement.settlementId))
+                    replacement.settlementId = "CAPITAL_" + fromFactionId;
+            }
+
+            if (!HasConnectedOwnership(toFactionId) ||
+                (replacement != null && !HasConnectedOwnership(fromFactionId)))
+            {
+                capital.ownerFactionId = oldOwner;
+                capital.isCapital = oldCapital;
+                capital.settlementId = oldSettlementId;
+                capital.heirloomOwnerFactionId = oldFamilyOwner;
+                capital.imperialHeirloomOwnerFactionId = oldImperialOwner;
+                if (replacement != null)
+                {
+                    replacement.isCapital = oldReplacementCapital;
+                    replacement.settlementId = oldReplacementSettlement;
+                }
+                return false;
+            }
+
+            capital.claimedTurn = Mathf.Max(0, turn);
+            capital.garrisonSpearmen = 0;
+            capital.garrisonArchers = 0;
+            capital.loyalty = 100;
+            if (replacement != null)
+            {
+                // A captured capital must leave the defeated realm with a fully
+                // functional seat of government, even when the replacement was
+                // previously only a hamlet or an ordinary claimed tile.
+                if (string.IsNullOrEmpty(replacement.settlementId))
+                    replacement.settlementId = "CAPITAL_" + fromFactionId;
+                replacement.settlementTier = 4;
+                replacement.settlementPopulation = Mathf.Max(replacement.settlementPopulation, 15000);
+                replacement.settlementProsperity = Mathf.Max(replacement.settlementProsperity, 72);
+                replacement.settlementDevelopmentLevel = Mathf.Max(replacement.settlementDevelopmentLevel, 4);
+                if (replacement.settlementSpecialization < 0 || replacement.settlementSpecialization > 4)
+                    replacement.settlementSpecialization = DetermineSettlementSpecialization(replacement);
+                replacement.garrisonSpearmen = Mathf.Max(replacement.garrisonSpearmen, 12);
+                replacement.garrisonArchers = Mathf.Max(replacement.garrisonArchers, 6);
+                replacement.wallLevel = Mathf.Max(replacement.wallLevel, 2);
+                replacement.buildingLevel = Mathf.Max(replacement.buildingLevel, 2);
+                replacement.loyalty = 100;
+            }
+            if (replacement == null)
+            {
+                if (eliminatedFactionIds == null) eliminatedFactionIds = new List<string>();
+                if (!eliminatedFactionIds.Contains(fromFactionId)) eliminatedFactionIds.Add(fromFactionId);
+                eliminated = true;
+            }
+            return true;
+        }
+
+        public int CountOwnedTiles(string factionId)
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && tiles[i].ownerFactionId == factionId) count++;
+            return count;
+        }
+
+        public bool TryEstablishSettlement(string factionId, int buildTurn, out PrototypeTerritoryTile established)
+        {
+            established = null;
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
+                factionIds == null || !factionIds.Contains(factionId) ||
+                tiles == null || tiles.Count != width * height) return false;
+
+            int bestIndex = -1;
+            int bestScore = int.MinValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || !tile.isLand || tile.ownerFactionId != factionId ||
+                    tile.isCapital || !string.IsNullOrEmpty(tile.settlementId)) continue;
+                int neighbors = CountOwnedCardinalNeighbors(tile.x, tile.z, factionId);
+                int terrainScore = tile.terrainClass == 0 ? 4 :
+                    tile.terrainClass == 1 ? 3 : tile.terrainClass == 2 ? 1 : -2;
+                int score = neighbors * 100 + terrainScore * 10 +
+                    StableTieBreak(tile.x, tile.z, factionId, buildTurn);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestIndex = i;
+                }
+            }
+            if (bestIndex < 0) return false;
+            established = tiles[bestIndex];
+            established.settlementId = "SETTLEMENT_" + factionId + "_" +
+                established.x + "_" + established.z;
+            established.claimedTurn = Mathf.Max(0, buildTurn);
+            established.garrisonSpearmen = Mathf.Max(established.garrisonSpearmen, 6);
+            established.garrisonArchers = Mathf.Max(established.garrisonArchers, 3);
+            established.wallLevel = Mathf.Max(established.wallLevel, 1);
+            established.buildingLevel = Mathf.Max(established.buildingLevel, 1);
+            established.loyalty = 100;
+            established.settlementTier = 1;
+            established.settlementPopulation = 420;
+            established.settlementProsperity = 50;
+            established.settlementSpecialization = DetermineSettlementSpecialization(established);
+            established.settlementDevelopmentLevel = 1;
+            SetInitialSpecialistFacility(established, 1);
+            return true;
+        }
+
+        // Classify a settlement from its own terrain and the surrounding 3x3 land mix.
+        // This makes the economy respond to geography instead of assigning every town
+        // the same generic food-and-gold bonus.
+        private int DetermineSettlementSpecialization(PrototypeTerritoryTile settlement)
+        {
+            if (settlement == null) return 0;
+            int[] terrainCounts = new int[4];
+            for (int z = settlement.z - 1; z <= settlement.z + 1; z++)
+            for (int x = settlement.x - 1; x <= settlement.x + 1; x++)
+            {
+                PrototypeTerritoryTile nearby = GetTile(x, z);
+                if (nearby != null && nearby.isLand && nearby.terrainClass >= 0 && nearby.terrainClass < 4)
+                    terrainCounts[nearby.terrainClass]++;
+            }
+            // Broad valleys and lowlands favor farms; forest belts favor timber;
+            // rocky uplands favor extraction. Cold/high terrain leans pastoral.
+            if (terrainCounts[2] + terrainCounts[3] >= 4) return 2;
+            if (terrainCounts[1] >= 3) return 1;
+            if (terrainCounts[0] >= 4) return 0;
+            if (terrainCounts[3] >= 2) return 4;
+            return 3;
+        }
+
+        private static void SetInitialSpecialistFacility(PrototypeTerritoryTile tile, int level)
+        {
+            if (tile == null) return;
+            int value = Mathf.Clamp(level, 1, 5);
+            switch (tile.settlementSpecialization)
+            {
+                case 0: tile.farmLevel = value; break;
+                case 1: tile.lumberyardLevel = value; break;
+                case 2: tile.quarryLevel = value; tile.mineLevel = Mathf.Max(1, value - 1); break;
+                case 3: tile.marketLevel = value; break;
+                case 4: tile.pastureLevel = value; break;
+            }
+        }
+
+        // preferredFacility: 0 farm, 1 lumberyard, 2 quarry, 3 mine, 4 market, 5 pasture.
+        public bool TryUpgradeSpecialistFacility(string factionId, int preferredFacility,
+            out PrototypeTerritoryTile upgraded)
+        {
+            upgraded = null;
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
+                preferredFacility < 0 || preferredFacility > 5 || tiles == null) return false;
+            int bestScore = int.MinValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
+                int level = GetFacilityLevel(tile, preferredFacility);
+                if (level >= 5) continue;
+                int matchingSpecialization = preferredFacility == 0 ? 0 :
+                    preferredFacility == 1 ? 1 :
+                    (preferredFacility == 2 || preferredFacility == 3) ? 2 :
+                    preferredFacility == 4 ? 3 : 4;
+                int affinity = tile.settlementSpecialization == matchingSpecialization ? 100 : 0;
+                int score = affinity + tile.settlementTier * 5 + tile.settlementProsperity - level * 12;
+                if (score > bestScore) { bestScore = score; upgraded = tile; }
+            }
+            if (upgraded == null) return false;
+            SetFacilityLevel(upgraded, preferredFacility, GetFacilityLevel(upgraded, preferredFacility) + 1);
+            upgraded.settlementDevelopmentLevel = Mathf.Clamp(upgraded.settlementDevelopmentLevel + 1, 1, 5);
+            upgraded.settlementProsperity = Mathf.Clamp(upgraded.settlementProsperity + 1, 0, 100);
+            return true;
+        }
+
+        // AI defense investment is funded by the nation's treasury and modifies the same
+        // persistent fortification levels used by campaign combat and settlement visuals.
+        public bool TryUpgradeSettlementDefense(string factionId, bool upgradeWalls,
+            int availableWood, int availableStone, int availableIron, int availableGold,
+            out PrototypeTerritoryTile upgraded, out int woodCost, out int stoneCost,
+            out int ironCost, out int goldCost)
+        {
+            upgraded = null;
+            woodCost = stoneCost = ironCost = goldCost = 0;
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) || tiles == null) return false;
+            int bestScore = int.MinValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
+                int level = upgradeWalls ? tile.wallLevel : tile.buildingLevel;
+                if (level >= 10) continue;
+                int exposedEdges = CountHostileAdjacentEdges(tile, factionId);
+                int score = exposedEdges * 80 + (tile.isCapital ? 60 : 0) +
+                    tile.settlementTier * 12 + tile.settlementProsperity / 5 - level * 18;
+                if (score > bestScore) { bestScore = score; upgraded = tile; }
+            }
+            if (upgraded == null) return false;
+            int current = upgradeWalls ? upgraded.wallLevel : upgraded.buildingLevel;
+            woodCost = upgradeWalls ? 18 + current * 12 : 24 + current * 15;
+            stoneCost = upgradeWalls ? 22 + current * 14 : 14 + current * 10;
+            ironCost = upgradeWalls ? 2 + current * 2 : 5 + current * 4;
+            goldCost = 12 + current * 10;
+            if (availableWood < woodCost || availableStone < stoneCost ||
+                availableIron < ironCost || availableGold < goldCost)
+            {
+                upgraded = null;
+                return false;
+            }
+            if (upgradeWalls) upgraded.wallLevel = current + 1;
+            else upgraded.buildingLevel = current + 1;
+            return true;
+        }
+
+        private static int ClampLongToInt(long value)
+        {
+            if (value > int.MaxValue) return int.MaxValue;
+            if (value < int.MinValue) return int.MinValue;
+            return (int)value;
+        }
+
+        public int GetFactionGarrisonUpkeep(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || tiles == null) return 0;
+            long upkeep = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                upkeep += (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
+            }
+            return ClampLongToInt(upkeep);
+        }
+
+        public int GetSettlementGarrisonCount(string factionId, int x, int z)
+        {
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) return 0;
+            return ClampLongToInt((long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers));
+        }
+
+        /// <summary>
+        /// Garrison capacity grows with population, prosperity, settlement development,
+        /// and military works. Hard caps keep small villages from becoming fortress cities.
+        /// </summary>
+        public int GetSettlementGarrisonCapacity(PrototypeTerritoryTile tile)
+        {
+            if (tile == null || string.IsNullOrEmpty(tile.settlementId)) return 0;
+            int tier = Mathf.Clamp(tile.settlementTier, 1, 4);
+            int baseCapacity = tier == 1 ? 12 : tier == 2 ? 30 : tier == 3 ? 60 : 100;
+            int populationBonus = Mathf.Clamp(tile.settlementPopulation / 1500, 0, tier == 4 ? 20 : 12);
+            int prosperityBonus = Mathf.Clamp(tile.settlementProsperity / 25, 0, 4);
+            int developmentBonus = Mathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * 2;
+            int militaryWorksBonus = Mathf.Clamp(tile.buildingLevel, 0, 10);
+            int hardCap = tier == 1 ? 24 : tier == 2 ? 48 : tier == 3 ? 90 : 140;
+            return Mathf.Min(hardCap, baseCapacity + populationBonus + prosperityBonus +
+                developmentBonus + militaryWorksBonus);
+        }
+
+        public int GetFactionGarrisonMilitaryStrength(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || tiles == null) return 0;
+            double strength = 0d;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                strength += Math.Max(0, tile.garrisonSpearmen);
+                strength += Math.Max(0, tile.garrisonArchers) * 1.2d;
+            }
+            return ClampLongToInt((long)Math.Round(Math.Min(int.MaxValue, strength)));
+        }
+
+        public int GetFactionFortificationRating(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || tiles == null) return 0;
+            long rating = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
+                rating += (long)Math.Max(0, tile.wallLevel) * 3L + (long)Math.Max(0, tile.buildingLevel) * 4L;
+            }
+            return ClampLongToInt(rating);
+        }
+
+        public bool TryRecruitSettlementGarrison(string factionId, int x, int z, bool archers,
+            int availableFood, int availableIron, int availableGold,
+            out int recruited, out int foodCost, out int ironCost, out int goldCost)
+        {
+            recruited = foodCost = ironCost = goldCost = 0;
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) return false;
+            long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
+            int capacity = GetSettlementGarrisonCapacity(tile);
+            int company = archers ? 3 : 4;
+            if (total + company > capacity) return false;
+            foodCost = archers ? 24 : 20;
+            ironCost = archers ? 9 : 6;
+            goldCost = archers ? 18 : 14;
+            if (availableFood < foodCost || availableIron < ironCost || availableGold < goldCost) return false;
+            if (archers) tile.garrisonArchers += company;
+            else tile.garrisonSpearmen += company;
+            recruited = company;
+            return true;
+        }
+
+        public bool TryRecruitFactionGarrison(string factionId, bool archers,
+            int availableFood, int availableIron, int availableGold,
+            out PrototypeTerritoryTile recruitedAt, out int recruited,
+            out int foodCost, out int ironCost, out int goldCost)
+        {
+            recruitedAt = null;
+            recruited = foodCost = ironCost = goldCost = 0;
+            if (string.IsNullOrEmpty(factionId) || tiles == null || IsFactionEliminated(factionId)) return false;
+            int company = archers ? 3 : 4;
+            long bestPriority = long.MinValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
+                int capacity = GetSettlementGarrisonCapacity(tile);
+                long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
+                if (total + company > capacity) continue;
+                int exposedEdges = CountHostileAdjacentEdges(tile, factionId);
+                long priority = exposedEdges * 100L - total * 4L +
+                    (tile.isCapital ? 12 : 0) + Mathf.Clamp(tile.settlementTier, 1, 4) * 2;
+                if (priority <= bestPriority) continue;
+                recruitedAt = tile;
+                bestPriority = priority;
+            }
+            if (recruitedAt == null) return false;
+            foodCost = archers ? 24 : 20;
+            ironCost = archers ? 9 : 6;
+            goldCost = archers ? 18 : 14;
+            if (availableFood < foodCost || availableIron < ironCost || availableGold < goldCost)
+            {
+                recruitedAt = null;
+                return false;
+            }
+            if (archers) recruitedAt.garrisonArchers += company;
+            else recruitedAt.garrisonSpearmen += company;
+            recruited = company;
+            return true;
+        }
+
+        private int CountHostileAdjacentEdges(PrototypeTerritoryTile tile, string factionId)
+        {
+            if (tile == null) return 0;
+            int count = 0;
+            PrototypeTerritoryTile neighbor = GetTile(tile.x - 1, tile.z);
+            if (IsForeignHolding(neighbor, factionId)) count++;
+            neighbor = GetTile(tile.x + 1, tile.z);
+            if (IsForeignHolding(neighbor, factionId)) count++;
+            neighbor = GetTile(tile.x, tile.z - 1);
+            if (IsForeignHolding(neighbor, factionId)) count++;
+            neighbor = GetTile(tile.x, tile.z + 1);
+            if (IsForeignHolding(neighbor, factionId)) count++;
+            return count;
+        }
+
+        private static bool IsForeignHolding(PrototypeTerritoryTile tile, string factionId)
+        {
+            return tile != null && !string.IsNullOrEmpty(tile.ownerFactionId) &&
+                tile.ownerFactionId != factionId;
+        }
+
+        public bool TryUpgradeSettlementFacility(string factionId, int x, int z, int facility)
+        {
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId) ||
+                facility < 0 || facility > 5) return false;
+            int level = GetFacilityLevel(tile, facility);
+            if (level >= 5) return false;
+            SetFacilityLevel(tile, facility, level + 1);
+            tile.settlementDevelopmentLevel = Mathf.Clamp(tile.settlementDevelopmentLevel + 1, 1, 5);
+            tile.settlementProsperity = Mathf.Clamp(tile.settlementProsperity + 1, 0, 100);
+            return true;
+        }
+
+        private static int GetFacilityLevel(PrototypeTerritoryTile tile, int facility)
+        {
+            switch (facility)
+            {
+                case 0: return tile.farmLevel;
+                case 1: return tile.lumberyardLevel;
+                case 2: return tile.quarryLevel;
+                case 3: return tile.mineLevel;
+                case 4: return tile.marketLevel;
+                default: return tile.pastureLevel;
+            }
+        }
+
+        private static void SetFacilityLevel(PrototypeTerritoryTile tile, int facility, int level)
+        {
+            int value = Mathf.Clamp(level, 0, 5);
+            switch (facility)
+            {
+                case 0: tile.farmLevel = value; break;
+                case 1: tile.lumberyardLevel = value; break;
+                case 2: tile.quarryLevel = value; break;
+                case 3: tile.mineLevel = value; break;
+                case 4: tile.marketLevel = value; break;
+                default: tile.pastureLevel = value; break;
+            }
+        }
+
+        public PrototypeResourceBundle GetHourlyProduction(string factionId)
+        {
+            var production = new PrototypeResourceBundle();
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId)) return production;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                switch (tile.terrainClass)
+                {
+                    case 0: production.food += 1; break;
+                    case 1: production.wood += 2; production.food += 1; break;
+                    case 2: production.stone += 2; production.iron += 1; break;
+                    default: production.stone += 1; production.iron += 2; break;
+                }
+                if (!string.IsNullOrEmpty(tile.settlementId))
+                {
+                    production.food += 2;
+                    production.gold += 1;
+                    if (tile.settlementSpecialization < 0 || tile.settlementSpecialization > 4)
+                        tile.settlementSpecialization = DetermineSettlementSpecialization(tile);
+                    int scale = Mathf.Clamp(tile.settlementTier, 1, 4);
+                    int development = Mathf.Clamp(tile.settlementDevelopmentLevel, 1, 5);
+                    switch (tile.settlementSpecialization)
+                    {
+                        case 0: production.food += scale * 2 + development; break;
+                        case 1: production.wood += scale * 2 + development; break;
+                        case 2: production.stone += scale + development / 2; production.iron += scale + development / 2; break;
+                        case 3: production.gold += scale * 2 + development; production.food += scale; break;
+                        case 4: production.food += scale + development; production.gold += Mathf.Max(1, scale / 2); break;
+                    }
+                    production.food += tile.farmLevel * 2 + tile.pastureLevel;
+                    production.wood += tile.lumberyardLevel * 2;
+                    production.stone += tile.quarryLevel;
+                    production.iron += tile.mineLevel;
+                    production.gold += tile.marketLevel * 2;
+                }
+            }
+            return production;
+        }
+
+        public int CountOwnedSettlements(string factionId)
+        {
+            var settlements = new HashSet<string>();
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile != null && tile.ownerFactionId == factionId &&
+                    !string.IsNullOrEmpty(tile.settlementId)) settlements.Add(tile.settlementId);
+            }
+            return settlements.Count;
+        }
+
+        public int CountCoalitionSettledClimateZones(IList<string> coalitionFactionIds)
+        {
+            if (coalitionFactionIds == null || coalitionFactionIds.Count == 0) return 0;
+            var coalition = new HashSet<string>(coalitionFactionIds);
+            bool north = false, south = false, west = false, east = false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || !tile.isLand || !coalition.Contains(tile.ownerFactionId) ||
+                    string.IsNullOrEmpty(tile.settlementId)) continue;
+                if (tile.z < height / 3) north = true;
+                if (tile.z >= height * 2 / 3) south = true;
+                if (tile.x < width / 3) west = true;
+                if (tile.x >= width * 2 / 3) east = true;
+            }
+            return (north ? 1 : 0) + (south ? 1 : 0) +
+                (west ? 1 : 0) + (east ? 1 : 0);
+        }
+
+        public string GetCoalitionClimateCoverage(IList<string> coalitionFactionIds)
+        {
+            if (coalitionFactionIds == null) return "CLIMATE: unavailable";
+            var coalition = new HashSet<string>(coalitionFactionIds);
+            bool north = false, south = false, west = false, east = false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || !tile.isLand || !coalition.Contains(tile.ownerFactionId) ||
+                    string.IsNullOrEmpty(tile.settlementId)) continue;
+                if (tile.z < height / 3) north = true;
+                if (tile.z >= height * 2 / 3) south = true;
+                if (tile.x < width / 3) west = true;
+                if (tile.x >= width * 2 / 3) east = true;
+            }
+            return "CLIMATE SETTLEMENTS  N:" + (north ? "✓" : "—") +
+                "  S:" + (south ? "✓" : "—") + "  W:" + (west ? "✓" : "—") +
+                "  E:" + (east ? "✓" : "—");
+        }
+
+        public bool IsTileBorderingFaction(string ownerFactionId, string adjacentFactionId, int x, int z)
+        {
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            return tile != null && tile.isLand && tile.ownerFactionId == ownerFactionId &&
+                !string.IsNullOrEmpty(adjacentFactionId) &&
+                CountOwnedCardinalNeighbors(x, z, adjacentFactionId) > 0;
+        }
+
+        public int CountOwnedTilesInRegion(string factionId, int regionIndex)
+        {
+            if (string.IsNullOrEmpty(factionId) || regionIndex < 0 || regionIndex >= 9) return 0;
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                int regionX = Mathf.Min(2, tile.x * 3 / Mathf.Max(1, width));
+                int regionZ = Mathf.Min(2, tile.z * 3 / Mathf.Max(1, height));
+                if (regionZ * 3 + regionX == regionIndex) count++;
+            }
+            return count;
+        }
+
+        public int CountOwnedRegions(string factionId)
+        {
+            var regions = new HashSet<int>();
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                int regionX = Mathf.Min(2, tile.x * 3 / Mathf.Max(1, width));
+                int regionZ = Mathf.Min(2, tile.z * 3 / Mathf.Max(1, height));
+                regions.Add(regionZ * 3 + regionX);
+            }
+            return regions.Count;
+        }
+
+        public int CountFamilyHeirloomSites()
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && !string.IsNullOrEmpty(tiles[i].familyHeirloomId)) count++;
+            return count;
+        }
+
+        public int CountOwnedFamilyHeirlooms(string factionId)
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && tiles[i].heirloomOwnerFactionId == factionId) count++;
+            return count;
+        }
+
+        public int CountImperialHeirloomSites()
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && !string.IsNullOrEmpty(tiles[i].imperialHeirloomId)) count++;
+            return count;
+        }
+
+        public int CountOwnedImperialHeirlooms(string factionId)
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && tiles[i].imperialHeirloomOwnerFactionId == factionId) count++;
+            return count;
+        }
+
+        public int CountLandTiles()
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++) if (tiles[i] != null && tiles[i].isLand) count++;
+            return count;
+        }
+
+        public int CountUnclaimedLand()
+        {
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && tiles[i].isLand && string.IsNullOrEmpty(tiles[i].ownerFactionId)) count++;
+            return count;
+        }
+
+        public List<PrototypeTerritoryTile> CreateSaveCopy()
+        {
+            var copy = new List<PrototypeTerritoryTile>(tiles.Count);
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile t = tiles[i];
+                copy.Add(t == null ? null : new PrototypeTerritoryTile {
+                    x=t.x, z=t.z, isLand=t.isLand, terrainClass=t.terrainClass,
+                    ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn,
+                    garrisonSpearmen=t.garrisonSpearmen, garrisonArchers=t.garrisonArchers,
+                    wallLevel=t.wallLevel, buildingLevel=t.buildingLevel, loyalty=t.loyalty,
+                    settlementId=t.settlementId, settlementTier=t.settlementTier,
+                    settlementPopulation=t.settlementPopulation, settlementProsperity=t.settlementProsperity,
+                    settlementSpecialization=t.settlementSpecialization,
+                    settlementDevelopmentLevel=t.settlementDevelopmentLevel,
+                    farmLevel=t.farmLevel, lumberyardLevel=t.lumberyardLevel, quarryLevel=t.quarryLevel,
+                    mineLevel=t.mineLevel, marketLevel=t.marketLevel, pastureLevel=t.pastureLevel,
+                    familyHeirloomId=t.familyHeirloomId,
+                    heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
+                    imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
+                });
+            }
+            return copy;
+        }
+
+        public List<string> CreateEliminatedFactionSaveCopy()
+        {
+            return eliminatedFactionIds == null
+                ? new List<string>() : new List<string>(eliminatedFactionIds);
+        }
+
+        public bool Restore(int savedWidth, int savedHeight, int savedSeed, int savedTurn,
+            List<string> savedFactionIds, List<PrototypeTerritoryTile> savedTiles)
+        {
+            return Restore(savedWidth, savedHeight, savedSeed, savedTurn,
+                savedFactionIds, savedTiles, null);
+        }
+
+        public bool Restore(int savedWidth, int savedHeight, int savedSeed, int savedTurn,
+            List<string> savedFactionIds, List<PrototypeTerritoryTile> savedTiles,
+            List<string> savedEliminatedFactionIds)
+        {
+            if (savedWidth < 16 || savedHeight < 16 || savedWidth > int.MaxValue / savedHeight ||
+                savedFactionIds == null || savedFactionIds.Count < 45 || savedFactionIds.Count > 54 ||
+                savedTiles == null || savedTiles.Count != savedWidth * savedHeight) return false;
+            var ids = new HashSet<string>();
+            for (int i = 0; i < savedFactionIds.Count; i++)
+                if (string.IsNullOrEmpty(savedFactionIds[i]) || !ids.Add(savedFactionIds[i])) return false;
+            var eliminated = new HashSet<string>();
+            if (savedEliminatedFactionIds != null)
+                for (int i = 0; i < savedEliminatedFactionIds.Count; i++)
+                    if (string.IsNullOrEmpty(savedEliminatedFactionIds[i]) ||
+                        !ids.Contains(savedEliminatedFactionIds[i]) ||
+                        !eliminated.Add(savedEliminatedFactionIds[i])) return false;
+            var capitals = new HashSet<string>();
+            var heirlooms = new HashSet<string>();
+            var imperialHeirlooms = new HashSet<string>();
+            var copy = new List<PrototypeTerritoryTile>(savedTiles.Count);
+            for (int i = 0; i < savedTiles.Count; i++)
+            {
+                PrototypeTerritoryTile t = savedTiles[i];
+                int x = i % savedWidth, z = i / savedWidth;
+                if (t == null || t.x != x || t.z != z || t.terrainClass < 0 || t.terrainClass > 3 || t.claimedTurn < 0 ||
+                    t.garrisonSpearmen < 0 || t.garrisonArchers < 0 ||
+                    t.wallLevel < 0 || t.buildingLevel < 0 || t.wallLevel > 20 ||
+                    t.buildingLevel > 20 || t.loyalty < 0 || t.loyalty > 100 ||
+                    t.settlementTier < 0 || t.settlementTier > 4 || t.settlementPopulation < 0 ||
+                    t.settlementProsperity < 0 || t.settlementProsperity > 100 ||
+                    t.settlementSpecialization < -1 || t.settlementSpecialization > 4 ||
+                    t.settlementDevelopmentLevel < 0 || t.settlementDevelopmentLevel > 5 ||
+                    t.farmLevel < 0 || t.farmLevel > 5 || t.lumberyardLevel < 0 || t.lumberyardLevel > 5 ||
+                    t.quarryLevel < 0 || t.quarryLevel > 5 || t.mineLevel < 0 || t.mineLevel > 5 ||
+                    t.marketLevel < 0 || t.marketLevel > 5 || t.pastureLevel < 0 || t.pastureLevel > 5 ||
+                    (!string.IsNullOrEmpty(t.ownerFactionId) && !ids.Contains(t.ownerFactionId)) ||
+                    (t.isCapital && (!t.isLand || string.IsNullOrEmpty(t.ownerFactionId) ||
+                     !capitals.Add(t.ownerFactionId))) || (!t.isLand && !string.IsNullOrEmpty(t.ownerFactionId)) ||
+                    (!string.IsNullOrEmpty(t.familyHeirloomId) && !heirlooms.Add(t.familyHeirloomId)) ||
+                    (string.IsNullOrEmpty(t.familyHeirloomId) && !string.IsNullOrEmpty(t.heirloomOwnerFactionId)) ||
+                    (!string.IsNullOrEmpty(t.heirloomOwnerFactionId) && t.heirloomOwnerFactionId != t.ownerFactionId) ||
+                    (!string.IsNullOrEmpty(t.imperialHeirloomId) && !imperialHeirlooms.Add(t.imperialHeirloomId)) ||
+                    (string.IsNullOrEmpty(t.imperialHeirloomId) && !string.IsNullOrEmpty(t.imperialHeirloomOwnerFactionId)) ||
+                    (!string.IsNullOrEmpty(t.imperialHeirloomOwnerFactionId) &&
+                     t.imperialHeirloomOwnerFactionId != t.ownerFactionId))
+                    return false;
+                copy.Add(new PrototypeTerritoryTile {
+                    x=t.x, z=t.z, isLand=t.isLand, terrainClass=t.terrainClass,
+                    ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn,
+                    garrisonSpearmen=t.garrisonSpearmen, garrisonArchers=t.garrisonArchers,
+                    wallLevel=t.wallLevel, buildingLevel=t.buildingLevel, loyalty=t.loyalty,
+                    settlementId=t.settlementId, settlementTier=t.settlementTier,
+                    settlementPopulation=t.settlementPopulation, settlementProsperity=t.settlementProsperity,
+                    settlementSpecialization=t.settlementSpecialization,
+                    settlementDevelopmentLevel=t.settlementDevelopmentLevel,
+                    farmLevel=t.farmLevel, lumberyardLevel=t.lumberyardLevel, quarryLevel=t.quarryLevel,
+                    mineLevel=t.mineLevel, marketLevel=t.marketLevel, pastureLevel=t.pastureLevel,
+                    familyHeirloomId=t.familyHeirloomId,
+                    heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
+                    imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
+                });
+            }
+            if (capitals.Count != ids.Count - eliminated.Count ||
+                (heirlooms.Count != 0 && heirlooms.Count != 20) ||
+                (imperialHeirlooms.Count != 0 && imperialHeirlooms.Count != 6)) return false;
+            var candidateWorld = new PrototypeTerritoryWorld {
+                width=savedWidth, height=savedHeight, seed=savedSeed, turn=Mathf.Max(0, savedTurn),
+                factionIds=new List<string>(savedFactionIds),
+                eliminatedFactionIds=new List<string>(eliminated), tiles=copy
+            };
+            if (heirlooms.Count == 0 && !candidateWorld.PlaceFamilyHeirloomSites()) return false;
+            if (imperialHeirlooms.Count == 0 && !candidateWorld.PlaceImperialHeirloomSites()) return false;
+            if (!candidateWorld.IsLandmassConnected()) return false;
+            for (int i = 0; i < candidateWorld.factionIds.Count; i++)
+            {
+                string factionId = candidateWorld.factionIds[i];
+                if (candidateWorld.IsFactionEliminated(factionId))
+                {
+                    if (candidateWorld.CountOwnedTiles(factionId) != 0 || capitals.Contains(factionId)) return false;
+                }
+                else if (!candidateWorld.HasConnectedOwnership(factionId)) return false;
+            }
+            width=candidateWorld.width; height=candidateWorld.height; seed=candidateWorld.seed; turn=candidateWorld.turn;
+            factionIds=candidateWorld.factionIds;
+            eliminatedFactionIds=candidateWorld.eliminatedFactionIds;
+            tiles=candidateWorld.tiles;
+            return true;
+        }
+
+        public string GetSummary()
+        {
+            int claimedHeirlooms = 0, claimedImperial = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                if (tiles[i] == null) continue;
+                if (!string.IsNullOrEmpty(tiles[i].heirloomOwnerFactionId)) claimedHeirlooms++;
+                if (!string.IsNullOrEmpty(tiles[i].imperialHeirloomOwnerFactionId)) claimedImperial++;
+            }
+            return width + "x" + height + " TERRITORY  |  LAND " + CountLandTiles() +
+                "  |  UNCLAIMED " + CountUnclaimedLand() + "  |  FAMILY " + claimedHeirlooms + "/20" +
+                "  |  IMPERIAL " + claimedImperial + "/6  |  FACTIONS " + factionIds.Count;
+        }
+    }
+}

@@ -1,0 +1,121 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+
+namespace Eldoria.Editor
+{
+    public static class PrototypeCampaignEndgameValidation
+    {
+        [MenuItem("Eldoria/Validation/Run Campaign Endgame Checks")]
+        public static void Run()
+        {
+            var hierarchy = new PrototypeFactionHierarchy();
+            hierarchy.CreateStartingFactions(45);
+            hierarchy.SetFactionProgress("PLAYER", 8, 2, 1200, 5, 2);
+            var ids = new List<string>();
+            for (int i = 0; i < hierarchy.Factions.Count; i++) ids.Add(hierarchy.Factions[i].factionId);
+            const int width = 64, height = 64;
+            var land = new bool[width * height];
+            var terrain = new int[land.Length];
+            for (int i = 0; i < land.Length; i++) land[i] = true;
+            var territory = new PrototypeTerritoryWorld();
+            Check(territory.Generate(width, height, 66319, ids, land, terrain),
+                "Endgame test continent generates");
+
+            for (int i = 1; i < ids.Count; i++)
+            {
+                PrototypeTerritoryTile capital = FindCapital(territory, ids[i]);
+                if (capital != null)
+                {
+                    capital.ownerFactionId = string.Empty;
+                    capital.isCapital = false;
+                    capital.settlementId = string.Empty;
+                }
+                territory.eliminatedFactionIds.Add(ids[i]);
+                hierarchy.MarkEliminated(ids[i]);
+            }
+
+            Check(PlaceSettlement(territory, "PLAYER", 0) &&
+                PlaceSettlement(territory, "PLAYER", 1) &&
+                PlaceSettlement(territory, "PLAYER", 2) &&
+                PlaceSettlement(territory, "PLAYER", 3),
+                "Player coalition can establish settlements in all four climate bands");
+            var armies = new PrototypeCampaignArmySystem();
+            armies.Initialize(hierarchy, territory);
+            var victoryState = new PrototypeCampaignEndgameState();
+            bool victory = PrototypeCampaignEndgameRules.Evaluate(
+                territory, hierarchy, armies, victoryState, 240);
+            Check(victory && victoryState.outcome == PrototypeCampaignOutcome.Victory &&
+                victoryState.endTurn == 240,
+                "King with all climate zones and no hostile realm achieves continental hegemony");
+
+            var incomplete = new PrototypeCampaignEndgameState();
+            var incompleteHierarchy = new PrototypeFactionHierarchy();
+            incompleteHierarchy.CreateStartingFactions(45);
+            incompleteHierarchy.SetFactionProgress("PLAYER", 8, 2, 1200, 5, 2);
+            var incompleteTerritory = new PrototypeTerritoryWorld();
+            Check(incompleteTerritory.Generate(width, height, 66320, ids, land, terrain),
+                "Incomplete-hegemony test world generates");
+            Check(!PrototypeCampaignEndgameRules.Evaluate(incompleteTerritory,
+                incompleteHierarchy, new PrototypeCampaignArmySystem(), incomplete, 100) &&
+                incomplete.outcome == PrototypeCampaignOutcome.InProgress,
+                "Kingdom cannot win while hostile sovereigns retain land");
+
+            var defeatHierarchy = new PrototypeFactionHierarchy();
+            defeatHierarchy.CreateStartingFactions(45);
+            var defeatTerritory = new PrototypeTerritoryWorld();
+            Check(defeatTerritory.Generate(width, height, 66321, ids, land, terrain),
+                "Defeat test world generates");
+            PrototypeTerritoryTile playerCapital = FindCapital(defeatTerritory, "PLAYER");
+            if (playerCapital != null)
+            {
+                playerCapital.ownerFactionId = string.Empty;
+                playerCapital.isCapital = false;
+                playerCapital.settlementId = string.Empty;
+            }
+            defeatTerritory.eliminatedFactionIds.Add("PLAYER");
+            defeatHierarchy.MarkEliminated("PLAYER");
+            var defeatState = new PrototypeCampaignEndgameState();
+            bool defeat = PrototypeCampaignEndgameRules.Evaluate(
+                defeatTerritory, defeatHierarchy, new PrototypeCampaignArmySystem(), defeatState, 101);
+            Check(defeat && defeatState.outcome == PrototypeCampaignOutcome.Defeat,
+                "Loss of the player's final holding ends the campaign in defeat");
+        }
+
+        private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
+        {
+            for (int i = 0; i < world.tiles.Count; i++)
+                if (world.tiles[i] != null && world.tiles[i].isCapital &&
+                    world.tiles[i].ownerFactionId == factionId) return world.tiles[i];
+            return null;
+        }
+
+        private static bool PlaceSettlement(PrototypeTerritoryWorld world, string owner, int zone)
+        {
+            for (int z = 0; z < world.height; z++)
+            for (int x = 0; x < world.width; x++)
+            {
+                bool inZone = zone == 0 ? z < world.height / 3 && x >= world.width / 3 && x < world.width * 2 / 3 :
+                    zone == 1 ? z >= world.height * 2 / 3 && x >= world.width / 3 && x < world.width * 2 / 3 :
+                    zone == 2 ? x < world.width / 3 && z >= world.height / 3 && z < world.height * 2 / 3 :
+                    x >= world.width * 2 / 3 && z >= world.height / 3 && z < world.height * 2 / 3;
+                if (!inZone) continue;
+                PrototypeTerritoryTile tile = world.GetTile(x, z);
+                if (tile == null || !tile.isLand || tile.isCapital ||
+                    !string.IsNullOrEmpty(tile.ownerFactionId) ||
+                    !string.IsNullOrEmpty(tile.familyHeirloomId) ||
+                    !string.IsNullOrEmpty(tile.imperialHeirloomId)) continue;
+                tile.ownerFactionId = owner;
+                tile.settlementId = "TEST_" + owner + "_" + zone;
+                return true;
+            }
+            return false;
+        }
+
+        private static void Check(bool condition, string label)
+        {
+            if (!condition) Debug.LogError("ELDORIA ENDGAME CHECK FAILED: " + label);
+            else Debug.Log("ELDORIA ENDGAME CHECK PASSED: " + label);
+        }
+    }
+}

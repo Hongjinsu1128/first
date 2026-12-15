@@ -1,0 +1,1690 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Eldoria.WorldPrototype
+{
+    /// <summary>
+    /// First field-command prototype: select an army, then issue terrain-aware move orders.
+    /// A* routes across the generated terrain and avoids water and excessively steep cells.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class PrototypeArmyController : MonoBehaviour
+    {
+        [Min(1f)] public float moveSpeed = 8f;
+        [Min(1f)] public float selectionRadius = 5.5f;
+        [Range(24, 120)] public int pathGridResolution = 60;
+        [Min(0f)] public float maxWalkableSlope = 0.82f;
+        public Camera worldCamera;
+        public WorldPrototypeBootstrap worldBootstrap;
+
+        private const float SeaLevel = 0.12f;
+        private const float GroundClearance = 0.16f;
+        private bool selected;
+        private bool hasDestination;
+        private bool hasPendingCampaignAttack;
+        private int pendingCampaignAttackX;
+        private int pendingCampaignAttackZ;
+        private string status = "Select the army to begin.";
+        private readonly List<Vector3> route = new List<Vector3>();
+        private int routeIndex;
+        private Collider terrainCollider;
+        private string selectedCommand = "assault";
+        private string selectedDiplomacyTarget = string.Empty;
+        private enum CampaignScreenTab { Overview, Economy, Military, Diplomacy, Chronicle }
+        private CampaignScreenTab activeCampaignTab = CampaignScreenTab.Overview;
+        private Vector2 campaignScrollPosition;
+        private float nextRealmRosterRefreshTime;
+        private readonly Dictionary<string, int> realmRosterLand = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> realmRosterSettlements = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> realmRosterCapitals = new Dictionary<string, int>();
+        private static bool campaignStylesReady;
+        private static Texture2D campaignPanelTexture, campaignAccentTexture, campaignButtonTexture, campaignButtonHoverTexture;
+        private static GUIStyle campaignHeaderStyle, campaignSubheaderStyle, campaignSectionStyle;
+        private static GUIStyle campaignBodyStyle, campaignMutedStyle, campaignStatusStyle;
+        private static GUIStyle campaignButtonStyle, campaignTabStyle, campaignActiveTabStyle;
+        private PrototypeForce playerForce = new PrototypeForce { spearman = 20, archer = 10, cavalry = 4, ram = 1, catapult = 1 };
+        private readonly List<string> battleLog = new List<string>();
+        private string lastBattleSummary = "No battles yet.";
+        public bool IsDefeated => playerForce == null || playerForce.Total <= 0;
+
+        public bool TryIssueMoveOrder(Vector3 destination, out string reason)
+        {
+            if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
+            if (worldBootstrap != null && !worldBootstrap.IsCampaignRunning())
+            {
+                reason = "The campaign has ended; field orders are disabled.";
+                return false;
+            }
+            if (IsDefeated)
+            {
+                reason = "The field army has no surviving units.";
+                return false;
+            }
+            if (float.IsNaN(destination.x) || float.IsNaN(destination.y) ||
+                float.IsNaN(destination.z) || float.IsInfinity(destination.x) ||
+                float.IsInfinity(destination.y) || float.IsInfinity(destination.z))
+            {
+                reason = "The selected destination is invalid.";
+                return false;
+            }
+            if (terrainCollider == null) FindTerrain();
+            if (terrainCollider == null || !BuildRoute(destination))
+            {
+                reason = "No safe land route to the selected tile.";
+                return false;
+            }
+            selected = true;
+            hasPendingCampaignAttack = false;
+            reason = "Marching to the selected friendly tile.";
+            status = reason;
+            return true;
+        }
+
+        public void SetCampaignPosition(Vector3 position)
+        {
+            transform.position = position;
+            hasDestination = false;
+            hasPendingCampaignAttack = false;
+            route.Clear();
+            routeIndex = 0;
+            status = "Army rallied at a friendly settlement.";
+        }
+
+        public void AddPlayerUnits(int spearmen, int archers, int cavalry, int rams, int catapults)
+        {
+            playerForce.spearman += Mathf.Max(0, spearmen);
+            playerForce.archer += Mathf.Max(0, archers);
+            playerForce.cavalry += Mathf.Max(0, cavalry);
+            playerForce.ram += Mathf.Max(0, rams);
+            playerForce.catapult += Mathf.Max(0, catapults);
+        }
+
+        public int GetStrategicMilitaryStrength()
+        {
+            return playerForce == null ? 0 :
+                playerForce.spearman + playerForce.archer + playerForce.cavalry * 2 +
+                playerForce.ram * 2 + playerForce.catapult * 3;
+        }
+
+        public PrototypeForce GetForceSnapshot()
+        {
+            return playerForce == null ? new PrototypeForce() : CopyForce(playerForce);
+        }
+
+        public void ApplyCampaignBattleLoss(float lossRatio, string battleSummary)
+        {
+            if (playerForce == null) return;
+            playerForce.ApplyLoss(lossRatio);
+            RecordCampaignDefenseResult((battleSummary ?? "Campaign defense resolved.") +
+                " | YOUR SURVIVORS " + playerForce.Total);
+        }
+
+        public void RecordCampaignDefenseResult(string battleSummary)
+        {
+            lastBattleSummary = battleSummary ?? "Campaign defense resolved.";
+            status = lastBattleSummary;
+            battleLog.Insert(0, lastBattleSummary);
+            if (battleLog.Count > 5) battleLog.RemoveAt(battleLog.Count - 1);
+        }
+
+        private void Start()
+        {
+            if (worldCamera == null) worldCamera = Camera.main;
+            if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
+            FindTerrain();
+        }
+
+        public void WriteSaveData(PrototypeWorldSaveData save)
+        {
+            if (save == null || playerForce == null) return;
+            save.hasArmyState = true;
+            save.armyPosition = transform.position;
+            save.hasArmyDestination = hasDestination && route.Count > 0 && routeIndex < route.Count;
+            save.armyDestination = save.hasArmyDestination ? route[route.Count - 1] : transform.position;
+            save.hasPendingCampaignAttack = save.hasArmyDestination && hasPendingCampaignAttack;
+            save.pendingCampaignAttackX = pendingCampaignAttackX;
+            save.pendingCampaignAttackZ = pendingCampaignAttackZ;
+            save.playerSpearman = playerForce.spearman;
+            save.playerArcher = playerForce.archer;
+            save.playerCavalry = playerForce.cavalry;
+            save.playerRam = playerForce.ram;
+            save.playerCatapult = playerForce.catapult;
+            save.selectedCommand = selectedCommand;
+            save.lastBattleSummary = lastBattleSummary;
+            save.battleLog = battleLog.ToArray();
+        }
+
+        public void ReadSaveData(PrototypeWorldSaveData save)
+        {
+            if (save == null || !save.hasArmyState) return;
+            playerForce = new PrototypeForce
+            {
+                spearman = Mathf.Max(0, save.playerSpearman),
+                archer = Mathf.Max(0, save.playerArcher),
+                cavalry = Mathf.Max(0, save.playerCavalry),
+                ram = Mathf.Max(0, save.playerRam),
+                catapult = Mathf.Max(0, save.playerCatapult)
+            };
+            transform.position = save.armyPosition;
+            selectedCommand = save.selectedCommand == "raid" || save.selectedCommand == "skirmish" ||
+                save.selectedCommand == "assault" || save.selectedCommand == "vassal_strike"
+                ? save.selectedCommand : "assault";
+            lastBattleSummary = string.IsNullOrEmpty(save.lastBattleSummary) ? "No battles yet." : save.lastBattleSummary;
+            battleLog.Clear();
+            if (save.battleLog != null)
+            {
+                for (int i = 0; i < save.battleLog.Length && i < 5; i++)
+                    if (!string.IsNullOrEmpty(save.battleLog[i])) battleLog.Add(save.battleLog[i]);
+            }
+            hasDestination = false;
+            hasPendingCampaignAttack = false;
+            route.Clear();
+            routeIndex = 0;
+            if (save.hasArmyDestination)
+            {
+                if (terrainCollider == null) FindTerrain();
+                if (BuildRoute(save.armyDestination))
+                {
+                    hasPendingCampaignAttack = save.hasPendingCampaignAttack;
+                    pendingCampaignAttackX = save.pendingCampaignAttackX;
+                    pendingCampaignAttackZ = save.pendingCampaignAttackZ;
+                    status = hasPendingCampaignAttack
+                        ? "Saved frontier attack restored. Resuming march."
+                        : "Saved army order restored. Resuming march.";
+                }
+                else
+                    status = "Saved army destination is no longer reachable; issue a new order.";
+            }
+        }
+
+        private void FindTerrain()
+        {
+            GameObject terrain = GameObject.Find("Continuous Terrain");
+            terrainCollider = terrain != null ? terrain.GetComponent<Collider>() : null;
+        }
+
+        private void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                SetSimulationSpeed(Time.timeScale > 0f ? 0f : 1f);
+                status = Time.timeScale > 0f ? "Simulation resumed." : "Simulation paused.";
+            }
+            if (Input.GetKeyDown(KeyCode.F5) ||
+                (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) &&
+                Input.GetKeyDown(KeyCode.S))
+            {
+                if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
+                status = worldBootstrap != null && worldBootstrap.SavePrototypeWorld()
+                    ? "Quick save completed."
+                    : "Quick save failed; previous save preserved.";
+            }
+            if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
+            if (worldBootstrap != null && playerForce != null)
+                worldBootstrap.SetPlayerFoodUpkeep(playerForce.spearman + playerForce.archer + playerForce.cavalry * 2 + playerForce.ram * 2 + playerForce.catapult * 3);
+            if (IsDefeated)
+            {
+                hasDestination = false;
+                status = "Your field army has been defeated.";
+                return;
+            }
+            if (worldCamera == null) worldCamera = Camera.main;
+            if (terrainCollider == null) FindTerrain();
+            if (worldBootstrap != null && !worldBootstrap.IsCampaignRunning()) return;
+            if (Input.GetKeyDown(KeyCode.Alpha1)) { selectedCommand = "raid"; status = "Command: Raid"; }
+            if (Input.GetKeyDown(KeyCode.Alpha2)) { selectedCommand = "skirmish"; status = "Command: Skirmish"; }
+            if (Input.GetKeyDown(KeyCode.Alpha3)) { selectedCommand = "assault"; status = "Command: Full assault"; }
+            if (Input.GetKeyDown(KeyCode.Alpha4)) { selectedCommand = "vassal_strike"; status = "Command: Vassal strike"; }
+            if (worldCamera == null || !Input.GetMouseButtonDown(0)) return;
+            Vector2 guiMouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+            if (GetCampaignPanelRect().Contains(guiMouse)) return;
+            PrototypeSettlementHud settlementHud = FindObjectOfType<PrototypeSettlementHud>();
+            if (settlementHud != null && settlementHud.IsPointerOverHud(guiMouse)) return;
+
+            Ray ray = worldCamera.ScreenPointToRay(Input.mousePosition);
+            if (!Physics.Raycast(ray, out RaycastHit hit, 1000f)) return;
+
+            PrototypeEnemyGarrison enemy = hit.collider.GetComponentInParent<PrototypeEnemyGarrison>();
+            if (enemy != null && selected)
+            {
+                if (worldBootstrap == null)
+                {
+                    status = "Campaign territory data is unavailable; the garrison cannot be engaged.";
+                    return;
+                }
+
+                enemy.factionId = worldBootstrap.ResolveGarrisonFactionId(enemy.factionId);
+                if (!worldBootstrap.IsPlayerAtWarWith(enemy.factionId))
+                {
+                    status = "Declare war on " + enemy.factionId + " in Diplomacy before attacking this garrison.";
+                    return;
+                }
+
+                int enemyTileX = Mathf.Clamp(
+                    Mathf.FloorToInt(enemy.transform.position.x / Mathf.Max(0.2f, worldBootstrap.cellSize)),
+                    0, Mathf.Max(0, worldBootstrap.GetCampaignTileWidth() - 1));
+                int enemyTileZ = Mathf.Clamp(
+                    Mathf.FloorToInt(enemy.transform.position.z / Mathf.Max(0.2f, worldBootstrap.cellSize)),
+                    0, Mathf.Max(0, worldBootstrap.GetCampaignTileHeight() - 1));
+                if (!worldBootstrap.IsPlayerBorderTile(enemy.factionId, enemyTileX, enemyTileZ))
+                {
+                    status = "Advance to an adjacent enemy frontier before engaging this garrison.";
+                    return;
+                }
+
+                Vector3 engagementDelta = enemy.transform.position - transform.position;
+                engagementDelta.y = 0f;
+                float engagementRange = Mathf.Max(selectionRadius, worldBootstrap.cellSize * 1.5f);
+                if (engagementDelta.sqrMagnitude > engagementRange * engagementRange)
+                {
+                    status = "Move the field army to this enemy frontier before engaging its garrison.";
+                    return;
+                }
+
+                ResolveEncounter(enemy);
+                return;
+            }
+
+            if (hit.collider == terrainCollider)
+            {
+                Vector3 clickedGround = hit.point;
+                if (worldBootstrap != null) worldBootstrap.SelectCampaignTile(clickedGround);
+                int tileX = worldBootstrap == null ? -1 :
+                    Mathf.Clamp(Mathf.FloorToInt(clickedGround.x / Mathf.Max(0.2f, worldBootstrap.cellSize)),
+                        0, Mathf.Max(0, worldBootstrap.GetCampaignTileWidth() - 1));
+                int tileZ = worldBootstrap == null ? -1 :
+                    Mathf.Clamp(Mathf.FloorToInt(clickedGround.z / Mathf.Max(0.2f, worldBootstrap.cellSize)),
+                        0, Mathf.Max(0, worldBootstrap.GetCampaignTileHeight() - 1));
+                string tileOwner = worldBootstrap == null ? string.Empty :
+                    worldBootstrap.GetSelectedTerritoryFactionId();
+
+                if (selected && !string.IsNullOrEmpty(tileOwner) && tileOwner != "PLAYER")
+                {
+                    if (!worldBootstrap.IsPlayerAtWarWith(tileOwner))
+                    {
+                        hasPendingCampaignAttack = false;
+                        status = "Declare war on " + tileOwner + " in Diplomacy before attacking.";
+                        return;
+                    }
+                    if (!worldBootstrap.IsPlayerBorderTile(tileOwner, tileX, tileZ))
+                    {
+                        hasPendingCampaignAttack = false;
+                        status = "Advance through adjacent frontier tiles before targeting this holding.";
+                        return;
+                    }
+                    pendingCampaignAttackX = tileX;
+                    pendingCampaignAttackZ = tileZ;
+                    int armyTileX = Mathf.FloorToInt(transform.position.x / Mathf.Max(0.2f, worldBootstrap.cellSize));
+                    int armyTileZ = Mathf.FloorToInt(transform.position.z / Mathf.Max(0.2f, worldBootstrap.cellSize));
+                    if (armyTileX == tileX && armyTileZ == tileZ)
+                    {
+                        hasPendingCampaignAttack = false;
+                        ResolveCampaignTileEncounter(tileX, tileZ);
+                        return;
+                    }
+                    hasPendingCampaignAttack = true;
+                    if (BuildRoute(new Vector3((tileX + 0.5f) * worldBootstrap.cellSize,
+                        clickedGround.y, (tileZ + 0.5f) * worldBootstrap.cellSize)))
+                        status = "Marching to the enemy frontier. The siege will resolve on arrival.";
+                    else
+                    {
+                        hasPendingCampaignAttack = false;
+                        status = "No safe land route to the enemy frontier.";
+                    }
+                    return;
+                }
+
+                if (!selected || Vector3.Distance(new Vector3(clickedGround.x, transform.position.y, clickedGround.z), transform.position) <= selectionRadius)
+                {
+                    if (Vector3.Distance(new Vector3(clickedGround.x, transform.position.y, clickedGround.z), transform.position) <= selectionRadius)
+                    {
+                        selected = true;
+                        status = "Army selected. Click friendly land to move or a hostile frontier to attack.";
+                    }
+                    else if (!selected) status = "Click near your army to select it.";
+                    return;
+                }
+
+                hasPendingCampaignAttack = false;
+                if (BuildRoute(hit.point))
+                    status = "A* route found. Moving to destination.";
+                else
+                    status = "No safe land route to that destination.";
+                return;
+            }
+
+            if (selected) status = "Orders must target visible land terrain.";
+        }
+
+        private void ResolveEncounter(PrototypeEnemyGarrison enemy)
+        {
+            if (enemy == null || IsDefeated) return;
+            if (enemy.captured)
+            {
+                status = "This outpost is already under your control.";
+                return;
+            }
+            if (worldBootstrap != null)
+            {
+                enemy.factionId = worldBootstrap.ResolveGarrisonFactionId(enemy.factionId);
+                if (!worldBootstrap.IsPlayerAtWarWith(enemy.factionId))
+                {
+                    status = "Declare war on " + enemy.factionId + " in Diplomacy before attacking this garrison.";
+                    return;
+                }
+            }
+            string combatTerrain = worldBootstrap != null
+                ? worldBootstrap.GetCombatTerrainAt(enemy.transform.position)
+                : "plains";
+            PrototypeForce attackingForce = CopyForce(playerForce);
+            List<PrototypeVassalDispatchRecord> vassalDispatches = null;
+            int supportingVassals = 0;
+            if (selectedCommand == "vassal_strike")
+            {
+                if (worldBootstrap == null || !worldBootstrap.CanPlayerCallVassalStrike())
+                {
+                    status = "A Grand Lord or King with direct vassals is required for a vassal strike.";
+                    return;
+                }
+                PrototypeForce support = worldBootstrap.PreparePlayerVassalStrike(enemy.factionId, out vassalDispatches);
+                if (vassalDispatches == null || vassalDispatches.Count == 0)
+                {
+                    status = "No loyal vassals answered the strike request.";
+                    return;
+                }
+                AddForce(attackingForce, support);
+                supportingVassals = vassalDispatches.Count;
+            }
+            PrototypeCombatResult result = PrototypeCombatRules.Resolve(
+                selectedCommand == "vassal_strike" ? "assault" : selectedCommand,
+                attackingForce, enemy.force, enemy.wallLevel, enemy.buildingLevel,
+                enemy.loyalty, combatTerrain, true);
+            playerForce.ApplyLoss(result.attackerLoss);
+            if (supportingVassals > 0)
+                worldBootstrap.ApplyPlayerVassalStrikeLosses(vassalDispatches, result.attackerLoss);
+            enemy.force.ApplyLoss(result.defenderLoss);
+            if (worldBootstrap != null && !string.IsNullOrEmpty(enemy.factionId))
+            {
+                int warScore = result.winner == "attacker" ? 10 : result.winner == "defender" ? -10 : 0;
+                if (warScore != 0) worldBootstrap.AddFactionWarScore("PLAYER", enemy.factionId, warScore);
+            }
+            enemy.wallLevel = Mathf.Max(0, enemy.wallLevel - result.wallReduction);
+            enemy.buildingLevel = Mathf.Max(0, enemy.buildingLevel - result.buildingDamage);
+            enemy.loyalty = Mathf.Clamp(enemy.loyalty + result.loyaltyDelta, 0, 100);
+            enemy.defeated = enemy.force.Total <= 0;
+            if (result.captured)
+            {
+                enemy.captured = true;
+                enemy.name = "Captured Outpost";
+                enemy.SetCapturedAppearance();
+                if (worldBootstrap != null)
+                {
+                    worldBootstrap.TryCaptureEnemyTerritory(enemy.factionId, enemy.transform.position);
+                }
+            }
+
+            string captureText = result.captured ? " | OUTPOST CAPTURED" : "";
+            status = selectedCommand.ToUpperInvariant() + ": " + result.winner +
+                     " | Our losses " + result.attackerLoss.ToString("P0") +
+                     " | Enemy losses " + result.defenderLoss.ToString("P0") + captureText;
+            if (enemy.defeated) status += " | Garrison defeated";
+
+            lastBattleSummary = (result.captured ? "OUTPOST CAPTURED" : "Encounter resolved") +
+                " — " + selectedCommand.ToUpperInvariant() + " / " + result.winner +
+                (supportingVassals > 0 ? " | VASSALS " + supportingVassals : "") +
+                " | Losses " + result.attackerLoss.ToString("P0") + " : " + result.defenderLoss.ToString("P0") +
+                " | Loyalty " + enemy.loyalty + " | Wall " + enemy.wallLevel + " | Building " + enemy.buildingLevel;
+            battleLog.Insert(0, lastBattleSummary);
+            if (battleLog.Count > 5) battleLog.RemoveAt(battleLog.Count - 1);
+        }
+
+        public void ResolveEnemyContact(PrototypeEnemyGarrison enemy)
+        {
+            if (enemy == null || enemy.captured || enemy.force.Total <= 0 || IsDefeated) return;
+            if (worldBootstrap != null)
+                enemy.factionId = worldBootstrap.ResolveGarrisonFactionId(enemy.factionId);
+            PrototypeForce defendingForce = CopyForce(playerForce);
+            List<PrototypeVassalDispatchRecord> defensiveVassals = null;
+            int supportingVassals = 0;
+            if (worldBootstrap != null && worldBootstrap.CanPlayerCallVassalStrike())
+            {
+                PrototypeForce support = worldBootstrap.PreparePlayerVassalStrike(enemy.factionId, out defensiveVassals);
+                if (defensiveVassals != null && defensiveVassals.Count > 0)
+                {
+                    AddForce(defendingForce, support);
+                    supportingVassals = defensiveVassals.Count;
+                }
+            }
+            PrototypeCombatResult result = PrototypeCombatRules.Resolve(
+                "assault", enemy.force, defendingForce, 0, 0, 100,
+                worldBootstrap != null ? worldBootstrap.GetCombatTerrainAt(transform.position) : "plains", true);
+            enemy.force.ApplyLoss(result.attackerLoss);
+            playerForce.ApplyLoss(result.defenderLoss);
+            if (supportingVassals > 0)
+                worldBootstrap.ApplyPlayerVassalStrikeLosses(defensiveVassals, result.defenderLoss);
+            if (worldBootstrap != null && !string.IsNullOrEmpty(enemy.factionId))
+            {
+                int warScore = result.winner == "attacker" ? 10 : result.winner == "defender" ? -10 : 0;
+                if (warScore != 0) worldBootstrap.AddFactionWarScore(enemy.factionId, "PLAYER", warScore);
+            }
+            enemy.defeated = enemy.force.Total <= 0;
+            status = "ENEMY ATTACK: " + result.winner + " | Our losses " +
+                result.defenderLoss.ToString("P0") + " | Enemy losses " + result.attackerLoss.ToString("P0") +
+                (supportingVassals > 0 ? " | VASSAL DEFENSE " + supportingVassals : "");
+            lastBattleSummary = status + " | Friendly survivors " + playerForce.Total;
+            battleLog.Insert(0, lastBattleSummary);
+            if (battleLog.Count > 5) battleLog.RemoveAt(battleLog.Count - 1);
+        }
+
+        private bool BuildRoute(Vector3 destination)
+        {
+            if (terrainCollider == null) return false;
+            Bounds bounds = terrainCollider.bounds;
+            int resolution = Mathf.Clamp(pathGridResolution, 24, 120);
+            float stepX = bounds.size.x / (resolution - 1);
+            float stepZ = bounds.size.z / (resolution - 1);
+            int count = resolution * resolution;
+            var heights = new float[count];
+            var walkable = new bool[count];
+            var gCost = new float[count];
+            var parent = new int[count];
+            var closed = new bool[count];
+            for (int i = 0; i < count; i++) { heights[i] = float.NegativeInfinity; gCost[i] = float.PositiveInfinity; parent[i] = -1; }
+
+            for (int z = 0; z < resolution; z++)
+            for (int x = 0; x < resolution; x++)
+            {
+                int index = z * resolution + x;
+                float wx = bounds.min.x + x * stepX;
+                float wz = bounds.min.z + z * stepZ;
+                if (SampleGround(wx, wz, out float groundY))
+                {
+                    heights[index] = groundY;
+                    float dx = SampleHeight(wx + stepX, wz, groundY) - groundY;
+                    float dz = SampleHeight(wx, wz + stepZ, groundY) - groundY;
+                    float slope = Mathf.Sqrt(dx * dx + dz * dz) / Mathf.Max(0.01f, Mathf.Min(stepX, stepZ));
+                    walkable[index] = groundY > SeaLevel && slope <= maxWalkableSlope;
+                }
+            }
+
+            int start = WorldToCell(transform.position, bounds, resolution);
+            int goal = WorldToCell(destination, bounds, resolution);
+            if (start < 0 || goal < 0 || !walkable[goal]) return false;
+            // Permit the army's current cell even if its footprint lies on a narrow slope.
+            walkable[start] = true;
+            var open = new List<int> { start };
+            gCost[start] = 0f;
+
+            while (open.Count > 0)
+            {
+                int bestAt = 0;
+                float bestScore = float.PositiveInfinity;
+                for (int i = 0; i < open.Count; i++)
+                {
+                    int candidate = open[i];
+                    float score = gCost[candidate] + Heuristic(candidate, goal, resolution);
+                    if (score < bestScore) { bestScore = score; bestAt = i; }
+                }
+
+                int current = open[bestAt];
+                open.RemoveAt(bestAt);
+                if (current == goal) break;
+                if (closed[current]) continue;
+                closed[current] = true;
+                int cx = current % resolution;
+                int cz = current / resolution;
+
+                for (int oz = -1; oz <= 1; oz++)
+                for (int ox = -1; ox <= 1; ox++)
+                {
+                    if (ox == 0 && oz == 0) continue;
+                    int nx = cx + ox, nz = cz + oz;
+                    if (nx < 0 || nz < 0 || nx >= resolution || nz >= resolution) continue;
+                    int next = nz * resolution + nx;
+                    if (!walkable[next] || closed[next]) continue;
+                    if (ox != 0 && oz != 0 &&
+                        (!walkable[cz * resolution + nx] || !walkable[nz * resolution + cx])) continue;
+
+                    float horizontal = (ox == 0 || oz == 0) ? 1f : 1.4142f;
+                    float rise = Mathf.Abs(heights[next] - heights[current]) / Mathf.Max(0.01f, Mathf.Min(stepX, stepZ));
+                    float cost = horizontal * (1f + rise * 2.4f);
+                    float tentative = gCost[current] + cost;
+                    if (tentative >= gCost[next]) continue;
+                    gCost[next] = tentative;
+                    parent[next] = current;
+                    if (!open.Contains(next)) open.Add(next);
+                }
+            }
+
+            if (goal != start && parent[goal] < 0) return false;
+            var reversed = new List<int>();
+            int cursor = goal;
+            reversed.Add(cursor);
+            while (cursor != start)
+            {
+                cursor = parent[cursor];
+                if (cursor < 0 || reversed.Count > count) return false;
+                reversed.Add(cursor);
+            }
+            reversed.Reverse();
+
+            route.Clear();
+            for (int i = 0; i < reversed.Count; i++)
+            {
+                int cell = reversed[i];
+                int x = cell % resolution, z = cell / resolution;
+                Vector3 point = new Vector3(bounds.min.x + x * stepX, heights[cell] + GroundClearance,
+                    bounds.min.z + z * stepZ);
+                if (i == 0 || i == reversed.Count - 1 || Vector3.Distance(route[route.Count - 1], point) >= Mathf.Min(stepX, stepZ) * 2.2f)
+                    route.Add(point);
+            }
+            if (route.Count == 0 || Vector3.Distance(route[route.Count - 1], destination) > Mathf.Min(stepX, stepZ) * 1.5f)
+                route.Add(new Vector3(destination.x, destination.y + GroundClearance, destination.z));
+            routeIndex = route.Count > 1 ? 1 : 0;
+            hasDestination = true;
+            return true;
+        }
+
+        private bool SampleGround(float x, float z, out float y)
+        {
+            Ray ray = new Ray(new Vector3(x, terrainCollider.bounds.max.y + 50f, z), Vector3.down);
+            if (terrainCollider.Raycast(ray, out RaycastHit hit, terrainCollider.bounds.size.y + 100f))
+            {
+                y = hit.point.y;
+                return true;
+            }
+            y = 0f;
+            return false;
+        }
+
+        private float SampleHeight(float x, float z, float fallback)
+        {
+            return SampleGround(x, z, out float y) ? y : fallback;
+        }
+
+        private static int WorldToCell(Vector3 point, Bounds bounds, int resolution)
+        {
+            if (!bounds.Contains(new Vector3(point.x, bounds.center.y, point.z))) return -1;
+            float nx = Mathf.Clamp01((point.x - bounds.min.x) / Mathf.Max(0.01f, bounds.size.x));
+            float nz = Mathf.Clamp01((point.z - bounds.min.z) / Mathf.Max(0.01f, bounds.size.z));
+            int x = Mathf.Clamp(Mathf.RoundToInt(nx * (resolution - 1)), 0, resolution - 1);
+            int z = Mathf.Clamp(Mathf.RoundToInt(nz * (resolution - 1)), 0, resolution - 1);
+            return z * resolution + x;
+        }
+
+        private static float Heuristic(int a, int b, int resolution)
+        {
+            int dx = Mathf.Abs(a % resolution - b % resolution);
+            int dz = Mathf.Abs(a / resolution - b / resolution);
+            return Mathf.Max(dx, dz) + (1.4142f - 1f) * Mathf.Min(dx, dz);
+        }
+
+        private void LateUpdate()
+        {
+            if (!hasDestination || route.Count == 0 || routeIndex >= route.Count) return;
+            Vector3 target = route[routeIndex];
+            Vector3 next = Vector3.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime);
+            if (SampleGround(next.x, next.z, out float groundY)) next.y = groundY + GroundClearance;
+            transform.position = next;
+            Vector3 flatDelta = new Vector3(target.x - next.x, 0f, target.z - next.z);
+            if (flatDelta.sqrMagnitude < 0.7f * 0.7f)
+            {
+                routeIndex++;
+                if (routeIndex >= route.Count)
+                {
+                    hasDestination = false;
+                    status = "Army arrived.";
+                    if (hasPendingCampaignAttack)
+                    {
+                        int targetX = pendingCampaignAttackX, targetZ = pendingCampaignAttackZ;
+                        hasPendingCampaignAttack = false;
+                        ResolveCampaignTileEncounter(targetX, targetZ);
+                    }
+                }
+            }
+            Vector3 direction = new Vector3(target.x - transform.position.x, 0f, target.z - transform.position.z);
+            if (direction.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 5f);
+        }
+
+        private void ResolveCampaignTileEncounter(int tileX, int tileZ)
+        {
+            if (worldBootstrap == null || playerForce == null || IsDefeated) return;
+            PrototypeTerritoryTile tile = worldBootstrap.GetCampaignTile(tileX, tileZ);
+            if (tile == null || string.IsNullOrEmpty(tile.ownerFactionId) ||
+                tile.ownerFactionId == "PLAYER" || !worldBootstrap.IsPlayerAtWarWith(tile.ownerFactionId) ||
+                !worldBootstrap.IsPlayerBorderTile(tile.ownerFactionId, tileX, tileZ))
+            {
+                status = "The selected frontier is no longer a valid war target.";
+                return;
+            }
+
+            string targetFaction = tile.ownerFactionId;
+            PrototypeForce attackingForce = CopyForce(playerForce);
+            List<PrototypeVassalDispatchRecord> vassalDispatches = null;
+            int supportingVassals = 0;
+            if (selectedCommand == "vassal_strike")
+            {
+                if (!worldBootstrap.CanPlayerCallVassalStrike())
+                {
+                    status = "A Grand Lord or King with direct vassals is required for a vassal strike.";
+                    return;
+                }
+                PrototypeForce support = worldBootstrap.PreparePlayerVassalStrike(targetFaction, out vassalDispatches);
+                if (vassalDispatches == null || vassalDispatches.Count == 0)
+                {
+                    status = "No loyal vassals answered the strike request.";
+                    return;
+                }
+                AddForce(attackingForce, support);
+                supportingVassals = vassalDispatches.Count;
+            }
+
+            PrototypeForce enemyArmyForce = worldBootstrap.GetCampaignArmyForceSnapshot(
+                targetFaction, tileX, tileZ);
+            PrototypeForce defenderForce = new PrototypeForce {
+                spearman=tile.garrisonSpearmen + (enemyArmyForce == null ? 0 : enemyArmyForce.spearman),
+                archer=tile.garrisonArchers + (enemyArmyForce == null ? 0 : enemyArmyForce.archer),
+                cavalry=enemyArmyForce == null ? 0 : enemyArmyForce.cavalry,
+                ram=enemyArmyForce == null ? 0 : enemyArmyForce.ram,
+                catapult=enemyArmyForce == null ? 0 : enemyArmyForce.catapult
+            };
+            string terrain = worldBootstrap.GetCombatTerrainAt(transform.position);
+            bool assault = selectedCommand == "assault" || selectedCommand == "vassal_strike";
+            PrototypeCombatResult result = PrototypeCombatRules.Resolve(
+                selectedCommand == "vassal_strike" ? "assault" : selectedCommand,
+                attackingForce, defenderForce, tile.wallLevel, tile.buildingLevel,
+                tile.loyalty, terrain, tile.garrisonSpearmen + tile.garrisonArchers > 0);
+            playerForce.ApplyLoss(result.attackerLoss);
+            if (supportingVassals > 0)
+                worldBootstrap.ApplyPlayerVassalStrikeLosses(vassalDispatches, result.attackerLoss);
+            defenderForce.ApplyLoss(result.defenderLoss);
+            int garrisonBefore = tile.garrisonSpearmen + tile.garrisonArchers;
+            tile.garrisonSpearmen = Mathf.RoundToInt(tile.garrisonSpearmen * (1f - result.defenderLoss));
+            tile.garrisonArchers = Mathf.RoundToInt(tile.garrisonArchers * (1f - result.defenderLoss));
+            if (enemyArmyForce != null)
+                worldBootstrap.ApplyCampaignArmyCasualties(targetFaction, result.defenderLoss);
+
+            if (assault)
+            {
+                tile.wallLevel = Mathf.Max(0, tile.wallLevel - result.wallReduction);
+                tile.buildingLevel = Mathf.Max(0, tile.buildingLevel - result.buildingDamage);
+            }
+            if (assault || selectedCommand == "skirmish")
+                tile.loyalty = Mathf.Clamp(tile.loyalty + result.loyaltyDelta, 0, 100);
+
+            int campaignWarScore = result.winner == "attacker" ? 10 :
+                result.winner == "defender" ? -10 : 0;
+            if (campaignWarScore != 0)
+                worldBootstrap.AddFactionWarScore("PLAYER", targetFaction, campaignWarScore);
+
+            string lootText = string.Empty;
+            if (selectedCommand == "raid" && result.winner == "attacker")
+            {
+                PrototypeResourceBundle loot;
+                if (worldBootstrap.TryPlunderFactionResources(targetFaction, 0.15f, out loot))
+                    lootText = " | LOOT W" + loot.wood + " S" + loot.stone + " I" +
+                        loot.iron + " F" + loot.food + " G" + loot.gold;
+            }
+
+            string captureText = string.Empty;
+            if (assault && result.captured && result.winner == "attacker")
+            {
+                string captureMessage;
+                if (worldBootstrap.TryCaptureCampaignTile(targetFaction, tileX, tileZ, out captureMessage))
+                {
+                    captureText = " | " + captureMessage;
+                    hasDestination = false;
+                    route.Clear();
+                    routeIndex = 0;
+                }
+            }
+
+            worldBootstrap.SelectCampaignTile(transform.position);
+            int garrisonSurvivors = tile.garrisonSpearmen + tile.garrisonArchers;
+            int garrisonCasualties = Mathf.Max(0, garrisonBefore - garrisonSurvivors);
+            string summary = selectedCommand.ToUpperInvariant() + " vs " + targetFaction +
+                " — " + result.winner.ToUpperInvariant() +
+                " / OUR LOSSES " + result.attackerLoss.ToString("P0") +
+                " / GARRISON -" + garrisonCasualties + " (" + garrisonSurvivors + " REMAIN)" +
+                " / GARRISON LOSSES " + result.defenderLoss.ToString("P0") +
+                " / LOYALTY " + tile.loyalty + lootText + captureText;
+            status = summary;
+            RecordCampaignDefenseResult(summary);
+            worldBootstrap.RecordPlayerCampaignEvent(summary);
+
+            if (string.IsNullOrEmpty(captureText) && !IsDefeated)
+            {
+                hasDestination = false;
+                route.Clear();
+                routeIndex = 0;
+                Vector3 retreat = worldBootstrap.GetNearestPlayerOwnedWorldPosition(transform.position);
+                if (Vector3.Distance(retreat, transform.position) > worldBootstrap.cellSize * 0.5f && BuildRoute(retreat))
+                    status += " / WITHDRAWING TO FRIENDLY LAND";
+            }
+        }
+
+        private void SetCommand(string command)
+        {
+            selectedCommand = command;
+            status = "Command selected: " + command.ToUpperInvariant() + ". Select a hostile frontier tile or garrison.";
+        }
+
+        private static PrototypeForce CopyForce(PrototypeForce source)
+        {
+            return new PrototypeForce {
+                spearman=source.spearman, archer=source.archer, cavalry=source.cavalry,
+                ram=source.ram, catapult=source.catapult
+            };
+        }
+
+        private static void AddForce(PrototypeForce target, PrototypeForce addition)
+        {
+            if (target == null || addition == null) return;
+            target.spearman += addition.spearman;
+            target.archer += addition.archer;
+            target.cavalry += addition.cavalry;
+            target.ram += addition.ram;
+            target.catapult += addition.catapult;
+        }
+
+        private void BuildIndustry(string industry)
+        {
+            if (worldBootstrap == null) return;
+            worldBootstrap.TryBuildRegionalIndustry(transform.position, industry, out string message);
+            status = message;
+        }
+
+        private Rect GetCampaignPanelRect()
+        {
+            float width = Mathf.Min(610f, Mathf.Max(320f, Screen.width - 24f));
+            float height = Mathf.Min(900f, Mathf.Max(420f, Screen.height - 24f));
+            return new Rect(12f, 12f, width, height);
+        }
+
+        private static Texture2D MakeCampaignTexture(Color color)
+        {
+            var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            texture.SetPixel(0, 0, color);
+            texture.Apply();
+            texture.hideFlags = HideFlags.HideAndDontSave;
+            return texture;
+        }
+
+        private static void EnsureCampaignStyles()
+        {
+            if (campaignStylesReady) return;
+            campaignPanelTexture = MakeCampaignTexture(new Color(0.035f, 0.052f, 0.068f, 0.96f));
+            campaignAccentTexture = MakeCampaignTexture(new Color(0.72f, 0.54f, 0.27f, 1f));
+            campaignButtonTexture = MakeCampaignTexture(new Color(0.105f, 0.14f, 0.16f, 1f));
+            campaignButtonHoverTexture = MakeCampaignTexture(new Color(0.19f, 0.23f, 0.22f, 1f));
+            campaignHeaderStyle = new GUIStyle(GUI.skin.label) { fontSize=23, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleLeft };
+            campaignHeaderStyle.normal.textColor = new Color(0.91f, 0.84f, 0.68f);
+            campaignSubheaderStyle = new GUIStyle(GUI.skin.label) { fontSize=10, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleLeft };
+            campaignSubheaderStyle.normal.textColor = new Color(0.55f, 0.65f, 0.66f);
+            campaignSectionStyle = new GUIStyle(GUI.skin.label) { fontSize=14, fontStyle=FontStyle.Bold, wordWrap=true, margin=new RectOffset(0,0,10,4) };
+            campaignSectionStyle.normal.textColor = new Color(0.84f, 0.72f, 0.48f);
+            campaignBodyStyle = new GUIStyle(GUI.skin.label) { fontSize=12, wordWrap=true, richText=true, margin=new RectOffset(2,2,3,4) };
+            campaignBodyStyle.normal.textColor = new Color(0.83f, 0.87f, 0.86f);
+            campaignMutedStyle = new GUIStyle(campaignBodyStyle) { fontSize=10 };
+            campaignMutedStyle.normal.textColor = new Color(0.55f, 0.65f, 0.66f);
+            campaignStatusStyle = new GUIStyle(campaignBodyStyle) { fontSize=11, wordWrap=true, padding=new RectOffset(9,9,7,7) };
+            campaignStatusStyle.normal.background = campaignButtonTexture;
+            campaignStatusStyle.normal.textColor = new Color(0.93f, 0.86f, 0.68f);
+            campaignButtonStyle = new GUIStyle(GUI.skin.button) { fontSize=11, fontStyle=FontStyle.Bold, fixedHeight=30, padding=new RectOffset(7,7,4,4) };
+            campaignButtonStyle.normal.background = campaignButtonTexture;
+            campaignButtonStyle.hover.background = campaignButtonHoverTexture;
+            campaignButtonStyle.active.background = campaignAccentTexture;
+            campaignButtonStyle.normal.textColor = new Color(0.88f, 0.90f, 0.86f);
+            campaignButtonStyle.hover.textColor = Color.white;
+            campaignTabStyle = new GUIStyle(campaignButtonStyle) { fixedHeight=34, fontSize=10 };
+            campaignActiveTabStyle = new GUIStyle(campaignTabStyle);
+            campaignActiveTabStyle.normal.background = campaignAccentTexture;
+            campaignActiveTabStyle.normal.textColor = new Color(0.08f, 0.09f, 0.08f);
+            campaignStylesReady = true;
+        }
+
+        private void OnGUI()
+        {
+            EnsureCampaignStyles();
+            Rect panel = GetCampaignPanelRect();
+            GUI.BeginGroup(panel);
+            GUI.DrawTexture(new Rect(0, 0, panel.width, panel.height), campaignPanelTexture);
+            GUI.DrawTexture(new Rect(0, 0, 4, panel.height), campaignAccentTexture);
+            GUILayout.BeginArea(new Rect(18, 12, panel.width - 34, panel.height - 24));
+            GUILayout.BeginVertical();
+            GUILayout.Label("ELDORIA", campaignHeaderStyle, GUILayout.Height(30));
+            GUILayout.Label("THE CONTINENTAL REALM  /  GRAND STRATEGY", campaignSubheaderStyle, GUILayout.Height(17));
+            GUILayout.Space(7);
+            GUI.DrawTexture(new Rect(0, 56, panel.width - 54, 2), campaignAccentTexture);
+            GUILayout.Space(8);
+            if (worldBootstrap != null)
+                GUILayout.Label(worldBootstrap.GetFactionHierarchySummary().Replace("\n", "   •   "), campaignMutedStyle, GUILayout.MinHeight(24));
+            GUILayout.Label(status, campaignStatusStyle, GUILayout.MinHeight(34));
+            GUILayout.Space(7);
+            GUILayout.BeginHorizontal();
+            DrawCampaignTabButton("OVERVIEW", CampaignScreenTab.Overview);
+            DrawCampaignTabButton("ECONOMY", CampaignScreenTab.Economy);
+            DrawCampaignTabButton("MILITARY", CampaignScreenTab.Military);
+            DrawCampaignTabButton("DIPLOMACY", CampaignScreenTab.Diplomacy);
+            DrawCampaignTabButton("CHRONICLE", CampaignScreenTab.Chronicle);
+            GUILayout.EndHorizontal();
+            GUILayout.Space(7);
+            float scrollHeight = Mathf.Max(170f, panel.height - 230f);
+            campaignScrollPosition = GUILayout.BeginScrollView(campaignScrollPosition, false, true, GUILayout.Height(scrollHeight));
+            switch (activeCampaignTab)
+            {
+                case CampaignScreenTab.Overview: DrawOverviewTab(); break;
+                case CampaignScreenTab.Economy: DrawEconomyTab(); break;
+                case CampaignScreenTab.Military: DrawMilitaryTab(); break;
+                case CampaignScreenTab.Diplomacy: DrawDiplomacyTab(); break;
+                case CampaignScreenTab.Chronicle: DrawChronicleTab(); break;
+            }
+            GUILayout.EndScrollView();
+            GUILayout.Space(8);
+            GUI.DrawTexture(new Rect(0, 0, panel.width - 54, 1), campaignAccentTexture);
+            GUILayout.Space(5);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("WORLD  " + (Time.timeScale <= 0f ? "PAUSED" : Time.timeScale.ToString("0.#") + "x"),
+                campaignMutedStyle, GUILayout.Width(95));
+            if (GUILayout.Button("Ⅱ", campaignButtonStyle, GUILayout.Width(42))) SetSimulationSpeed(0f);
+            if (GUILayout.Button("1x", campaignButtonStyle, GUILayout.Width(42))) SetSimulationSpeed(1f);
+            if (GUILayout.Button("2x", campaignButtonStyle, GUILayout.Width(42))) SetSimulationSpeed(2f);
+            if (GUILayout.Button("3x", campaignButtonStyle, GUILayout.Width(42))) SetSimulationSpeed(3f);
+            GUILayout.FlexibleSpace();
+            GUILayout.Label("SPACE  PAUSE   /   F5  QUICK SAVE", campaignMutedStyle, GUILayout.Width(190));
+            GUILayout.EndHorizontal();
+            GUILayout.EndVertical();
+            GUILayout.EndArea();
+            GUI.EndGroup();
+        }
+
+        private void DrawCampaignTabButton(string label, CampaignScreenTab tab)
+        {
+            GUIStyle style = activeCampaignTab == tab ? campaignActiveTabStyle : campaignTabStyle;
+            if (GUILayout.Button(label, style, GUILayout.ExpandWidth(true)))
+            {
+                activeCampaignTab = tab;
+                campaignScrollPosition = Vector2.zero;
+            }
+        }
+
+        private void DrawOverviewTab()
+        {
+            GUILayout.Label("REALM STATUS", campaignSectionStyle);
+            if (worldBootstrap == null) { GUILayout.Label("Campaign world is unavailable.", campaignBodyStyle); return; }
+            GUILayout.Label(worldBootstrap.GetCampaignEndgameSummary(), campaignStatusStyle);
+            GUILayout.Label(worldBootstrap.GetPlayerClimateCoverage(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetTerritoryWorldSummary(), campaignBodyStyle);
+            GUILayout.Label("SELECTED LAND  /  " + worldBootstrap.GetSelectedTerritorySummary(), campaignBodyStyle);
+            GUILayout.Label("MAP KEY  /  Castle: capital  •  House: settlement  •  Banner: field army  •  Colored frontier: faction border", campaignMutedStyle);
+            GUILayout.Label(worldBootstrap.GetFactionHierarchySummary(), campaignBodyStyle);
+            DrawRealmRoster();
+            GUILayout.Label(worldBootstrap.GetAiNationSummary(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetWarSystemSummary() + "  •  " + worldBootstrap.GetPlayerWarSummary(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetCampaignDiagnosticsSummary(), campaignMutedStyle);
+            GUILayout.Label(worldBootstrap.GetPlayerVassalSummary(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetPlayerDiplomacySummary(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
+            GUILayout.Label("YOUR FIELD FORCE", campaignSectionStyle);
+            GUILayout.Label("Spearmen " + playerForce.spearman + "   Archers " + playerForce.archer +
+                "   Cavalry " + playerForce.cavalry + "\nRams " + playerForce.ram + "   Catapults " + playerForce.catapult, campaignBodyStyle);
+            GUILayout.Label("SELECTED ORDER  " + selectedCommand.ToUpperInvariant(), campaignMutedStyle);
+        }
+
+        private void DrawRealmRoster()
+        {
+            if (worldBootstrap == null) return;
+            PrototypeFactionHierarchy hierarchy = worldBootstrap.GetFactionHierarchy();
+            if (hierarchy == null) return;
+
+            if (Time.unscaledTime >= nextRealmRosterRefreshTime)
+            {
+                realmRosterLand.Clear();
+                realmRosterSettlements.Clear();
+                realmRosterCapitals.Clear();
+                int width = worldBootstrap.GetCampaignTileWidth();
+                int height = worldBootstrap.GetCampaignTileHeight();
+                for (int z = 0; z < height; z++)
+                for (int x = 0; x < width; x++)
+                {
+                    PrototypeTerritoryTile tile = worldBootstrap.GetCampaignTile(x, z);
+                    if (tile == null || string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                    string owner = tile.ownerFactionId;
+                    int count;
+                    realmRosterLand.TryGetValue(owner, out count);
+                    realmRosterLand[owner] = count + 1;
+                    if (!string.IsNullOrEmpty(tile.settlementId))
+                    {
+                        realmRosterSettlements.TryGetValue(owner, out count);
+                        realmRosterSettlements[owner] = count + 1;
+                    }
+                    if (tile.isCapital)
+                    {
+                        realmRosterCapitals.TryGetValue(owner, out count);
+                        realmRosterCapitals[owner] = count + 1;
+                    }
+                }
+                nextRealmRosterRefreshTime = Time.unscaledTime + 0.5f;
+            }
+
+            GUILayout.Space(5);
+            GUILayout.Label("REALM ROSTER  /  LIVE TERRITORY", campaignSectionStyle);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("FACTION", campaignMutedStyle, GUILayout.Width(105f));
+            GUILayout.Label("RANK", campaignMutedStyle, GUILayout.Width(72f));
+            GUILayout.Label("POLITICAL STATUS", campaignMutedStyle, GUILayout.Width(145f));
+            GUILayout.Label("LAND", campaignMutedStyle, GUILayout.Width(38f));
+            GUILayout.Label("SITES", campaignMutedStyle, GUILayout.Width(42f));
+            GUILayout.Label("CAP", campaignMutedStyle, GUILayout.Width(32f));
+            GUILayout.EndHorizontal();
+            IReadOnlyList<PrototypeFaction> factions = hierarchy.Factions;
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction faction = factions[i];
+                if (faction == null) continue;
+                int land, settlements, capitals;
+                realmRosterLand.TryGetValue(faction.factionId, out land);
+                realmRosterSettlements.TryGetValue(faction.factionId, out settlements);
+                realmRosterCapitals.TryGetValue(faction.factionId, out capitals);
+                string politicalStatus = faction.isEliminated ? "ELIMINATED" :
+                    string.IsNullOrEmpty(faction.overlordId) ? "INDEPENDENT" : "VASSAL OF " + faction.overlordId;
+                string identity = faction.isPlayer ? "★ PLAYER" : faction.factionId;
+                GUIStyle rowStyle = faction.isEliminated ? campaignMutedStyle :
+                    faction.isPlayer ? campaignStatusStyle : campaignBodyStyle;
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(identity, rowStyle, GUILayout.Width(105f));
+                GUILayout.Label(faction.rank.ToString().ToUpperInvariant(), rowStyle, GUILayout.Width(72f));
+                GUILayout.Label(politicalStatus, rowStyle, GUILayout.Width(145f));
+                GUILayout.Label(land.ToString(), rowStyle, GUILayout.Width(38f));
+                GUILayout.Label(settlements.ToString(), rowStyle, GUILayout.Width(42f));
+                GUILayout.Label(capitals.ToString(), rowStyle, GUILayout.Width(32f));
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.Label("LAND = owned map tiles  /  SITES = placed settlements  /  CAP = capital sites",
+                campaignMutedStyle);
+        }
+
+        private void DrawEconomyTab()
+        {
+            if (worldBootstrap == null) return;
+            GUILayout.Label("TREASURY & PRODUCTION", campaignSectionStyle);
+            GUILayout.Label(worldBootstrap.GetPrototypeEconomySummary(), campaignBodyStyle);
+            GUILayout.Label("CURRENT PROVINCE", campaignSectionStyle);
+            GUILayout.Label(worldBootstrap.GetRegionalIndustrySummaryAt(transform.position), campaignBodyStyle);
+            GUILayout.Label("SETTLEMENT WORKS", campaignSectionStyle);
+            GUILayout.Label("Found a permanent settlement on an unbuilt tile in your connected realm. Cost: W60 / S30 / G40.", campaignMutedStyle);
+            if (GUILayout.Button("Found Settlement", campaignButtonStyle))
+            {
+                string reason;
+                bool founded = worldBootstrap.TryEstablishPlayerSettlement(out reason);
+                status = reason;
+            }
+            GUILayout.Label("DEVELOPMENT", campaignSectionStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Farm", campaignButtonStyle)) BuildIndustry("farm");
+            if (GUILayout.Button("Lumber", campaignButtonStyle)) BuildIndustry("lumber");
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Quarry", campaignButtonStyle)) BuildIndustry("quarry");
+            if (GUILayout.Button("Mine", campaignButtonStyle)) BuildIndustry("mine");
+            if (GUILayout.Button("Market", campaignButtonStyle)) BuildIndustry("market");
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Industry only produces while you hold land in that province.", campaignMutedStyle);
+            GUILayout.Label("CAMPAIGN SAVE", campaignSectionStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Save World", campaignButtonStyle))
+            {
+                status = worldBootstrap.SavePrototypeWorld()
+                    ? "Campaign saved to this device."
+                    : "Save failed. The previous campaign file was preserved.";
+            }
+            if (GUILayout.Button("Load World", campaignButtonStyle))
+                status = worldBootstrap.LoadPrototypeWorld() ? "Saved world loaded." : "No valid saved world found.";
+            GUILayout.EndHorizontal();
+        }
+
+        private void DrawMilitaryTab()
+        {
+            GUILayout.Label("FIELD COMMAND", campaignSectionStyle);
+            GUILayout.Label("Select a tile on the map, then issue a march order here. For hostile territory, declare war first and click a bordering enemy tile.", campaignMutedStyle);
+            if (worldBootstrap != null)
+            {
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("March to Selected Friendly Tile", campaignButtonStyle))
+                {
+                    string reason;
+                    worldBootstrap.TryMovePlayerArmyToSelectedTile(out reason);
+                    status = reason;
+                }
+                if (GUILayout.Button("Select Army", campaignButtonStyle))
+                {
+                    selected = true;
+                    status = "Field army selected. Choose a destination on the map.";
+                }
+                GUILayout.EndHorizontal();
+                GUILayout.Label("SELECTED TILE  /  " + worldBootstrap.GetSelectedTerritorySummary(), campaignMutedStyle);
+            }
+            GUILayout.Label("YOUR FIELD ARMY  S:" + playerForce.spearman + "  A:" + playerForce.archer +
+                "  C:" + playerForce.cavalry + "  R:" + playerForce.ram + "  T:" + playerForce.catapult, campaignBodyStyle);
+            if (worldBootstrap != null)
+            {
+                GUILayout.Label("REALM MILITARY POWER  " + worldBootstrap.GetPlayerTotalMilitaryStrength() +
+                    "  |  GARRISON " + worldBootstrap.GetPlayerGarrisonMilitaryStrength() +
+                    "  |  FORTIFICATIONS " + worldBootstrap.GetPlayerFortificationRating(), campaignBodyStyle);
+                GUILayout.Label("Garrisons defend their own settlements; only the field army marches and campaigns.", campaignMutedStyle);
+                GUILayout.Label(worldBootstrap.GetFactionMilitaryComparisonSummary(12), campaignBodyStyle);
+            }
+            GUILayout.Label("BATTLE ORDER", campaignSectionStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(selectedCommand == "raid" ? "Raid ✓" : "1 Raid", campaignButtonStyle)) SetCommand("raid");
+            if (GUILayout.Button(selectedCommand == "skirmish" ? "Skirmish ✓" : "2 Skirmish", campaignButtonStyle)) SetCommand("skirmish");
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(selectedCommand == "assault" ? "Assault ✓" : "3 Assault", campaignButtonStyle)) SetCommand("assault");
+            GUI.enabled = worldBootstrap != null && worldBootstrap.CanPlayerCallVassalStrike();
+            if (GUILayout.Button(selectedCommand == "vassal_strike" ? "Vassal Strike ✓" : "4 Vassal Strike", campaignButtonStyle))
+                SetCommand("vassal_strike");
+            GUI.enabled = true;
+            GUILayout.EndHorizontal();
+            if (worldBootstrap != null)
+            {
+                GUILayout.Label("RECRUITMENT  /  RESOURCES", campaignSectionStyle);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Spearmen +10", campaignButtonStyle))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("spearmen", out reason); status = reason; }
+                if (GUILayout.Button("Archers +8", campaignButtonStyle))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("archers", out reason); status = reason; }
+                if (GUILayout.Button("Cavalry +4", campaignButtonStyle))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("cavalry", out reason); status = reason; }
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Battering Ram", campaignButtonStyle))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("ram", out reason); status = reason; }
+                if (GUILayout.Button("Trebuchet", campaignButtonStyle))
+                { string reason; worldBootstrap.TryRecruitPlayerUnit("catapult", out reason); status = reason; }
+                GUILayout.EndHorizontal();
+                GUILayout.Label("Recruitment consumes food and materials; food upkeep is charged each campaign hour.", campaignMutedStyle);
+                GUILayout.Label(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Claim Frontier  /  W10 F5 G5", campaignButtonStyle))
+                    status = worldBootstrap.TryPlayerClaimAdjacent() ? "Adjacent frontier claimed." : "Need W10 F5 G5 and a reachable unclaimed tile.";
+                if (GUILayout.Button("Save", campaignButtonStyle))
+                {
+                    status = worldBootstrap.SavePrototypeWorld()
+                        ? "Campaign saved to this device."
+                        : "Save failed. The previous campaign file was preserved.";
+                }
+                if (GUILayout.Button("Load", campaignButtonStyle))
+                    status = worldBootstrap.LoadPrototypeWorld() ? "Saved world loaded." : "No valid saved world found.";
+                GUILayout.EndHorizontal();
+            }
+
+            GUILayout.Label("LATEST ENCOUNTER", campaignSectionStyle);
+            GUILayout.Label(lastBattleSummary, campaignBodyStyle);
+            GUILayout.Label("BATTLE LOG", campaignSectionStyle);
+            if (battleLog.Count == 0) GUILayout.Label("No battles recorded.", campaignMutedStyle);
+            for (int i = 0; i < battleLog.Count; i++) GUILayout.Label((i + 1) + ". " + battleLog[i], campaignBodyStyle);
+        }
+
+        private void DrawDiplomacyTab()
+        {
+            if (worldBootstrap == null) return;
+            List<string> adjacent = worldBootstrap.GetPlayerAdjacentFactionIds();
+            List<string> vassals = worldBootstrap.GetPlayerVassalIds();
+            for (int i = 0; i < vassals.Count; i++) if (!adjacent.Contains(vassals[i])) adjacent.Add(vassals[i]);
+            adjacent.Sort(System.StringComparer.Ordinal);
+            string mapSelectedFaction = worldBootstrap.GetSelectedTerritoryFactionId();
+            if (adjacent.Contains(mapSelectedFaction)) selectedDiplomacyTarget = mapSelectedFaction;
+            GUILayout.Label("SOVEREIGN RELATIONS", campaignSectionStyle);
+            string playerOverlord = worldBootstrap.GetPlayerOverlordId();
+            if (!string.IsNullOrEmpty(playerOverlord))
+            {
+                GUILayout.Label("YOUR OVERLORD  " + playerOverlord, campaignBodyStyle);
+                if (GUILayout.Button("Declare Independence", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerDeclareIndependence(out reason); status = reason;
+                }
+            }
+            if (adjacent.Count > 0)
+            {
+                if (!adjacent.Contains(selectedDiplomacyTarget)) selectedDiplomacyTarget = adjacent[0];
+                var visible = new string[adjacent.Count];
+                for (int i = 0; i < visible.Length; i++) visible[i] = adjacent[i];
+                int selectedIndex = Mathf.Clamp(VisibleIndex(selectedDiplomacyTarget, visible), 0, visible.Length - 1);
+                selectedIndex = GUILayout.SelectionGrid(selectedIndex, visible, 3, campaignButtonStyle,
+                    GUILayout.Height(Mathf.Ceil(visible.Length / 3f) * 32f));
+                selectedDiplomacyTarget = visible[selectedIndex];
+                GUILayout.Label("TARGET  " + selectedDiplomacyTarget + "  •  RELATION " +
+                    worldBootstrap.GetPlayerRelationScore(selectedDiplomacyTarget) + "  •  " +
+                    worldBootstrap.GetPlayerTreaty(selectedDiplomacyTarget), campaignBodyStyle);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Declare War", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerDeclareWar(selectedDiplomacyTarget, out reason); status = reason;
+                }
+                if (GUILayout.Button("Offer Vassalage", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerOfferVassalage(selectedDiplomacyTarget, out reason); status = reason;
+                }
+                if (vassals.Contains(selectedDiplomacyTarget) && GUILayout.Button("Tribute Policy", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.CyclePlayerVassalPolicy(selectedDiplomacyTarget, out reason); status = reason;
+                }
+                if (vassals.Contains(selectedDiplomacyTarget) && GUILayout.Button("Release Vassal", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerReleaseVassal(selectedDiplomacyTarget, out reason); status = reason;
+                }
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Non-Aggression", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.NonAggression, out reason); status = reason;
+                }
+                if (GUILayout.Button("Trade Pact", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.TradePact, out reason); status = reason;
+                }
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Alliance", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerOfferTreaty(selectedDiplomacyTarget, PrototypeTreatyType.Alliance, out reason); status = reason;
+                }
+                if (worldBootstrap.GetPlayerTreaty(selectedDiplomacyTarget) != PrototypeTreatyType.None &&
+                    GUILayout.Button("Break Treaty", campaignButtonStyle))
+                {
+                    string reason; worldBootstrap.TryPlayerBreakTreaty(selectedDiplomacyTarget, out reason); status = reason;
+                }
+                GUILayout.EndHorizontal();
+            }
+            else
+            {
+                selectedDiplomacyTarget = string.Empty;
+                GUILayout.Label("No neighboring sovereigns. Expand your frontier to establish contact.", campaignMutedStyle);
+            }
+            List<string> activeWars = worldBootstrap.GetPlayerActiveWarTargets();
+            GUILayout.Label("ACTIVE WARS", campaignSectionStyle);
+            if (activeWars.Count == 0) GUILayout.Label("No active wars.", campaignMutedStyle);
+            for (int i = 0; i < activeWars.Count; i++)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(activeWars[i], campaignBodyStyle);
+                if (GUILayout.Button("White Peace", campaignButtonStyle, GUILayout.Width(105)))
+                {
+                    string reason; worldBootstrap.TryPlayerMakePeace(activeWars[i], out reason); status = reason;
+                }
+                if (GUILayout.Button("Peace + Land", campaignButtonStyle, GUILayout.Width(115)))
+                {
+                    string reason; worldBootstrap.TryPlayerMakePeaceWithBorderTransfer(activeWars[i], out reason); status = reason;
+                }
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.Label(worldBootstrap.GetPlayerVassalSummary(), campaignBodyStyle);
+            GUILayout.Label(worldBootstrap.GetPlayerDiplomacySummary(), campaignBodyStyle);
+        }
+
+        private static int VisibleIndex(string value, string[] values)
+        {
+            for (int i = 0; i < values.Length; i++) if (values[i] == value) return i;
+            return 0;
+        }
+
+        private void DrawChronicleTab()
+        {
+            if (worldBootstrap != null)
+            {
+                GUILayout.Label("CAMPAIGN CHRONICLE", campaignSectionStyle);
+                GUILayout.Label(worldBootstrap.GetFactionHierarchySummary(), campaignBodyStyle);
+                GUILayout.Label(worldBootstrap.GetTerritoryWorldSummary(), campaignBodyStyle);
+                GUILayout.Label(worldBootstrap.GetAiNationSummary(), campaignBodyStyle);
+                GUILayout.Label(worldBootstrap.GetWarSystemSummary(), campaignBodyStyle);
+                GUILayout.Label(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
+                GUILayout.Label("WORLD EVENTS", campaignSectionStyle);
+                IReadOnlyList<string> events = worldBootstrap.GetCampaignChronicle();
+                if (events == null || events.Count == 0)
+                    GUILayout.Label("No campaign events have been recorded yet.", campaignMutedStyle);
+                else
+                    for (int i = 0; i < Mathf.Min(16, events.Count); i++)
+                        GUILayout.Label(events[i], campaignBodyStyle);
+            }
+            GUILayout.Label("RECENT BATTLES", campaignSectionStyle);
+            if (battleLog.Count == 0) GUILayout.Label("The chronicle has no recorded battles yet.", campaignMutedStyle);
+            for (int i = 0; i < battleLog.Count; i++) GUILayout.Label((i + 1) + ". " + battleLog[i], campaignBodyStyle);
+        }
+
+        private void SetSimulationSpeed(float scale)
+        {
+            if (worldBootstrap != null && !worldBootstrap.IsCampaignRunning())
+            {
+                Time.timeScale = 0f;
+                return;
+            }
+            Time.timeScale = Mathf.Clamp(scale, 0f, 3f);
+        }
+    }
+
+    [System.Serializable]
+    public sealed class PrototypeForce
+    {
+        public int spearman, archer, cavalry, ram, catapult;
+        public int Total => spearman + archer + cavalry + ram + catapult;
+        public void ApplyLoss(float ratio)
+        {
+            ratio = Mathf.Clamp01(ratio);
+            spearman = Mathf.Max(0, Mathf.RoundToInt(spearman * (1f - ratio)));
+            archer = Mathf.Max(0, Mathf.RoundToInt(archer * (1f - ratio)));
+            cavalry = Mathf.Max(0, Mathf.RoundToInt(cavalry * (1f - ratio)));
+            ram = Mathf.Max(0, Mathf.RoundToInt(ram * (1f - ratio)));
+            catapult = Mathf.Max(0, Mathf.RoundToInt(catapult * (1f - ratio)));
+        }
+    }
+
+    public sealed class PrototypeEnemyGarrison : MonoBehaviour
+    {
+        public string factionId;
+        public PrototypeForce force = new PrototypeForce { spearman = 45, archer = 20, cavalry = 8, ram = 1, catapult = 0 };
+        public int wallLevel = 2;
+        public int buildingLevel = 2;
+        [Range(0, 100)] public int loyalty = 55;
+        public bool defeated;
+        public bool captured;
+        [Min(0.5f)] public float advanceSpeed = 3.2f;
+        [Min(4f)] public float detectionRange = 46f;
+        [Min(2f)] public float attackRange = 6f;
+        [Min(1f)] public float attackCooldown = 5f;
+        private PrototypeArmyController targetArmy;
+        private WorldPrototypeBootstrap world;
+        private float nextAttackTime;
+        private float initialY;
+        private readonly List<Vector3> pursuitRoute = new List<Vector3>();
+        private int pursuitRouteIndex;
+        private float nextRepathTime;
+        private Vector3 lastPursuitTarget;
+        private const int PursuitGrid = 48;
+        private const float PursuitMaxSlope = 0.95f;
+        [Range(0.1f, 0.8f)] public float retreatForceThreshold = 0.35f;
+        [Min(8f)] public float retreatDistance = 28f;
+        private int initialForceTotal;
+        private bool retreating;
+        private bool hasRetreatDestination;
+        private Vector3 retreatDestination;
+
+        public void WriteSaveData(PrototypeWorldSaveData save)
+        {
+            if (save == null || force == null) return;
+            save.hasGarrisonState = true;
+            save.garrisonPosition = transform.position;
+            save.enemySpearman = force.spearman;
+            save.enemyArcher = force.archer;
+            save.enemyCavalry = force.cavalry;
+            save.enemyRam = force.ram;
+            save.enemyCatapult = force.catapult;
+            save.enemyWallLevel = wallLevel;
+            save.enemyBuildingLevel = buildingLevel;
+            save.enemyLoyalty = loyalty;
+            save.enemyDefeated = defeated;
+            save.enemyCaptured = captured;
+            save.enemyInitialForceTotal = initialForceTotal > 0 ? initialForceTotal : force.Total;
+            save.enemyFactionId = factionId;
+            save.enemyRetreating = retreating;
+            save.enemyHasRetreatDestination = hasRetreatDestination;
+            save.retreatDestination = retreatDestination;
+        }
+
+        public void ReadSaveData(PrototypeWorldSaveData save)
+        {
+            if (save == null || !save.hasGarrisonState) return;
+            force = new PrototypeForce
+            {
+                spearman = Mathf.Max(0, save.enemySpearman),
+                archer = Mathf.Max(0, save.enemyArcher),
+                cavalry = Mathf.Max(0, save.enemyCavalry),
+                ram = Mathf.Max(0, save.enemyRam),
+                catapult = Mathf.Max(0, save.enemyCatapult)
+            };
+            transform.position = save.garrisonPosition;
+            wallLevel = Mathf.Max(0, save.enemyWallLevel);
+            buildingLevel = Mathf.Max(0, save.enemyBuildingLevel);
+            loyalty = Mathf.Clamp(save.enemyLoyalty, 0, 100);
+            defeated = save.enemyDefeated;
+            captured = save.enemyCaptured;
+            initialForceTotal = Mathf.Max(0, save.enemyInitialForceTotal);
+            factionId = save.enemyFactionId ?? string.Empty;
+            retreating = save.enemyRetreating;
+            hasRetreatDestination = save.enemyHasRetreatDestination;
+            retreatDestination = save.retreatDestination;
+            pursuitRoute.Clear();
+            pursuitRouteIndex = 0;
+            nextRepathTime = 0f;
+            if (captured) SetCapturedAppearance();
+        }
+
+        private void Start()
+        {
+            initialY = transform.position.y;
+            if (initialForceTotal <= 0) initialForceTotal = force != null ? force.Total : 0;
+            targetArmy = FindObjectOfType<PrototypeArmyController>();
+            world = FindObjectOfType<WorldPrototypeBootstrap>();
+        }
+
+        private void Update()
+        {
+            if (captured || defeated || force.Total <= 0) return;
+            if (targetArmy == null) targetArmy = FindObjectOfType<PrototypeArmyController>();
+            if (world == null) world = FindObjectOfType<WorldPrototypeBootstrap>();
+            if (targetArmy == null || targetArmy.IsDefeated) return;
+
+            Vector3 delta = targetArmy.transform.position - transform.position;
+            delta.y = 0f;
+            float distance = delta.magnitude;
+            if (!retreating && initialForceTotal > 0 && force.Total <= Mathf.CeilToInt(initialForceTotal * retreatForceThreshold))
+            {
+                retreating = true;
+                hasRetreatDestination = FindRetreatDestination(targetArmy.transform.position, out retreatDestination);
+                pursuitRoute.Clear();
+                pursuitRouteIndex = 0;
+                nextRepathTime = 0f;
+            }
+            if (retreating)
+            {
+                if (!hasRetreatDestination) return;
+                if (Vector2.Distance(new Vector2(transform.position.x, transform.position.z), new Vector2(retreatDestination.x, retreatDestination.z)) <= 2.5f)
+                {
+                    pursuitRoute.Clear();
+                    pursuitRouteIndex = 0;
+                    return;
+                }
+                if (Time.time >= nextRepathTime || pursuitRouteIndex >= pursuitRoute.Count)
+                {
+                    nextRepathTime = Time.time + 3f;
+                    BuildPursuitRoute(retreatDestination);
+                }
+                FollowPursuitWaypoint();
+                return;
+            }
+            if (distance > detectionRange) return;
+            if (distance > attackRange)
+            {
+                if (world == null) return;
+                if (Time.time >= nextRepathTime || Vector3.Distance(lastPursuitTarget, targetArmy.transform.position) > 5f ||
+                    pursuitRouteIndex >= pursuitRoute.Count)
+                {
+                    nextRepathTime = Time.time + 2.0f;
+                    lastPursuitTarget = targetArmy.transform.position;
+                    BuildPursuitRoute(targetArmy.transform.position);
+                }
+
+                FollowPursuitWaypoint();
+            }
+            else if (!retreating && Time.time >= nextAttackTime)
+            {
+                nextAttackTime = Time.time + attackCooldown;
+                targetArmy.ResolveEnemyContact(this);
+            }
+        }
+
+        private void FollowPursuitWaypoint()
+        {
+            if (world == null || pursuitRouteIndex >= pursuitRoute.Count) return;
+            Vector3 waypoint = pursuitRoute[pursuitRouteIndex];
+            Vector3 next = Vector3.MoveTowards(transform.position, waypoint, advanceSpeed * Time.deltaTime);
+            next.y = world.GetSurfaceHeightAt(next.x, next.z);
+            transform.position = next;
+            Vector3 facing = waypoint - transform.position;
+            facing.y = 0f;
+            if (facing.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(facing), Time.deltaTime * 3f);
+            if (Vector2.Distance(new Vector2(next.x, next.z), new Vector2(waypoint.x, waypoint.z)) < 0.65f)
+                pursuitRouteIndex++;
+        }
+
+        private bool FindRetreatDestination(Vector3 threat, out Vector3 destination)
+        {
+            destination = transform.position;
+            if (world == null) return false;
+            Vector3 away = transform.position - threat;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.01f) away = -transform.forward;
+            away.Normalize();
+            float size = world.mapSize * world.cellSize;
+            float bestScore = float.NegativeInfinity;
+            bool found = false;
+            for (int ring = 1; ring <= 5; ring++)
+            {
+                float distance = retreatDistance * ring / 5f;
+                for (int angle = -4; angle <= 4; angle++)
+                {
+                    Vector3 candidate = transform.position + Quaternion.Euler(0f, angle * 15f, 0f) * away * distance;
+                    candidate.x = Mathf.Clamp(candidate.x, 1f, size - 1f);
+                    candidate.z = Mathf.Clamp(candidate.z, 1f, size - 1f);
+                    if (!world.IsLandAt(candidate.x, candidate.z)) continue;
+                    float score = Vector3.Distance(candidate, threat) - Mathf.Abs(distance - retreatDistance) * 0.25f;
+                    if (score <= bestScore) continue;
+                    bestScore = score;
+                    candidate.y = world.GetSurfaceHeightAt(candidate.x, candidate.z);
+                    destination = candidate;
+                    found = true;
+                }
+            }
+            return found;
+        }
+
+        private void BuildPursuitRoute(Vector3 target)
+        {
+            pursuitRoute.Clear();
+            pursuitRouteIndex = 0;
+            if (world == null) return;
+
+            float size = world.mapSize * world.cellSize;
+            float step = size / (PursuitGrid - 1);
+            int count = PursuitGrid * PursuitGrid;
+            var heights = new float[count];
+            var land = new bool[count];
+            var costs = new float[count];
+            var parents = new int[count];
+            var closed = new bool[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                costs[i] = float.PositiveInfinity;
+                parents[i] = -1;
+            }
+
+            for (int z = 0; z < PursuitGrid; z++)
+            for (int x = 0; x < PursuitGrid; x++)
+            {
+                int index = z * PursuitGrid + x;
+                float wx = x * step;
+                float wz = z * step;
+                if (!world.IsLandAt(wx, wz)) continue;
+                heights[index] = world.GetSurfaceHeightAt(wx, wz);
+                land[index] = true;
+            }
+
+            int start = PursuitCell(transform.position, size);
+            int goal = PursuitCell(target, size);
+            if (start < 0 || goal < 0 || !land[goal]) return;
+            land[start] = true;
+            if (float.IsNaN(heights[start]) || float.IsInfinity(heights[start])) heights[start] = transform.position.y;
+
+            var open = new List<int> { start };
+            costs[start] = 0f;
+            while (open.Count > 0)
+            {
+                int bestAt = 0;
+                float bestScore = float.PositiveInfinity;
+                for (int i = 0; i < open.Count; i++)
+                {
+                    int node = open[i];
+                    float score = costs[node] + PursuitHeuristic(node, goal);
+                    if (score < bestScore) { bestScore = score; bestAt = i; }
+                }
+
+                int current = open[bestAt];
+                open.RemoveAt(bestAt);
+                if (current == goal) break;
+                if (closed[current]) continue;
+                closed[current] = true;
+                int cx = current % PursuitGrid;
+                int cz = current / PursuitGrid;
+
+                for (int oz = -1; oz <= 1; oz++)
+                for (int ox = -1; ox <= 1; ox++)
+                {
+                    if (ox == 0 && oz == 0) continue;
+                    int nx = cx + ox, nz = cz + oz;
+                    if (nx < 0 || nz < 0 || nx >= PursuitGrid || nz >= PursuitGrid) continue;
+                    int next = nz * PursuitGrid + nx;
+                    if (!land[next] || closed[next]) continue;
+                    if (ox != 0 && oz != 0 &&
+                        (!land[cz * PursuitGrid + nx] || !land[nz * PursuitGrid + cx])) continue;
+
+                    float rise = Mathf.Abs(heights[next] - heights[current]) / Mathf.Max(0.01f, step);
+                    if (rise > PursuitMaxSlope) continue;
+                    float horizontal = ox == 0 || oz == 0 ? 1f : 1.4142f;
+                    float tentative = costs[current] + horizontal * (1f + rise * 2.2f);
+                    if (tentative >= costs[next]) continue;
+                    costs[next] = tentative;
+                    parents[next] = current;
+                    if (!open.Contains(next)) open.Add(next);
+                }
+            }
+
+            if (goal != start && parents[goal] < 0) return;
+            var reversed = new List<int> { goal };
+            int cursor = goal;
+            while (cursor != start)
+            {
+                cursor = parents[cursor];
+                if (cursor < 0 || reversed.Count > count) return;
+                reversed.Add(cursor);
+            }
+            reversed.Reverse();
+
+            for (int i = 0; i < reversed.Count; i++)
+            {
+                int cell = reversed[i];
+                Vector3 point = new Vector3((cell % PursuitGrid) * step, heights[cell],
+                    (cell / PursuitGrid) * step);
+                if (i == 0 || i == reversed.Count - 1 ||
+                    Vector3.Distance(pursuitRoute[pursuitRoute.Count - 1], point) >= step * 2.1f)
+                    pursuitRoute.Add(point);
+            }
+            if (pursuitRoute.Count > 1) pursuitRouteIndex = 1;
+        }
+
+        private static int PursuitCell(Vector3 point, float size)
+        {
+            if (point.x < 0f || point.z < 0f || point.x > size || point.z > size) return -1;
+            int x = Mathf.Clamp(Mathf.RoundToInt(point.x / size * (PursuitGrid - 1)), 0, PursuitGrid - 1);
+            int z = Mathf.Clamp(Mathf.RoundToInt(point.z / size * (PursuitGrid - 1)), 0, PursuitGrid - 1);
+            return z * PursuitGrid + x;
+        }
+
+        private static float PursuitHeuristic(int a, int b)
+        {
+            int dx = Mathf.Abs(a % PursuitGrid - b % PursuitGrid);
+            int dz = Mathf.Abs(a / PursuitGrid - b / PursuitGrid);
+            return Mathf.Max(dx, dz) + 0.4142f * Mathf.Min(dx, dz);
+        }
+
+        public void SetCapturedAppearance()
+        {
+            Renderer[] renderers = GetComponentsInChildren<Renderer>();
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Material material = renderers[i].material;
+                if (material == null) continue;
+                Color capturedColor = material.HasProperty("_BaseColor")
+                    ? material.GetColor("_BaseColor")
+                    : material.color;
+                if (renderers[i].name.Contains("Standard"))
+                    capturedColor = new Color(0.18f, 0.38f, 0.68f);
+                else if (renderers[i].name.Contains("Crimson Armor"))
+                    capturedColor = new Color(0.30f, 0.43f, 0.58f);
+                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", capturedColor);
+                if (material.HasProperty("_Color")) material.SetColor("_Color", capturedColor);
+            }
+        }
+    }
+
+    public struct PrototypeCombatResult
+    {
+        public string winner;
+        public float attackerLoss, defenderLoss;
+        public int wallReduction, buildingDamage, loyaltyDelta;
+        public bool captured;
+    }
+
+    /// <summary>Prototype C# port of CORE SPEC v1.0 combat ratios; balance values remain spec-owned.</summary>
+    public static class PrototypeCombatRules
+    {
+        public static PrototypeCombatResult Resolve(string command, PrototypeForce atk, PrototypeForce def,
+            int wallLevel, int buildingLevel, int loyalty, string terrain = "plains",
+            bool isDefenderGarrison = false, float skirmishCapRatio = 0.45f)
+        {
+            if (atk == null) atk = new PrototypeForce();
+            if (def == null) def = new PrototypeForce();
+            float cavAtkMod = terrain == "plains" ? 1.12f : terrain == "highland" ? 0.88f : 1f;
+            float archerAtkMod = terrain == "forest" ? 1.10f : 1f;
+            float terrainDefenseMod = terrain == "highland" ? 1.12f : terrain == "snow" ? 1.10f : 1f;
+            float total = def.Total;
+            float cavShare = total > 0 ? def.cavalry / total : 0.33f;
+            float infShare = total > 0 ? def.spearman / total : 0.34f;
+            float otherShare = Mathf.Max(0f, 1f - cavShare - infShare);
+            float atkPower =
+                atk.spearman * 35f * (cavShare * 1.35f + (1f - cavShare)) +
+                atk.archer * 60f * archerAtkMod * (infShare * 1.30f + otherShare * 1.25f + cavShare) +
+                atk.cavalry * 95f * cavAtkMod * ((otherShare * 1.35f) + (otherShare * 1.50f) + cavShare + infShare) +
+                atk.ram * 30f * 0.60f +
+                atk.catapult * 55f * (infShare * 1.20f + (1f - infShare));
+            float archerDefenseMod = isDefenderGarrison ? 1.15f : 1f;
+            float defPower = (def.spearman * 58f + def.archer * 28f * archerDefenseMod +
+                def.cavalry * 33f + def.ram * 20f + def.catapult * 10f) *
+                (1f + Mathf.Max(0, wallLevel) * 0.04f) * terrainDefenseMod;
+            float ratio = atkPower / Mathf.Max(1f, defPower);
+            float atkLoss = 0f, defLoss = 0f, siege = 0f;
+            if (command == "raid")
+            {
+                atkLoss = RoundRatio(Mathf.Min(0.65f, 0.25f / Mathf.Max(0.4f, ratio)));
+                defLoss = RoundRatio(Mathf.Min(0.65f, 0.25f * Mathf.Min(2.2f, ratio)));
+            }
+            else if (command == "skirmish")
+            {
+                float cap = Mathf.Clamp(skirmishCapRatio, 0.40f, 0.50f);
+                if (ratio >= 1f) { defLoss = cap; atkLoss = RoundRatio(cap / Mathf.Min(2.5f, ratio)); }
+                else { atkLoss = cap; defLoss = RoundRatio(cap * Mathf.Max(0.4f, ratio)); }
+                siege = cap;
+            }
+            else
+            {
+                if (ratio >= 1f) { defLoss = 1f; atkLoss = RoundRatio(Mathf.Min(0.95f, 0.45f / Mathf.Sqrt(ratio))); siege = 1f; }
+                else { atkLoss = 1f; defLoss = RoundRatio(Mathf.Min(0.95f, 0.45f * Mathf.Sqrt(ratio))); }
+            }
+            int wallDamage = wallLevel > 0 && siege > 0f ? Mathf.FloorToInt(atk.ram * siege / (wallLevel * 4f)) : 0;
+            int survivors = Mathf.FloorToInt(atk.catapult * (1f - atkLoss));
+            int buildingDamage = buildingLevel > 0 && siege > 0f
+                ? Mathf.FloorToInt(survivors * siege / (buildingLevel * 5f)) : 0;
+            int loyaltyDelta = 0;
+            if (command == "skirmish" && defLoss > atkLoss)
+                loyaltyDelta = -Mathf.Max(3, Mathf.FloorToInt(10f * siege + buildingDamage * 4f));
+            else if ((command == "assault" || command == "vassal_strike") && defLoss >= 1f)
+                loyaltyDelta = -(20 + Mathf.FloorToInt((1f - atkLoss) * 15f) + buildingDamage * 5);
+            int nextLoyalty = loyalty + loyaltyDelta;
+            return new PrototypeCombatResult
+            {
+                winner = defLoss > atkLoss ? "attacker" : atkLoss > defLoss ? "defender" : "draw",
+                attackerLoss = atkLoss, defenderLoss = defLoss, wallReduction = wallDamage,
+                buildingDamage = buildingDamage, loyaltyDelta = loyaltyDelta,
+                captured = command == "assault" && nextLoyalty <= 0
+            };
+        }
+
+        private static float RoundRatio(float value)
+        {
+            return Mathf.Round(value * 1000f) / 1000f;
+        }
+    }
+
+}
