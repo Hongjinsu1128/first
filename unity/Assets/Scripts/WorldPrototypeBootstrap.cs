@@ -1875,29 +1875,49 @@ namespace Eldoria.WorldPrototype
                     if (fraction < 0f || fraction >= 1f) return false;
                 }
             }
-            if (save.saveVersion >= 4 &&
-                ((save.hasArmyDestination && (float.IsNaN(save.armyDestination.x) ||
-                  float.IsNaN(save.armyDestination.y) || float.IsNaN(save.armyDestination.z) ||
-                  float.IsInfinity(save.armyDestination.x) || float.IsInfinity(save.armyDestination.y) ||
-                  float.IsInfinity(save.armyDestination.z))) ||
-                 (save.hasPendingCampaignAttack && (!save.hasArmyDestination ||
-                  save.pendingCampaignAttackX < 0 || save.pendingCampaignAttackZ < 0 ||
-                  save.pendingCampaignAttackX >= save.territoryWidth ||
-                  save.pendingCampaignAttackZ >= save.territoryHeight))))
-                return false;
-            if (save.hasGarrisonState &&
-                (float.IsNaN(save.garrisonPosition.x) || float.IsNaN(save.garrisonPosition.y) ||
-                 float.IsNaN(save.garrisonPosition.z) || float.IsInfinity(save.garrisonPosition.x) ||
-                 float.IsInfinity(save.garrisonPosition.y) || float.IsInfinity(save.garrisonPosition.z) ||
-                 (save.enemyHasRetreatDestination && (float.IsNaN(save.retreatDestination.x) ||
-                  float.IsNaN(save.retreatDestination.y) || float.IsNaN(save.retreatDestination.z) ||
-                  float.IsInfinity(save.retreatDestination.x) || float.IsInfinity(save.retreatDestination.y) ||
-                  float.IsInfinity(save.retreatDestination.z)) ||
-                 save.enemySpearman < 0 || save.enemyArcher < 0 || save.enemyCavalry < 0 ||
-                 save.enemyRam < 0 || save.enemyCatapult < 0 || save.enemyWallLevel < 0 ||
-                 save.enemyBuildingLevel < 0 || save.enemyLoyalty < 0 || save.enemyLoyalty > 100 ||
-                 save.enemyInitialForceTotal < 0))
-                return false;
+            if (save.saveVersion >= 4)
+            {
+                bool invalidArmyDestination = save.hasArmyDestination &&
+                    (float.IsNaN(save.armyDestination.x) ||
+                     float.IsNaN(save.armyDestination.y) ||
+                     float.IsNaN(save.armyDestination.z) ||
+                     float.IsInfinity(save.armyDestination.x) ||
+                     float.IsInfinity(save.armyDestination.y) ||
+                     float.IsInfinity(save.armyDestination.z));
+                bool invalidPendingAttack = save.hasPendingCampaignAttack &&
+                    (!save.hasArmyDestination ||
+                     save.pendingCampaignAttackX < 0 ||
+                     save.pendingCampaignAttackZ < 0 ||
+                     save.pendingCampaignAttackX >= save.territoryWidth ||
+                     save.pendingCampaignAttackZ >= save.territoryHeight);
+                if (invalidArmyDestination || invalidPendingAttack) return false;
+            }
+
+            if (save.hasGarrisonState)
+            {
+                bool invalidGarrisonPosition =
+                    float.IsNaN(save.garrisonPosition.x) ||
+                    float.IsNaN(save.garrisonPosition.y) ||
+                    float.IsNaN(save.garrisonPosition.z) ||
+                    float.IsInfinity(save.garrisonPosition.x) ||
+                    float.IsInfinity(save.garrisonPosition.y) ||
+                    float.IsInfinity(save.garrisonPosition.z);
+                bool invalidRetreatDestination = save.enemyHasRetreatDestination &&
+                    (float.IsNaN(save.retreatDestination.x) ||
+                     float.IsNaN(save.retreatDestination.y) ||
+                     float.IsNaN(save.retreatDestination.z) ||
+                     float.IsInfinity(save.retreatDestination.x) ||
+                     float.IsInfinity(save.retreatDestination.y) ||
+                     float.IsInfinity(save.retreatDestination.z));
+                bool invalidEnemyForce = save.enemySpearman < 0 ||
+                    save.enemyArcher < 0 || save.enemyCavalry < 0 ||
+                    save.enemyRam < 0 || save.enemyCatapult < 0 ||
+                    save.enemyWallLevel < 0 || save.enemyBuildingLevel < 0 ||
+                    save.enemyLoyalty < 0 || save.enemyLoyalty > 100 ||
+                    save.enemyInitialForceTotal < 0;
+                if (invalidGarrisonPosition || invalidRetreatDestination || invalidEnemyForce)
+                    return false;
+            }
             if ((save.hasArmyDestination || save.hasPendingCampaignAttack) && !save.hasArmyState)
                 return false;
             if (save.hasArmyState && (float.IsNaN(save.armyPosition.x) ||
