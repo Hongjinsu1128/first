@@ -847,6 +847,44 @@ namespace Eldoria
             return true;
         }
 
+        // AI defense investment is funded by the nation's treasury and modifies the same
+        // persistent fortification levels used by campaign combat and settlement visuals.
+        public bool TryUpgradeSettlementDefense(string factionId, bool upgradeWalls,
+            int availableWood, int availableStone, int availableIron, int availableGold,
+            out PrototypeTerritoryTile upgraded, out int woodCost, out int stoneCost,
+            out int ironCost, out int goldCost)
+        {
+            upgraded = null;
+            woodCost = stoneCost = ironCost = goldCost = 0;
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) || tiles == null) return false;
+            int bestScore = int.MinValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
+                int level = upgradeWalls ? tile.wallLevel : tile.buildingLevel;
+                if (level >= 10) continue;
+                int score = (tile.isCapital ? 100 : 0) + tile.settlementTier * 12 +
+                    tile.settlementProsperity / 5 - level * 18;
+                if (score > bestScore) { bestScore = score; upgraded = tile; }
+            }
+            if (upgraded == null) return false;
+            int current = upgradeWalls ? upgraded.wallLevel : upgraded.buildingLevel;
+            woodCost = upgradeWalls ? 18 + current * 12 : 24 + current * 15;
+            stoneCost = upgradeWalls ? 22 + current * 14 : 14 + current * 10;
+            ironCost = upgradeWalls ? 2 + current * 2 : 5 + current * 4;
+            goldCost = 12 + current * 10;
+            if (availableWood < woodCost || availableStone < stoneCost ||
+                availableIron < ironCost || availableGold < goldCost)
+            {
+                upgraded = null;
+                return false;
+            }
+            if (upgradeWalls) upgraded.wallLevel = current + 1;
+            else upgraded.buildingLevel = current + 1;
+            return true;
+        }
+
         public bool TryUpgradeSettlementFacility(string factionId, int x, int z, int facility)
         {
             PrototypeTerritoryTile tile = GetTile(x, z);
