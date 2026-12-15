@@ -34,4 +34,8 @@ Open this `unity/` directory as the Unity project root. On the first editor laun
 4. Use WASD/arrow keys to pan, middle mouse drag to pan, right mouse drag to rotate, and the wheel to zoom. Select land/settlements to inspect and use the management panel; army controls are in the Military tab. The top bar includes manual Save, Load, and Pause/Resume controls; campaigns also autosave once per in-game day.
 
 ## Validation
-Use `Eldoria > Validation > Run All Campaign Checks` to run the editor-side campaign rule checks. Unity compilation, package resolution, scene behavior, and play-mode tests must still be checked in Unity Editor 6000.6.12f1. A GitHub source review or static syntax check is not a substitute for an Editor compile.
+Use `Eldoria > Validation > Run All Campaign Checks` to run the 12 editor-side campaign validation routines. Each routine is isolated so an exception in one check does not prevent the remaining routines from running. Individual assertions log `PASSED` or `FAILED` entries in the Console; inspect the full Console output, not only the suite completion line.
+
+The suite covers faction hierarchy and succession, vassal golden rules and autonomous vassalage, recruitment, territory generation/ownership/capital integrity, war and diplomacy, AI nation administration, AI diplomacy, campaign army movement/combat/joint strikes/elimination, endgame victory/defeat, and cross-system integrity including HUD hit-testing.
+
+Unity compilation, package resolution, scene behavior, actual disk save/load and migration, camera input, and play-mode tests must still be checked in Unity Editor 6000.6.12f1. A GitHub source review or static syntax check is not a substitute for an Editor compile.
