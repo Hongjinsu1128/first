@@ -993,7 +993,9 @@ namespace Eldoria.WorldPrototype
             if (player == null) return "REALM: unavailable";
             if (!string.IsNullOrEmpty(player.overlordId) && player.vassalTerms != null)
                 return "VASSAL OF " + player.overlordId + "  |  DISCONTENT " +
-                    player.vassalTerms.discontent + "  |  POLICY " + player.vassalTerms.policy;
+                    player.vassalTerms.discontent + "  |  POLICY " + player.vassalTerms.policy +
+                    "\nREALM WAR: " + (warSystem == null ? "unavailable" :
+                        warSystem.GetFactionWarSummary(factionHierarchy, "PLAYER"));
             List<PrototypeFaction> members = factionHierarchy.GetRealmMembers("PLAYER");
             var summaries = new List<string>();
             for (int i = 0; i < members.Count; i++)
@@ -1024,11 +1026,14 @@ namespace Eldoria.WorldPrototype
                     "  ARMY " + army + "  LAND " +
                     (territoryWorld == null ? 0 : territoryWorld.CountOwnedTiles(vassal.factionId)));
             }
-            if (summaries.Count == 0) return "REALM VASSALS: none";
+            string realmWar = warSystem == null ? "unavailable" :
+                warSystem.GetFactionWarSummary(factionHierarchy, "PLAYER");
+            if (summaries.Count == 0)
+                return "REALM VASSALS: none\nREALM WAR: " + realmWar;
             return "REALM VASSALS " + summaries.Count + "  |  DIRECT CAPACITY " +
                 factionHierarchy.GetDirectVassals("PLAYER").Count + "/" +
                 PrototypeVassalRules.GetMaxVassals(player.rank) + "\n" +
-                string.Join("\n", summaries.ToArray());
+                string.Join("\n", summaries.ToArray()) + "\nREALM WAR: " + realmWar;
         }
 
         public bool TryPlayerOfferVassalage(string targetFactionId, out string reason)
