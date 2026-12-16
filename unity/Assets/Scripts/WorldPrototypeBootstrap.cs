@@ -1152,6 +1152,17 @@ namespace Eldoria.WorldPrototype
             return true;
         }
 
+        private int CountPlayerRealmSettlements()
+        {
+            if (territoryWorld == null || factionHierarchy == null) return 0;
+            int total = 0;
+            List<PrototypeFaction> members = factionHierarchy.GetRealmMembers("PLAYER");
+            for (int i = 0; i < members.Count; i++)
+                if (members[i] != null)
+                    total += territoryWorld.CountOwnedSettlements(members[i].factionId);
+            return total;
+        }
+
         public List<string> GetPlayerAdjacentFactionIds()
         {
             var ids = new List<string>();
@@ -1619,13 +1630,14 @@ namespace Eldoria.WorldPrototype
                 reason = "War system is unavailable.";
                 return false;
             }
-            int settlementsBefore = territoryWorld.CountOwnedSettlements("PLAYER");
-            bool concluded = warSystem.TryConcludePeaceWithBorderTransfer("PLAYER", targetFactionId,
+            int settlementsBefore = CountPlayerRealmSettlements();
+            bool concluded = warSystem.TryConcludeRealmPeaceWithBorderTransfer(
+                factionHierarchy, "PLAYER", targetFactionId,
                 territoryWorld, territoryWorld.turn, out reason);
             if (concluded)
             {
                 PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
-                if (player != null && territoryWorld.CountOwnedSettlements("PLAYER") > settlementsBefore)
+                if (player != null && CountPlayerRealmSettlements() > settlementsBefore)
                     player.prestige += 12;
                 SyncPlayerFactionProgress();
                 SyncAiFactionProgress();
