@@ -217,6 +217,44 @@ namespace Eldoria.Editor
             }
             Check(resumedAfterRecovery,
                 "A defending field army resumes frontier deployment when its recovery window expires");
+            bool capturedFrontierRecovery = false;
+            if (playerWarDeclared && playerWarDefender != null)
+            {
+                PrototypeTerritoryTile displacedTile = null;
+                for (int i = 0; i < playerWarTerritory.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = playerWarTerritory.tiles[i];
+                    if (candidate == null || candidate.ownerFactionId != "AI_001" ||
+                        candidate.isCapital ||
+                        !playerWarTerritory.IsTileBorderingFaction("AI_001", "PLAYER",
+                            candidate.x, candidate.z) ||
+                        !playerWarTerritory.CanTransferBorderTile("AI_001", "PLAYER",
+                            candidate.x, candidate.z)) continue;
+                    displacedTile = candidate;
+                    break;
+                }
+                if (displacedTile != null)
+                {
+                    playerWarDefender.tileX = displacedTile.x;
+                    playerWarDefender.tileZ = displacedTile.z;
+                    bool tileCaptured = playerWarTerritory.TryTransferBorderTile(
+                        "AI_001", "PLAYER", displacedTile.x, displacedTile.z);
+                    if (tileCaptured)
+                    {
+                        playerWarArmies.RetreatArmyFromCapturedTile(playerWarTerritory,
+                            "AI_001", displacedTile.x, displacedTile.z);
+                        PrototypeTerritoryTile retreatTile = playerWarTerritory.GetTile(
+                            playerWarDefender.tileX, playerWarDefender.tileZ);
+                        capturedFrontierRecovery = retreatTile != null &&
+                            retreatTile.ownerFactionId == "AI_001" &&
+                            playerWarDefender.order == PrototypeCampaignArmyOrder.Regroup &&
+                            playerWarDefender.lastBattleTurn == playerWarTerritory.turn &&
+                            playerWarDefender.cooldownUntilTurn > playerWarTerritory.turn;
+                    }
+                }
+            }
+            Check(capturedFrontierRecovery,
+                "An AI field army retreats to friendly land and recovers after the player captures its position");
 
             var simulation = new PrototypeAiNationSimulation();
             simulation.Initialize(hierarchy);
