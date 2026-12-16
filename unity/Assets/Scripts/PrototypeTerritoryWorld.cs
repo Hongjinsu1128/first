@@ -655,7 +655,8 @@ namespace Eldoria
                 if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = factionId;
                 reclaimed.Add(tile);
             }
-            capital.settlementId = "RECONSTRUCTED_CAPITAL_" + factionId + "_" + capital.x + "_" + capital.z;
+            if (string.IsNullOrEmpty(capital.settlementId))
+                capital.settlementId = "RECONSTRUCTED_CAPITAL_" + factionId + "_" + capital.x + "_" + capital.z;
             capital.settlementTier = 4;
             capital.settlementPopulation = Mathf.Max(15000, capital.settlementPopulation);
             capital.settlementProsperity = Mathf.Max(60, capital.settlementProsperity);
