@@ -203,6 +203,16 @@ namespace Eldoria.Editor
                     vassalOwnedFrontUsesSovereignArmy = resolvedArmy == playerWarDefender;
                     vassalBattleUpdatesRealmWarScore = scoreUpdated && playerRealmWar != null &&
                         playerRealmWar.warScore == scoreBeforeVassalBattle + 7;
+                    playerWarDefender.cooldownUntilTurn = 5;
+                    bool recoveringArmyUnavailable = !playerWarArmies.IsArmyAvailableForBattle(
+                        playerWarHierarchy, "AI_002", playerWarDefender.tileX,
+                        playerWarDefender.tileZ, 4);
+                    bool recoveredArmyAvailable = playerWarArmies.IsArmyAvailableForBattle(
+                        playerWarHierarchy, "AI_002", playerWarDefender.tileX,
+                        playerWarDefender.tileZ, 5);
+                    vassalOwnedFrontUsesSovereignArmy = vassalOwnedFrontUsesSovereignArmy &&
+                        recoveringArmyUnavailable && recoveredArmyAvailable;
+                    playerWarDefender.cooldownUntilTurn = 0;
                     PrototypeAiNationState enemyVassalNation = null;
                     for (int i = 0; i < playerWarAi.Nations.Count; i++)
                         if (playerWarAi.Nations[i] != null &&
