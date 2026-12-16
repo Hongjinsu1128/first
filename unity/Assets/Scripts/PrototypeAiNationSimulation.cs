@@ -530,6 +530,15 @@ namespace Eldoria
             return true;
         }
 
+        private static bool TryUpgradeSpecialistFacility(
+            PrototypeTerritoryWorld territoryWorld, string factionId, int facilityType,
+            out PrototypeTerritoryTile upgradedTile)
+        {
+            upgradedTile = null;
+            return territoryWorld == null ||
+                territoryWorld.TryUpgradeSpecialistFacility(factionId, facilityType, out upgradedTile);
+        }
+
         private static string MakeDecision(PrototypeAiNationState n,
             PrototypeTerritoryWorld territoryWorld, int currentTurn)
         {
@@ -538,7 +547,7 @@ namespace Eldoria
                 case PrototypeAiStrategicGoal.SecureFood:
                 {
                     if (n.wood >= 20 && n.gold >= 15 &&
-                        (territoryWorld == null || territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 0, out _)))
+                        TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 0, out _))
                     {
                         n.wood -= 20; n.gold -= 15; n.farms = SaturatingResourceAdd(n.farms, 1);
                         return "Built a farm to stabilize food supply.";
@@ -574,7 +583,7 @@ namespace Eldoria
                     int prestigeTarget = pursuingKing ? 1200 : 300;
                     PrototypeTerritoryTile marketSite;
                     if (n.prestige < prestigeTarget && n.wood >= 25 && n.stone >= 25 && n.gold >= 35 &&
-                        territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 4, out marketSite))
+                        TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 4, out marketSite))
                     {
                         n.wood -= 25; n.stone -= 25; n.gold -= 35;
                         n.markets = SaturatingResourceAdd(n.markets, 1); n.prestige = SaturatingResourceAdd(n.prestige, 20);
@@ -704,74 +713,69 @@ namespace Eldoria
                     int doctrine = GetEconomicDoctrine(n.factionId);
                     PrototypeTerritoryTile doctrineSite;
                     if (doctrine == 0 && n.food < 260 && n.wood >= 20 && n.gold >= 15 &&
-                        territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 0, out doctrineSite))
+                        TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 0, out doctrineSite))
                     {
                         n.wood -= 20; n.gold -= 15; n.farms = SaturatingResourceAdd(n.farms, 1);
                         return "Agrarian doctrine invested in expanded farmland.";
                     }
                     if (doctrine == 1 && n.gold < 190 && n.wood >= 30 && n.stone >= 15 && n.gold >= 35 &&
-                        territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 4, out doctrineSite))
+                        TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 4, out doctrineSite))
                     {
                         n.wood -= 30; n.stone -= 15; n.gold -= 35; n.markets = SaturatingResourceAdd(n.markets, 1);
                         return "Mercantile doctrine expanded market infrastructure.";
                     }
                     if (doctrine == 2 && n.iron < 120 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30 &&
-                        territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 3, out doctrineSite))
+                        TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 3, out doctrineSite))
                     {
                         n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Industrial doctrine developed an iron mine.";
                     }
                     if (doctrine == 3 && n.iron < 100 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30 &&
-                        territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 3, out doctrineSite))
+                        TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 3, out doctrineSite))
                     {
                         n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Martial doctrine invested in military industry.";
                     }
                     PrototypeTerritoryTile facilitySite;
-                    if (n.food < 220 && n.wood >= 20 && n.gold >= 15 && territoryWorld != null &&
-                        territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 0, out facilitySite))
+                    if (n.food < 220 && n.wood >= 20 && n.gold >= 15 && TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 0, out facilitySite))
                     {
                         n.wood -= 20; n.gold -= 15; n.farms = SaturatingResourceAdd(n.farms, 1);
                         return "Expanded farms to protect the food reserve.";
                     }
-                    if (n.wood < 150 && n.wood >= 30 && n.gold >= 25 && territoryWorld != null &&
-                        territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 1, out facilitySite))
+                    if (n.wood < 150 && n.wood >= 30 && n.gold >= 25 && TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 1, out facilitySite))
                     {
                         n.wood -= 30; n.gold -= 25; n.lumberyards = SaturatingResourceAdd(n.lumberyards, 1);
                         return "Expanded timber production.";
                     }
-                    if (n.stone < 120 && n.wood >= 25 && n.gold >= 25 && territoryWorld != null &&
-                        territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 2, out facilitySite))
+                    if (n.stone < 120 && n.wood >= 25 && n.gold >= 25 && TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 2, out facilitySite))
                     {
                         n.wood -= 25; n.gold -= 25; n.quarries = SaturatingResourceAdd(n.quarries, 1);
                         return "Opened a quarry to strengthen stone income.";
                     }
                     if (n.iron < 90 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30 &&
-                        territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 3, out facilitySite))
+                        TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 3, out facilitySite))
                     {
                         n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Developed an iron mine for military industry.";
                     }
                     if (n.gold < 150 && n.wood >= 30 && n.stone >= 15 && n.gold >= 35 &&
-                        territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 4, out facilitySite))
+                        TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 4, out facilitySite))
                     {
                         n.wood -= 30; n.stone -= 15; n.gold -= 35; n.markets = SaturatingResourceAdd(n.markets, 1);
                         return "Expanded market infrastructure and tax income.";
                     }
-                    if (n.lumberyards < 2 && n.wood >= 30 && n.gold >= 25 && territoryWorld != null &&
-                        territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 1, out facilitySite))
+                    if (n.lumberyards < 2 && n.wood >= 30 && n.gold >= 25 && TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 1, out facilitySite))
                     {
                         n.wood -= 30; n.gold -= 25; n.lumberyards = SaturatingResourceAdd(n.lumberyards, 1);
                         return "Expanded timber production.";
                     }
-                    if (n.quarries < 2 && n.wood >= 25 && n.gold >= 25 && territoryWorld != null &&
-                        territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 2, out facilitySite))
+                    if (n.quarries < 2 && n.wood >= 25 && n.gold >= 25 && TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 2, out facilitySite))
                     {
                         n.wood -= 25; n.gold -= 25; n.quarries = SaturatingResourceAdd(n.quarries, 1);
                         return "Expanded stone production.";
                     }
                     if (n.mines < 2 && n.wood >= 35 && n.stone >= 15 && n.gold >= 30 &&
-                        territoryWorld != null && territoryWorld.TryUpgradeSpecialistFacility(n.factionId, 3, out facilitySite))
+                        TryUpgradeSpecialistFacility(territoryWorld, n.factionId, 3, out facilitySite))
                     {
                         n.wood -= 35; n.stone -= 15; n.gold -= 30; n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Expanded iron production.";
