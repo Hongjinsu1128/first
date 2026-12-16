@@ -316,6 +316,40 @@ namespace Eldoria.Editor
             Check(queuedFrontPromoted,
                 "A queued player war becomes the mobilized front immediately after the primary war concludes");
 
+            var queuedDefenseWars = new PrototypeWarSystem();
+            string queuedDefenseReason;
+            bool aiPrimaryWar = queuedDefenseWars.DeclareWar(
+                queuedHierarchy, queuedTerritory, "AI_001", "PLAYER", 4, out queuedDefenseReason);
+            bool aiSecondaryWar = aiPrimaryWar && queuedDefenseWars.DeclareWar(
+                queuedHierarchy, queuedTerritory, "AI_002", "PLAYER", 4, out queuedDefenseReason);
+            var queuedDefenseArmies = new PrototypeCampaignArmySystem();
+            if (queuedWorldReady) queuedDefenseArmies.Initialize(queuedHierarchy, queuedTerritory);
+            PrototypeCampaignArmyState queuedSecondaryAttacker = queuedDefenseArmies.FindArmy("AI_002");
+            int secondaryAttackStartX = queuedSecondaryAttacker == null ? -1 : queuedSecondaryAttacker.tileX;
+            int secondaryAttackStartZ = queuedSecondaryAttacker == null ? -1 : queuedSecondaryAttacker.tileZ;
+            PrototypeTerritoryTile queuedPlayerCapital = FindCapital(queuedTerritory, "PLAYER");
+            bool onlyPrimaryAttacked = aiSecondaryWar && queuedSecondaryAttacker != null &&
+                queuedPlayerCapital != null &&
+                queuedDefenseWars.GetActiveWarForFaction(queuedHierarchy, "PLAYER") ==
+                    queuedDefenseWars.GetActiveWar("AI_001", "PLAYER");
+            bool secondaryAttackStayedQueued = true;
+            for (int turn = 1; turn <= 64 && onlyPrimaryAttacked; turn++)
+            {
+                List<PrototypeCampaignBattleResult> defenseBattles =
+                    queuedDefenseArmies.AdvancePlayerDefenseHour(queuedHierarchy,
+                        queuedTerritory, playerWarAi.Nations, queuedDefenseWars, turn, null,
+                        queuedPlayerCapital.x, queuedPlayerCapital.z);
+                for (int i = 0; i < defenseBattles.Count; i++)
+                    if (defenseBattles[i].attackerId != "AI_001")
+                        secondaryAttackStayedQueued = false;
+            }
+            onlyPrimaryAttacked = onlyPrimaryAttacked && secondaryAttackStayedQueued &&
+                string.IsNullOrEmpty(queuedSecondaryAttacker.targetFactionId) &&
+                queuedSecondaryAttacker.tileX == secondaryAttackStartX &&
+                queuedSecondaryAttacker.tileZ == secondaryAttackStartZ;
+            Check(onlyPrimaryAttacked,
+                "Queued AI invasions wait until the player's primary war is concluded");
+
             bool vassalFrontierRecognized = false;
             if (playerWarDeclared && playerWarDefender != null && playerWarCapital != null)
             {
