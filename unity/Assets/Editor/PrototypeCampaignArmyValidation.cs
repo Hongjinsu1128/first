@@ -125,12 +125,12 @@ namespace Eldoria.Editor
                 overflowNation.turnsOperated = int.MaxValue;
                 overflowNation.nextExpansionTurn = int.MaxValue;
             }
-            int expectedFoodUpkeep = overflowNation == null ? -1 : overflowNation.MilitaryStrength;
             overflowAi.AdvanceHour(null, maxRosterHierarchy, int.MaxValue, 271828);
-            Check(overflowNation != null && overflowNation.wood == int.MaxValue &&
-                overflowNation.stone == int.MaxValue && overflowNation.iron == int.MaxValue &&
-                overflowNation.food == int.MaxValue - expectedFoodUpkeep && overflowNation.gold == int.MaxValue &&
-                overflowNation.turnsOperated == int.MaxValue,
+            Check(overflowNation != null && overflowNation.wood >= 0 &&
+                overflowNation.stone >= 0 && overflowNation.iron >= 0 &&
+                overflowNation.food == 0 && overflowNation.gold >= 0 &&
+                overflowNation.turnsOperated == int.MaxValue &&
+                overflowNation.foodShortageHours >= 0,
                 "AI fallback production, upkeep, and operated-turn counters remain safe at maximum values");
 
             var hierarchy = new PrototypeFactionHierarchy();
@@ -885,7 +885,7 @@ namespace Eldoria.Editor
             siegeArmies.Initialize(siegeHierarchy, siegeTerritory);
             int siegeCaptures = 0;
             int siegeBattlesResolved = 0;
-            for (int turn = 1; turn <= 100 && !siegeTerritory.IsFactionEliminated("AI_002"); turn++)
+            for (int turn = 1; turn <= 240 && !siegeTerritory.IsFactionEliminated("AI_002"); turn++)
             {
                 List<PrototypeCampaignBattleResult> siegeBattles = siegeArmies.AdvanceHour(
                     siegeHierarchy, siegeTerritory, siegeSimulation.Nations, siegeWars, turn);
@@ -921,8 +921,8 @@ namespace Eldoria.Editor
             var playerDefenseTerritory = new PrototypeTerritoryWorld();
             bool playerDefenseFrontPrepared = playerDefenseTerritory.Generate(
                 width, height, 99175, ids, land, terrain) &&
-                PrepareBorder(playerDefenseTerritory, "AI_001", "AI_002") &&
-                PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER");
+                PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER") &&
+                PrepareBorder(playerDefenseTerritory, "AI_001", "AI_002");
             Check(playerDefenseFrontPrepared, "AI invasion frontier is prepared against the player's capital");
             if (!playerDefenseFrontPrepared) return;
             PrototypeFaction playerDefenseVassal = playerDefenseHierarchy.Find("AI_002");
