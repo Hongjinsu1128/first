@@ -225,7 +225,7 @@ namespace Eldoria
 
         public List<PrototypeCampaignBattleResult> AdvanceHour(PrototypeFactionHierarchy hierarchy,
             PrototypeTerritoryWorld territory, IReadOnlyList<PrototypeAiNationState> nations,
-            PrototypeWarSystem wars, int currentTurn)
+            PrototypeWarSystem wars, int currentTurn, PrototypeDiplomacySystem diplomacy = null)
         {
             var battles = new List<PrototypeCampaignBattleResult>();
             if (hierarchy == null || territory == null || nations == null || wars == null) return battles;
@@ -375,11 +375,8 @@ namespace Eldoria
                         wars.AddTerritorialWarScore(war.attackerId, war.defenderId, GetCaptureWarScore(captured));
                         if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) attacker.prestige += 12;
                         if (defenderEliminated)
-                        {
-                            hierarchy.MarkEliminated(war.defenderId);
-                            wars.ConcludeWarsForEliminatedFaction(war.defenderId, currentTurn);
-                            RemoveArmy(war.defenderId);
-                        }
+                            FinalizeFactionElimination(hierarchy, territory, wars, diplomacy,
+                                war.defenderId, currentTurn);
                         else MoveArmyToNearestOwnedTile(territory, defenderArmy, war.defenderId, dx, dz);
                         UpdateTerritoryProgress(attacker, territory);
                         UpdateTerritoryProgress(defender, territory);
@@ -397,11 +394,8 @@ namespace Eldoria
                         wars.AddTerritorialWarScore(war.defenderId, war.attackerId, GetCaptureWarScore(captured));
                         if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) defender.prestige += 12;
                         if (attackerEliminated)
-                        {
-                            hierarchy.MarkEliminated(war.attackerId);
-                            wars.ConcludeWarsForEliminatedFaction(war.attackerId, currentTurn);
-                            RemoveArmy(war.attackerId);
-                        }
+                            FinalizeFactionElimination(hierarchy, territory, wars, diplomacy,
+                                war.attackerId, currentTurn);
                         else MoveArmyToNearestOwnedTile(territory, attackerArmy, war.attackerId, ax, az);
                         UpdateTerritoryProgress(attacker, territory);
                         UpdateTerritoryProgress(defender, territory);
@@ -427,7 +421,8 @@ namespace Eldoria
         public List<PrototypeCampaignBattleResult> AdvancePlayerDefenseHour(
             PrototypeFactionHierarchy hierarchy, PrototypeTerritoryWorld territory,
             IReadOnlyList<PrototypeAiNationState> nations, PrototypeWarSystem wars,
-            int currentTurn, PrototypeForce playerForce, int playerTileX, int playerTileZ)
+            int currentTurn, PrototypeForce playerForce, int playerTileX, int playerTileZ,
+            PrototypeDiplomacySystem diplomacy = null)
         {
             var battles = new List<PrototypeCampaignBattleResult>();
             if (hierarchy == null || territory == null || nations == null || wars == null ||
@@ -549,10 +544,8 @@ namespace Eldoria
                         attackerArmy.tileX = px; attackerArmy.tileZ = pz;
                         attackerArmy.order = PrototypeCampaignArmyOrder.Occupy;
                         if (playerEliminated)
-                        {
-                            hierarchy.MarkEliminated("PLAYER");
-                            wars.ConcludeWarsForEliminatedFaction("PLAYER", currentTurn);
-                        }
+                            FinalizeFactionElimination(hierarchy, territory, wars, diplomacy,
+                                "PLAYER", currentTurn);
                         UpdateTerritoryProgress(attacker, territory);
                     }
                 }
@@ -568,11 +561,8 @@ namespace Eldoria
                             wars.AddTerritorialWarScore("PLAYER", war.attackerId,
                                 GetCaptureWarScore(territory.GetTile(ax, az)));
                             if (attackerEliminated)
-                            {
-                                hierarchy.MarkEliminated(war.attackerId);
-                                wars.ConcludeWarsForEliminatedFaction(war.attackerId, currentTurn);
-                                RemoveArmy(war.attackerId);
-                            }
+                                FinalizeFactionElimination(hierarchy, territory, wars, diplomacy,
+                                    war.attackerId, currentTurn);
                             else MoveArmyToNearestOwnedTile(territory, attackerArmy, war.attackerId, ax, az);
                             UpdateTerritoryProgress(attacker, territory);
                         }
@@ -1031,6 +1021,21 @@ namespace Eldoria
             return 8 + Mathf.Clamp(tile.settlementTier, 0, 4) * 2 +
                 (tile.isCapital ? 10 : 0) +
                 (!string.IsNullOrEmpty(tile.settlementId) ? 2 : 0);
+        }
+
+        private void FinalizeFactionElimination(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, PrototypeWarSystem wars,
+            PrototypeDiplomacySystem diplomacy, string factionId, int currentTurn)
+        {
+            List<string> events;
+            string reason;
+            if (!PrototypePoliticalTransitionSystem.TryFinalizeElimination(
+                hierarchy, territory, wars, diplomacy, this, factionId, currentTurn,
+                out events, out reason))
+            {
+                Debug.LogError("Political elimination transition failed for " +
+                    factionId + ": " + reason);
+            }
         }
 
         private static bool TryCaptureTile(PrototypeTerritoryWorld territory, string fromFactionId,
