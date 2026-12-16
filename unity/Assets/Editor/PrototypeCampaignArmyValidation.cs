@@ -235,6 +235,12 @@ namespace Eldoria.Editor
                 }
                 if (displacedTile != null)
                 {
+                    playerWarDefender.tileX = playerWarCapital.x;
+                    playerWarDefender.tileZ = playerWarCapital.z;
+                    playerWarArmies.RetreatArmyFromCapturedTile(playerWarTerritory,
+                        "AI_001", displacedTile.x, displacedTile.z);
+                    bool remoteArmyStayedPut = playerWarDefender.tileX == playerWarCapital.x &&
+                        playerWarDefender.tileZ == playerWarCapital.z;
                     playerWarDefender.tileX = displacedTile.x;
                     playerWarDefender.tileZ = displacedTile.z;
                     bool tileCaptured = playerWarTerritory.TryTransferBorderTile(
@@ -245,8 +251,8 @@ namespace Eldoria.Editor
                             "AI_001", displacedTile.x, displacedTile.z);
                         PrototypeTerritoryTile retreatTile = playerWarTerritory.GetTile(
                             playerWarDefender.tileX, playerWarDefender.tileZ);
-                        capturedFrontierRecovery = retreatTile != null &&
-                            retreatTile.ownerFactionId == "AI_001" &&
+                        capturedFrontierRecovery = remoteArmyStayedPut &&
+                            retreatTile != null && retreatTile.ownerFactionId == "AI_001" &&
                             playerWarDefender.order == PrototypeCampaignArmyOrder.Regroup &&
                             playerWarDefender.lastBattleTurn == playerWarTerritory.turn &&
                             playerWarDefender.cooldownUntilTurn > playerWarTerritory.turn;
