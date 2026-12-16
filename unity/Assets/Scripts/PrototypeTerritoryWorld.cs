@@ -900,8 +900,9 @@ namespace Eldoria
             }
             if (replacement == null)
             {
-                if (eliminatedFactionIds == null) eliminatedFactionIds = new List<string>();
-                if (!eliminatedFactionIds.Contains(fromFactionId)) eliminatedFactionIds.Add(fromFactionId);
+                if (!MarkFactionEliminated(fromFactionId))
+                    throw new InvalidOperationException(
+                        "Capital capture left a faction with no holdings but could not commit its elimination marker.");
                 eliminated = true;
             }
             return true;
