@@ -601,7 +601,7 @@ namespace Eldoria
                     issues.Add(faction.factionId + " belongs to a cyclic or broken hierarchy chain.");
             }
             if (playerCount != 1)
-                issues.Add("Faction hierarchy must contain exactly one living player faction.");
+                issues.Add("Faction hierarchy must contain exactly one player faction.");
             for (int i = 0; i < factions.Count; i++)
             {
                 PrototypeFaction overlord = factions[i];
