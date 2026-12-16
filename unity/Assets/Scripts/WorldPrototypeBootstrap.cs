@@ -345,6 +345,9 @@ namespace Eldoria.WorldPrototype
                 Time.timeScale = 0f;
                 RecordCampaignEvent(campaignEndgame.message);
                 Debug.Log(campaignEndgame.message);
+                // Endgame can occur between daily autosaves. Persist the terminal
+                // outcome immediately so loading cannot silently resume a finished war.
+                SavePrototypeWorld();
             }
 
             // Persist the complete campaign once per in-game day. The turn guard prevents
