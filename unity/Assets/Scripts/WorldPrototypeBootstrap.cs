@@ -439,7 +439,7 @@ namespace Eldoria.WorldPrototype
             if (campaignArmySystem == null || factionHierarchy == null) return;
             int currentTurn = territoryWorld == null ? 0 : territoryWorld.turn;
             campaignArmySystem.ReconcilePoliticalOrders(factionHierarchy, warSystem, currentTurn);
-            campaignArmySystem.ReconcilePositions(territoryWorld);
+            campaignArmySystem.ReconcilePositions(territoryWorld, factionHierarchy);
             UpdateCampaignArmyMarkers();
         }
 
@@ -797,7 +797,7 @@ namespace Eldoria.WorldPrototype
                 return false;
 
             SyncAiFactionProgress();
-            campaignArmySystem.ReconcilePositions(territoryWorld);
+            campaignArmySystem.ReconcilePositions(territoryWorld, factionHierarchy);
             BuildTerritoryBorders();
             BuildCampaignSettlementMarkers();
             BuildCampaignArmyMarkers();
@@ -2219,7 +2219,7 @@ namespace Eldoria.WorldPrototype
             // A save may legitimately contain an army target from before a peace treaty
             // or a vassal transition; never resume that stale sovereign command.
             campaignArmySystem.ReconcilePoliticalOrders(factionHierarchy, warSystem, territoryWorld.turn);
-            campaignArmySystem.ReconcilePositions(territoryWorld);
+            campaignArmySystem.ReconcilePositions(territoryWorld, factionHierarchy);
 
             // Rebuild terrain-derived base yields before applying saved upgrades.
             // This makes repeated Load operations idempotent instead of stacking bonuses.
