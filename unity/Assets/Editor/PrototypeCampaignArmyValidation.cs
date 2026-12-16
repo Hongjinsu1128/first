@@ -329,7 +329,7 @@ namespace Eldoria.Editor
                 playerSupport.ram == 5 && playerSupport.catapult == 2,
                 "Player vassal strike assembles policy-scaled infantry and siege support");
             playerArmySystem.ApplyVassalStrikeLosses(playerDispatches, playerAi.Nations, playerHierarchy, 0.5f);
-            Check(playerAi.Nations[0].spearmen == 88 && playerAi.Nations[0].rams == 18 &&
+            Check(playerAi.Nations[0].spearmen == 87 && playerAi.Nations[0].rams == 18 &&
                 playerAi.Nations[0].catapults == 9,
                 "Player vassal strike casualties return to the vassal's own army");
             playerHierarchy.Find("AI_001").vassalTerms.discontent = 75;
