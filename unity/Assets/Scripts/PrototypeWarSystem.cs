@@ -87,9 +87,9 @@ namespace Eldoria
                 reason = "The opposing AI sovereign is already committed to another campaign front.";
                 return false;
             }
-            if (territory == null || !territory.AreFactionsAdjacent(attackerId, defenderId))
+            if (!HasSharedRealmFrontier(hierarchy, territory, attackerId, defenderId))
             {
-                reason = "A declared border conflict requires adjacent territory.";
+                reason = "A declared border conflict requires adjacent territory within the two political realms.";
                 return false;
             }
             wars.Add(new PrototypeWarRecord {
@@ -328,6 +328,16 @@ namespace Eldoria
                 total += territory.GetFactionGarrisonMilitaryStrength(member.factionId);
             }
             return total;
+        }
+
+        public static bool HasSharedRealmFrontier(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, string factionA, string factionB)
+        {
+            return hierarchy != null && territory != null &&
+                !string.IsNullOrEmpty(factionA) && !string.IsNullOrEmpty(factionB) &&
+                hierarchy.GetPoliticalRoot(factionA) != hierarchy.GetPoliticalRoot(factionB) &&
+                CountSharedRealmBorderTiles(hierarchy, territory,
+                    hierarchy.GetPoliticalRoot(factionA), hierarchy.GetPoliticalRoot(factionB)) > 0;
         }
 
         private static int CountSharedRealmBorderTiles(PrototypeFactionHierarchy hierarchy,
