@@ -749,6 +749,10 @@ namespace Eldoria
             PrototypeTerritoryTile b = territory.GetTile(x, z);
             if (b == null || b.ownerFactionId != factionB ||
                 (b.isCapital && territory.CountOwnedTiles(factionB) > 1)) return;
+            // Do not repeatedly assault an articulation tile that cannot legally
+            // transfer without splitting either realm's connected territory.
+            if (!b.isCapital && !territory.CanTransferBorderTile(
+                factionB, armyA.factionId, x, z)) return;
             int distance = Mathf.Abs(ownX - armyA.tileX) + Mathf.Abs(ownZ - armyA.tileZ) +
                 Mathf.Abs(x - armyB.tileX) + Mathf.Abs(z - armyB.tileZ);
             // Prefer an accessible weak point with meaningful strategic value.
@@ -874,7 +878,9 @@ namespace Eldoria
                 if (nation == null || nation.MilitaryStrength < 18) continue;
 
                 int discontent = member.vassalTerms == null ? 0 : member.vassalTerms.discontent;
-                if (PrototypeVassalRules.GetVassalState(discontent) == PrototypeVassalState.Rebellion)
+                PrototypeVassalState loyaltyState = PrototypeVassalRules.GetVassalState(discontent);
+                if (loyaltyState == PrototypeVassalState.Disloyal ||
+                    loyaltyState == PrototypeVassalState.Rebellion)
                     continue;
                 PrototypeTributePolicy policy = member.vassalTerms == null
                     ? PrototypeTributePolicy.Standard : member.vassalTerms.policy;
