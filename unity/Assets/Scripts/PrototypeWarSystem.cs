@@ -623,8 +623,104 @@ namespace Eldoria
                 reason = "A realm member has no valid sovereign ruler.";
                 return false;
             }
-            return TryConcludePeace(proposerRoot, opponentRoot, territory,
-                transferX, transferZ, currentTurn, out reason);
+            if (transferX < 0 && transferZ < 0)
+                return TryConcludePeace(proposerRoot, opponentRoot, territory,
+                    -1, -1, currentTurn, out reason);
+            return TryConcludeRealmPeaceAtTile(hierarchy, proposerRoot, opponentRoot,
+                territory, transferX, transferZ, currentTurn, out reason);
+        }
+
+        public bool TryConcludeRealmPeaceWithBorderTransfer(
+            PrototypeFactionHierarchy hierarchy, string proposerId, string opponentId,
+            PrototypeTerritoryWorld territory, int currentTurn, out string reason)
+        {
+            if (hierarchy == null || territory == null)
+            {
+                reason = "Political hierarchy or territory is unavailable.";
+                return false;
+            }
+            string proposerRoot = hierarchy.GetPoliticalRoot(proposerId);
+            string opponentRoot = hierarchy.GetPoliticalRoot(opponentId);
+            if (string.IsNullOrEmpty(proposerRoot) || string.IsNullOrEmpty(opponentRoot))
+            {
+                reason = "A realm member has no valid sovereign ruler.";
+                return false;
+            }
+            PrototypeWarRecord war = GetActiveWar(proposerRoot, opponentRoot);
+            if (war == null || Mathf.Abs(war.warScore) < 10)
+            {
+                reason = "A territorial settlement requires an active war and decisive war score.";
+                return false;
+            }
+
+            string loserRoot = war.warScore > 0 ? war.defenderId : war.attackerId;
+            List<PrototypeFaction> loserMembers = hierarchy.GetRealmMembers(loserRoot);
+            for (int i = 0; i < territory.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territory.tiles[i];
+                if (tile == null || tile.isCapital ||
+                    hierarchy.GetPoliticalRoot(tile.ownerFactionId) != loserRoot) continue;
+                if (TryConcludeRealmPeaceAtTile(hierarchy, proposerRoot, opponentRoot,
+                    territory, tile.x, tile.z, currentTurn, out reason))
+                    return true;
+            }
+            reason = "No connected non-capital holding can be transferred across the current realm frontier.";
+            return false;
+        }
+
+        private bool TryConcludeRealmPeaceAtTile(PrototypeFactionHierarchy hierarchy,
+            string proposerRoot, string opponentRoot, PrototypeTerritoryWorld territory,
+            int transferX, int transferZ, int currentTurn, out string reason)
+        {
+            PrototypeWarRecord war = GetActiveWar(proposerRoot, opponentRoot);
+            if (war == null || territory == null ||
+                transferX < 0 || transferZ < 0 ||
+                Mathf.Abs(war.warScore) < 10)
+            {
+                reason = "A territorial settlement requires an active war, a valid tile and decisive war score.";
+                return false;
+            }
+            PrototypeTerritoryTile tile = territory.GetTile(transferX, transferZ);
+            string winnerRoot = war.warScore > 0 ? war.attackerId : war.defenderId;
+            string loserRoot = war.warScore > 0 ? war.defenderId : war.attackerId;
+            if (tile == null || tile.isCapital ||
+                hierarchy.GetPoliticalRoot(tile.ownerFactionId) != loserRoot)
+            {
+                reason = "The proposed tile is not a non-capital holding of the defeated political realm.";
+                return false;
+            }
+
+            PrototypeTerritoryTile[] neighbors = {
+                territory.GetTile(transferX - 1, transferZ),
+                territory.GetTile(transferX + 1, transferZ),
+                territory.GetTile(transferX, transferZ - 1),
+                territory.GetTile(transferX, transferZ + 1)
+            };
+            bool transferred = false;
+            for (int i = 0; i < neighbors.Length; i++)
+            {
+                PrototypeTerritoryTile neighbor = neighbors[i];
+                if (neighbor == null || string.IsNullOrEmpty(neighbor.ownerFactionId) ||
+                    hierarchy.GetPoliticalRoot(neighbor.ownerFactionId) != winnerRoot)
+                    continue;
+                if (!territory.TryTransferBorderTile(
+                    tile.ownerFactionId, neighbor.ownerFactionId, transferX, transferZ))
+                    continue;
+                transferred = true;
+                break;
+            }
+            if (!transferred)
+            {
+                reason = "The proposed tile cannot join a connected holding in the victorious realm.";
+                return false;
+            }
+
+            war.outcome = war.warScore > 0
+                ? PrototypeWarOutcome.AttackerVictory : PrototypeWarOutcome.DefenderVictory;
+            war.isActive = false;
+            war.endedTurn = Mathf.Max(war.declaredTurn, currentTurn);
+            reason = "Peace accepted; a connected border holding transferred within the victorious realm.";
+            return true;
         }
 
         public string GetFactionWarSummary(string factionId)
@@ -720,8 +816,8 @@ namespace Eldoria
                 string reason;
                 if (Mathf.Abs(war.warScore) >= 20)
                 {
-                    if (TryConcludePeaceWithBorderTransfer(war.attackerId, war.defenderId,
-                        territory, currentTurn, out reason))
+                    if (TryConcludeRealmPeaceWithBorderTransfer(hierarchy,
+                        war.attackerId, war.defenderId, territory, currentTurn, out reason))
                     {
                         string submission = TryApplyAiVictorySubmission(hierarchy, territory, this,
                             diplomacy, war, currentTurn);
