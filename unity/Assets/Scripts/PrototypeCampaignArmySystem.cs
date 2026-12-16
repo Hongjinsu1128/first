@@ -180,6 +180,14 @@ namespace Eldoria
             return string.IsNullOrEmpty(sovereignId) ? null : FindArmy(sovereignId);
         }
 
+        public bool IsArmyAvailableForBattle(PrototypeFactionHierarchy hierarchy,
+            string factionId, int tileX, int tileZ, int currentTurn)
+        {
+            PrototypeCampaignArmyState army = FindArmyForPoliticalFaction(hierarchy, factionId);
+            if (army == null || currentTurn < army.cooldownUntilTurn) return false;
+            return Mathf.Abs(army.tileX - tileX) + Mathf.Abs(army.tileZ - tileZ) <= 1;
+        }
+
         private void ReconcileArmyRoster(PrototypeFactionHierarchy hierarchy,
             PrototypeTerritoryWorld territory, PrototypeWarSystem wars, int currentTurn)
         {
