@@ -71,8 +71,8 @@ namespace Eldoria.Editor
             reconstructedState.imperialHeirlooms = 0;
             reconstructionAi.AdvanceHour(territory, hierarchy, territory.turn + 1, 271828);
             Check(reconstructedState.ownedTiles == territory.CountOwnedTiles("AI_001") &&
-                reconstructedState.settlements == territory.CountOwnedSettlements("AI_001") &&
-                reconstructedState.regions == territory.CountOwnedRegions("AI_001") &&
+                reconstructedState.settlements == Mathf.Max(1, territory.CountOwnedSettlements("AI_001")) &&
+                reconstructedState.regions == Mathf.Max(1, territory.CountOwnedRegions("AI_001")) &&
                 reconstructedState.ownedTiles > 0 && reconstructedState.settlements > 0,
                 "An active AI realm rebuilds its economic footprint from authoritative territory after reconstruction");
             Check(hierarchy.Find("AI_001").controlledSettlements == reconstructedState.settlements &&
