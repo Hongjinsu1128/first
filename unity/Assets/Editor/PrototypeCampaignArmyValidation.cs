@@ -645,9 +645,18 @@ namespace Eldoria.Editor
             var playerDefenseTerritory = new PrototypeTerritoryWorld();
             bool playerDefenseFrontPrepared = playerDefenseTerritory.Generate(
                 width, height, 99175, ids, land, terrain) &&
-                PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER");
+                PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER") &&
+                PrepareBorder(playerDefenseTerritory, "AI_001", "AI_002");
             Check(playerDefenseFrontPrepared, "AI invasion frontier is prepared against the player's capital");
             if (!playerDefenseFrontPrepared) return;
+            PrototypeFaction playerDefenseVassal = playerDefenseHierarchy.Find("AI_002");
+            if (playerDefenseVassal != null)
+            {
+                playerDefenseVassal.overlordId = "PLAYER";
+                playerDefenseVassal.vassalTerms = new PrototypeVassalTerms {
+                    vassalId = "AI_002"
+                };
+            }
             var playerDefenseAi = new PrototypeAiNationSimulation();
             playerDefenseAi.Initialize(playerDefenseHierarchy);
             playerDefenseAi.Nations[0].spearmen = 200;
@@ -664,10 +673,10 @@ namespace Eldoria.Editor
             playerDefenseArmies.Initialize(playerDefenseHierarchy, playerDefenseTerritory);
             PrototypeTerritoryTile playerDefenseCapital = FindCapital(playerDefenseTerritory, "PLAYER");
             PrototypeTerritoryTile playerFrontier = FindNearestBorderTile(
-                playerDefenseTerritory, "PLAYER", "AI_001", playerDefenseCapital);
-            if (playerDefenseCapital == null || playerFrontier == null)
+                playerDefenseTerritory, "AI_002", "AI_001", FindCapital(playerDefenseTerritory, "AI_002"));
+            if (playerDefenseCapital == null || playerFrontier == null || playerDefenseVassal == null)
             {
-                Check(false, "Player capital and a legal frontline tile exist after frontier preparation");
+                Check(false, "Player capital and a legal vassal frontier exist after frontier preparation");
                 return;
             }
             var weakPlayerForce = new PrototypeForce { spearman=1 };
@@ -687,7 +696,7 @@ namespace Eldoria.Editor
                 }
             }
             bool frontlineGarrisonDamaged = HasDamagedBorderTile(
-                playerDefenseTerritory, "PLAYER", "AI_001");
+                playerDefenseTerritory, "AI_002", "AI_001");
             bool firstDefenseBattleValid = firstDefenseBattleTurn > 0 &&
                 playerDefenseBattles.Count == 1 &&
                 playerDefenseBattles[0].playerArmyEngaged &&
@@ -695,7 +704,7 @@ namespace Eldoria.Editor
                 frontlineGarrisonDamaged &&
                 !playerDefenseTerritory.IsFactionEliminated("PLAYER");
             Check(firstDefenseBattleValid,
-                "A field army marches to the actual frontier before joining its garrison in battle");
+                "An invading army marches to a player's vassal frontier before engaging its garrison");
             if (!firstDefenseBattleValid) return;
 
             if (playerDefenseBattles.Count > 0)
