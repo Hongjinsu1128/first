@@ -752,8 +752,7 @@ namespace Eldoria
                 bool invalidSignatory = !hierarchy.IsSovereign(war.attackerId) ||
                     !hierarchy.IsSovereign(war.defenderId) ||
                     hierarchy.AreInSameRealm(war.attackerId, war.defenderId);
-                bool queuedRoot = rootId != "PLAYER" &&
-                    GetActiveWarForFaction(hierarchy, rootId) != war;
+                bool queuedRoot = GetActiveWarForFaction(hierarchy, rootId) != war;
                 bool queuedOpponent = opponent != "PLAYER" &&
                     GetActiveWarForFaction(hierarchy, opponent) != war;
                 string queueLabel = invalidSignatory
