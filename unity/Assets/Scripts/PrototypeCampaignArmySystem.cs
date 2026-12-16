@@ -247,8 +247,15 @@ namespace Eldoria
                     army.order = PrototypeCampaignArmyOrder.Defend;
                     army.cooldownUntilTurn = Mathf.Min(army.cooldownUntilTurn, currentTurn);
                     PrototypeTerritoryTile currentTile = territory.GetTile(army.tileX, army.tileZ);
-                    if (currentTile == null || currentTile.ownerFactionId != army.factionId)
-                        MoveArmyToNearestOwnedTile(territory, army, army.factionId, army.tileX, army.tileZ);
+                    if (!IsValidArmyStationing(hierarchy, army, currentTile))
+                    {
+                        if (hierarchy.IsSovereign(army.factionId))
+                            MoveArmyToNearestRealmTile(territory, hierarchy, army,
+                                army.factionId, army.tileX, army.tileZ);
+                        else
+                            MoveArmyToNearestOwnedTile(territory, army, army.factionId,
+                                army.tileX, army.tileZ);
+                    }
                 }
             }
             for (int i = 0; i < hierarchy.Factions.Count; i++)
@@ -351,8 +358,8 @@ namespace Eldoria
                         issues.Add(army.factionId + " has an invalid campaign army target.");
                 }
                 PrototypeTerritoryTile tile = territory.GetTile(army.tileX, army.tileZ);
-                if (tile == null || tile.ownerFactionId != army.factionId)
-                    issues.Add(army.factionId + " campaign army is not stationed on owned territory.");
+                if (!IsValidArmyStationing(hierarchy, army, tile))
+                    issues.Add(army.factionId + " campaign army is not stationed within its permitted realm territory.");
             }
             for (int i = 0; i < hierarchy.Factions.Count; i++)
             {
@@ -1456,7 +1463,18 @@ namespace Eldoria
             }
         }
 
-        public void ReconcilePositions(PrototypeTerritoryWorld territory)
+        private static bool IsValidArmyStationing(PrototypeFactionHierarchy hierarchy,
+            PrototypeCampaignArmyState army, PrototypeTerritoryTile tile)
+        {
+            if (army == null || tile == null || string.IsNullOrEmpty(tile.ownerFactionId))
+                return false;
+            if (hierarchy == null || !hierarchy.IsSovereign(army.factionId))
+                return tile.ownerFactionId == army.factionId;
+            return hierarchy.GetPoliticalRoot(tile.ownerFactionId) == army.factionId;
+        }
+
+        public void ReconcilePositions(PrototypeTerritoryWorld territory,
+            PrototypeFactionHierarchy hierarchy = null)
         {
             if (territory == null) return;
             for (int i = armies.Count - 1; i >= 0; i--)
@@ -1470,7 +1488,7 @@ namespace Eldoria
                 }
 
                 PrototypeTerritoryTile current = territory.GetTile(army.tileX, army.tileZ);
-                if (current != null && current.ownerFactionId == army.factionId) continue;
+                if (IsValidArmyStationing(hierarchy, army, current)) continue;
 
                 // A surviving army must never remain stranded on neutral or enemy land.
                 // If its realm has no owned tile left, the political elimination path
@@ -1480,7 +1498,7 @@ namespace Eldoria
                 for (int tileIndex = 0; tileIndex < territory.tiles.Count; tileIndex++)
                 {
                     PrototypeTerritoryTile candidate = territory.tiles[tileIndex];
-                    if (candidate == null || candidate.ownerFactionId != army.factionId) continue;
+                    if (!IsValidArmyStationing(hierarchy, army, candidate)) continue;
                     int distance = Mathf.Abs(candidate.x - army.tileX) +
                         Mathf.Abs(candidate.z - army.tileZ);
                     if (distance >= bestDistance) continue;
@@ -1499,6 +1517,7 @@ namespace Eldoria
                 army.targetFactionId = string.Empty;
                 army.order = PrototypeCampaignArmyOrder.Defend;
                 army.cooldownUntilTurn = Mathf.Max(army.cooldownUntilTurn, territory.turn);
+                army.lastBattleTurn = Mathf.Max(army.lastBattleTurn, territory.turn);
             }
         }
 
