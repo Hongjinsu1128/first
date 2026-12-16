@@ -101,8 +101,11 @@ namespace Eldoria.WorldPrototype
             Rect panel = new Rect(16f, height - panelHeight - 16f, panelWidth, panelHeight);
             Rect resourceBar = new Rect(12f, 12f, width - 24f, 48f);
             Rect diagnosticsPanel = new Rect(16f, 68f, Mathf.Min(900f, width - 32f), 184f);
+            Rect commandPanel = new Rect(Mathf.Max(16f, width - 366f), 68f,
+                Mathf.Min(350f, width - 32f), 474f);
             Vector2 guiPosition = screenPosition / scale;
             return panel.Contains(guiPosition) || resourceBar.Contains(guiPosition) ||
+                commandPanel.Contains(guiPosition) ||
                 (showDiagnostics && diagnosticsPanel.Contains(guiPosition));
         }
 
@@ -241,7 +244,139 @@ namespace Eldoria.WorldPrototype
                 feedback + "  " + stateHint, bodyStyle);
             GUI.Label(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
                 "Select a player-owned settlement on the map. Facility levels are capped at 5.", bodyStyle);
+
+            DrawCampaignCommandPanel(width);
             GUI.matrix = previous;
+        }
+
+        private void DrawCampaignCommandPanel(float width)
+        {
+            float panelWidth = Mathf.Min(350f, width - 32f);
+            float left = width - panelWidth - 16f;
+            const float top = 68f;
+            const float panelHeight = 474f;
+            GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
+            GUI.Label(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
+                "REALM COMMAND", titleStyle);
+
+            string targetId = world.GetSelectedTerritoryFactionId();
+            PrototypeFactionHierarchy hierarchy = world.GetFactionHierarchy();
+            PrototypeFaction target = hierarchy == null ? null : hierarchy.Find(targetId);
+            PrototypeFaction player = hierarchy == null ? null : hierarchy.Find("PLAYER");
+            bool targetIsForeign = target != null && !target.isEliminated &&
+                target.factionId != "PLAYER" && !world.IsPlayerRealmFaction(target.factionId) &&
+                target.IsIndependent;
+            bool atWar = targetIsForeign && world.IsPlayerAtWarWith(targetId);
+            bool directVassal = target != null && target.overlordId == "PLAYER";
+            bool playerIsVassal = player != null && !string.IsNullOrEmpty(player.overlordId);
+            GUI.Label(new Rect(left + 12f, top + 34f, panelWidth - 24f, 42f),
+                "TARGET  " + (string.IsNullOrEmpty(targetId) ? "Select a territory" : targetId) +
+                (target == null ? string.Empty : "  /  " + target.rank +
+                    (target.isEliminated ? "  /  FALLEN" : string.Empty)) +
+                "\nRELATION  " + (target == null ? "—" :
+                    world.IsPlayerRealmFaction(targetId) ? "Your realm" :
+                    atWar ? "AT WAR" : "Independent / Foreign"),
+                bodyStyle);
+
+            float gap = 6f;
+            float buttonWidth = (panelWidth - 30f - gap) * 0.5f;
+            float x1 = left + 12f;
+            float x2 = x1 + buttonWidth + gap;
+            float y = top + 82f;
+            GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar;
+            if (GUI.Button(new Rect(x1, y, buttonWidth, 32f), "DECLARE WAR", campaignControlStyle))
+            {
+                string reason;
+                bool ok = world.TryPlayerDeclareWar(targetId, out reason);
+                feedback = ok ? "War declared against " + targetId + "." : reason;
+            }
+            GUI.enabled = world.IsCampaignRunning() && atWar;
+            if (GUI.Button(new Rect(x2, y, buttonWidth, 32f), "OFFER PEACE", campaignControlStyle))
+            {
+                string reason;
+                bool ok = world.TryPlayerMakePeace(targetId, out reason);
+                feedback = ok ? "Peace concluded with " + targetId + "." : reason;
+            }
+
+            y += 38f;
+            GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar &&
+                world.GetPlayerAdjacentFactionIds().Contains(targetId);
+            if (GUI.Button(new Rect(x1, y, buttonWidth, 32f), "OFFER VASSALAGE", campaignControlStyle))
+            {
+                string reason;
+                bool ok = world.TryPlayerOfferVassalage(targetId, out reason);
+                feedback = ok ? "Vassalage accepted: " + targetId + "." : reason;
+            }
+            GUI.enabled = world.IsCampaignRunning() && directVassal;
+            if (GUI.Button(new Rect(x2, y, buttonWidth, 32f), "RELEASE VASSAL", campaignControlStyle))
+            {
+                string reason;
+                bool ok = world.TryPlayerReleaseVassal(targetId, out reason);
+                feedback = ok ? targetId + " released." : reason;
+            }
+
+            y += 38f;
+            GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar;
+            if (GUI.Button(new Rect(x1, y, buttonWidth, 32f), "NON-AGGRESSION", campaignControlStyle))
+            {
+                string reason;
+                bool ok = world.TryPlayerOfferTreaty(targetId, PrototypeTreatyType.NonAggression, out reason);
+                feedback = ok ? "Non-aggression treaty: " + targetId + "." : reason;
+            }
+            if (GUI.Button(new Rect(x2, y, buttonWidth, 32f), "TRADE PACT", campaignControlStyle))
+            {
+                string reason;
+                bool ok = world.TryPlayerOfferTreaty(targetId, PrototypeTreatyType.TradePact, out reason);
+                feedback = ok ? "Trade pact: " + targetId + "." : reason;
+            }
+            GUI.enabled = true;
+
+            y += 40f;
+            GUI.Label(new Rect(x1, y, panelWidth - 24f, 34f),
+                "FIELD ARMY  " + world.GetCampaignArmySummary(), bodyStyle);
+            y += 34f;
+            string[] unitTypes = { "spearmen", "archers", "cavalry", "ram", "catapult" };
+            string[] unitLabels = { "SPEARMEN +5", "ARCHERS +5", "CAVALRY +2", "RAM +1", "CATAPULT +1" };
+            for (int i = 0; i < unitTypes.Length; i++)
+            {
+                int column = i % 2;
+                int row = i / 2;
+                GUI.enabled = world.IsCampaignRunning();
+                if (GUI.Button(new Rect(column == 0 ? x1 : x2, y + row * 34f,
+                    buttonWidth, 30f), unitLabels[i], campaignControlStyle))
+                {
+                    string reason;
+                    bool ok = world.TryRecruitPlayerUnit(unitTypes[i], out reason);
+                    feedback = ok ? reason : reason;
+                }
+            }
+            GUI.enabled = true;
+
+            y += 94f;
+            GUI.enabled = world.IsCampaignRunning();
+            if (GUI.Button(new Rect(x1, y, buttonWidth, 30f), "CLAIM FRONTIER", campaignControlStyle))
+                feedback = world.TryPlayerClaimAdjacent() ? "Frontier tile claimed." :
+                    "Claim failed: requires connected land and W10 F5 G5.";
+            if (GUI.Button(new Rect(x2, y, buttonWidth, 30f), "FOUND SETTLEMENT", campaignControlStyle))
+            {
+                string reason;
+                bool ok = world.TryEstablishPlayerSettlement(out reason);
+                feedback = ok ? reason : reason;
+            }
+            y += 34f;
+            GUI.enabled = world.IsCampaignRunning() && world.IsPlayerRealmFaction(targetId);
+            if (GUI.Button(new Rect(x1, y, panelWidth - 24f, 30f), "MOVE FIELD ARMY TO SELECTED TILE", campaignControlStyle))
+            {
+                string reason;
+                bool ok = world.TryMovePlayerArmyToSelectedTile(out reason);
+                feedback = ok ? "Field army movement order issued." : reason;
+            }
+            GUI.enabled = true;
+
+            GUI.Label(new Rect(x1, top + 354f, panelWidth - 24f, 48f),
+                "WAR  " + world.GetPlayerWarSummary(), bodyStyle);
+            GUI.Label(new Rect(x1, top + 404f, panelWidth - 24f, 60f),
+                "REALM  " + world.GetPlayerVassalSummary(), diagnosticsStyle);
         }
     }
 }
