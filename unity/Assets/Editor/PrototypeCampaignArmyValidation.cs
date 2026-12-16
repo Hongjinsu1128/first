@@ -227,9 +227,13 @@ namespace Eldoria.Editor
                         PrototypeForce defensiveSupport = playerWarArmies.PrepareVassalStrike(
                             playerWarHierarchy, playerWarAi.Nations, playerWarSystem,
                             "AI_001", "PLAYER", 1, playerWarTerritory.seed, out defensiveLevies);
+                        PrototypeCampaignArmyState defensiveVassalArmy =
+                            playerWarArmies.FindArmy("AI_002");
                         enemyVassalAnswered = defensiveLevies.Count == 1 &&
                             defensiveLevies[0].factionId == "AI_002" &&
-                            defensiveSupport.Total > 0;
+                            defensiveSupport.Total > 0 && defensiveVassalArmy != null &&
+                            defensiveVassalArmy.order == PrototypeCampaignArmyOrder.Support &&
+                            string.IsNullOrEmpty(defensiveVassalArmy.targetFactionId);
                         if (enemyVassalAnswered)
                         {
                             int foodBeforeLevies = enemyVassalNation.food;
@@ -294,7 +298,10 @@ namespace Eldoria.Editor
                 out sovereignCommandDispatches);
             bool sovereignCommandScope = sovereignCommandDispatches.Count == 2 &&
                 sovereignCommandSupport.Total > directCommandSupport.Total;
-            Check(directCommandScope && sovereignCommandScope,
+            List<string> nestedArmyIntegrity = nestedCommandArmies.GetArmyIntegrityIssues(
+                nestedCommandHierarchy, nestedCommandTerritory);
+            bool supportOrderRemainsSaveable = nestedArmyIntegrity.Count == 0;
+            Check(directCommandScope && sovereignCommandScope && supportOrderRemainsSaveable,
                 "A vassal ruler commands only direct sub-vassals while the sovereign can summon the whole nested realm");
 
             // A player may declare several wars, but only the oldest deterministic
