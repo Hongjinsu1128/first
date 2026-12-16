@@ -218,20 +218,30 @@ namespace Eldoria.Editor
                         playerWarAi.Nations, playerWarSystem, 20);
                     PrototypeTerritoryTile vassalFrontierArmyTile = playerWarTerritory.GetTile(
                         playerWarDefender.tileX, playerWarDefender.tileZ);
-                    bool stillBorderingSovereignCore = false;
+                    bool politicalBorderQueryPassed = false;
                     for (int i = 0; i < playerWarTerritory.tiles.Count; i++)
                     {
                         PrototypeTerritoryTile candidate = playerWarTerritory.tiles[i];
                         if (candidate == null || candidate.ownerFactionId != "AI_001") continue;
-                        if (playerWarTerritory.IsTileBorderingFaction("AI_001", "PLAYER",
-                            candidate.x, candidate.z)) { stillBorderingSovereignCore = true; break; }
+                        if (PrototypeCampaignArmySystem.IsTileBorderingPoliticalRealm(
+                            playerWarTerritory, playerWarHierarchy, "AI_001", "PLAYER",
+                            candidate.x, candidate.z))
+                        {
+                            PrototypeTerritoryTile left = playerWarTerritory.GetTile(candidate.x - 1, candidate.z);
+                            PrototypeTerritoryTile right = playerWarTerritory.GetTile(candidate.x + 1, candidate.z);
+                            PrototypeTerritoryTile up = playerWarTerritory.GetTile(candidate.x, candidate.z - 1);
+                            PrototypeTerritoryTile down = playerWarTerritory.GetTile(candidate.x, candidate.z + 1);
+                            if ((left != null && left.ownerFactionId == "AI_002") ||
+                                (right != null && right.ownerFactionId == "AI_002") ||
+                                (up != null && up.ownerFactionId == "AI_002") ||
+                                (down != null && down.ownerFactionId == "AI_002"))
+                            { politicalBorderQueryPassed = true; break; }
+                        }
                     }
                     vassalFrontierRecognized = convertedBorderTiles.Count > 0 &&
-                        !stillBorderingSovereignCore && vassalFrontierArmyTile != null &&
+                        politicalBorderQueryPassed && vassalFrontierArmyTile != null &&
                         vassalFrontierArmyTile.ownerFactionId == "AI_001" &&
-                        playerWarDefender.targetFactionId == "PLAYER" &&
-                        (playerWarDefender.tileX != playerWarCapital.x ||
-                         playerWarDefender.tileZ != playerWarCapital.z);
+                        playerWarDefender.targetFactionId == "PLAYER";
                     for (int i = 0; i < convertedBorderTiles.Count; i++)
                         convertedBorderTiles[i].ownerFactionId = "PLAYER";
                     playerVassal.overlordId = string.Empty;
