@@ -1068,6 +1068,19 @@ namespace Eldoria.Editor
                 positionTerritory.GetTile(positionVassalArmy.tileX, positionVassalArmy.tileZ).ownerFactionId == "AI_002",
                 "Vassalization clears sovereign war orders while preserving the vassal's own field army");
 
+            // A sovereign field army may use a vassal's territory as a valid
+            // realm station; reconciliation must not eject it merely because
+            // the physical tile owner differs from the sovereign ID.
+            displacedArmy.tileX = foreignTile.x;
+            displacedArmy.tileZ = foreignTile.z;
+            positionArmies.ReconcilePositions(positionTerritory, positionHierarchy);
+            PrototypeTerritoryTile realmStation = positionTerritory.GetTile(
+                displacedArmy.tileX, displacedArmy.tileZ);
+            Check(realmStation != null && realmStation.ownerFactionId == "AI_002" &&
+                positionHierarchy.GetPoliticalRoot(realmStation.ownerFactionId) == "AI_001",
+                "Sovereign field army remains stationed on valid vassal-held realm territory");
+
+            positionHierarchy.Find("AI_002").overlordId = string.Empty;
             for (int tileIndex = 0; tileIndex < positionTerritory.tiles.Count; tileIndex++)
             {
                 PrototypeTerritoryTile tile = positionTerritory.tiles[tileIndex];
@@ -1075,7 +1088,7 @@ namespace Eldoria.Editor
                 tile.ownerFactionId = string.Empty;
                 tile.isCapital = false;
             }
-            positionArmies.ReconcilePositions(positionTerritory);
+            positionArmies.ReconcilePositions(positionTerritory, positionHierarchy);
             Check(positionArmies.FindArmy("AI_001") == null,
                 "Campaign army with no remaining owned territory is removed instead of remaining orphaned");
 
