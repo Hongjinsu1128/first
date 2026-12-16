@@ -26,6 +26,8 @@ namespace Eldoria.WorldPrototype
 
             float duration = Mathf.Max(0.01f, hourDurationSeconds);
             accumulatedSeconds += elapsedSeconds;
+            if (float.IsInfinity(accumulatedSeconds))
+                accumulatedSeconds = float.MaxValue;
             if (accumulatedSeconds < duration) return false;
 
             accumulatedSeconds -= duration;
