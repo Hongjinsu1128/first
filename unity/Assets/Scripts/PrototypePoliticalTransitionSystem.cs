@@ -104,6 +104,38 @@ namespace Eldoria
             return true;
         }
 
+        public static bool TryAcceptDefeatedVassal(
+            PrototypeFactionHierarchy hierarchy, PrototypeWarSystem wars,
+            PrototypeDiplomacySystem diplomacy, string overlordId, string defeatedId,
+            int warScore, bool sharesFrontier, int currentTurn,
+            out int acceptanceScore, out List<string> events, out string reason)
+        {
+            acceptanceScore = 0;
+            events = new List<string>();
+            reason = string.Empty;
+            PrototypeFaction overlord = hierarchy == null ? null : hierarchy.Find(overlordId);
+            PrototypeFaction defeated = hierarchy == null ? null : hierarchy.Find(defeatedId);
+            if (warScore < 35 || overlord == null || defeated == null ||
+                overlord.isEliminated || defeated.isEliminated ||
+                !overlord.IsIndependent || !defeated.IsIndependent)
+            {
+                reason = "Defeat terms do not meet sovereign submission conditions.";
+                return false;
+            }
+            float powerRatio = Mathf.Max(1, overlord.controlledSettlements) /
+                (float)Mathf.Max(1, defeated.controlledSettlements);
+            var terms = new PrototypeVassalRecord {
+                vassalId = defeatedId, policy = PrototypeTributePolicy.Generous,
+                discontent = warScore >= 75 ? 10 : warScore >= 55 ? 18 : 28,
+                powerRatio = powerRatio, hasExistingOverlord = false,
+                overlordPrestigeHigher = overlord.prestige > defeated.prestige,
+                isAdjacent = sharesFrontier, sharesEnemy = false, warPressure = 50f
+            };
+            return TryAcceptIndependentVassal(hierarchy, wars, diplomacy,
+                overlordId, defeatedId, terms, currentTurn,
+                out acceptanceScore, out events, out reason);
+        }
+
         public static bool TryReleaseVassal(
             PrototypeFactionHierarchy hierarchy, PrototypeWarSystem wars,
             PrototypeDiplomacySystem diplomacy, string overlordId, string vassalId,
