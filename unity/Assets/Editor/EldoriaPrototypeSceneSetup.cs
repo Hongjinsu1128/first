@@ -55,6 +55,16 @@ namespace Eldoria.Editor
         [MenuItem("ELDORIA/Setup World Prototype Scene")]
         public static void CreatePrototypeScene()
         {
+            // Scene creation/opening is an editor-only operation. Unity rejects
+            // EditorSceneManager.NewScene/OpenScene while entering or in Play Mode.
+            // Keep the current runtime scene untouched and ask the user to retry
+            // after stopping Play Mode.
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogWarning("ELDORIA scene setup was skipped because Unity is entering or currently in Play Mode. Stop Play Mode, then run ELDORIA > Setup World Prototype Scene again.");
+                return;
+            }
+
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
             {
                 EnsureSceneRegisteredInBuildSettings();
