@@ -1119,11 +1119,16 @@ namespace Eldoria.WorldPrototype
 
         public string ResolveGarrisonFactionId(string currentFactionId)
         {
+            // A placed garrison belongs to the faction that owns its tile. Never
+            // replace that identity with an arbitrary active war target: players
+            // may have several queued wars and may be fighting a sovereign through
+            // one of its vassals' holdings.
+            if (!string.IsNullOrEmpty(currentFactionId))
+                return currentFactionId;
             List<string> activeWars = GetPlayerActiveWarTargets();
             if (activeWars.Count > 0) return activeWars[0];
             List<string> adjacent = GetPlayerAdjacentFactionIds();
-            if (adjacent.Contains(currentFactionId)) return currentFactionId;
-            return adjacent.Count > 0 ? adjacent[0] : currentFactionId;
+            return adjacent.Count > 0 ? adjacent[0] : string.Empty;
         }
 
         public string GetNearestEnemyFactionId(Vector3 worldPosition)
