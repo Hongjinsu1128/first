@@ -1,0 +1,93 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Eldoria.WorldPrototype
+{
+    public sealed partial class WorldPrototypeBootstrap
+    {
+                public bool TryPlunderFactionResources(string factionId, float share, out PrototypeResourceBundle loot)
+                {
+                    loot = new PrototypeResourceBundle();
+                    if (!IsCampaignRunning() || aiNationSimulation == null ||
+                        !IsPlayerAtWarWith(factionId) || !aiNationSimulation.TryLootResources(factionId, share, out loot))
+                        return false;
+                    AddPlayerResources(loot);
+                    RecordCampaignEvent("PLAYER raided " + factionId + " and seized W" + loot.wood +
+                        " S" + loot.stone + " I" + loot.iron + " F" + loot.food + " G" + loot.gold + ".");
+                    return true;
+                }
+        
+        
+
+                public bool TryPlayerClaimAdjacent()
+                {
+                    if (!IsCampaignRunning() || territoryWorld == null ||
+                        factionHierarchy == null || factionHierarchy.Find("PLAYER") == null ||
+                        factionHierarchy.Find("PLAYER").isEliminated) return false;
+                    if (woodStock < 10 || foodStock < 5 || goldStock < 5) return false;
+                    PrototypeTerritoryTile tile;
+                    if (!territoryWorld.TryClaimAdjacent("PLAYER", territoryWorld.turn, out tile)) return false;
+                    woodStock -= 10; foodStock -= 5; goldStock -= 5;
+                    PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
+                    if (player != null && !string.IsNullOrEmpty(tile.settlementId)) player.prestige += 12;
+                    SyncPlayerFactionProgress();
+                    BuildTerritoryBorders();
+                    RecordCampaignEvent("PLAYER claimed frontier tile " + (tile.x + 1) + "," + (tile.z + 1) + ".");
+                    return true;
+                }
+
+                public bool TryRecruitPlayerUnit(string unitType, out string reason)
+                {
+                    if (!IsCampaignRunning() || territoryWorld == null || factionHierarchy == null ||
+                        factionHierarchy.Find("PLAYER") == null || factionHierarchy.Find("PLAYER").isEliminated)
+                    {
+                        reason = "The player realm is not available for recruitment.";
+                        return false;
+                    }
+                    PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+                    if (army == null)
+                    {
+                        reason = "The field army is unavailable.";
+                        return false;
+                    }
+                    int currentX = Mathf.Clamp(Mathf.FloorToInt(army.transform.position.x / Mathf.Max(0.2f, cellSize)),
+                        0, territoryWorld.width - 1);
+                    int currentZ = Mathf.Clamp(Mathf.FloorToInt(army.transform.position.z / Mathf.Max(0.2f, cellSize)),
+                        0, territoryWorld.height - 1);
+                    PrototypeTerritoryTile rally = null;
+                    int bestDistance = int.MaxValue;
+                    for (int i = 0; i < territoryWorld.tiles.Count; i++)
+                    {
+                        PrototypeTerritoryTile tile = territoryWorld.tiles[i];
+                        if (tile == null || tile.ownerFactionId != "PLAYER" ||
+                            string.IsNullOrEmpty(tile.settlementId)) continue;
+                        int distance = Mathf.Abs(tile.x - currentX) + Mathf.Abs(tile.z - currentZ);
+                        if (distance < bestDistance) { bestDistance = distance; rally = tile; }
+                    }
+                    if (rally == null)
+                    {
+                        reason = "No friendly settlement is available as a recruitment center.";
+                        return false;
+                    }
+        
+                    var treasury = new PrototypeResourceBundle {
+                        wood=woodStock, stone=stoneStock, iron=ironStock, food=foodStock, gold=goldStock
+                    };
+                    PrototypeForce force = army.GetForceSnapshot();
+                    int oldSpearmen=force.spearman, oldArchers=force.archer, oldCavalry=force.cavalry;
+                    int oldRams=force.ram, oldCatapults=force.catapult;
+                    if (!PrototypeRecruitmentRules.TryRecruit(treasury, force, unitType, out reason)) return false;
+        
+                    woodStock=treasury.wood; stoneStock=treasury.stone; ironStock=treasury.iron;
+                    foodStock=treasury.food; goldStock=treasury.gold;
+                    army.AddPlayerUnits(force.spearman-oldSpearmen, force.archer-oldArchers,
+                        force.cavalry-oldCavalry, force.ram-oldRams, force.catapult-oldCatapults);
+                    reason += " Recruits from " + rally.settlementId + " joined the field army without interrupting its orders.";
+                    RecordCampaignEvent("PLAYER recruited " + unitType + " at " + rally.settlementId + ".");
+                    return true;
+                }
+        
+        
+    }
+}
