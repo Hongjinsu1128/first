@@ -208,6 +208,11 @@ namespace Eldoria.WorldPrototype
                             RecordCampaignEvent(realmWarChanges[i]);
                     }
                 }
+                List<string> politicalDiplomacyChanges =
+                    PrototypePoliticalTransitionSystem.ReconcileWarDiplomacy(
+                        factionHierarchy, warSystem, diplomacySystem, territoryWorld.turn);
+                for (int i = 0; i < politicalDiplomacyChanges.Count; i++)
+                    RecordCampaignEvent(politicalDiplomacyChanges[i]);
                 if (diplomacySystem != null)
                     diplomacySystem.AdvanceHour(territoryWorld.turn, territoryWorld, warSystem, factionHierarchy);
                 if (warSystem != null)
@@ -238,13 +243,11 @@ namespace Eldoria.WorldPrototype
                     for (int i = 0; i < postOfferWarChanges.Count; i++)
                         RecordCampaignEvent(postOfferWarChanges[i]);
                 }
-                if (diplomacySystem != null)
-                {
-                    List<string> realmDiplomacy = diplomacySystem.ReconcilePoliticalRelations(
-                        factionHierarchy, territoryWorld.turn);
-                    for (int i = 0; i < realmDiplomacy.Count; i++)
-                        RecordCampaignEvent(realmDiplomacy[i]);
-                }
+                List<string> postVassalDiplomacy =
+                    PrototypePoliticalTransitionSystem.ReconcileWarDiplomacy(
+                        factionHierarchy, warSystem, diplomacySystem, territoryWorld.turn);
+                for (int i = 0; i < postVassalDiplomacy.Count; i++)
+                    RecordCampaignEvent(postVassalDiplomacy[i]);
                 List<PrototypeCampaignBattleResult> campaignBattles = campaignArmySystem.AdvanceHour(
                     factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem,
                     territoryWorld.turn, diplomacySystem);
@@ -316,18 +319,11 @@ namespace Eldoria.WorldPrototype
                         factionHierarchy, territoryWorld.turn);
                     for (int i = 0; i < postPeaceWarChanges.Count; i++)
                         RecordCampaignEvent(postPeaceWarChanges[i]);
-                    if (diplomacySystem != null && warSystem != null)
-                    {
-                        for (int i = 0; i < warSystem.Wars.Count; i++)
-                        {
-                            PrototypeWarRecord endedWar = warSystem.Wars[i];
-                            if (endedWar == null || endedWar.isActive ||
-                                endedWar.endedTurn != territoryWorld.turn) continue;
-                            RecordCampaignEvent(diplomacySystem.RecordWarConclusion(
-                                endedWar.attackerId, endedWar.defenderId, endedWar.battleCount,
-                                endedWar.outcome == PrototypeWarOutcome.WhitePeace, territoryWorld.turn));
-                        }
-                    }
+                    List<string> peaceDiplomacyChanges =
+                        PrototypePoliticalTransitionSystem.ReconcileWarDiplomacy(
+                            factionHierarchy, warSystem, diplomacySystem, territoryWorld.turn);
+                    for (int i = 0; i < peaceDiplomacyChanges.Count; i++)
+                        RecordCampaignEvent(peaceDiplomacyChanges[i]);
                     territoryChanged = true;
                     campaignArmySystem.ReconcilePositions(territoryWorld);
                 }
@@ -471,7 +467,18 @@ namespace Eldoria.WorldPrototype
                 DeterministicVassalRoll("PLAYER", territoryWorld == null ? 0 : territoryWorld.turn, 0x19) <
                 tick.independenceCheckChance))
             {
-                factionHierarchy.ReleaseVassal(overlordId, "PLAYER");
+                List<string> releaseEvents;
+                string releaseReason;
+                if (!PrototypePoliticalTransitionSystem.TryReleaseVassal(
+                    factionHierarchy, warSystem, diplomacySystem, overlordId, "PLAYER",
+                    territoryWorld == null ? 0 : territoryWorld.turn,
+                    out releaseEvents, out releaseReason))
+                {
+                    Debug.LogError("Player rebellion transition failed: " + releaseReason);
+                    return;
+                }
+                for (int i = 0; i < releaseEvents.Count; i++)
+                    RecordCampaignEvent(releaseEvents[i]);
                 RecordCampaignEvent("PLAYER rebelled and declared independence from " + overlordId + ".");
                 if (warSystem != null && territoryWorld != null)
                 {
@@ -1064,11 +1071,18 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
             string formerOverlord = player.overlordId;
-            if (!factionHierarchy.ReleaseVassal(formerOverlord, "PLAYER"))
+            List<string> independenceEvents;
+            string independenceReason;
+            if (!PrototypePoliticalTransitionSystem.TryReleaseVassal(
+                factionHierarchy, warSystem, diplomacySystem, formerOverlord, "PLAYER",
+                territoryWorld == null ? 0 : territoryWorld.turn,
+                out independenceEvents, out independenceReason))
             {
-                message = "Unable to dissolve the current vassal relationship.";
+                message = "Unable to dissolve the current vassal relationship: " + independenceReason;
                 return false;
             }
+            for (int i = 0; i < independenceEvents.Count; i++)
+                RecordCampaignEvent(independenceEvents[i]);
             bool declaredWar = false;
             bool existingWar = warSystem != null &&
                 warSystem.GetActiveWar("PLAYER", formerOverlord) != null;
@@ -1101,12 +1115,18 @@ namespace Eldoria.WorldPrototype
                 message = "The campaign has ended.";
                 return false;
             }
-            if (factionHierarchy == null || !factionHierarchy.ReleaseVassal("PLAYER", vassalId))
+            List<string> releaseEvents;
+            string releaseReason;
+            if (!PrototypePoliticalTransitionSystem.TryReleaseVassal(
+                factionHierarchy, warSystem, diplomacySystem, "PLAYER", vassalId,
+                territoryWorld == null ? 0 : territoryWorld.turn,
+                out releaseEvents, out releaseReason))
             {
-                message = "Selected faction is not your direct vassal.";
+                message = "Selected faction is not your direct vassal: " + releaseReason;
                 return false;
             }
-            RecordCampaignEvent(vassalId + " was released from PLAYER's rule and regained independence.");
+            for (int i = 0; i < releaseEvents.Count; i++)
+                RecordCampaignEvent(releaseEvents[i]);
             message = vassalId + " is now an independent sovereign.";
             return true;
         }
@@ -1399,9 +1419,11 @@ namespace Eldoria.WorldPrototype
             {
                 PrototypeWarRecord endedWar = FindPlayerEndedWar(targetFactionId);
                 TryApplyPlayerVictorySubmission(targetFactionId, endedWar);
-                if (diplomacySystem != null && endedWar != null)
-                    RecordCampaignEvent(diplomacySystem.RecordWarConclusion("PLAYER", targetFactionId,
-                        endedWar.battleCount, endedWar.outcome == PrototypeWarOutcome.WhitePeace, territoryWorld.turn));
+                List<string> peaceDiplomacyEvents =
+                    PrototypePoliticalTransitionSystem.ReconcileWarDiplomacy(
+                        factionHierarchy, warSystem, diplomacySystem, territoryWorld.turn);
+                for (int i = 0; i < peaceDiplomacyEvents.Count; i++)
+                    RecordCampaignEvent(peaceDiplomacyEvents[i]);
                 RecordCampaignEvent("PLAYER concluded peace with " + targetFactionId + ".");
             }
             return concluded;
@@ -1437,9 +1459,11 @@ namespace Eldoria.WorldPrototype
                 BuildTerritoryBorders();
                 PrototypeWarRecord endedWar = FindPlayerEndedWar(targetFactionId);
                 TryApplyPlayerVictorySubmission(targetFactionId, endedWar);
-                if (diplomacySystem != null && endedWar != null)
-                    RecordCampaignEvent(diplomacySystem.RecordWarConclusion("PLAYER", targetFactionId,
-                        endedWar.battleCount, endedWar.outcome == PrototypeWarOutcome.WhitePeace, territoryWorld.turn));
+                List<string> peaceDiplomacyEvents =
+                    PrototypePoliticalTransitionSystem.ReconcileWarDiplomacy(
+                        factionHierarchy, warSystem, diplomacySystem, territoryWorld.turn);
+                for (int i = 0; i < peaceDiplomacyEvents.Count; i++)
+                    RecordCampaignEvent(peaceDiplomacyEvents[i]);
                 RecordCampaignEvent("PLAYER concluded peace with " + targetFactionId +
                     " through a border settlement.");
             }
