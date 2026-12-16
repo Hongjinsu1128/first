@@ -921,8 +921,8 @@ namespace Eldoria.Editor
             var playerDefenseTerritory = new PrototypeTerritoryWorld();
             bool playerDefenseFrontPrepared = playerDefenseTerritory.Generate(
                 width, height, 99175, ids, land, terrain) &&
-                PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER") &&
-                PrepareBorder(playerDefenseTerritory, "AI_001", "AI_002");
+                PrepareBorder(playerDefenseTerritory, "AI_001", "AI_002") &&
+                PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER");
             Check(playerDefenseFrontPrepared, "AI invasion frontier is prepared against the player's capital");
             if (!playerDefenseFrontPrepared) return;
             PrototypeFaction playerDefenseVassal = playerDefenseHierarchy.Find("AI_002");
