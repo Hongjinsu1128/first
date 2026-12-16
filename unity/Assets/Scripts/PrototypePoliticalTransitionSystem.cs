@@ -237,6 +237,9 @@ namespace Eldoria
                 issues.Add("Campaign integrity requires a diplomacy system.");
 
             issues.AddRange(hierarchy.GetIntegrityIssues(allowEliminatedPlayer));
+            PrototypeFaction playerFaction = hierarchy.Find("PLAYER");
+            if (playerFaction == null || playerFaction.isEliminated != allowEliminatedPlayer)
+                issues.Add("Player elimination state does not match the campaign outcome.");
             if (territory != null)
             {
                 if (territory.factionIds == null ||
