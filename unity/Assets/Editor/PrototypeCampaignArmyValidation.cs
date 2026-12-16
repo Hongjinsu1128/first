@@ -218,7 +218,7 @@ namespace Eldoria.Editor
             Check(resumedAfterRecovery,
                 "A defending field army resumes frontier deployment when its recovery window expires");
             bool capturedFrontierRecovery = false;
-            if (playerWarDeclared && playerWarDefender != null)
+            if (playerWarDeclared && playerWarDefender != null && playerWarCapital != null)
             {
                 PrototypeTerritoryTile displacedTile = null;
                 for (int i = 0; i < playerWarTerritory.tiles.Count; i++)
