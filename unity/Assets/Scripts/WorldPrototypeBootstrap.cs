@@ -1739,10 +1739,21 @@ namespace Eldoria.WorldPrototype
                 dispatches = new List<PrototypeVassalDispatchRecord>();
                 return new PrototypeForce();
             }
+            if (factionHierarchy == null || string.IsNullOrEmpty(targetFactionId))
+            {
+                dispatches = new List<PrototypeVassalDispatchRecord>();
+                return new PrototypeForce();
+            }
+            string opponentRoot = factionHierarchy.GetPoliticalRoot(targetFactionId);
+            if (string.IsNullOrEmpty(opponentRoot))
+            {
+                dispatches = new List<PrototypeVassalDispatchRecord>();
+                return new PrototypeForce();
+            }
             if (campaignArmySystem == null) campaignArmySystem = new PrototypeCampaignArmySystem();
             return campaignArmySystem.PrepareVassalStrike(factionHierarchy,
                 aiNationSimulation == null ? null : aiNationSimulation.Nations, warSystem,
-                "PLAYER", targetFactionId, territoryWorld == null ? 0 : territoryWorld.turn,
+                "PLAYER", opponentRoot, territoryWorld == null ? 0 : territoryWorld.turn,
                 territoryWorld == null ? seed : territoryWorld.seed, out dispatches);
         }
 
