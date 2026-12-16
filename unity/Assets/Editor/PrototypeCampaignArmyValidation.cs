@@ -428,18 +428,37 @@ namespace Eldoria.Editor
             var siegeArmies = new PrototypeCampaignArmySystem();
             siegeArmies.Initialize(siegeHierarchy, siegeTerritory);
             int siegeCaptures = 0;
+            int siegeBattlesResolved = 0;
             for (int turn = 1; turn <= 100 && !siegeTerritory.IsFactionEliminated("AI_002"); turn++)
             {
                 List<PrototypeCampaignBattleResult> siegeBattles = siegeArmies.AdvanceHour(
                     siegeHierarchy, siegeTerritory, siegeSimulation.Nations, siegeWars, turn);
+                siegeBattlesResolved += siegeBattles.Count;
                 for (int battle = 0; battle < siegeBattles.Count; battle++)
                     if (siegeBattles[battle].territoryCaptured) siegeCaptures++;
             }
+            PrototypeTerritoryTile siegeCapital = FindCapital(siegeTerritory, "AI_002");
+            PrototypeCampaignArmyState siegeAttackerArmy = siegeArmies.FindArmy("AI_001");
+            PrototypeCampaignArmyState siegeDefenderArmy = siegeArmies.FindArmy("AI_002");
+            string siegeDiagnostic = " | captures=" + siegeCaptures +
+                ", battles=" + siegeBattlesResolved +
+                ", defenderTiles=" + siegeTerritory.CountOwnedTiles("AI_002") +
+                ", eliminated=" + siegeTerritory.IsFactionEliminated("AI_002") +
+                ", capital=" + (siegeCapital == null ? "captured/missing" :
+                    siegeCapital.x + "," + siegeCapital.z + " loyalty=" + siegeCapital.loyalty +
+                    " garrison=" + (siegeCapital.garrisonSpearmen + siegeCapital.garrisonArchers)) +
+                ", attackerArmy=" + (siegeAttackerArmy == null ? "missing" :
+                    siegeAttackerArmy.tileX + "," + siegeAttackerArmy.tileZ +
+                    " cooldown=" + siegeAttackerArmy.cooldownUntilTurn) +
+                ", defenderArmy=" + (siegeDefenderArmy == null ? "missing" :
+                    siegeDefenderArmy.tileX + "," + siegeDefenderArmy.tileZ +
+                    " cooldown=" + siegeDefenderArmy.cooldownUntilTurn);
             Check(siegeCaptures >= 4 && siegeTerritory.IsFactionEliminated("AI_002") &&
                 siegeHierarchy.Find("AI_002").isEliminated &&
                 siegeArmies.FindArmy("AI_002") == null &&
                 siegeWars.GetActiveWar("AI_001", "AI_002") == null,
-                "AI siege warfare must break garrisons, reduce capital loyalty, and conquer the entire realm");
+                "AI siege warfare must break garrisons, reduce capital loyalty, and conquer the entire realm" +
+                siegeDiagnostic);
 
             var playerDefenseHierarchy = new PrototypeFactionHierarchy();
             playerDefenseHierarchy.CreateStartingFactions(45);
@@ -464,20 +483,27 @@ namespace Eldoria.Editor
             var playerDefenseArmies = new PrototypeCampaignArmySystem();
             playerDefenseArmies.Initialize(playerDefenseHierarchy, playerDefenseTerritory);
             PrototypeTerritoryTile playerDefenseCapital = FindCapital(playerDefenseTerritory, "PLAYER");
-            if (playerDefenseCapital == null) { Check(false, "Player capital exists after frontier preparation"); return; }
+            PrototypeTerritoryTile playerFrontier = FindNearestBorderTile(
+                playerDefenseTerritory, "PLAYER", "AI_001", playerDefenseCapital);
+            if (playerDefenseCapital == null || playerFrontier == null)
+            {
+                Check(false, "Player capital and a legal frontline tile exist after frontier preparation");
+                return;
+            }
             var weakPlayerForce = new PrototypeForce { spearman=1 };
             var playerDefenseBattles = playerDefenseArmies.AdvancePlayerDefenseHour(
                 playerDefenseHierarchy, playerDefenseTerritory, playerDefenseAi.Nations,
                 playerDefenseWars, 1, weakPlayerForce,
-                playerDefenseCapital.x, playerDefenseCapital.z);
+                playerFrontier.x, playerFrontier.z);
+            bool frontlineGarrisonDamaged = HasDamagedBorderTile(
+                playerDefenseTerritory, "PLAYER", "AI_001");
             bool firstDefenseBattleValid = playerDefenseBattles.Count == 1 &&
                 playerDefenseBattles[0].playerArmyEngaged &&
                 !playerDefenseBattles[0].territoryCaptured &&
-                playerDefenseCapital.loyalty < 100 &&
-                playerDefenseCapital.garrisonSpearmen == 0 &&
+                frontlineGarrisonDamaged &&
                 !playerDefenseTerritory.IsFactionEliminated("PLAYER");
             Check(firstDefenseBattleValid,
-                "A nearby field army and local garrison fight together while the capital's loyalty falls");
+                "A nearby field army and the actual frontline garrison fight together and lose loyalty");
             if (!firstDefenseBattleValid) return;
 
             if (playerDefenseBattles.Count > 0)
@@ -560,6 +586,59 @@ namespace Eldoria.Editor
             Check(hierarchyRestore.Restore(collapseHierarchy.CreateSaveCopy()) &&
                 hierarchyRestore.Find("AI_001").isEliminated,
                 "Elimination state survives political save and restore");
+        }
+
+        private static PrototypeTerritoryTile FindNearestBorderTile(
+            PrototypeTerritoryWorld world, string factionId, string enemyId,
+            PrototypeTerritoryTile origin)
+        {
+            if (world == null || origin == null) return null;
+            PrototypeTerritoryTile best = null;
+            int bestDistance = int.MaxValue;
+            for (int i = 0; i < world.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = world.tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId || tile.isCapital) continue;
+                bool bordersEnemy =
+                    (world.GetTile(tile.x - 1, tile.z) != null &&
+                        world.GetTile(tile.x - 1, tile.z).ownerFactionId == enemyId) ||
+                    (world.GetTile(tile.x + 1, tile.z) != null &&
+                        world.GetTile(tile.x + 1, tile.z).ownerFactionId == enemyId) ||
+                    (world.GetTile(tile.x, tile.z - 1) != null &&
+                        world.GetTile(tile.x, tile.z - 1).ownerFactionId == enemyId) ||
+                    (world.GetTile(tile.x, tile.z + 1) != null &&
+                        world.GetTile(tile.x, tile.z + 1).ownerFactionId == enemyId);
+                if (!bordersEnemy) continue;
+                int distance = Mathf.Abs(tile.x - origin.x) + Mathf.Abs(tile.z - origin.z);
+                if (distance >= bestDistance) continue;
+                best = tile;
+                bestDistance = distance;
+            }
+            return best;
+        }
+
+        private static bool HasDamagedBorderTile(
+            PrototypeTerritoryWorld world, string defenderId, string attackerId)
+        {
+            if (world == null) return false;
+            for (int i = 0; i < world.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = world.tiles[i];
+                if (tile == null || tile.ownerFactionId != defenderId || tile.isCapital ||
+                    tile.loyalty >= 100 ||
+                    tile.garrisonSpearmen + tile.garrisonArchers > 0) continue;
+                bool bordersAttacker =
+                    (world.GetTile(tile.x - 1, tile.z) != null &&
+                        world.GetTile(tile.x - 1, tile.z).ownerFactionId == attackerId) ||
+                    (world.GetTile(tile.x + 1, tile.z) != null &&
+                        world.GetTile(tile.x + 1, tile.z).ownerFactionId == attackerId) ||
+                    (world.GetTile(tile.x, tile.z - 1) != null &&
+                        world.GetTile(tile.x, tile.z - 1).ownerFactionId == attackerId) ||
+                    (world.GetTile(tile.x, tile.z + 1) != null &&
+                        world.GetTile(tile.x, tile.z + 1).ownerFactionId == attackerId);
+                if (bordersAttacker) return true;
+            }
+            return false;
         }
 
         private static bool PrepareCapitalFrontier(PrototypeTerritoryWorld world,
