@@ -246,7 +246,8 @@ namespace Eldoria.WorldPrototype
                         RecordCampaignEvent(realmDiplomacy[i]);
                 }
                 List<PrototypeCampaignBattleResult> campaignBattles = campaignArmySystem.AdvanceHour(
-                    factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem, territoryWorld.turn);
+                    factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem,
+                    territoryWorld.turn, diplomacySystem);
                 for (int i = 0; i < campaignBattles.Count; i++)
                 {
                     PrototypeCampaignBattleResult battle = campaignBattles[i];
@@ -278,7 +279,7 @@ namespace Eldoria.WorldPrototype
                 List<PrototypeCampaignBattleResult> playerBattles = campaignArmySystem.AdvancePlayerDefenseHour(
                     factionHierarchy, territoryWorld, aiNationSimulation.Nations, warSystem,
                     territoryWorld.turn, playerArmy == null ? null : playerArmy.GetForceSnapshot(),
-                    playerTileX, playerTileZ);
+                    playerTileX, playerTileZ, diplomacySystem);
                 for (int i = 0; i < playerBattles.Count; i++)
                 {
                     PrototypeCampaignBattleResult battle = playerBattles[i];
@@ -418,12 +419,21 @@ namespace Eldoria.WorldPrototype
                 PrototypeFaction faction = factionHierarchy.Factions[i];
                 if (faction == null || faction.isPlayer || faction.isEliminated ||
                     territoryWorld.CountOwnedTiles(faction.factionId) > 0) continue;
-                if (!factionHierarchy.MarkEliminated(faction.factionId)) continue;
-                if (warSystem != null)
-                    warSystem.ConcludeWarsForEliminatedFaction(faction.factionId, territoryWorld.turn);
-                if (campaignArmySystem != null) campaignArmySystem.RemoveArmy(faction.factionId);
+                List<string> transitionEvents;
+                string transitionReason;
+                if (!PrototypePoliticalTransitionSystem.TryFinalizeElimination(
+                    factionHierarchy, territoryWorld, warSystem, diplomacySystem,
+                    campaignArmySystem, faction.factionId, territoryWorld.turn,
+                    out transitionEvents, out transitionReason))
+                {
+                    Debug.LogError("Could not finalize eliminated faction " +
+                        faction.factionId + ": " + transitionReason);
+                    continue;
+                }
                 RecordCampaignEvent(faction.factionId +
-                    " lost its final territorial holding and its sovereign line was extinguished.");
+                    " lost its final territorial holding; its sovereign line ended and its direct vassals regained independence.");
+                for (int eventIndex = 0; eventIndex < transitionEvents.Count; eventIndex++)
+                    RecordCampaignEvent(transitionEvents[eventIndex]);
             }
         }
 
