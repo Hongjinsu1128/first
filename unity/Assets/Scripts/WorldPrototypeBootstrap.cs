@@ -912,9 +912,10 @@ namespace Eldoria.WorldPrototype
                 factionHierarchy == null || string.IsNullOrEmpty(factionId)) return null;
             // Field armies belong to sovereign roots, while frontline tiles may be
             // held by a vassal. Resolve the political owner before looking up the army.
-            string sovereignId = factionHierarchy.GetPoliticalRoot(factionId);
-            if (string.IsNullOrEmpty(sovereignId)) return null;
-            PrototypeCampaignArmyState army = campaignArmySystem.FindArmy(sovereignId);
+            PrototypeCampaignArmyState army = campaignArmySystem.FindArmyForPoliticalFaction(
+                factionHierarchy, factionId);
+            if (army == null) return null;
+            string sovereignId = army.factionId;
             if (army == null || Mathf.Abs(army.tileX - tileX) + Mathf.Abs(army.tileZ - tileZ) > 1) return null;
             return aiNationSimulation.GetForceSnapshot(sovereignId);
         }
@@ -923,8 +924,10 @@ namespace Eldoria.WorldPrototype
         {
             if (aiNationSimulation == null || campaignArmySystem == null ||
                 factionHierarchy == null || string.IsNullOrEmpty(factionId)) return;
-            string sovereignId = factionHierarchy.GetPoliticalRoot(factionId);
-            if (string.IsNullOrEmpty(sovereignId)) return;
+            PrototypeCampaignArmyState sovereignArmy =
+                campaignArmySystem.FindArmyForPoliticalFaction(factionHierarchy, factionId);
+            if (sovereignArmy == null) return;
+            string sovereignId = sovereignArmy.factionId;
             aiNationSimulation.ApplyMilitaryLoss(sovereignId, lossRatio);
             campaignArmySystem.RecordPlayerBattleResult(sovereignId, lossRatio,
                 territoryWorld == null ? 0 : territoryWorld.turn);
