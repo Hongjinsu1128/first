@@ -10,6 +10,9 @@ namespace Eldoria
         public string factionId;
         public bool isPlayer;
         public bool isEliminated;
+        public string rulerId;
+        public int reignNumber = 1;
+        public List<string> previousRulerIds = new List<string>();
         public string overlordId;
         public PrototypeRulerProfile profile = new PrototypeRulerProfile();
         public PrototypeVassalRecord vassalTerms;
@@ -41,6 +44,9 @@ namespace Eldoria
                 factions.Add(new PrototypeFaction
                 {
                     factionId = i == 0 ? "PLAYER" : "AI_" + i.ToString("D3"),
+                    rulerId = (i == 0 ? "PLAYER" : "AI_" + i.ToString("D3")) + "_RULER_001",
+                    reignNumber = 1,
+                    previousRulerIds = new List<string>(),
                     isPlayer = i == 0,
                     overlordId = string.Empty,
                     profile = new PrototypeRulerProfile(),
@@ -151,7 +157,10 @@ namespace Eldoria
                 PrototypeFaction f = factions[i];
                 if (f == null) { copy.Add(null); continue; }
                 copy.Add(new PrototypeFaction {
-                    factionId = f.factionId, isPlayer = f.isPlayer, isEliminated = f.isEliminated, overlordId = f.overlordId,
+                    factionId = f.factionId, isPlayer = f.isPlayer, isEliminated = f.isEliminated,
+                    rulerId = f.rulerId, reignNumber = f.reignNumber,
+                    previousRulerIds = f.previousRulerIds == null ? new List<string>() : new List<string>(f.previousRulerIds),
+                    overlordId = f.overlordId,
                     rank = f.rank, prestige = f.prestige,
                     controlledSettlements = f.controlledSettlements, controlledRegions = f.controlledRegions,
                     vassalTerms = CloneVassalTerms(f.vassalTerms, f.factionId),
@@ -263,6 +272,34 @@ namespace Eldoria
             candidate.vassalTerms.hasExistingOverlord = false;
             candidate.vassalTerms.overlordPrestigeHigher = false;
             reason = "Vassal relationship established.";
+            return true;
+        }
+
+        public bool TryReplaceRuler(string factionId, string successorRulerId, out string reason)
+        {
+            reason = string.Empty;
+            PrototypeFaction faction = Find(factionId);
+            if (faction == null || faction.isEliminated)
+            {
+                reason = "Ruler succession requires a living faction.";
+                return false;
+            }
+            if (string.IsNullOrEmpty(successorRulerId) || successorRulerId == faction.rulerId ||
+                faction.previousRulerIds == null || faction.previousRulerIds.Contains(successorRulerId))
+            {
+                reason = "The successor ruler identity is empty or has already reigned in this faction.";
+                return false;
+            }
+            if (faction.reignNumber < 1 || faction.reignNumber == int.MaxValue)
+            {
+                reason = "The faction reign counter is invalid or exhausted.";
+                return false;
+            }
+            if (!string.IsNullOrEmpty(faction.rulerId))
+                faction.previousRulerIds.Add(faction.rulerId);
+            faction.rulerId = successorRulerId;
+            faction.reignNumber++;
+            reason = "Ruler succeeded; faction identity, holdings, hierarchy and campaign progress were preserved.";
             return true;
         }
 
@@ -473,6 +510,10 @@ namespace Eldoria
                 if (string.IsNullOrEmpty(faction.factionId) || !ids.Add(faction.factionId))
                     issues.Add("Faction ID is empty or duplicated: " + (faction.factionId ?? "<null>") + ".");
                 if (!Enum.IsDefined(typeof(PrototypeRulerRank), faction.rank) ||
+                    faction.reignNumber < 1 || string.IsNullOrEmpty(faction.rulerId) ||
+                    faction.previousRulerIds == null || faction.previousRulerIds.Contains(faction.rulerId) ||
+                    faction.previousRulerIds.Exists(string.IsNullOrEmpty) ||
+                    new HashSet<string>(faction.previousRulerIds).Count != faction.previousRulerIds.Count ||
                     faction.prestige < 0 || faction.controlledSettlements < 0 ||
                     faction.controlledRegions < 0)
                     issues.Add((faction.factionId ?? "<null>") + " has invalid rank or negative campaign progress.");
@@ -546,6 +587,10 @@ namespace Eldoria
                 if (faction == null || string.IsNullOrEmpty(faction.factionId) || !ids.Add(faction.factionId))
                     return false;
                 if (!Enum.IsDefined(typeof(PrototypeRulerRank), faction.rank) ||
+                    faction.reignNumber < 1 || string.IsNullOrEmpty(faction.rulerId) ||
+                    faction.previousRulerIds == null || faction.previousRulerIds.Contains(faction.rulerId) ||
+                    faction.previousRulerIds.Exists(string.IsNullOrEmpty) ||
+                    new HashSet<string>(faction.previousRulerIds).Count != faction.previousRulerIds.Count ||
                     faction.prestige < 0 || faction.controlledSettlements < 0 ||
                     faction.controlledRegions < 0 ||
                     (faction.isPlayer && (faction.factionId != "PLAYER" || faction.isEliminated)))
@@ -612,6 +657,8 @@ namespace Eldoria
                 if (source == null) return false;
                 PrototypeFaction clone = new PrototypeFaction {
                     factionId = source.factionId, isPlayer = source.isPlayer, isEliminated = source.isEliminated,
+                    rulerId = source.rulerId, reignNumber = source.reignNumber,
+                    previousRulerIds = source.previousRulerIds == null ? new List<string>() : new List<string>(source.previousRulerIds),
                     overlordId = source.overlordId,
                     rank = source.rank, prestige = source.prestige,
                     controlledSettlements = source.controlledSettlements, controlledRegions = source.controlledRegions,
