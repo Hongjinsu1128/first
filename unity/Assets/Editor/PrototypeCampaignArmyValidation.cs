@@ -224,7 +224,7 @@ namespace Eldoria.Editor
                         PrototypeTerritoryTile candidate = playerWarTerritory.tiles[i];
                         if (candidate == null || candidate.ownerFactionId != "AI_001") continue;
                         if (PrototypeCampaignArmySystem.IsTileBorderingPoliticalRealm(
-                            playerWarTerritory, playerWarHierarchy, "AI_001", "PLAYER",
+                            playerWarTerritory, playerWarHierarchy, "PLAYER",
                             candidate.x, candidate.z))
                         {
                             PrototypeTerritoryTile left = playerWarTerritory.GetTile(candidate.x - 1, candidate.z);
@@ -671,25 +671,38 @@ namespace Eldoria.Editor
                 return;
             }
             var weakPlayerForce = new PrototypeForce { spearman=1 };
-            var playerDefenseBattles = playerDefenseArmies.AdvancePlayerDefenseHour(
-                playerDefenseHierarchy, playerDefenseTerritory, playerDefenseAi.Nations,
-                playerDefenseWars, 1, weakPlayerForce,
-                playerFrontier.x, playerFrontier.z);
+            List<PrototypeCampaignBattleResult> playerDefenseBattles =
+                new List<PrototypeCampaignBattleResult>();
+            int firstDefenseBattleTurn = -1;
+            for (int turn = 1; turn <= 64; turn++)
+            {
+                playerDefenseBattles = playerDefenseArmies.AdvancePlayerDefenseHour(
+                    playerDefenseHierarchy, playerDefenseTerritory, playerDefenseAi.Nations,
+                    playerDefenseWars, turn, weakPlayerForce,
+                    playerFrontier.x, playerFrontier.z);
+                if (playerDefenseBattles.Count > 0)
+                {
+                    firstDefenseBattleTurn = turn;
+                    break;
+                }
+            }
             bool frontlineGarrisonDamaged = HasDamagedBorderTile(
                 playerDefenseTerritory, "PLAYER", "AI_001");
-            bool firstDefenseBattleValid = playerDefenseBattles.Count == 1 &&
+            bool firstDefenseBattleValid = firstDefenseBattleTurn > 0 &&
+                playerDefenseBattles.Count == 1 &&
                 playerDefenseBattles[0].playerArmyEngaged &&
                 !playerDefenseBattles[0].territoryCaptured &&
                 frontlineGarrisonDamaged &&
                 !playerDefenseTerritory.IsFactionEliminated("PLAYER");
             Check(firstDefenseBattleValid,
-                "A nearby field army and the actual frontline garrison fight together and lose loyalty");
+                "A field army marches to the actual frontier before joining its garrison in battle");
             if (!firstDefenseBattleValid) return;
 
             if (playerDefenseBattles.Count > 0)
                 weakPlayerForce.ApplyLoss(playerDefenseBattles[0].defenderLoss);
             int localGarrisonBattles = 0;
-            for (int turn = 2; turn <= 100 && !playerDefenseTerritory.IsFactionEliminated("PLAYER"); turn++)
+            for (int turn = firstDefenseBattleTurn + 1; turn <= 160 &&
+                !playerDefenseTerritory.IsFactionEliminated("PLAYER"); turn++)
             {
                 List<PrototypeCampaignBattleResult> siege = playerDefenseArmies.AdvancePlayerDefenseHour(
                     playerDefenseHierarchy, playerDefenseTerritory, playerDefenseAi.Nations,
@@ -705,7 +718,7 @@ namespace Eldoria.Editor
                 playerDefenseTerritory.IsFactionEliminated("PLAYER") &&
                 playerDefenseHierarchy.Find("PLAYER").isEliminated &&
                 playerDefenseWars.GetActiveWar("AI_001", "PLAYER") == null,
-                "AI armies can reduce local settlement garrisons and eventually eliminate a realm without teleporting the field army");
+                "AI armies can march, reduce local settlement garrisons, and eventually eliminate a realm");
             var positionHierarchy = new PrototypeFactionHierarchy();
             positionHierarchy.CreateStartingFactions(45);
             var positionTerritory = new PrototypeTerritoryWorld();
