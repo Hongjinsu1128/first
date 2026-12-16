@@ -55,6 +55,14 @@ namespace Eldoria.Editor
         [MenuItem("ELDORIA/Setup World Prototype Scene")]
         public static void CreatePrototypeScene()
         {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
+            {
+                EnsureSceneRegisteredInBuildSettings();
+                EditorSceneManager.OpenScene(ScenePath);
+                Debug.Log("ELDORIA prototype scene already exists; opened it without replacing the scene or other build settings.");
+                return;
+            }
+
             if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
                 AssetDatabase.CreateFolder("Assets", "Scenes");
             if (!AssetDatabase.IsValidFolder("Assets/Settings"))
