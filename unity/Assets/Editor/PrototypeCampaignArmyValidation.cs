@@ -358,7 +358,7 @@ namespace Eldoria.Editor
                         playerWarAi.Nations, queuedWars, 3);
                     PrototypeTerritoryTile promotedTile = queuedTerritory.GetTile(
                         queuedDefender.tileX, queuedDefender.tileZ);
-                    queuedFrontPromoted = string.IsNullOrEmpty(primaryDefender.targetFactionId) &&
+                    queuedFrontPromoted = primaryDefender != null &&
                         queuedDefender.targetFactionId == "PLAYER" &&
                         promotedTile != null && promotedTile.ownerFactionId == "AI_002" &&
                         PrototypeCampaignArmySystem.IsTileBorderingPoliticalRealm(
