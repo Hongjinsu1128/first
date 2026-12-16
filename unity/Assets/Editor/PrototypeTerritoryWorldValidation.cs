@@ -332,18 +332,21 @@ namespace Eldoria.Editor
             }
             if (legitimacySite != null)
                 legitimacySite.settlementId = "SURVIVING_HISTORIC_SETTLEMENT_AI_049";
+            var reconstructionArmies = new PrototypeCampaignArmySystem();
             List<string> reconstructionEvents;
             string reconstructionReason;
             bool reconstructed = territoryEliminated && hierarchyEliminated && legitimacySite != null &&
                 PrototypePoliticalTransitionSystem.TryReconstructFaction(reconstructionHierarchy,
                     reconstructionWorld, "AI_049", "AI_049_RULER_002", 12,
-                    out reconstructionEvents, out reconstructionReason);
+                    out reconstructionEvents, out reconstructionReason, reconstructionArmies);
             Check(reconstructed && !reconstructionHierarchy.Find("AI_049").isEliminated &&
                 reconstructionHierarchy.Find("AI_049").rulerId == "AI_049_RULER_002" &&
                 reconstructionHierarchy.Find("AI_049").reignNumber == 2 &&
                 reconstructionWorld.CountOwnedTiles("AI_049") == 4 &&
                 reconstructionWorld.CountOwnedSettlements("AI_049") == 1 &&
                 FindSettlement(reconstructionWorld, "SURVIVING_HISTORIC_SETTLEMENT_AI_049") != null &&
+                reconstructionArmies.FindArmy("AI_049") != null &&
+                reconstructionArmies.FindArmy("AI_049").order == PrototypeCampaignArmyOrder.Defend &&
                 reconstructionWorld.HasValidTerritoryOwnership(),
                 "Eliminated faction reconstructs only from a connected neutral enclave with surviving historical legitimacy");
             Check(!reconstructionWorld.IsFactionEliminated("AI_049") &&
@@ -351,13 +354,20 @@ namespace Eldoria.Editor
                 "Reconstruction synchronizes territorial and political elimination state");
             var reconstructedTerritorySave = new PrototypeTerritoryWorld();
             var reconstructedHierarchySave = new PrototypeFactionHierarchy();
-            Check(reconstructedTerritorySave.Restore(reconstructionWorld.width, reconstructionWorld.height,
+            var reconstructedArmySave = new PrototypeCampaignArmySystem();
+            bool reconstructedWorldRestored = reconstructedTerritorySave.Restore(
+                reconstructionWorld.width, reconstructionWorld.height,
                 reconstructionWorld.seed, reconstructionWorld.turn,
                 new List<string>(reconstructionWorld.factionIds), reconstructionWorld.CreateSaveCopy(),
                 reconstructionWorld.CreateEliminatedFactionSaveCopy()) &&
-                reconstructedHierarchySave.Restore(reconstructionHierarchy.CreateSaveCopy()) &&
+                reconstructedHierarchySave.Restore(reconstructionHierarchy.CreateSaveCopy());
+            bool reconstructedArmyRestored = reconstructedWorldRestored &&
+                reconstructedArmySave.Restore(reconstructionArmies.CreateSaveCopy(),
+                    reconstructedHierarchySave, reconstructedTerritorySave);
+            Check(reconstructedWorldRestored && reconstructedArmyRestored &&
                 reconstructedTerritorySave.HasValidTerritoryOwnership() &&
                 reconstructedHierarchySave.Find("AI_049").rulerId == "AI_049_RULER_002" &&
+                reconstructedArmySave.FindArmy("AI_049") != null &&
                 !reconstructedTerritorySave.IsFactionEliminated("AI_049") &&
                 reconstructedHierarchySave.GetIntegrityIssues().Count == 0,
                 "Reconstructed sovereign identity, new ruler and connected capital survive coordinated save/restore");
