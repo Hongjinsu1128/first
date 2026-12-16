@@ -138,7 +138,7 @@ namespace Eldoria.WorldPrototype
                 " independent sovereign realms.");
         }
 
-                private void Update()
+        private void Update()
         {
             settlementDetailRefreshTimer -= Time.deltaTime;
             if (settlementDetailRefreshTimer <= 0f)
