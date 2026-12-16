@@ -515,13 +515,11 @@ namespace Eldoria
         }
 
         /// <summary>
-        /// Mobilizes the defender's field army when the player opens a sovereign war.
-        /// AI-vs-AI fronts are advanced by AdvanceHour; player-offensive fronts need
-        /// this separate response because the player's army is controlled in world space.
+        /// Returns whether a tile borders any holding inside a sovereign's political realm.
         /// </summary>
         public static bool IsTileBorderingPoliticalRealm(
             PrototypeTerritoryWorld territory, PrototypeFactionHierarchy hierarchy,
-            string factionId, string realmRootId, int x, int z)
+            string realmRootId, int x, int z)
         {
             if (territory == null || hierarchy == null) return false;
             PrototypeTerritoryTile neighbor = territory.GetTile(x - 1, z);
@@ -538,6 +536,11 @@ namespace Eldoria
                 hierarchy.GetPoliticalRoot(neighbor.ownerFactionId) == realmRootId;
         }
 
+        /// <summary>
+        /// Mobilizes the defender's field army when the player opens a sovereign war.
+        /// AI-vs-AI fronts are advanced by AdvanceHour; player-offensive fronts need
+        /// this separate response because the player's army is controlled in world space.
+        /// </summary>
         public void MobilizeAgainstPlayer(PrototypeFactionHierarchy hierarchy,
             PrototypeTerritoryWorld territory, IReadOnlyList<PrototypeAiNationState> nations,
             PrototypeWarSystem wars, int currentTurn)
@@ -647,7 +650,16 @@ namespace Eldoria
                 attackerArmy.targetFactionId = "PLAYER";
                 attackerArmy.order = PrototypeCampaignArmyOrder.March;
                 if (attackerArmy.tileX != ax || attackerArmy.tileZ != az)
-                    MoveOneStep(territory, attackerArmy, war.attackerId, ax, az);
+                {
+                    if (!MoveOneStep(territory, attackerArmy, war.attackerId, ax, az))
+                    {
+                        attackerArmy.order = PrototypeCampaignArmyOrder.Defend;
+                        continue;
+                    }
+                    attackerArmy.order = PrototypeCampaignArmyOrder.March;
+                }
+                // Resolve an assault only after the field army physically reaches its frontier.
+                if (attackerArmy.tileX != ax || attackerArmy.tileZ != az) continue;
 
                 PrototypeTerritoryTile playerBorder = territory.GetTile(px, pz);
                 if (playerBorder == null || playerBorder.ownerFactionId != defenderTileFactionId ||
@@ -853,6 +865,11 @@ namespace Eldoria
             defenderTileFactionId = string.Empty;
             int best = int.MaxValue;
             int attackerOwnedTiles = territory.CountOwnedTiles(attackerFactionId);
+            var defenderOwnedTileCounts = new Dictionary<string, int>();
+            List<PrototypeFaction> realmMembers = hierarchy.GetRealmMembers(defenderRealmId);
+            for (int i = 0; i < realmMembers.Count; i++)
+                defenderOwnedTileCounts[realmMembers[i].factionId] =
+                    territory.CountOwnedTiles(realmMembers[i].factionId);
             for (int z = 0; z < territory.height; z++)
             for (int x = 0; x < territory.width; x++)
             {
@@ -861,20 +878,24 @@ namespace Eldoria
                     (own.isCapital && attackerOwnedTiles > 1)) continue;
                 TestRealmBorderNeighbor(territory, hierarchy, defenderRealmId,
                     attackerFactionId, x - 1, z, attackerArmy, defenderPosition,
-                    attackerState, x, z, ref best, ref attackerX, ref attackerZ,
-                    ref defenderX, ref defenderZ, ref defenderTileFactionId);
+                    attackerState, defenderOwnedTileCounts, x, z, ref best,
+                    ref attackerX, ref attackerZ, ref defenderX, ref defenderZ,
+                    ref defenderTileFactionId);
                 TestRealmBorderNeighbor(territory, hierarchy, defenderRealmId,
                     attackerFactionId, x + 1, z, attackerArmy, defenderPosition,
-                    attackerState, x, z, ref best, ref attackerX, ref attackerZ,
-                    ref defenderX, ref defenderZ, ref defenderTileFactionId);
+                    attackerState, defenderOwnedTileCounts, x, z, ref best,
+                    ref attackerX, ref attackerZ, ref defenderX, ref defenderZ,
+                    ref defenderTileFactionId);
                 TestRealmBorderNeighbor(territory, hierarchy, defenderRealmId,
                     attackerFactionId, x, z - 1, attackerArmy, defenderPosition,
-                    attackerState, x, z, ref best, ref attackerX, ref attackerZ,
-                    ref defenderX, ref defenderZ, ref defenderTileFactionId);
+                    attackerState, defenderOwnedTileCounts, x, z, ref best,
+                    ref attackerX, ref attackerZ, ref defenderX, ref defenderZ,
+                    ref defenderTileFactionId);
                 TestRealmBorderNeighbor(territory, hierarchy, defenderRealmId,
                     attackerFactionId, x, z + 1, attackerArmy, defenderPosition,
-                    attackerState, x, z, ref best, ref attackerX, ref attackerZ,
-                    ref defenderX, ref defenderZ, ref defenderTileFactionId);
+                    attackerState, defenderOwnedTileCounts, x, z, ref best,
+                    ref attackerX, ref attackerZ, ref defenderX, ref defenderZ,
+                    ref defenderTileFactionId);
             }
             return best != int.MaxValue;
         }
@@ -883,14 +904,17 @@ namespace Eldoria
             PrototypeTerritoryWorld territory, PrototypeFactionHierarchy hierarchy,
             string defenderRealmId, string attackerFactionId, int x, int z,
             PrototypeCampaignArmyState attackerArmy, PrototypeCampaignArmyState defenderPosition,
-            PrototypeAiNationState attackerState, int ownX, int ownZ,
+            PrototypeAiNationState attackerState,
+            Dictionary<string, int> defenderOwnedTileCounts, int ownX, int ownZ,
             ref int best, ref int attackerX, ref int attackerZ,
             ref int defenderX, ref int defenderZ, ref string defenderTileFactionId)
         {
             PrototypeTerritoryTile border = territory.GetTile(x, z);
+            int defenderOwnedTiles;
             if (border == null || string.IsNullOrEmpty(border.ownerFactionId) ||
                 hierarchy.GetPoliticalRoot(border.ownerFactionId) != defenderRealmId ||
-                (border.isCapital && territory.CountOwnedTiles(border.ownerFactionId) > 1))
+                !defenderOwnedTileCounts.TryGetValue(border.ownerFactionId, out defenderOwnedTiles) ||
+                (border.isCapital && defenderOwnedTiles > 1))
                 return;
             if (!border.isCapital && !territory.CanTransferBorderTile(
                 border.ownerFactionId, attackerFactionId, x, z)) return;
