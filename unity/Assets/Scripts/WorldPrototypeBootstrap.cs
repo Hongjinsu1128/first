@@ -1541,7 +1541,7 @@ namespace Eldoria.WorldPrototype
         }
 
         private void TryApplyPlayerVictorySubmission(string targetFactionId,
-            PrototypeWarRecord endedWar)
+            PrototypeWarRecord endedWar, bool sharesFrontierBeforePeace)
         {
             if (factionHierarchy == null || territoryWorld == null || endedWar == null ||
                 string.IsNullOrEmpty(targetFactionId) || endedWar.isActive ||
@@ -1564,10 +1564,8 @@ namespace Eldoria.WorldPrototype
             }
             int acceptanceScore;
             string submissionReason;
-            bool sharesFrontier = PrototypeWarSystem.HasSharedRealmFrontier(
-                factionHierarchy, territoryWorld, "PLAYER", targetFactionId);
             if (factionHierarchy.TryAcceptDefeatedVassal("PLAYER", targetFactionId,
-                playerScore, sharesFrontier, out acceptanceScore, out submissionReason))
+                playerScore, sharesFrontierBeforePeace, out acceptanceScore, out submissionReason))
             {
                 RecordCampaignEvent(targetFactionId + " submitted to PLAYER after defeat " +
                     "(acceptance " + acceptanceScore + ").");
@@ -1612,12 +1610,14 @@ namespace Eldoria.WorldPrototype
                 reason = "War system is unavailable.";
                 return false;
             }
+            bool sharesFrontierBeforePeace = PrototypeWarSystem.HasSharedRealmFrontier(
+                factionHierarchy, territoryWorld, "PLAYER", targetFactionId);
             bool concluded = warSystem.TryConcludePeace("PLAYER", targetFactionId, territoryWorld,
                 -1, -1, territoryWorld.turn, out reason);
             if (concluded)
             {
                 PrototypeWarRecord endedWar = FindPlayerEndedWar(targetFactionId);
-                TryApplyPlayerVictorySubmission(targetFactionId, endedWar);
+                TryApplyPlayerVictorySubmission(targetFactionId, endedWar, sharesFrontierBeforePeace);
                 List<string> peaceDiplomacyEvents =
                     PrototypePoliticalTransitionSystem.ReconcileWarDiplomacy(
                         factionHierarchy, warSystem, diplomacySystem, territoryWorld.turn);
@@ -1646,6 +1646,8 @@ namespace Eldoria.WorldPrototype
                 reason = "War system is unavailable.";
                 return false;
             }
+            bool sharesFrontierBeforePeace = PrototypeWarSystem.HasSharedRealmFrontier(
+                factionHierarchy, territoryWorld, "PLAYER", targetFactionId);
             int settlementsBefore = CountPlayerRealmSettlements();
             bool concluded = warSystem.TryConcludeRealmPeaceWithBorderTransfer(
                 factionHierarchy, "PLAYER", targetFactionId,
@@ -1659,7 +1661,7 @@ namespace Eldoria.WorldPrototype
                 SyncAiFactionProgress();
                 BuildTerritoryBorders();
                 PrototypeWarRecord endedWar = FindPlayerEndedWar(targetFactionId);
-                TryApplyPlayerVictorySubmission(targetFactionId, endedWar);
+                TryApplyPlayerVictorySubmission(targetFactionId, endedWar, sharesFrontierBeforePeace);
                 List<string> peaceDiplomacyEvents =
                     PrototypePoliticalTransitionSystem.ReconcileWarDiplomacy(
                         factionHierarchy, warSystem, diplomacySystem, territoryWorld.turn);
