@@ -598,7 +598,8 @@ namespace Eldoria.Editor
             for (int i = 0; i < world.tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = world.tiles[i];
-                if (tile == null || tile.ownerFactionId != factionId || tile.isCapital) continue;
+                if (tile == null || tile.ownerFactionId != factionId || tile.isCapital ||
+                    !world.CanTransferBorderTile(factionId, enemyId, tile.x, tile.z)) continue;
                 bool bordersEnemy =
                     (world.GetTile(tile.x - 1, tile.z) != null &&
                         world.GetTile(tile.x - 1, tile.z).ownerFactionId == enemyId) ||
