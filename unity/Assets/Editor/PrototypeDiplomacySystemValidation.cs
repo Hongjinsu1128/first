@@ -57,6 +57,45 @@ namespace Eldoria.Editor
             Check(restored.Restore(saved, hierarchy) &&
                 restored.GetTreaty("PLAYER", "AI_001", 288) == PrototypeTreatyType.TradePact,
                 "Diplomatic relations persist through save and restore");
+            var releaseHierarchy = new PrototypeFactionHierarchy();
+            releaseHierarchy.CreateStartingFactions(45);
+            var releaseIds = new List<string>();
+            for (int i = 0; i < releaseHierarchy.Factions.Count; i++)
+                releaseIds.Add(releaseHierarchy.Factions[i].factionId);
+            var releaseTerritory = new PrototypeTerritoryWorld();
+            bool releaseWorldReady = releaseTerritory.Generate(width, height, 77123,
+                releaseIds, land, terrain) &&
+                PrepareBorder(releaseTerritory, "AI_001", "AI_002");
+            Check(releaseWorldReady, "Vassal release test world has a valid sovereign frontier");
+            if (releaseWorldReady)
+            {
+                var releaseWars = new PrototypeWarSystem();
+                var releaseDiplomacy = new PrototypeDiplomacySystem();
+                string releaseWarReason;
+                bool releaseWarDeclared = releaseWars.DeclareWar(releaseHierarchy,
+                    releaseTerritory, "AI_001", "AI_002", 4, out releaseWarReason);
+                PrototypeFaction releasedCandidate = releaseHierarchy.Find("AI_001");
+                releasedCandidate.overlordId = "PLAYER";
+                releasedCandidate.vassalTerms = new PrototypeVassalRecord { vassalId = "AI_001" };
+                List<string> vassalizedWarChanges =
+                    releaseWars.ReconcileSovereignWars(releaseHierarchy, 5);
+                Check(releaseWarDeclared && releaseWars.GetActiveWar("AI_001", "AI_002") == null,
+                    "A faction entering vassalage cannot continue an independent sovereign war");
+                List<string> releaseEvents;
+                string releaseReason;
+                bool releaseCommitted = PrototypePoliticalTransitionSystem.TryReleaseVassal(
+                    releaseHierarchy, releaseWars, releaseDiplomacy, "PLAYER", "AI_001", 6,
+                    out releaseEvents, out releaseReason);
+                Check(releaseCommitted && releasedCandidate.IsIndependent &&
+                    releasedCandidate.vassalTerms == null &&
+                    releaseHierarchy.GetIntegrityIssues().Count == 0 &&
+                    releaseDiplomacy.GetIntegrityIssues(releaseHierarchy).Count == 0,
+                    "Vassal release commits political independence and cross-system integrity");
+                Check(releaseWars.GetActiveWar("AI_001", "AI_002") == null &&
+                    vassalizedWarChanges.Count > 0,
+                    "Release does not resurrect a war that ended when sovereignty was surrendered");
+            }
+
             saved[0].factionA = "UNKNOWN_FACTION";
             Check(!new PrototypeDiplomacySystem().Restore(saved, hierarchy),
                 "Restore rejects treaties with unknown sovereigns");
