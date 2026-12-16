@@ -51,7 +51,7 @@ namespace Eldoria.Editor
             int threeXHours = SimulateCampaignClock(0.06f, 10000, 60f, out threeXRemaining);
             Check(oneXHours == 10 && threeXHours == 10 &&
                 Mathf.Abs(oneXRemaining - threeXRemaining) < 0.001f,
-                "1x and 3x playback advance the same campaign hours for equal elapsed game time");
+                "1x and 3x playback advance the same campaign hours for equal elapsed game time" +\n                " (1x=" + oneXHours + "h/" + oneXRemaining.ToString("R") + "s, 3x=" +\n                threeXHours + "h/" + threeXRemaining.ToString("R") + "s)");
 
             float backlog = 0f;
             int firstFrameHours = 0;
