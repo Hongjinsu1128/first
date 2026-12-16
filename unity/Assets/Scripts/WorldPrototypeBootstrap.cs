@@ -889,8 +889,13 @@ namespace Eldoria.WorldPrototype
             if (string.IsNullOrEmpty(factionId) || factionHierarchy == null || warSystem == null)
                 return false;
             string targetRoot = factionHierarchy.GetPoliticalRoot(factionId);
-            return !string.IsNullOrEmpty(targetRoot) && targetRoot != "PLAYER" &&
-                warSystem.GetActiveWar("PLAYER", targetRoot) != null;
+            if (string.IsNullOrEmpty(targetRoot) || targetRoot == "PLAYER") return false;
+            // Player wars may be queued, but only the deterministic primary front
+            // is open to field movement and combat until that war is concluded.
+            PrototypeWarRecord primaryWar = warSystem.GetActiveWarForFaction(
+                factionHierarchy, "PLAYER");
+            return primaryWar != null &&
+                (primaryWar.attackerId == targetRoot || primaryWar.defenderId == targetRoot);
         }
 
         public bool IsPlayerBorderTile(string factionId, int x, int z)
