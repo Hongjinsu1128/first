@@ -286,8 +286,11 @@ namespace Eldoria.Editor
                 primaryDefender.targetFactionId == "PLAYER" &&
                 string.IsNullOrEmpty(queuedDefender.targetFactionId) &&
                 queuedDefender.tileX == queuedStartX && queuedDefender.tileZ == queuedStartZ;
-            Check(onlyPrimaryMobilized,
-                "Queued player wars do not mobilize secondary AI fronts before the primary war concludes");
+            string queuedSummary = queuedWars.GetFactionWarSummary(queuedHierarchy, "PLAYER");
+            bool queuedWarClearlyLabeled = queuedSummary.Contains("AI_001") &&
+                queuedSummary.Contains("AI_002") && queuedSummary.Contains("QUEUED");
+            Check(onlyPrimaryMobilized && queuedWarClearlyLabeled,
+                "Queued player wars stay inactive and are clearly labeled in the diplomacy summary");
             bool queuedFrontPromoted = false;
             if (secondaryDeclared)
             {
