@@ -587,10 +587,12 @@ namespace Eldoria
                 if (faction == null || string.IsNullOrEmpty(faction.factionId) || !ids.Add(faction.factionId))
                     return false;
                 if (!Enum.IsDefined(typeof(PrototypeRulerRank), faction.rank) ||
-                    faction.reignNumber < 1 || string.IsNullOrEmpty(faction.rulerId) ||
-                    faction.previousRulerIds == null || faction.previousRulerIds.Contains(faction.rulerId) ||
-                    faction.previousRulerIds.Exists(string.IsNullOrEmpty) ||
-                    new HashSet<string>(faction.previousRulerIds).Count != faction.previousRulerIds.Count ||
+                    faction.reignNumber < 0 ||
+                    (!string.IsNullOrEmpty(faction.rulerId) &&
+                     ((faction.previousRulerIds != null && faction.previousRulerIds.Contains(faction.rulerId)) ||
+                      (faction.previousRulerIds != null && faction.previousRulerIds.Exists(string.IsNullOrEmpty)))) ||
+                    (faction.previousRulerIds != null &&
+                     new HashSet<string>(faction.previousRulerIds).Count != faction.previousRulerIds.Count) ||
                     faction.prestige < 0 || faction.controlledSettlements < 0 ||
                     faction.controlledRegions < 0 ||
                     (faction.isPlayer && (faction.factionId != "PLAYER" || faction.isEliminated)))
@@ -657,7 +659,8 @@ namespace Eldoria
                 if (source == null) return false;
                 PrototypeFaction clone = new PrototypeFaction {
                     factionId = source.factionId, isPlayer = source.isPlayer, isEliminated = source.isEliminated,
-                    rulerId = source.rulerId, reignNumber = source.reignNumber,
+                    rulerId = string.IsNullOrEmpty(source.rulerId) ? source.factionId + "_RULER_001" : source.rulerId,
+                    reignNumber = source.reignNumber < 1 ? 1 : source.reignNumber,
                     previousRulerIds = source.previousRulerIds == null ? new List<string>() : new List<string>(source.previousRulerIds),
                     overlordId = source.overlordId,
                     rank = source.rank, prestige = source.prestige,
