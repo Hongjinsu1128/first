@@ -217,6 +217,47 @@ namespace Eldoria
                     cooldownUntilTurn=currentTurn, lastBattleTurn=-1
                 });
             }
+            ReconcilePoliticalOrders(hierarchy, wars, currentTurn);
+        }
+
+        /// <summary>
+        /// Removes stale sovereign-war targets after vassalage, release, elimination,
+        /// or peace. A vassal keeps its own army record, but cannot retain a sovereign
+        /// campaign target or an order to fight another member of its realm.
+        /// </summary>
+        public void ReconcilePoliticalOrders(PrototypeFactionHierarchy hierarchy,
+            PrototypeWarSystem wars, int currentTurn)
+        {
+            if (hierarchy == null) return;
+            for (int i = 0; i < armies.Count; i++)
+            {
+                PrototypeCampaignArmyState army = armies[i];
+                if (army == null) continue;
+                if (string.IsNullOrEmpty(army.targetFactionId)) continue;
+
+                bool validTarget = hierarchy.IsSovereign(army.factionId) &&
+                    hierarchy.IsSovereign(army.targetFactionId) &&
+                    !hierarchy.AreInSameRealm(army.factionId, army.targetFactionId);
+                bool activePairWar = false;
+                if (validTarget && wars != null)
+                {
+                    for (int warIndex = 0; warIndex < wars.Wars.Count; warIndex++)
+                    {
+                        PrototypeWarRecord war = wars.Wars[warIndex];
+                        if (war == null || !war.isActive) continue;
+                        bool samePair =
+                            (war.attackerId == army.factionId && war.defenderId == army.targetFactionId) ||
+                            (war.defenderId == army.factionId && war.attackerId == army.targetFactionId);
+                        if (samePair) { activePairWar = true; break; }
+                    }
+                }
+                if (activePairWar) continue;
+
+                army.targetFactionId = string.Empty;
+                army.order = PrototypeCampaignArmyOrder.Defend;
+                army.cooldownUntilTurn = Mathf.Min(army.cooldownUntilTurn,
+                    Mathf.Max(0, currentTurn));
+            }
         }
 
         public List<string> GetArmyIntegrityIssues(PrototypeFactionHierarchy hierarchy,
