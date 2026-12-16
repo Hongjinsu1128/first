@@ -150,7 +150,11 @@ namespace Eldoria
             PrototypeCampaignArmyState army = FindArmy(factionId);
             if (army == null || territory == null) return;
             MoveArmyToNearestOwnedTile(territory, army, factionId, capturedX, capturedZ);
+            int retreatTurn = Mathf.Max(0, territory.turn);
             army.order = PrototypeCampaignArmyOrder.Regroup;
+            army.lastBattleTurn = retreatTurn;
+            army.cooldownUntilTurn = Mathf.Max(army.cooldownUntilTurn,
+                AddCampaignTurns(retreatTurn, GetPostBattleRecoveryCooldown(0f, 0)));
         }
 
         public PrototypeCampaignArmyState FindArmy(string factionId)
