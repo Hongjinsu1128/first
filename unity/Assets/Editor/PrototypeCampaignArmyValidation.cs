@@ -10,6 +10,7 @@ namespace Eldoria.Editor
         [MenuItem("Eldoria/Validation/Run Campaign Army Checks")]
         public static void Run()
         {
+            string reason;
             var movementProbe = new GameObject("Eldoria Army Movement Validation");
             PrototypeArmyController movementController = movementProbe.AddComponent<PrototypeArmyController>();
             bool invalidMoveAccepted = movementController.TryIssueMoveOrder(
@@ -541,7 +542,7 @@ namespace Eldoria.Editor
                     if (tileCaptured)
                     {
                         playerWarArmies.RetreatArmyFromCapturedTile(playerWarTerritory,
-                            "AI_001", displacedTile.x, displacedTile.z);
+                            playerWarHierarchy, "AI_001", displacedTile.x, displacedTile.z);
                         PrototypeTerritoryTile retreatTile = playerWarTerritory.GetTile(
                             playerWarDefender.tileX, playerWarDefender.tileZ);
                         capturedFrontierRecovery = remoteArmyStayedPut &&
@@ -772,11 +773,11 @@ namespace Eldoria.Editor
                 "Player vassal-strike validation prepares a legal sovereign war frontier");
             if (!playerStrikeFrontPrepared) return;
             var playerWars = new PrototypeWarSystem();
-            bool playerWarDeclared = playerWars.DeclareWar(
+            bool playerStrikeWarDeclared = playerWars.DeclareWar(
                 playerHierarchy, playerStrikeTerritory, "PLAYER", "AI_002", 0, out reason);
-            Check(playerWarDeclared,
+            Check(playerStrikeWarDeclared,
                 "Player sovereign declares the war that authorizes vassal strike support");
-            if (!playerWarDeclared) return;
+            if (!playerStrikeWarDeclared) return;
             List<PrototypeVassalDispatchRecord> playerDispatches;
             PrototypeForce playerSupport = playerArmySystem.PrepareVassalStrike(
                 playerHierarchy, playerAi.Nations, playerWars, "PLAYER", "AI_002",
