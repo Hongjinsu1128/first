@@ -995,7 +995,7 @@ namespace Eldoria.WorldPrototype
             if (eliminated)
                 FinalizeCampaignFactionElimination(factionId);
             else if (campaignArmySystem != null)
-                campaignArmySystem.RetreatArmyFromCapturedTile(territoryWorld, factionId, x, z);
+                campaignArmySystem.RetreatArmyFromCapturedTile(territoryWorld, factionHierarchy, factionId, x, z);
             PrototypeFaction player = factionHierarchy.Find("PLAYER");
             if (player != null && !string.IsNullOrEmpty(tile.settlementId))
                 player.prestige += 12;
