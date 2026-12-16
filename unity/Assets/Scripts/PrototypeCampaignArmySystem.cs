@@ -1131,11 +1131,43 @@ namespace Eldoria
             for (int i = armies.Count - 1; i >= 0; i--)
             {
                 PrototypeCampaignArmyState army = armies[i];
-                if (army == null) { armies.RemoveAt(i); continue; }
-                if (territory.IsFactionEliminated(army.factionId)) { armies.RemoveAt(i); continue; }
-                PrototypeTerritoryTile tile = territory.GetTile(army.tileX, army.tileZ);
-                if (tile == null || tile.ownerFactionId != army.factionId)
-                    MoveArmyToNearestOwnedTile(territory, army, army.factionId, army.tileX, army.tileZ);
+                if (army == null || string.IsNullOrEmpty(army.factionId) ||
+                    territory.IsFactionEliminated(army.factionId))
+                {
+                    armies.RemoveAt(i);
+                    continue;
+                }
+
+                PrototypeTerritoryTile current = territory.GetTile(army.tileX, army.tileZ);
+                if (current != null && current.ownerFactionId == army.factionId) continue;
+
+                // A surviving army must never remain stranded on neutral or enemy land.
+                // If its realm has no owned tile left, the political elimination path
+                // should already have removed it; discard the orphan record defensively.
+                PrototypeTerritoryTile recovery = null;
+                int bestDistance = int.MaxValue;
+                for (int tileIndex = 0; tileIndex < territory.tiles.Count; tileIndex++)
+                {
+                    PrototypeTerritoryTile candidate = territory.tiles[tileIndex];
+                    if (candidate == null || candidate.ownerFactionId != army.factionId) continue;
+                    int distance = Mathf.Abs(candidate.x - army.tileX) +
+                        Mathf.Abs(candidate.z - army.tileZ);
+                    if (distance >= bestDistance) continue;
+                    bestDistance = distance;
+                    recovery = candidate;
+                }
+
+                if (recovery == null)
+                {
+                    armies.RemoveAt(i);
+                    continue;
+                }
+
+                army.tileX = recovery.x;
+                army.tileZ = recovery.z;
+                army.targetFactionId = string.Empty;
+                army.order = PrototypeCampaignArmyOrder.Defend;
+                army.cooldownUntilTurn = Mathf.Max(army.cooldownUntilTurn, territory.turn);
             }
         }
 
