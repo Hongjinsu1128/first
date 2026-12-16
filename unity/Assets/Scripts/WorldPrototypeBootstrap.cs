@@ -2059,6 +2059,9 @@ namespace Eldoria.WorldPrototype
             // This makes repeated Load operations idempotent instead of stacking bonuses.
             InitializePrototypeEconomy();
             economyHourTimer = 0f;
+            // Loading an older slot must reset the autosave guard to that slot's
+            // timeline; otherwise a newer in-memory turn can suppress daily saves.
+            lastAutosavedTurn = territoryWorld.turn;
             Time.timeScale = campaignEndgame.outcome == PrototypeCampaignOutcome.InProgress ? 1f : 0f;
             fractionalFoodUpkeep = 0f;
             for (int i = 0; i < fractionalProduction.Length; i++) fractionalProduction[i] = 0f;
