@@ -145,20 +145,48 @@ namespace Eldoria
         }
 
         public void RetreatArmyFromCapturedTile(PrototypeTerritoryWorld territory,
-            string factionId, int capturedX, int capturedZ)
+            PrototypeFactionHierarchy hierarchy, string factionId, int capturedX, int capturedZ)
         {
-            PrototypeCampaignArmyState army = FindArmy(factionId);
-            if (army == null || territory == null) return;
+            if (territory == null || hierarchy == null || string.IsNullOrEmpty(factionId)) return;
+            string sovereignId = hierarchy.GetPoliticalRoot(factionId);
+            if (string.IsNullOrEmpty(sovereignId)) return;
+            // The sovereign's field army may stand on land owned by any member of
+            // its realm. A captured vassal tile must therefore displace the
+            // sovereign army, not the vassal's separately retained home army.
+            PrototypeCampaignArmyState army = FindArmy(sovereignId);
+            if (army == null) return;
             PrototypeTerritoryTile currentTile = territory.GetTile(army.tileX, army.tileZ);
-            // A frontier capture must not teleport an army that was stationed elsewhere.
-            // Retreat only when the captured tile actually displaced its current position.
-            if (currentTile != null && currentTile.ownerFactionId == factionId) return;
-            MoveArmyToNearestOwnedTile(territory, army, factionId, capturedX, capturedZ);
+            string currentOwnerRoot = currentTile == null || string.IsNullOrEmpty(currentTile.ownerFactionId)
+                ? string.Empty : hierarchy.GetPoliticalRoot(currentTile.ownerFactionId);
+            // A frontier capture must not teleport an army stationed elsewhere
+            // inside the same political realm.
+            if (currentOwnerRoot == sovereignId) return;
+            MoveArmyToNearestRealmTile(territory, hierarchy, army, sovereignId, capturedX, capturedZ);
             int retreatTurn = Mathf.Max(0, territory.turn);
             army.order = PrototypeCampaignArmyOrder.Regroup;
             army.lastBattleTurn = retreatTurn;
             army.cooldownUntilTurn = Mathf.Max(army.cooldownUntilTurn,
                 AddCampaignTurns(retreatTurn, GetPostBattleRecoveryCooldown(0f, 0)));
+        }
+
+        private static void MoveArmyToNearestRealmTile(PrototypeTerritoryWorld territory,
+            PrototypeFactionHierarchy hierarchy, PrototypeCampaignArmyState army,
+            string sovereignId, int nearX, int nearZ)
+        {
+            int bestDistance = int.MaxValue;
+            int bestIndex = int.MaxValue;
+            for (int i = 0; i < territory.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territory.tiles[i];
+                if (tile == null || string.IsNullOrEmpty(tile.ownerFactionId) ||
+                    hierarchy.GetPoliticalRoot(tile.ownerFactionId) != sovereignId) continue;
+                int distance = Mathf.Abs(tile.x - nearX) + Mathf.Abs(tile.z - nearZ);
+                if (distance > bestDistance || (distance == bestDistance && i >= bestIndex)) continue;
+                bestDistance = distance;
+                bestIndex = i;
+                army.tileX = tile.x;
+                army.tileZ = tile.z;
+            }
         }
 
         public PrototypeCampaignArmyState FindArmy(string factionId)
