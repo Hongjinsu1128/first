@@ -183,6 +183,44 @@ namespace Eldoria.Editor
             }
             Check(playerWarMobilized,
                 "An AI sovereign mobilizes its field army to a legal frontier when the player declares war");
+
+            // A player may declare several wars, but only the oldest deterministic
+            // primary front may mobilize an AI army or accept player tile attacks.
+            var queuedHierarchy = new PrototypeFactionHierarchy();
+            queuedHierarchy.CreateStartingFactions(45);
+            var queuedIds = new List<string>();
+            for (int i = 0; i < queuedHierarchy.Factions.Count; i++)
+                queuedIds.Add(queuedHierarchy.Factions[i].factionId);
+            var queuedTerritory = new PrototypeTerritoryWorld();
+            bool queuedWorldReady = queuedTerritory.Generate(width, height, 77394,
+                queuedIds, land, terrain) &&
+                PrepareBorder(queuedTerritory, "PLAYER", "AI_001") &&
+                PrepareBorder(queuedTerritory, "PLAYER", "AI_002");
+            var queuedWars = new PrototypeWarSystem();
+            string queuedReason;
+            bool primaryDeclared = queuedWorldReady && queuedWars.DeclareWar(
+                queuedHierarchy, queuedTerritory, "PLAYER", "AI_001", 0, out queuedReason);
+            bool secondaryDeclared = primaryDeclared && queuedWars.DeclareWar(
+                queuedHierarchy, queuedTerritory, "PLAYER", "AI_002", 0, out queuedReason);
+            var queuedArmies = new PrototypeCampaignArmySystem();
+            if (queuedWorldReady) queuedArmies.Initialize(queuedHierarchy, queuedTerritory);
+            PrototypeCampaignArmyState primaryDefender = queuedArmies.FindArmy("AI_001");
+            PrototypeCampaignArmyState queuedDefender = queuedArmies.FindArmy("AI_002");
+            int queuedStartX = queuedDefender == null ? -1 : queuedDefender.tileX;
+            int queuedStartZ = queuedDefender == null ? -1 : queuedDefender.tileZ;
+            if (secondaryDeclared)
+                queuedArmies.MobilizeAgainstPlayer(queuedHierarchy, queuedTerritory,
+                    playerWarAi.Nations, queuedWars, 1);
+            bool onlyPrimaryMobilized = secondaryDeclared && primaryDefender != null &&
+                queuedDefender != null &&
+                queuedWars.GetActiveWarForFaction(queuedHierarchy, "PLAYER") ==
+                    queuedWars.GetActiveWar("PLAYER", "AI_001") &&
+                primaryDefender.targetFactionId == "PLAYER" &&
+                string.IsNullOrEmpty(queuedDefender.targetFactionId) &&
+                queuedDefender.tileX == queuedStartX && queuedDefender.tileZ == queuedStartZ;
+            Check(onlyPrimaryMobilized,
+                "Queued player wars do not mobilize secondary AI fronts before the primary war concludes");
+
             bool vassalFrontierRecognized = false;
             if (playerWarDeclared && playerWarDefender != null && playerWarCapital != null)
             {
