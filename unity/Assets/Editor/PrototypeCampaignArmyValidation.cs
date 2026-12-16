@@ -625,7 +625,6 @@ namespace Eldoria.Editor
                 nation.cavalry = 0;
             }
             var wars = new PrototypeWarSystem();
-            string reason;
             bool campaignWarDeclared = wars.DeclareWar(
                 hierarchy, territory, "AI_001", "AI_002", 0, out reason);
             Check(campaignWarDeclared, "Adjacent sovereigns can enter a campaign war");
