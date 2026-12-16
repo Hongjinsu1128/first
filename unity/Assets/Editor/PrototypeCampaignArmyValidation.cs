@@ -252,6 +252,51 @@ namespace Eldoria.Editor
                 playerWarHierarchy.Find("AI_002").overlordId == string.Empty,
                 "Enemy vassal fixture restores independent status after defensive levy validation");
 
+            var nestedCommandHierarchy = new PrototypeFactionHierarchy();
+            nestedCommandHierarchy.CreateStartingFactions(45);
+            nestedCommandHierarchy.Find("PLAYER").overlordId = "AI_003";
+            nestedCommandHierarchy.Find("AI_002").overlordId = "PLAYER";
+            nestedCommandHierarchy.Find("AI_004").overlordId = "AI_003";
+            var nestedCommandTerritory = new PrototypeTerritoryWorld();
+            bool nestedCommandFront = nestedCommandTerritory.Generate(
+                width, height, 77395, ids, land, terrain) &&
+                PrepareBorder(nestedCommandTerritory, "AI_003", "AI_001");
+            var nestedCommandAi = new PrototypeAiNationSimulation();
+            nestedCommandAi.Initialize(nestedCommandHierarchy);
+            for (int i = 0; i < nestedCommandAi.Nations.Count; i++)
+            {
+                PrototypeAiNationState state = nestedCommandAi.Nations[i];
+                if (state == null || (state.factionId != "AI_002" && state.factionId != "AI_004"))
+                    continue;
+                state.spearmen = 100;
+                state.archers = 40;
+                state.food = 500;
+                state.settlements = 3;
+            }
+            var nestedCommandWars = new PrototypeWarSystem();
+            bool nestedRealmWar = nestedCommandFront && nestedCommandWars.DeclareWar(
+                nestedCommandHierarchy, nestedCommandTerritory, "AI_003", "AI_001", 0, out reason);
+            var nestedCommandArmies = new PrototypeCampaignArmySystem();
+            if (nestedCommandFront)
+                nestedCommandArmies.Initialize(nestedCommandHierarchy, nestedCommandTerritory);
+            List<PrototypeVassalDispatchRecord> directCommandDispatches;
+            PrototypeForce directCommandSupport = nestedCommandArmies.PrepareVassalStrike(
+                nestedCommandHierarchy, nestedCommandAi.Nations, nestedCommandWars,
+                "PLAYER", "AI_001", 1, nestedCommandTerritory.seed,
+                out directCommandDispatches, true);
+            bool directCommandScope = nestedRealmWar && directCommandDispatches.Count == 1 &&
+                directCommandDispatches[0].factionId == "AI_002" &&
+                directCommandSupport.Total > 0;
+            List<PrototypeVassalDispatchRecord> sovereignCommandDispatches;
+            PrototypeForce sovereignCommandSupport = nestedCommandArmies.PrepareVassalStrike(
+                nestedCommandHierarchy, nestedCommandAi.Nations, nestedCommandWars,
+                "AI_003", "AI_001", 1, nestedCommandTerritory.seed,
+                out sovereignCommandDispatches);
+            bool sovereignCommandScope = sovereignCommandDispatches.Count == 2 &&
+                sovereignCommandSupport.Total > directCommandSupport.Total;
+            Check(directCommandScope && sovereignCommandScope,
+                "A vassal ruler commands only direct sub-vassals while the sovereign can summon the whole nested realm");
+
             // A player may declare several wars, but only the oldest deterministic
             // primary front may mobilize an AI army or accept player tile attacks.
             var queuedHierarchy = new PrototypeFactionHierarchy();
