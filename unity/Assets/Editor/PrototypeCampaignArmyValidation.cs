@@ -201,6 +201,28 @@ namespace Eldoria.Editor
                     vassalOwnedFrontUsesSovereignArmy = resolvedArmy == playerWarDefender;
                     vassalBattleUpdatesRealmWarScore = scoreUpdated && playerRealmWar != null &&
                         playerRealmWar.warScore == scoreBeforeVassalBattle + 7;
+                    PrototypeAiNationState enemyVassalNation = null;
+                    for (int i = 0; i < playerWarAi.Nations.Count; i++)
+                        if (playerWarAi.Nations[i] != null &&
+                            playerWarAi.Nations[i].factionId == "AI_002")
+                            enemyVassalNation = playerWarAi.Nations[i];
+                    bool enemyVassalAnswered = false;
+                    if (enemyVassalNation != null)
+                    {
+                        enemyVassalNation.spearmen = 40;
+                        enemyVassalNation.archers = 20;
+                        enemyVassalNation.food = 500;
+                        List<PrototypeVassalDispatchRecord> defensiveLevies;
+                        PrototypeForce defensiveSupport = playerWarArmies.PrepareVassalStrike(
+                            playerWarHierarchy, playerWarAi.Nations, playerWarSystem,
+                            "AI_001", "PLAYER", 1, playerWarTerritory.seed, out defensiveLevies);
+                        enemyVassalAnswered = defensiveLevies.Count == 1 &&
+                            defensiveLevies[0].factionId == "AI_002" &&
+                            defensiveSupport.Total > 0;
+                        if (enemyVassalAnswered)
+                            playerWarArmies.ApplyVassalStrikeLosses(defensiveLevies,
+                                playerWarAi.Nations, playerWarHierarchy, 0.25f);
+                    }
                     enemyVassal.overlordId = string.Empty;
                 }
             }
@@ -208,6 +230,9 @@ namespace Eldoria.Editor
                 "Battles on enemy-vassal territory resolve against the sovereign field army");
             Check(vassalBattleUpdatesRealmWarScore,
                 "Battles against enemy vassals award war score to the sovereign realm");
+            Check(playerWarHierarchy.Find("AI_002") != null &&
+                playerWarHierarchy.Find("AI_002").overlordId == string.Empty,
+                "Enemy vassal fixture restores independent status after defensive levy validation");
 
             // A player may declare several wars, but only the oldest deterministic
             // primary front may mobilize an AI army or accept player tile attacks.
