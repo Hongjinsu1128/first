@@ -333,6 +333,7 @@ namespace Eldoria.Editor
             if (legitimacySite != null)
                 legitimacySite.settlementId = "SURVIVING_HISTORIC_SETTLEMENT_AI_049";
             var reconstructionArmies = new PrototypeCampaignArmySystem();
+            reconstructionArmies.Initialize(reconstructionHierarchy, reconstructionWorld);
             List<string> reconstructionEvents;
             string reconstructionReason;
             bool reconstructed = territoryEliminated && hierarchyEliminated && legitimacySite != null &&
