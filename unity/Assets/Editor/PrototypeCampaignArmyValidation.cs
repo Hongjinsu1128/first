@@ -680,6 +680,24 @@ namespace Eldoria.Editor
                 return;
             }
             var weakPlayerForce = new PrototypeForce { spearman=1 };
+            PrototypeCampaignArmyState playerDefenseInvader = playerDefenseArmies.FindArmy("AI_001");
+            int minimumFrontierMarchSteps = int.MaxValue;
+            int invaderOwnedTiles = playerDefenseTerritory.CountOwnedTiles("AI_001");
+            if (playerDefenseInvader != null)
+            {
+                for (int i = 0; i < playerDefenseTerritory.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = playerDefenseTerritory.tiles[i];
+                    if (candidate == null || candidate.ownerFactionId != "AI_001" ||
+                        (candidate.isCapital && invaderOwnedTiles > 1) ||
+                        !PrototypeCampaignArmySystem.IsTileBorderingPoliticalRealm(
+                            playerDefenseTerritory, playerDefenseHierarchy, "PLAYER",
+                            candidate.x, candidate.z)) continue;
+                    int distance = Mathf.Abs(candidate.x - playerDefenseInvader.tileX) +
+                        Mathf.Abs(candidate.z - playerDefenseInvader.tileZ);
+                    minimumFrontierMarchSteps = Mathf.Min(minimumFrontierMarchSteps, distance);
+                }
+            }
             List<PrototypeCampaignBattleResult> playerDefenseBattles =
                 new List<PrototypeCampaignBattleResult>();
             int firstDefenseBattleTurn = -1;
@@ -697,10 +715,17 @@ namespace Eldoria.Editor
             }
             bool frontlineGarrisonDamaged = HasDamagedBorderTile(
                 playerDefenseTerritory, "AI_002", "AI_001");
+            PrototypeTerritoryTile invaderFrontTile = playerDefenseInvader == null ? null :
+                playerDefenseTerritory.GetTile(playerDefenseInvader.tileX, playerDefenseInvader.tileZ);
+            bool invaderReachedFront = invaderFrontTile != null &&
+                invaderFrontTile.ownerFactionId == "AI_001" &&
+                PrototypeCampaignArmySystem.IsTileBorderingPoliticalRealm(
+                    playerDefenseTerritory, playerDefenseHierarchy, "PLAYER",
+                    playerDefenseInvader.tileX, playerDefenseInvader.tileZ);
             bool firstDefenseBattleValid = firstDefenseBattleTurn > 0 &&
-                playerDefenseBattles.Count == 1 &&
-                playerDefenseBattles[0].playerArmyEngaged &&
-                !playerDefenseBattles[0].territoryCaptured &&
+                firstDefenseBattleTurn >= minimumFrontierMarchSteps &&
+                playerDefenseBattles.Count == 1 && playerDefenseBattles[0].playerArmyEngaged &&
+                !playerDefenseBattles[0].territoryCaptured && invaderReachedFront &&
                 frontlineGarrisonDamaged &&
                 !playerDefenseTerritory.IsFactionEliminated("PLAYER");
             Check(firstDefenseBattleValid,
