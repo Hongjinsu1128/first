@@ -571,7 +571,7 @@ namespace Eldoria
                     if (tile == null || tile.ownerFactionId != war.defenderId ||
                         (tile.isCapital && ownedTiles > 1) ||
                         !IsTileBorderingPoliticalRealm(territory, hierarchy,
-                            war.defenderId, "PLAYER", x, z))
+                            "PLAYER", x, z))
                         continue;
 
                     int distance = Mathf.Abs(army.tileX - x) + Mathf.Abs(army.tileZ - z);
