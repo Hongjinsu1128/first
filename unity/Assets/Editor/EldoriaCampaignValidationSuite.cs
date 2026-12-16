@@ -10,6 +10,12 @@ namespace Eldoria.Editor
         public static void RunAll()
         {
             int routineFailures = 0;
+            int loggedFailures = 0;
+            Application.LogCallback captureFailures = (condition, stackTrace, type) =>
+            {
+                if (type == LogType.Error || type == LogType.Exception) loggedFailures++;
+            };
+            Application.logMessageReceived += captureFailures;
             Debug.Log("ELDORIA VALIDATION SUITE: starting all campaign checks.");
 
             RunRoutine("Faction hierarchy", PrototypeFactionHierarchyValidation.Run, ref routineFailures);
@@ -25,11 +31,14 @@ namespace Eldoria.Editor
             RunRoutine("Campaign endgame", PrototypeCampaignEndgameValidation.Run, ref routineFailures);
             RunRoutine("Cross-system integrity", PrototypeIntegrityValidation.Run, ref routineFailures);
 
-            if (routineFailures == 0)
-                Debug.Log("ELDORIA VALIDATION SUITE: all 12 routines returned without an unhandled exception. Review individual PASSED/FAILED entries for assertion results.");
+            Application.logMessageReceived -= captureFailures;
+
+            if (routineFailures == 0 && loggedFailures == 0)
+                Debug.Log("ELDORIA VALIDATION SUITE: PASS — all 12 routines completed with zero failed assertions or logged errors.");
             else
-                Debug.LogError("ELDORIA VALIDATION SUITE: " + routineFailures +
-                    " routine(s) threw an exception. Remaining routines were still executed; review exception and FAILED entries.");
+                Debug.LogError("ELDORIA VALIDATION SUITE: FAIL — " + routineFailures +
+                    " routine exception(s), " + loggedFailures +
+                    " logged error(s)/failed assertion(s). Do not treat routine completion as a passing suite.");
         }
 
         private static void RunRoutine(string name, System.Action routine, ref int failures)
