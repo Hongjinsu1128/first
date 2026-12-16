@@ -1135,40 +1135,22 @@ namespace Eldoria.WorldPrototype
 
         public bool TryCaptureEnemyTerritory(string enemyFactionId, Vector3 worldPosition)
         {
-            if (!IsCampaignRunning() || territoryWorld == null || warSystem == null ||
-                warSystem.GetActiveWar("PLAYER", enemyFactionId) == null) return false;
-            int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.width - 1);
-            int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.height - 1);
-            PrototypeTerritoryTile transferred = null;
-            bool captured = territoryWorld.TryTransferNearestBorderTile(
-                enemyFactionId, "PLAYER", x, z, out transferred);
-            bool eliminated = false;
-            if (!captured)
-            {
-                PrototypeTerritoryTile capital = null;
-                for (int i = 0; i < territoryWorld.tiles.Count; i++)
-                {
-                    PrototypeTerritoryTile candidate = territoryWorld.tiles[i];
-                    if (candidate != null && candidate.isCapital && candidate.ownerFactionId == enemyFactionId)
-                    { capital = candidate; break; }
-                }
-                if (capital == null || !territoryWorld.TryCaptureCapital(
-                    enemyFactionId, "PLAYER", capital.x, capital.z, out eliminated)) return false;
-                transferred = capital;
-                captured = true;
-            }
-            if (!captured) return false;
-            PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
-            if (player != null && transferred != null && !string.IsNullOrEmpty(transferred.settlementId))
-                player.prestige += 12;
-            if (eliminated)
-                FinalizeCampaignFactionElimination(enemyFactionId);
-            else if (campaignArmySystem != null) campaignArmySystem.ReconcilePositions(territoryWorld);
-            SyncPlayerFactionProgress();
-            SyncAiFactionProgress();
-            BuildTerritoryBorders();
-            UpdateCampaignArmyMarkers();
-            return true;
+            if (!IsCampaignRunning() || territoryWorld == null ||
+                string.IsNullOrEmpty(enemyFactionId)) return false;
+            int x = Mathf.Clamp(Mathf.FloorToInt(worldPosition.x / Mathf.Max(0.2f, cellSize)),
+                0, territoryWorld.width - 1);
+            int z = Mathf.Clamp(Mathf.FloorToInt(worldPosition.z / Mathf.Max(0.2f, cellSize)),
+                0, territoryWorld.height - 1);
+            PrototypeTerritoryTile targetTile = territoryWorld.GetTile(x, z);
+            if (targetTile == null || string.IsNullOrEmpty(targetTile.ownerFactionId) ||
+                !IsPlayerAtWarWith(targetTile.ownerFactionId) ||
+                !IsPlayerBorderTile(targetTile.ownerFactionId, x, z)) return false;
+
+            // Outpost markers can belong to a vassal even though the active war is
+            // recorded against its sovereign. Use the tile's actual owner and the
+            // same realm-aware transfer path as ordinary campaign-front captures.
+            string captureMessage;
+            return TryCaptureCampaignTile(targetTile.ownerFactionId, x, z, out captureMessage);
         }
 
         private int CountPlayerRealmSettlements()
