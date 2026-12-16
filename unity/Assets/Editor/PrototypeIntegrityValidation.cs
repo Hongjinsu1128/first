@@ -296,11 +296,14 @@ namespace Eldoria.Editor
                 Vector2 resourceBarPoint = new Vector2(Screen.width * 0.5f, 24f * scale);
                 Vector2 managementPanelPoint = new Vector2(Screen.width * 0.5f,
                     Screen.height - 162f * scale);
+                Vector2 commandPanelPoint = new Vector2(Screen.width - 180f * scale,
+                    318f * scale);
                 Vector2 worldPoint = new Vector2(Screen.width - 4f, Screen.height * 0.5f);
                 Check(hud.IsPointerOverHud(resourceBarPoint) &&
                     hud.IsPointerOverHud(managementPanelPoint) &&
+                    hud.IsPointerOverHud(commandPanelPoint) &&
                     !hud.IsPointerOverHud(worldPoint),
-                    "HUD hit-testing blocks map orders over both UI panels but leaves the world clickable");
+                    "HUD hit-testing blocks map orders over resource, settlement and realm command panels while leaving the world clickable");
                 Object.DestroyImmediate(hudProbe);
             }
             else
