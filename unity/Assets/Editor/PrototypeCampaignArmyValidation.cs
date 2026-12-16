@@ -555,6 +555,55 @@ namespace Eldoria.Editor
             Check(capturedFrontierRecovery,
                 "An AI field army retreats to friendly land and recovers after the player captures its position");
 
+            bool capturedVassalFrontierRecovery = false;
+            if (playerWarDeclared && playerWarDefender != null)
+            {
+                PrototypeFaction capturedVassal = playerWarHierarchy.Find("AI_002");
+                PrototypeTerritoryTile vassalFrontier = null;
+                for (int i = 0; i < playerWarTerritory.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = playerWarTerritory.tiles[i];
+                    if (candidate == null || candidate.ownerFactionId != "AI_001" ||
+                        candidate.isCapital ||
+                        !playerWarTerritory.IsTileBorderingFaction("AI_001", "PLAYER",
+                            candidate.x, candidate.z)) continue;
+                    vassalFrontier = candidate;
+                    break;
+                }
+                if (capturedVassal != null && vassalFrontier != null)
+                {
+                    string oldOverlord = capturedVassal.overlordId;
+                    string oldOwner = vassalFrontier.ownerFactionId;
+                    int oldX = playerWarDefender.tileX, oldZ = playerWarDefender.tileZ;
+                    int oldCooldown = playerWarDefender.cooldownUntilTurn;
+                    int oldBattleTurn = playerWarDefender.lastBattleTurn;
+                    PrototypeCampaignArmyOrder oldOrder = playerWarDefender.order;
+                    capturedVassal.overlordId = "AI_001";
+                    vassalFrontier.ownerFactionId = "AI_002";
+                    playerWarDefender.tileX = vassalFrontier.x;
+                    playerWarDefender.tileZ = vassalFrontier.z;
+                    vassalFrontier.ownerFactionId = "PLAYER";
+                    playerWarArmies.RetreatArmyFromCapturedTile(playerWarTerritory,
+                        playerWarHierarchy, "AI_002", vassalFrontier.x, vassalFrontier.z);
+                    PrototypeTerritoryTile sovereignRetreatTile = playerWarTerritory.GetTile(
+                        playerWarDefender.tileX, playerWarDefender.tileZ);
+                    capturedVassalFrontierRecovery = sovereignRetreatTile != null &&
+                        !string.IsNullOrEmpty(sovereignRetreatTile.ownerFactionId) &&
+                        playerWarHierarchy.GetPoliticalRoot(sovereignRetreatTile.ownerFactionId) == "AI_001" &&
+                        playerWarDefender.order == PrototypeCampaignArmyOrder.Regroup &&
+                        playerWarDefender.cooldownUntilTurn > playerWarTerritory.turn;
+                    vassalFrontier.ownerFactionId = oldOwner;
+                    capturedVassal.overlordId = oldOverlord;
+                    playerWarDefender.tileX = oldX;
+                    playerWarDefender.tileZ = oldZ;
+                    playerWarDefender.cooldownUntilTurn = oldCooldown;
+                    playerWarDefender.lastBattleTurn = oldBattleTurn;
+                    playerWarDefender.order = oldOrder;
+                }
+            }
+            Check(capturedVassalFrontierRecovery,
+                "Capturing a vassal-held frontier retreats the sovereign field army within the remaining realm");
+
             var simulation = new PrototypeAiNationSimulation();
             simulation.Initialize(hierarchy);
             PrototypeAiNationState resourceProbe = null;
