@@ -530,7 +530,7 @@ namespace Eldoria.Editor
                 {
                     playerWarDefender.tileX = playerWarCapital.x;
                     playerWarDefender.tileZ = playerWarCapital.z;
-                    playerWarArmies.RetreatArmyFromCapturedTile(playerWarTerritory,
+                    playerWarArmies.RetreatArmyFromCapturedTile(playerWarTerritory, playerWarHierarchy,
                         "AI_001", displacedTile.x, displacedTile.z);
                     bool remoteArmyStayedPut = playerWarDefender.tileX == playerWarCapital.x &&
                         playerWarDefender.tileZ == playerWarCapital.z;
