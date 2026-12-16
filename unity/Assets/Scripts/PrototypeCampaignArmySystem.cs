@@ -519,7 +519,7 @@ namespace Eldoria
         /// AI-vs-AI fronts are advanced by AdvanceHour; player-offensive fronts need
         /// this separate response because the player's army is controlled in world space.
         /// </summary>
-        private static bool IsTileBorderingPoliticalRealm(
+        public static bool IsTileBorderingPoliticalRealm(
             PrototypeTerritoryWorld territory, PrototypeFactionHierarchy hierarchy,
             string factionId, string realmRootId, int x, int z)
         {
