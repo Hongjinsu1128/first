@@ -419,22 +419,28 @@ namespace Eldoria.WorldPrototype
                 PrototypeFaction faction = factionHierarchy.Factions[i];
                 if (faction == null || faction.isPlayer || faction.isEliminated ||
                     territoryWorld.CountOwnedTiles(faction.factionId) > 0) continue;
-                List<string> transitionEvents;
-                string transitionReason;
-                if (!PrototypePoliticalTransitionSystem.TryFinalizeElimination(
-                    factionHierarchy, territoryWorld, warSystem, diplomacySystem,
-                    campaignArmySystem, faction.factionId, territoryWorld.turn,
-                    out transitionEvents, out transitionReason))
-                {
-                    Debug.LogError("Could not finalize eliminated faction " +
-                        faction.factionId + ": " + transitionReason);
-                    continue;
-                }
-                RecordCampaignEvent(faction.factionId +
-                    " lost its final territorial holding; its sovereign line ended and its direct vassals regained independence.");
-                for (int eventIndex = 0; eventIndex < transitionEvents.Count; eventIndex++)
-                    RecordCampaignEvent(transitionEvents[eventIndex]);
+                if (!FinalizeCampaignFactionElimination(faction.factionId)) continue;
             }
+        }
+
+        private bool FinalizeCampaignFactionElimination(string factionId)
+        {
+            List<string> transitionEvents;
+            string transitionReason;
+            if (!PrototypePoliticalTransitionSystem.TryFinalizeElimination(
+                factionHierarchy, territoryWorld, warSystem, diplomacySystem,
+                campaignArmySystem, factionId, territoryWorld == null ? 0 : territoryWorld.turn,
+                out transitionEvents, out transitionReason))
+            {
+                Debug.LogError("Could not finalize eliminated faction " +
+                    factionId + ": " + transitionReason);
+                return false;
+            }
+            RecordCampaignEvent(factionId +
+                " lost its final territorial holding; its sovereign line ended and its direct vassals regained independence.");
+            for (int i = 0; i < transitionEvents.Count; i++)
+                RecordCampaignEvent(transitionEvents[i]);
+            return true;
         }
 
         private void ProcessPlayerVassalHour(PrototypeResourceBundle hourlyProduction)
@@ -814,11 +820,7 @@ namespace Eldoria.WorldPrototype
                 : territoryWorld.TryTransferBorderTile(factionId, "PLAYER", x, z);
             if (!captured) return false;
             if (eliminated)
-            {
-                factionHierarchy.MarkEliminated(factionId);
-                if (warSystem != null) warSystem.ConcludeWarsForEliminatedFaction(factionId, territoryWorld.turn);
-                if (campaignArmySystem != null) campaignArmySystem.RemoveArmy(factionId);
-            }
+                FinalizeCampaignFactionElimination(factionId);
             else if (campaignArmySystem != null)
                 campaignArmySystem.RetreatArmyFromCapturedTile(territoryWorld, factionId, x, z);
             SyncAiFactionProgress();
@@ -984,12 +986,7 @@ namespace Eldoria.WorldPrototype
             if (player != null && transferred != null && !string.IsNullOrEmpty(transferred.settlementId))
                 player.prestige += 12;
             if (eliminated)
-            {
-                if (factionHierarchy != null) factionHierarchy.MarkEliminated(enemyFactionId);
-                if (warSystem != null) warSystem.ConcludeWarsForEliminatedFaction(enemyFactionId,
-                    territoryWorld.turn);
-                if (campaignArmySystem != null) campaignArmySystem.RemoveArmy(enemyFactionId);
-            }
+                FinalizeCampaignFactionElimination(enemyFactionId);
             else if (campaignArmySystem != null) campaignArmySystem.ReconcilePositions(territoryWorld);
             SyncPlayerFactionProgress();
             SyncAiFactionProgress();
