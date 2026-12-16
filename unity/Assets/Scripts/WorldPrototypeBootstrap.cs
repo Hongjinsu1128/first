@@ -2019,7 +2019,7 @@ namespace Eldoria.WorldPrototype
                 if (!factionHierarchy.Restore(save.factions)) return false;
             }
             campaignEndgame = save.campaignEndgame ?? new PrototypeCampaignEndgameState();
-            if (!IsValidCampaignEndgameState(campaignEndgame, territoryWorld == null ? 0 : territoryWorld.turn))
+            if (!IsValidCampaignEndgameState(campaignEndgame, save.territoryTurn))
                 return false;
 
             if (territoryWorld == null) territoryWorld = new PrototypeTerritoryWorld();
