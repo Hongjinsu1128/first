@@ -106,8 +106,8 @@ namespace Eldoria
                 for (int i = 0; i < wars.Wars.Count; i++)
                 {
                     PrototypeWarRecord war = wars.Wars[i];
-                    if (war == null || war.isActive || war.endedTurn != safeTurn ||
-                        war.outcome == PrototypeWarOutcome.Ongoing) continue;
+                    if (war == null || war.isActive || war.endedTurn < 0 ||
+                        war.endedTurn > safeTurn || war.outcome == PrototypeWarOutcome.Ongoing) continue;
                     PrototypeFaction attacker = hierarchy.Find(war.attackerId);
                     PrototypeFaction defender = hierarchy.Find(war.defenderId);
                     if (attacker == null || defender == null ||
@@ -116,7 +116,7 @@ namespace Eldoria
                     for (int r = 0; r < diplomacy.Relations.Count; r++)
                     {
                         PrototypeDiplomacyRelation relation = diplomacy.Relations[r];
-                        if (relation == null || relation.lastWarConclusionTurn != safeTurn) continue;
+                        if (relation == null || relation.lastWarConclusionTurn < war.endedTurn) continue;
                         bool samePair =
                             (relation.factionA == war.attackerId && relation.factionB == war.defenderId) ||
                             (relation.factionA == war.defenderId && relation.factionB == war.attackerId);
