@@ -24,8 +24,32 @@ namespace Eldoria.Editor
         private static void EnsurePrototypeSceneExists()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null) return;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
+            {
+                EnsureSceneRegisteredInBuildSettings();
+                return;
+            }
             CreatePrototypeScene();
+        }
+
+        private static void EnsureSceneRegisteredInBuildSettings()
+        {
+            EditorBuildSettingsScene[] current = EditorBuildSettings.scenes;
+            for (int i = 0; i < current.Length; i++)
+                if (current[i].path == ScenePath)
+                {
+                    if (!current[i].enabled)
+                    {
+                        current[i].enabled = true;
+                        EditorBuildSettings.scenes = current;
+                    }
+                    return;
+                }
+
+            var updated = new EditorBuildSettingsScene[current.Length + 1];
+            for (int i = 0; i < current.Length; i++) updated[i] = current[i];
+            updated[current.Length] = new EditorBuildSettingsScene(ScenePath, true);
+            EditorBuildSettings.scenes = updated;
         }
 
         [MenuItem("ELDORIA/Setup World Prototype Scene")]
@@ -98,7 +122,7 @@ namespace Eldoria.Editor
             RenderSettings.fogDensity = 0.0025f;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            EnsureSceneRegisteredInBuildSettings();
             AssetDatabase.Refresh();
             EditorSceneManager.OpenScene(ScenePath);
             Selection.activeGameObject = root;
