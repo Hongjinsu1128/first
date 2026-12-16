@@ -67,6 +67,43 @@ namespace Eldoria
             return true;
         }
 
+        /// <summary>
+        /// Establishes vassalage and reconciles sovereign-only war and diplomacy state
+        /// as one political transition. All callers use the hierarchy's canonical
+        /// acceptance calculation; no caller may assign overlordId directly.
+        /// </summary>
+        public static bool TryAcceptIndependentVassal(
+            PrototypeFactionHierarchy hierarchy, PrototypeWarSystem wars,
+            PrototypeDiplomacySystem diplomacy, string overlordId, string candidateId,
+            PrototypeVassalRecord relationship, int currentTurn,
+            out int acceptanceScore, out List<string> events, out string reason)
+        {
+            acceptanceScore = 0;
+            events = new List<string>();
+            reason = string.Empty;
+            PrototypeFaction overlord = hierarchy == null ? null : hierarchy.Find(overlordId);
+            PrototypeFaction candidate = hierarchy == null ? null : hierarchy.Find(candidateId);
+            if (overlord == null || candidate == null || overlord == candidate ||
+                overlord.isEliminated || candidate.isEliminated ||
+                !overlord.IsIndependent || !candidate.IsIndependent ||
+                hierarchy.AreInSameRealm(overlordId, candidateId))
+            {
+                reason = "Vassalage requires two living, independent sovereigns from different realms.";
+                return false;
+            }
+            if (!hierarchy.TryAcceptVassal(overlordId, candidateId, relationship,
+                out acceptanceScore, out reason))
+                return false;
+
+            events.Add(candidateId + " entered vassalage under " + overlordId + ".");
+            if (wars != null)
+                events.AddRange(wars.ReconcileSovereignWars(hierarchy,
+                    currentTurn < 0 ? 0 : currentTurn));
+            events.AddRange(ReconcileWarDiplomacy(hierarchy, wars, diplomacy, currentTurn));
+            reason = "Vassalage accepted; sovereign wars and diplomatic relations reconciled.";
+            return true;
+        }
+
         public static bool TryReleaseVassal(
             PrototypeFactionHierarchy hierarchy, PrototypeWarSystem wars,
             PrototypeDiplomacySystem diplomacy, string overlordId, string vassalId,
