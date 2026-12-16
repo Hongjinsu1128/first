@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Eldoria.WorldPrototype
@@ -23,6 +24,9 @@ namespace Eldoria.WorldPrototype
         private GUIStyle campaignControlStyle;
         private GUIStyle diagnosticsStyle;
         private bool showDiagnostics;
+        private readonly List<string> reconstructableFactions = new List<string>();
+        private int reconstructionSelectionIndex;
+        private float nextReconstructionRefreshTime;
         private string feedback = "Select one of your settlements to manage its facilities.";
 
         private void Awake()
@@ -102,7 +106,7 @@ namespace Eldoria.WorldPrototype
             Rect resourceBar = new Rect(12f, 12f, width - 24f, 48f);
             Rect diagnosticsPanel = new Rect(16f, 68f, Mathf.Min(900f, width - 32f), 184f);
             Rect commandPanel = new Rect(Mathf.Max(16f, width - 366f), 68f,
-                Mathf.Min(350f, width - 32f), 492f);
+                Mathf.Min(350f, width - 32f), 520f);
             Vector2 guiPosition = screenPosition / scale;
             return panel.Contains(guiPosition) || resourceBar.Contains(guiPosition) ||
                 commandPanel.Contains(guiPosition) ||
@@ -254,7 +258,7 @@ namespace Eldoria.WorldPrototype
             float panelWidth = Mathf.Min(350f, width - 32f);
             float left = width - panelWidth - 16f;
             const float top = 68f;
-            const float panelHeight = 492f;
+            const float panelHeight = 520f;
             GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
             GUI.Label(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
                 "REALM COMMAND", titleStyle);
@@ -379,8 +383,45 @@ namespace Eldoria.WorldPrototype
             }
             GUI.enabled = true;
 
-            GUI.Label(new Rect(x1, top + 462f, panelWidth - 24f, 22f),
-                "Select map tiles to target diplomacy, move armies and manage holdings.", bodyStyle);
+            if (Time.unscaledTime >= nextReconstructionRefreshTime)
+            {
+                reconstructableFactions.Clear();
+                reconstructableFactions.AddRange(world.GetReconstructableFactionIds());
+                nextReconstructionRefreshTime = Time.unscaledTime + 1f;
+                if (reconstructionSelectionIndex >= reconstructableFactions.Count)
+                    reconstructionSelectionIndex = Mathf.Max(0, reconstructableFactions.Count - 1);
+            }
+            float legacyLabelTop = top + 462f;
+            if (reconstructableFactions.Count > 0)
+            {
+                string legacyId = reconstructableFactions[reconstructionSelectionIndex];
+                GUI.Label(new Rect(x1, legacyLabelTop, panelWidth - 24f, 22f),
+                    "HISTORIC LEGACY  /  " + legacyId, bodyStyle);
+                float legacyButtonTop = legacyLabelTop + 24f;
+                GUI.enabled = reconstructableFactions.Count > 1;
+                if (GUI.Button(new Rect(x1, legacyButtonTop, 42f, 30f), "<", campaignControlStyle))
+                    reconstructionSelectionIndex = (reconstructionSelectionIndex +
+                        reconstructableFactions.Count - 1) % reconstructableFactions.Count;
+                if (GUI.Button(new Rect(x1 + 46f, legacyButtonTop, 42f, 30f), ">", campaignControlStyle))
+                    reconstructionSelectionIndex = (reconstructionSelectionIndex + 1) %
+                        reconstructableFactions.Count;
+                GUI.enabled = world.IsCampaignRunning();
+                if (GUI.Button(new Rect(x1 + 94f, legacyButtonTop, panelWidth - 118f, 30f),
+                    "RECONSTRUCT FALLEN REALM", campaignControlStyle))
+                {
+                    string reason;
+                    bool ok = world.TryReconstructFaction(legacyId, out reason);
+                    feedback = reason;
+                    nextReconstructionRefreshTime = 0f;
+                }
+                GUI.enabled = true;
+            }
+            else
+            {
+                GUI.Label(new Rect(x1, legacyLabelTop, panelWidth - 24f, 42f),
+                    "HISTORIC LEGACY  /  No fallen realm currently has a valid neutral enclave.",
+                    bodyStyle);
+            }
         }
     }
 }
