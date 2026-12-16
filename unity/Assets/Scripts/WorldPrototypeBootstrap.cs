@@ -1771,6 +1771,37 @@ namespace Eldoria.WorldPrototype
             }
         }
 
+        public PrototypeForce PrepareEnemyVassalDefense(string targetFactionId,
+            out List<PrototypeVassalDispatchRecord> dispatches)
+        {
+            dispatches = new List<PrototypeVassalDispatchRecord>();
+            if (!IsCampaignRunning() || campaignArmySystem == null ||
+                aiNationSimulation == null || factionHierarchy == null ||
+                warSystem == null || !IsPlayerAtWarWith(targetFactionId))
+                return new PrototypeForce();
+            string defenderRoot = factionHierarchy.GetPoliticalRoot(targetFactionId);
+            if (string.IsNullOrEmpty(defenderRoot) || defenderRoot == "PLAYER")
+                return new PrototypeForce();
+            return campaignArmySystem.PrepareVassalStrike(factionHierarchy,
+                aiNationSimulation.Nations, warSystem, defenderRoot, "PLAYER",
+                territoryWorld == null ? 0 : territoryWorld.turn,
+                territoryWorld == null ? seed : territoryWorld.seed, out dispatches);
+        }
+
+        public int ApplyEnemyVassalDefenseLosses(
+            List<PrototypeVassalDispatchRecord> dispatches, float lossRatio)
+        {
+            if (campaignArmySystem == null || aiNationSimulation == null) return 0;
+            int casualties = campaignArmySystem.ApplyVassalStrikeLosses(dispatches,
+                aiNationSimulation.Nations, factionHierarchy, lossRatio);
+            if (casualties > 0)
+                RecordCampaignEvent("Enemy vassal defenders suffered " + casualties +
+                    " casualties; their discontent increased.");
+            SyncAiFactionProgress();
+            UpdateCampaignArmyMarkers();
+            return casualties;
+        }
+
         public string GetCampaignArmySummary()
         {
             return campaignArmySystem == null ? "CAMPAIGN ARMIES: unavailable" : campaignArmySystem.GetSummary();
