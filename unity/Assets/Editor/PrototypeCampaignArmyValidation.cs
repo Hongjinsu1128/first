@@ -238,8 +238,16 @@ namespace Eldoria.Editor
                             { politicalBorderQueryPassed = true; break; }
                         }
                     }
+                    bool sharedRealmWarFrontier = PrototypeWarSystem.HasSharedRealmFrontier(
+                        playerWarHierarchy, playerWarTerritory, "PLAYER", "AI_001");
+                    var vassalFrontierWarProbe = new PrototypeWarSystem();
+                    string vassalFrontierWarReason;
+                    bool warDeclaredThroughVassal = vassalFrontierWarProbe.DeclareWar(
+                        playerWarHierarchy, playerWarTerritory, "PLAYER", "AI_001", 20,
+                        out vassalFrontierWarReason);
                     vassalFrontierRecognized = convertedBorderTiles.Count > 0 &&
-                        politicalBorderQueryPassed && vassalFrontierArmyTile != null &&
+                        politicalBorderQueryPassed && sharedRealmWarFrontier &&
+                        warDeclaredThroughVassal && vassalFrontierArmyTile != null &&
                         vassalFrontierArmyTile.ownerFactionId == "AI_001" &&
                         playerWarDefender.targetFactionId == "PLAYER";
                     for (int i = 0; i < convertedBorderTiles.Count; i++)
