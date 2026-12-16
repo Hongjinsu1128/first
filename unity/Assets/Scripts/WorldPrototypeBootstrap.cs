@@ -714,6 +714,62 @@ namespace Eldoria.WorldPrototype
             return territoryWorld == null ? null : territoryWorld.GetTile(x, z);
         }
 
+        public List<string> GetReconstructableFactionIds()
+        {
+            var result = new List<string>();
+            if (!IsCampaignRunning() || factionHierarchy == null || territoryWorld == null) return result;
+            for (int i = 0; i < factionHierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = factionHierarchy.Factions[i];
+                if (faction == null || !faction.isEliminated || faction.reignNumber >= int.MaxValue)
+                    continue;
+                string successorId = faction.factionId + "_RULER_" +
+                    (faction.reignNumber + 1).ToString("D3");
+                if (factionHierarchy.CanReestablishEliminatedFaction(faction.factionId, successorId) &&
+                    territoryWorld.CanReconstructEliminatedFaction(faction.factionId))
+                    result.Add(faction.factionId);
+            }
+            return result;
+        }
+
+        public bool TryReconstructFaction(string factionId, out string reason)
+        {
+            reason = string.Empty;
+            if (!IsCampaignRunning() || factionHierarchy == null || territoryWorld == null ||
+                aiNationSimulation == null || campaignArmySystem == null)
+            {
+                reason = "The campaign reconstruction systems are unavailable.";
+                return false;
+            }
+            PrototypeFaction faction = factionHierarchy.Find(factionId);
+            if (faction == null || !faction.isEliminated || faction.reignNumber >= int.MaxValue)
+            {
+                reason = "Only an eliminated historic faction can be reconstructed.";
+                return false;
+            }
+
+            string successorId = faction.factionId + "_RULER_" +
+                (faction.reignNumber + 1).ToString("D3");
+            List<string> transitionEvents;
+            if (!PrototypePoliticalTransitionSystem.TryReconstructFaction(
+                factionHierarchy, territoryWorld, factionId, successorId, territoryWorld.turn,
+                out transitionEvents, out reason, campaignArmySystem))
+                return false;
+
+            SyncAiFactionProgress();
+            campaignArmySystem.ReconcilePositions(territoryWorld);
+            BuildTerritoryBorders();
+            BuildCampaignSettlementMarkers();
+            BuildCampaignArmyMarkers();
+            for (int i = 0; i < transitionEvents.Count; i++)
+                RecordCampaignEvent(transitionEvents[i]);
+            RecordCampaignEvent(factionId + " rejoined the living sovereign roster under " +
+                successorId + "; its historic army and holdings are active again.");
+            reason = factionId + " reconstructed under " + successorId +
+                ". Its territory, political identity and campaign army have returned.";
+            return true;
+        }
+
         public bool IsPlayerRealmFaction(string factionId)
         {
             return IsFactionInPlayerRealm(factionHierarchy, factionId);
