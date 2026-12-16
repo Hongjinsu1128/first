@@ -1167,7 +1167,9 @@ namespace Eldoria.WorldPrototype
         public List<string> GetPlayerAdjacentFactionIds()
         {
             var ids = new List<string>();
-            if (territoryWorld == null || factionHierarchy == null) return ids;
+            PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
+            if (territoryWorld == null || factionHierarchy == null ||
+                player == null || player.isEliminated || !player.IsIndependent) return ids;
             for (int i = 0; i < factionHierarchy.Factions.Count; i++)
             {
                 PrototypeFaction faction = factionHierarchy.Factions[i];
