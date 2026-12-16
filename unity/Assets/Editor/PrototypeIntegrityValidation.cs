@@ -41,6 +41,45 @@ namespace Eldoria.Editor
             Check(diplomacy.GetIntegrityIssues(hierarchy).Count == 0,
                 "Fresh diplomacy state has no invalid treaty records");
 
+            var politicalAuditHierarchy = new PrototypeFactionHierarchy();
+            Check(politicalAuditHierarchy.Restore(hierarchy.CreateSaveCopy()),
+                "Cross-system political audit receives an isolated hierarchy snapshot");
+            PrototypeFaction auditVassal = politicalAuditHierarchy.Find("AI_001");
+            auditVassal.overlordId = "PLAYER";
+            auditVassal.vassalTerms = new PrototypeVassalRecord {
+                vassalId = "AI_001", policy = PrototypeTributePolicy.Standard,
+                powerRatio = 1f, discontent = 0
+            };
+            var invalidSameRealmTreaty = new PrototypeDiplomacySystem();
+            Check(invalidSameRealmTreaty.Restore(new List<PrototypeDiplomacyRelation> {
+                new PrototypeDiplomacyRelation {
+                    factionA = "PLAYER", factionB = "AI_001", relationScore = 10,
+                    treaty = PrototypeTreatyType.NonAggression, startTurn = 0,
+                    endTurn = 24, lastInteractionTurn = 0, lastWarConclusionTurn = -1
+                }
+            }, politicalAuditHierarchy), "Malformed-but-locally-valid treaty fixture can be assembled");
+            List<string> sameRealmTreatyIssues =
+                PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
+                    politicalAuditHierarchy, territory, new PrototypeWarSystem(),
+                    invalidSameRealmTreaty, null, 1);
+            Check(sameRealmTreatyIssues.Exists(issue => issue.Contains("Active treaty")),
+                "Cross-system audit rejects an active sovereign treaty between members of one realm");
+
+            var invalidSameRealmWar = new PrototypeWarSystem();
+            Check(invalidSameRealmWar.Restore(new List<PrototypeWarRecord> {
+                new PrototypeWarRecord {
+                    attackerId = "PLAYER", defenderId = "AI_001",
+                    declaredTurn = 0, endedTurn = -1, isActive = true,
+                    outcome = PrototypeWarOutcome.Ongoing
+                }
+            }, politicalAuditHierarchy), "Malformed-but-locally-valid war fixture can be assembled");
+            List<string> sameRealmWarIssues =
+                PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
+                    politicalAuditHierarchy, territory, invalidSameRealmWar,
+                    new PrototypeDiplomacySystem(), null, 1);
+            Check(sameRealmWarIssues.Exists(issue => issue.Contains("Active war")),
+                "Cross-system audit rejects an active war between members of one realm");
+
             var wars = new PrototypeWarSystem();
             Check(wars.GetRecordIntegrityIssues().Count == 0 &&
                 wars.GetWarQueueIntegrityIssues(hierarchy).Count == 0,
