@@ -102,7 +102,7 @@ namespace Eldoria.WorldPrototype
             Rect resourceBar = new Rect(12f, 12f, width - 24f, 48f);
             Rect diagnosticsPanel = new Rect(16f, 68f, Mathf.Min(900f, width - 32f), 184f);
             Rect commandPanel = new Rect(Mathf.Max(16f, width - 366f), 68f,
-                Mathf.Min(350f, width - 32f), 474f);
+                Mathf.Min(350f, width - 32f), 492f);
             Vector2 guiPosition = screenPosition / scale;
             return panel.Contains(guiPosition) || resourceBar.Contains(guiPosition) ||
                 commandPanel.Contains(guiPosition) ||
