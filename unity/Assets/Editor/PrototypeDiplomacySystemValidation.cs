@@ -92,8 +92,21 @@ namespace Eldoria.Editor
                     releaseDiplomacy.GetIntegrityIssues(releaseHierarchy).Count == 0,
                     "Vassal release commits political independence and cross-system integrity");
                 Check(releaseWars.GetActiveWar("AI_001", "AI_002") == null &&
-                    vassalizedWarChanges.Count > 0,
-                    "Release does not resurrect a war that ended when sovereignty was surrendered");
+                    vassalizedWarChanges.Count > 0 &&
+                    releaseDiplomacy.GetRelationScore("AI_001", "AI_002") == -8,
+                    "Release preserves the white-peace consequence of the war ended on vassalization");
+                int relationAfterRelease = releaseDiplomacy.GetRelationScore("AI_001", "AI_002");
+                List<string> repeatedReconciliation =
+                    PrototypePoliticalTransitionSystem.ReconcileWarDiplomacy(
+                        releaseHierarchy, releaseWars, releaseDiplomacy, 7);
+                Check(releaseDiplomacy.GetRelationScore("AI_001", "AI_002") == relationAfterRelease &&
+                    repeatedReconciliation.Count == 0,
+                    "Repeated political reconciliation never applies a war conclusion twice");
+                var savedReleaseRelations = releaseDiplomacy.CreateSaveCopy();
+                var restoredReleaseDiplomacy = new PrototypeDiplomacySystem();
+                Check(restoredReleaseDiplomacy.Restore(savedReleaseRelations, releaseHierarchy) &&
+                    restoredReleaseDiplomacy.GetRelationScore("AI_001", "AI_002") == relationAfterRelease,
+                    "Released sovereign war consequences persist through diplomacy save and restore");
             }
 
             saved[0].factionA = "UNKNOWN_FACTION";
