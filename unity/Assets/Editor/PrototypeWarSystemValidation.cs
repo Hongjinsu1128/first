@@ -78,6 +78,37 @@ namespace Eldoria.Editor
             Check(!new PrototypeWarSystem().Restore(saved, hierarchy),
                 "Restore rejects unknown war participants");
 
+            var realmHierarchy = new PrototypeFactionHierarchy();
+            realmHierarchy.CreateStartingFactions(45);
+            var realmTerritory = new PrototypeTerritoryWorld();
+            bool realmFrontPrepared = realmTerritory.Generate(
+                width, height, 7124, ids, land, terrain) &&
+                PrepareTransferFront(realmTerritory, "AI_001", "AI_002");
+            Check(realmFrontPrepared,
+                "A foreign sovereign can share a frontier with a prospective player vassal");
+            if (!realmFrontPrepared) return;
+            PrototypeFaction realmVassal = realmHierarchy.Find("AI_002");
+            realmVassal.overlordId = "PLAYER";
+            realmVassal.vassalTerms = new PrototypeVassalRecord { vassalId = "AI_002" };
+            bool directCoreBorderAbsent = !realmTerritory.AreFactionsAdjacent("PLAYER", "AI_001");
+            bool politicalRealmBorderPresent = PrototypeWarSystem.HasSharedRealmFrontier(
+                realmHierarchy, realmTerritory, "PLAYER", "AI_001");
+            var realmWars = new PrototypeWarSystem();
+            bool realmWarDeclared = realmWars.DeclareWar(
+                realmHierarchy, realmTerritory, "PLAYER", "AI_001", 2, out reason);
+            Check(directCoreBorderAbsent && politicalRealmBorderPresent && realmWarDeclared,
+                "Sovereigns can declare war through a vassal frontier without direct core-territory contact");
+            if (!realmWarDeclared) return;
+            int vassalHoldingsBeforePeace = realmTerritory.CountOwnedTiles("AI_002");
+            int enemyHoldingsBeforePeace = realmTerritory.CountOwnedTiles("AI_001");
+            realmWars.AddWarScore("PLAYER", "AI_001", 25);
+            bool realmPeace = realmWars.TryConcludeRealmPeaceWithBorderTransfer(
+                realmHierarchy, "PLAYER", "AI_001", realmTerritory, 8, out reason);
+            Check(realmPeace && realmWars.GetActiveWar("PLAYER", "AI_001") == null &&
+                realmTerritory.CountOwnedTiles("AI_002") == vassalHoldingsBeforePeace + 1 &&
+                realmTerritory.CountOwnedTiles("AI_001") == enemyHoldingsBeforePeace - 1,
+                "A realm-wide border peace transfers the defeated holding to the adjacent victorious vassal");
+
             var aiTerritory = new PrototypeTerritoryWorld();
             Check(aiTerritory.Generate(width, height, 99117, ids, land, terrain),
                 "AI war test world generates deterministically");
