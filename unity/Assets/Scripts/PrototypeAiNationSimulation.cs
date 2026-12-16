@@ -130,6 +130,23 @@ namespace Eldoria
                 if (n == null || string.IsNullOrEmpty(n.factionId)) continue;
                 PrototypeFaction activeFaction = hierarchy == null ? null : hierarchy.Find(n.factionId);
                 if (hierarchy != null && (activeFaction == null || activeFaction.isEliminated)) continue;
+
+                // Territory is authoritative after political reconstruction, conquest,
+                // settlement growth, and save restoration. Reconcile the AI ledger
+                // before production or strategic decisions so a restored realm does
+                // not continue operating with its former eliminated-state footprint.
+                if (territoryWorld != null)
+                {
+                    n.ownedTiles = territoryWorld.CountOwnedTiles(n.factionId);
+                    n.settlements = Math.Max(1, territoryWorld.CountOwnedSettlements(n.factionId));
+                    n.regions = Math.Max(1, territoryWorld.CountOwnedRegions(n.factionId));
+                    n.familyHeirlooms = territoryWorld.CountOwnedFamilyHeirlooms(n.factionId);
+                    n.imperialHeirlooms = territoryWorld.CountOwnedImperialHeirlooms(n.factionId);
+                    if (hierarchy != null)
+                        hierarchy.SetFactionProgress(n.factionId, n.settlements, n.regions,
+                            n.prestige, n.familyHeirlooms, n.imperialHeirlooms);
+                }
+
                 int beforeFood = n.food;
                 int beforeArmy = n.MilitaryStrength;
                 int beforeSettlements = n.settlements;
