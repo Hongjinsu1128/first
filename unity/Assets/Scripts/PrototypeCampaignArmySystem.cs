@@ -640,15 +640,18 @@ namespace Eldoria
                     currentTurn < attackerArmy.cooldownUntilTurn) continue;
 
                 int ax, az, px, pz;
-                if (!FindNearestBorderPair(territory, war.attackerId, "PLAYER",
-                    attackerArmy, playerPosition, attacker, out ax, out az, out px, out pz)) continue;
+                string defenderTileFactionId;
+                if (!FindNearestBorderPairAgainstRealm(territory, hierarchy, war.attackerId,
+                    "PLAYER", attackerArmy, playerPosition, attacker,
+                    out ax, out az, out px, out pz, out defenderTileFactionId)) continue;
                 attackerArmy.targetFactionId = "PLAYER";
                 attackerArmy.order = PrototypeCampaignArmyOrder.March;
                 if (attackerArmy.tileX != ax || attackerArmy.tileZ != az)
                     MoveOneStep(territory, attackerArmy, war.attackerId, ax, az);
 
                 PrototypeTerritoryTile playerBorder = territory.GetTile(px, pz);
-                if (playerBorder == null || playerBorder.ownerFactionId != "PLAYER") continue;
+                if (playerBorder == null || playerBorder.ownerFactionId != defenderTileFactionId ||
+                    hierarchy.GetPoliticalRoot(playerBorder.ownerFactionId) != "PLAYER") continue;
                 int playerDistance = Mathf.Abs(playerPosition.tileX - px) +
                     Mathf.Abs(playerPosition.tileZ - pz);
                 bool fieldArmyEngaged = playerForce != null && playerForce.Total > 0 && playerDistance <= 2;
@@ -726,8 +729,9 @@ namespace Eldoria
 
                 if (combat.captured && attacker.MilitaryStrength > 0)
                 {
-                    bool playerEliminated;
-                    if (TryCaptureTile(territory, "PLAYER", war.attackerId, px, pz, out playerEliminated))
+                    bool defenderFactionEliminated;
+                    if (TryCaptureTile(territory, defenderTileFactionId, war.attackerId,
+                        px, pz, out defenderFactionEliminated))
                     {
                         result.territoryCaptured = true;
                         result.capturedX = px; result.capturedZ = pz;
@@ -735,9 +739,9 @@ namespace Eldoria
                             GetCaptureWarScore(playerBorder));
                         attackerArmy.tileX = px; attackerArmy.tileZ = pz;
                         attackerArmy.order = PrototypeCampaignArmyOrder.Occupy;
-                        if (playerEliminated)
+                        if (defenderFactionEliminated)
                             FinalizeFactionElimination(hierarchy, territory, wars, diplomacy,
-                                "PLAYER", currentTurn);
+                                defenderTileFactionId, currentTurn);
                         UpdateTerritoryProgress(attacker, territory);
                     }
                 }
@@ -746,7 +750,8 @@ namespace Eldoria
                     if (fieldArmyEngaged)
                     {
                         bool attackerEliminated;
-                        if (TryCaptureTile(territory, war.attackerId, "PLAYER", ax, az, out attackerEliminated))
+                        if (TryCaptureTile(territory, war.attackerId, defenderTileFactionId,
+                            ax, az, out attackerEliminated))
                         {
                             result.territoryCaptured = true;
                             result.capturedX = ax; result.capturedZ = az;
@@ -834,6 +839,84 @@ namespace Eldoria
         {
             if (attacker == null || attacker.catapults <= 0) return 0;
             return Mathf.Clamp(1 + (attacker.catapults - 1) / 3, 1, 2);
+        }
+
+        private static bool FindNearestBorderPairAgainstRealm(
+            PrototypeTerritoryWorld territory, PrototypeFactionHierarchy hierarchy,
+            string attackerFactionId, string defenderRealmId,
+            PrototypeCampaignArmyState attackerArmy, PrototypeCampaignArmyState defenderPosition,
+            PrototypeAiNationState attackerState,
+            out int attackerX, out int attackerZ, out int defenderX, out int defenderZ,
+            out string defenderTileFactionId)
+        {
+            attackerX = attackerZ = defenderX = defenderZ = -1;
+            defenderTileFactionId = string.Empty;
+            int best = int.MaxValue;
+            int attackerOwnedTiles = territory.CountOwnedTiles(attackerFactionId);
+            for (int z = 0; z < territory.height; z++)
+            for (int x = 0; x < territory.width; x++)
+            {
+                PrototypeTerritoryTile own = territory.GetTile(x, z);
+                if (own == null || own.ownerFactionId != attackerFactionId ||
+                    (own.isCapital && attackerOwnedTiles > 1)) continue;
+                TestRealmBorderNeighbor(territory, hierarchy, defenderRealmId,
+                    attackerFactionId, x - 1, z, attackerArmy, defenderPosition,
+                    attackerState, x, z, ref best, ref attackerX, ref attackerZ,
+                    ref defenderX, ref defenderZ, ref defenderTileFactionId);
+                TestRealmBorderNeighbor(territory, hierarchy, defenderRealmId,
+                    attackerFactionId, x + 1, z, attackerArmy, defenderPosition,
+                    attackerState, x, z, ref best, ref attackerX, ref attackerZ,
+                    ref defenderX, ref defenderZ, ref defenderTileFactionId);
+                TestRealmBorderNeighbor(territory, hierarchy, defenderRealmId,
+                    attackerFactionId, x, z - 1, attackerArmy, defenderPosition,
+                    attackerState, x, z, ref best, ref attackerX, ref attackerZ,
+                    ref defenderX, ref defenderZ, ref defenderTileFactionId);
+                TestRealmBorderNeighbor(territory, hierarchy, defenderRealmId,
+                    attackerFactionId, x, z + 1, attackerArmy, defenderPosition,
+                    attackerState, x, z, ref best, ref attackerX, ref attackerZ,
+                    ref defenderX, ref defenderZ, ref defenderTileFactionId);
+            }
+            return best != int.MaxValue;
+        }
+
+        private static void TestRealmBorderNeighbor(
+            PrototypeTerritoryWorld territory, PrototypeFactionHierarchy hierarchy,
+            string defenderRealmId, string attackerFactionId, int x, int z,
+            PrototypeCampaignArmyState attackerArmy, PrototypeCampaignArmyState defenderPosition,
+            PrototypeAiNationState attackerState, int ownX, int ownZ,
+            ref int best, ref int attackerX, ref int attackerZ,
+            ref int defenderX, ref int defenderZ, ref string defenderTileFactionId)
+        {
+            PrototypeTerritoryTile border = territory.GetTile(x, z);
+            if (border == null || string.IsNullOrEmpty(border.ownerFactionId) ||
+                hierarchy.GetPoliticalRoot(border.ownerFactionId) != defenderRealmId ||
+                (border.isCapital && territory.CountOwnedTiles(border.ownerFactionId) > 1))
+                return;
+            if (!border.isCapital && !territory.CanTransferBorderTile(
+                border.ownerFactionId, attackerFactionId, x, z)) return;
+
+            int distance = Mathf.Abs(ownX - attackerArmy.tileX) +
+                Mathf.Abs(ownZ - attackerArmy.tileZ) +
+                Mathf.Abs(x - defenderPosition.tileX) + Mathf.Abs(z - defenderPosition.tileZ);
+            int strategicValue = (border.isCapital ? 24 : 0) +
+                Mathf.Clamp(border.settlementTier, 0, 4) * 4 +
+                Mathf.Clamp(border.settlementProsperity / 10, 0, 10) +
+                Mathf.Clamp(border.settlementDevelopmentLevel, 0, 5) * 2;
+            int defensiveCost = (border.garrisonSpearmen + border.garrisonArchers) * 2 +
+                border.wallLevel * 7 + border.buildingLevel * 4 +
+                Mathf.Clamp(border.loyalty, 0, 100) / 20;
+            int approachCost = GetMovementTerrainCost(border.terrainClass) * 3;
+            int siegeReadinessPenalty = border.wallLevel >= 4 && attackerState != null &&
+                attackerState.rams + attackerState.catapults <= 0 ? 18 : 0;
+            int score = distance * 12 + defensiveCost + approachCost +
+                siegeReadinessPenalty - strategicValue;
+            if (score >= best) return;
+            best = score;
+            attackerX = ownX;
+            attackerZ = ownZ;
+            defenderX = x;
+            defenderZ = z;
+            defenderTileFactionId = border.ownerFactionId;
         }
 
         private static bool FindNearestBorderPair(PrototypeTerritoryWorld territory, string factionA,
