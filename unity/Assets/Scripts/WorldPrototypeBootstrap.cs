@@ -306,7 +306,7 @@ namespace Eldoria.WorldPrototype
                             playerArmy.ApplyCampaignBattleLoss(battle.defenderLoss, summary);
                         else playerArmy.RecordCampaignDefenseResult(summary);
                     }
-                    RecordCampaignEvent(battle.attackerId + " attacked PLAYER's frontier; " +
+                    RecordCampaignEvent(battle.attackerId + " attacked the PLAYER realm's frontier; " +
                         battle.winner +
                         (battle.supportingVassals > 0 ? " / VASSAL LEVIES " + battle.supportingVassalIds +
                             " / LEVY RATIONS -" + battle.vassalFoodSpent +
