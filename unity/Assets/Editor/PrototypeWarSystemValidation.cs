@@ -112,11 +112,18 @@ namespace Eldoria.Editor
                     realmTerritory.GetTile(candidate.x, candidate.z - 1),
                     realmTerritory.GetTile(candidate.x, candidate.z + 1)
                 };
-                bool bordersVassalOnly = false;
+                bool bordersVassal = false;
+                bool bordersOtherWinnerMember = false;
                 for (int n = 0; n < neighbors.Length; n++)
-                    if (neighbors[n] != null && neighbors[n].ownerFactionId == "AI_002")
-                        bordersVassalOnly = true;
-                if (bordersVassalOnly) { vassalPeaceFrontier = candidate; break; }
+                {
+                    PrototypeTerritoryTile neighbor = neighbors[n];
+                    if (neighbor == null || string.IsNullOrEmpty(neighbor.ownerFactionId)) continue;
+                    if (neighbor.ownerFactionId == "AI_002") bordersVassal = true;
+                    else if (realmHierarchy.GetPoliticalRoot(neighbor.ownerFactionId) == "PLAYER")
+                        bordersOtherWinnerMember = true;
+                }
+                if (bordersVassal && !bordersOtherWinnerMember)
+                { vassalPeaceFrontier = candidate; break; }
             }
             int vassalHoldingsBeforePeace = realmTerritory.CountOwnedTiles("AI_002");
             int enemyHoldingsBeforePeace = realmTerritory.CountOwnedTiles("AI_001");
