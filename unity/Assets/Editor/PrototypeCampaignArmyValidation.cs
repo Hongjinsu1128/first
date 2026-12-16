@@ -254,6 +254,10 @@ namespace Eldoria.Editor
             if (!supportWarDeclared) return;
             var supportArmies = new PrototypeCampaignArmySystem();
             supportArmies.Initialize(supportHierarchy, supportTerritory);
+            PrototypeAiNationState dispatchedVassalNation = supportSimulation.Nations[2];
+            int vassalTroopsBeforeBattle = dispatchedVassalNation.spearmen +
+                dispatchedVassalNation.archers + dispatchedVassalNation.cavalry +
+                dispatchedVassalNation.rams + dispatchedVassalNation.catapults;
             var supportBattles = supportArmies.AdvanceHour(supportHierarchy, supportTerritory,
                 supportSimulation.Nations, supportWars, 1);
             PrototypeCampaignArmyState vassalArmy = supportArmies.FindArmy("AI_003");
@@ -267,6 +271,12 @@ namespace Eldoria.Editor
                 supportSimulation.Nations[2].rams < 30 &&
                 supportSimulation.Nations[2].catapults < 20,
                 "Dispatched infantry and siege troops take proportional battle casualties");
+            int vassalTroopsAfterBattle = dispatchedVassalNation.spearmen +
+                dispatchedVassalNation.archers + dispatchedVassalNation.cavalry +
+                dispatchedVassalNation.rams + dispatchedVassalNation.catapults;
+            Check(supportBattles[0].vassalCasualties ==
+                vassalTroopsBeforeBattle - vassalTroopsAfterBattle,
+                "Vassal casualty report exactly matches the troops removed from the vassal's army ledger");
             Check(supportArmies.Armies.Count == supportHierarchy.Factions.Count - 1 &&
                 supportArmies.GetArmyIntegrityIssues(supportHierarchy, supportTerritory).Count == 0,
                 "A vassal keeps its own valid field army while serving under an overlord");
