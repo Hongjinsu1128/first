@@ -364,6 +364,11 @@ namespace Eldoria.WorldPrototype
                 status = "This outpost is already under your control.";
                 return;
             }
+            if (enemy.defeated || enemy.force == null || enemy.force.Total <= 0)
+            {
+                status = "The outpost garrison is already defeated; capture its legal frontier tile to claim the territory.";
+                return;
+            }
             if (worldBootstrap != null)
             {
                 enemy.factionId = worldBootstrap.ResolveGarrisonFactionId(enemy.factionId);
