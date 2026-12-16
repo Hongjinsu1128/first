@@ -37,6 +37,83 @@ namespace Eldoria.Editor
             Check(territory.HasValidTerritoryOwnership(),
                 "Fresh territory has connected living realms and valid capital ownership");
 
+            var lifecycleHierarchy = new PrototypeFactionHierarchy();
+            var lifecycleTerritory = new PrototypeTerritoryWorld();
+            Check(lifecycleHierarchy.Restore(hierarchy.CreateSaveCopy()) &&
+                lifecycleTerritory.Restore(territory.width, territory.height, territory.seed,
+                    territory.turn, new List<string>(territory.factionIds),
+                    territory.CreateSaveCopy(), territory.CreateEliminatedFactionSaveCopy()),
+                "Political lifecycle fixture clones hierarchy and territory without shared mutable state");
+            PrototypeFaction fallenOverlord = lifecycleHierarchy.Find("AI_001");
+            PrototypeFaction releasedVassalA = lifecycleHierarchy.Find("AI_002");
+            PrototypeFaction releasedVassalB = lifecycleHierarchy.Find("AI_003");
+            fallenOverlord.overlordId = "PLAYER";
+            fallenOverlord.vassalTerms = new PrototypeVassalRecord {
+                vassalId = "AI_001", policy = PrototypeTributePolicy.Standard,
+                powerRatio = 1f, discontent = 0
+            };
+            releasedVassalA.overlordId = "AI_001";
+            releasedVassalA.vassalTerms = new PrototypeVassalRecord {
+                vassalId = "AI_002", policy = PrototypeTributePolicy.Standard,
+                powerRatio = 1f, discontent = 0
+            };
+            releasedVassalB.overlordId = "AI_002";
+            releasedVassalB.vassalTerms = new PrototypeVassalRecord {
+                vassalId = "AI_003", policy = PrototypeTributePolicy.Standard,
+                powerRatio = 1f, discontent = 0
+            };
+            for (int i = 0; i < lifecycleTerritory.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = lifecycleTerritory.tiles[i];
+                if (tile == null || tile.ownerFactionId != "AI_001") continue;
+                tile.ownerFactionId = string.Empty;
+                tile.isCapital = false;
+            }
+            var lifecycleWars = new PrototypeWarSystem();
+            var lifecycleDiplomacy = new PrototypeDiplomacySystem();
+            var lifecycleArmies = new PrototypeCampaignArmySystem();
+            lifecycleArmies.Initialize(lifecycleHierarchy, lifecycleTerritory);
+            List<string> eliminationEvents;
+            string eliminationReason;
+            bool eliminationCommitted = PrototypePoliticalTransitionSystem.TryFinalizeElimination(
+                lifecycleHierarchy, lifecycleTerritory, lifecycleWars, lifecycleDiplomacy,
+                lifecycleArmies, "AI_001", 12, out eliminationEvents, out eliminationReason);
+            Check(eliminationCommitted && fallenOverlord.isEliminated &&
+                lifecycleTerritory.IsFactionEliminated("AI_001") &&
+                releasedVassalA.IsIndependent && releasedVassalB.overlordId == "AI_002" &&
+                lifecycleArmies.FindArmy("AI_001") == null,
+                "Canonical elimination releases only direct vassals and removes the defeated army");
+            Check(PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
+                lifecycleHierarchy, lifecycleTerritory, lifecycleWars, lifecycleDiplomacy,
+                lifecycleArmies, lifecycleTerritory.turn).Count == 0,
+                "Elimination leaves a fully consistent live campaign snapshot");
+
+            var restoredLifecycleHierarchy = new PrototypeFactionHierarchy();
+            var restoredLifecycleTerritory = new PrototypeTerritoryWorld();
+            var restoredLifecycleWars = new PrototypeWarSystem();
+            var restoredLifecycleDiplomacy = new PrototypeDiplomacySystem();
+            var restoredLifecycleArmies = new PrototypeCampaignArmySystem();
+            bool lifecycleRestored =
+                restoredLifecycleHierarchy.Restore(lifecycleHierarchy.CreateSaveCopy()) &&
+                restoredLifecycleTerritory.Restore(lifecycleTerritory.width, lifecycleTerritory.height,
+                    lifecycleTerritory.seed, lifecycleTerritory.turn,
+                    new List<string>(lifecycleTerritory.factionIds),
+                    lifecycleTerritory.CreateSaveCopy(),
+                    lifecycleTerritory.CreateEliminatedFactionSaveCopy()) &&
+                restoredLifecycleWars.Restore(lifecycleWars.CreateSaveCopy(), restoredLifecycleHierarchy) &&
+                restoredLifecycleDiplomacy.Restore(
+                    lifecycleDiplomacy.CreateSaveCopy(), restoredLifecycleHierarchy) &&
+                restoredLifecycleArmies.Restore(
+                    lifecycleArmies.CreateSaveCopy(), restoredLifecycleHierarchy, restoredLifecycleTerritory);
+            Check(lifecycleRestored &&
+                PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
+                    restoredLifecycleHierarchy, restoredLifecycleTerritory, restoredLifecycleWars,
+                    restoredLifecycleDiplomacy, restoredLifecycleArmies, 12).Count == 0 &&
+                restoredLifecycleHierarchy.Find("AI_001").isEliminated &&
+                restoredLifecycleHierarchy.Find("AI_002").IsIndependent &&
+                restoredLifecycleHierarchy.Find("AI_003").overlordId == "AI_002",
+                "Elimination, territorial death marker, nested vassalage and army roster survive coordinated save/restore");
+
             var diplomacy = new PrototypeDiplomacySystem();
             Check(diplomacy.GetIntegrityIssues(hierarchy).Count == 0,
                 "Fresh diplomacy state has no invalid treaty records");
