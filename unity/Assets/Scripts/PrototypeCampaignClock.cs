@@ -24,33 +24,34 @@ namespace Eldoria.WorldPrototype
             float duration = float.IsNaN(hourDurationSeconds) ||
                 float.IsInfinity(hourDurationSeconds)
                 ? 0.01f : Mathf.Max(0.01f, hourDurationSeconds);
-            // Quantize each input to microseconds before accumulation. Repeated float
-            // additions otherwise drift differently at 1x and 3x frame rates even
-            // when both streams represent the same elapsed campaign time.
-            const double microsecondsPerSecond = 1000000d;
-            double accumulatedMicrosValue = (double)accumulatedSeconds * microsecondsPerSecond;
-            double elapsedMicrosValue = (double)elapsedSeconds * microsecondsPerSecond;
-            double durationMicrosValue = (double)duration * microsecondsPerSecond;
-            long accumulatedMicros = accumulatedMicrosValue >= long.MaxValue
-                ? long.MaxValue : (long)System.Math.Round(accumulatedMicrosValue,
+            // The public accumulator is a float, whose resolution becomes coarser
+            // than one microsecond as it grows. Millisecond quantization stays safely
+            // below float precision for ordinary campaign backlogs and makes 20ms/60ms
+            // frame streams exactly comparable.
+            const double millisecondsPerSecond = 1000d;
+            double accumulatedMillisValue = (double)accumulatedSeconds * millisecondsPerSecond;
+            double elapsedMillisValue = (double)elapsedSeconds * millisecondsPerSecond;
+            double durationMillisValue = (double)duration * millisecondsPerSecond;
+            long accumulatedMillis = accumulatedMillisValue >= long.MaxValue
+                ? long.MaxValue : (long)System.Math.Round(accumulatedMillisValue,
                     System.MidpointRounding.AwayFromZero);
-            long elapsedMicros = elapsedMicrosValue >= long.MaxValue
-                ? long.MaxValue : (long)System.Math.Round(elapsedMicrosValue,
+            long elapsedMillis = elapsedMillisValue >= long.MaxValue
+                ? long.MaxValue : (long)System.Math.Round(elapsedMillisValue,
                     System.MidpointRounding.AwayFromZero);
-            long durationMicros = durationMicrosValue >= long.MaxValue
-                ? long.MaxValue : System.Math.Max(10000L, (long)System.Math.Round(
-                    durationMicrosValue, System.MidpointRounding.AwayFromZero));
+            long durationMillis = durationMillisValue >= long.MaxValue
+                ? long.MaxValue : System.Math.Max(10L, (long)System.Math.Round(
+                    durationMillisValue, System.MidpointRounding.AwayFromZero));
 
-            long totalMicros = long.MaxValue - accumulatedMicros < elapsedMicros
-                ? long.MaxValue : accumulatedMicros + elapsedMicros;
-            if (totalMicros < durationMicros)
+            long totalMillis = long.MaxValue - accumulatedMillis < elapsedMillis
+                ? long.MaxValue : accumulatedMillis + elapsedMillis;
+            if (totalMillis < durationMillis)
             {
-                accumulatedSeconds = (float)(totalMicros / microsecondsPerSecond);
+                accumulatedSeconds = (float)(totalMillis / millisecondsPerSecond);
                 return false;
             }
 
-            totalMicros -= durationMicros;
-            accumulatedSeconds = (float)(totalMicros / microsecondsPerSecond);
+            totalMillis -= durationMillis;
+            accumulatedSeconds = (float)(totalMillis / millisecondsPerSecond);
             if (accumulatedSeconds < 0f) accumulatedSeconds = 0f;
             return true;
         }
