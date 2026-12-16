@@ -285,6 +285,81 @@ namespace Eldoria.Editor
                         "Territory save/restore accepts the " + rosterSize + "-faction roster boundary");
                 }
             }
+
+            var reconstructionIds = new List<string> { "PLAYER" };
+            for (int i = 1; i < 50; i++) reconstructionIds.Add("AI_" + i.ToString("D3"));
+            var reconstructionLand = new bool[width * height];
+            var reconstructionTerrain = new int[reconstructionLand.Length];
+            for (int i = 0; i < reconstructionLand.Length; i++)
+            { reconstructionLand[i] = true; reconstructionTerrain[i] = i % 4; }
+            var reconstructionWorld = new PrototypeTerritoryWorld();
+            bool reconstructionGenerated = reconstructionWorld.Generate(width, height, seed + 900,
+                reconstructionIds, reconstructionLand, reconstructionTerrain);
+            var reconstructionHierarchy = new PrototypeFactionHierarchy();
+            reconstructionHierarchy.CreateStartingFactions(50);
+            if (reconstructionGenerated)
+            {
+                for (int i = 0; i < reconstructionWorld.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile tile = reconstructionWorld.tiles[i];
+                    if (tile != null && tile.ownerFactionId == "AI_049")
+                    {
+                        tile.ownerFactionId = string.Empty;
+                        tile.isCapital = false;
+                        tile.heirloomOwnerFactionId = string.Empty;
+                        tile.imperialHeirloomOwnerFactionId = string.Empty;
+                    }
+                }
+            }
+            bool territoryEliminated = reconstructionGenerated &&
+                reconstructionWorld.MarkFactionEliminated("AI_049");
+            bool hierarchyEliminated = reconstructionHierarchy.MarkEliminated("AI_049");
+            PrototypeTerritoryTile legitimacySite = null;
+            if (territoryEliminated && hierarchyEliminated)
+            {
+                for (int z = 2; z < height - 2 && legitimacySite == null; z++)
+                for (int x = 2; x < width - 2 && legitimacySite == null; x++)
+                {
+                    PrototypeTerritoryTile tile = reconstructionWorld.GetTile(x, z);
+                    if (tile == null || !tile.isLand || !string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                    int neutralNeighbors = 0;
+                    if (string.IsNullOrEmpty(reconstructionWorld.GetTile(x - 1, z).ownerFactionId)) neutralNeighbors++;
+                    if (string.IsNullOrEmpty(reconstructionWorld.GetTile(x + 1, z).ownerFactionId)) neutralNeighbors++;
+                    if (string.IsNullOrEmpty(reconstructionWorld.GetTile(x, z - 1).ownerFactionId)) neutralNeighbors++;
+                    if (string.IsNullOrEmpty(reconstructionWorld.GetTile(x, z + 1).ownerFactionId)) neutralNeighbors++;
+                    if (neutralNeighbors >= 3) legitimacySite = tile;
+                }
+            }
+            if (legitimacySite != null)
+                legitimacySite.settlementId = "SURVIVING_HISTORIC_SETTLEMENT_AI_049";
+            List<string> reconstructionEvents;
+            string reconstructionReason;
+            bool reconstructed = territoryEliminated && hierarchyEliminated && legitimacySite != null &&
+                PrototypePoliticalTransitionSystem.TryReconstructFaction(reconstructionHierarchy,
+                    reconstructionWorld, "AI_049", "AI_049_RULER_002", 12,
+                    out reconstructionEvents, out reconstructionReason);
+            Check(reconstructed && !reconstructionHierarchy.Find("AI_049").isEliminated &&
+                reconstructionHierarchy.Find("AI_049").rulerId == "AI_049_RULER_002" &&
+                reconstructionHierarchy.Find("AI_049").reignNumber == 2 &&
+                reconstructionWorld.CountOwnedTiles("AI_049") == 4 &&
+                reconstructionWorld.CountOwnedSettlements("AI_049") == 1 &&
+                reconstructionWorld.HasValidTerritoryOwnership(),
+                "Eliminated faction reconstructs only from a connected neutral enclave with surviving historical legitimacy");
+            Check(!reconstructionWorld.IsFactionEliminated("AI_049") &&
+                reconstructionHierarchy.GetIntegrityIssues().Count == 0,
+                "Reconstruction synchronizes territorial and political elimination state");
+            var reconstructedTerritorySave = new PrototypeTerritoryWorld();
+            var reconstructedHierarchySave = new PrototypeFactionHierarchy();
+            Check(reconstructedTerritorySave.Restore(reconstructionWorld.width, reconstructionWorld.height,
+                reconstructionWorld.seed, reconstructionWorld.turn,
+                new List<string>(reconstructionWorld.factionIds), reconstructionWorld.CreateSaveCopy(),
+                reconstructionWorld.CreateEliminatedFactionSaveCopy()) &&
+                reconstructedHierarchySave.Restore(reconstructionHierarchy.CreateSaveCopy()) &&
+                reconstructedTerritorySave.HasValidTerritoryOwnership() &&
+                reconstructedHierarchySave.Find("AI_049").rulerId == "AI_049_RULER_002" &&
+                !reconstructedTerritorySave.IsFactionEliminated("AI_049") &&
+                reconstructedHierarchySave.GetIntegrityIssues().Count == 0,
+                "Reconstructed sovereign identity, new ruler and connected capital survive coordinated save/restore");
         }
 
         private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
