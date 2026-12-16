@@ -659,7 +659,8 @@ namespace Eldoria
         }
 
         private static string TryApplyAiVictorySubmission(PrototypeFactionHierarchy hierarchy,
-            PrototypeTerritoryWorld territory, PrototypeWarRecord war)
+            PrototypeTerritoryWorld territory, PrototypeWarSystem wars,
+            PrototypeDiplomacySystem diplomacy, PrototypeWarRecord war, int currentTurn)
         {
             if (hierarchy == null || territory == null || war == null || war.isActive ||
                 Mathf.Abs(war.warScore) < 35) return string.Empty;
@@ -672,9 +673,11 @@ namespace Eldoria
             if (!validVictory) return string.Empty;
             int submissionScore;
             string submissionReason;
-            bool submitted = hierarchy.TryAcceptDefeatedVassal(winnerId, loserId,
-                Mathf.Abs(war.warScore), territory.AreFactionsAdjacent(winnerId, loserId),
-                out submissionScore, out submissionReason);
+            List<string> transitionEvents;
+            bool submitted = PrototypePoliticalTransitionSystem.TryAcceptDefeatedVassal(
+                hierarchy, wars, diplomacy, winnerId, loserId, Mathf.Abs(war.warScore),
+                territory.AreFactionsAdjacent(winnerId, loserId), currentTurn,
+                out submissionScore, out transitionEvents, out submissionReason);
             return submitted
                 ? loserId + " submitted as a vassal of " + winnerId +
                     " (acceptance " + submissionScore + ")."
@@ -682,7 +685,8 @@ namespace Eldoria
         }
 
         public List<string> EvaluateAiPeace(PrototypeFactionHierarchy hierarchy,
-            PrototypeTerritoryWorld territory, int currentTurn)
+            PrototypeTerritoryWorld territory, int currentTurn,
+            PrototypeDiplomacySystem diplomacy = null)
         {
             var concluded = new List<string>();
             if (hierarchy == null || territory == null) return concluded;
@@ -706,7 +710,8 @@ namespace Eldoria
                     if (TryConcludePeaceWithBorderTransfer(war.attackerId, war.defenderId,
                         territory, currentTurn, out reason))
                     {
-                        string submission = TryApplyAiVictorySubmission(hierarchy, territory, war);
+                        string submission = TryApplyAiVictorySubmission(hierarchy, territory, this,
+                            diplomacy, war, currentTurn);
                         concluded.Add(war.attackerId + " / " + war.defenderId + ": " + reason +
                             (string.IsNullOrEmpty(submission) ? string.Empty : " " + submission));
                     }
