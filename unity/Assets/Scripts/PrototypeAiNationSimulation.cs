@@ -600,7 +600,14 @@ namespace Eldoria
                         if (n.archers < Mathf.CeilToInt(n.spearmen * 0.6f) &&
                             n.iron >= 8 && n.gold >= 18 && n.food >= 140)
                         {
-                            if (TryRecruitNationThroughSharedRules(n, "archers"))
+                            bool recruitedArchers = TryRecruitNationThroughSharedRules(n, "archers");
+                            // Recruitment is issued in five-unit companies through the
+                            // shared rules. Do not leave a force with only one company
+                            // when its minimum ranged screen requires a second.
+                            if (recruitedArchers && n.archers < 6 &&
+                                n.iron >= 3 && n.gold >= 15 && n.food >= 30 && n.wood >= 15)
+                                TryRecruitNationThroughSharedRules(n, "archers");
+                            if (recruitedArchers)
                                 return "Reinforced the field army with archers after campaign losses.";
                         }
                         if (TryRecruitNationThroughSharedRules(n, "spearmen"))
