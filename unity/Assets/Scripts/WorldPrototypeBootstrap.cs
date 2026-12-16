@@ -419,6 +419,15 @@ namespace Eldoria.WorldPrototype
             }
         }
 
+        private void ReconcileCampaignArmyPolitics()
+        {
+            if (campaignArmySystem == null || factionHierarchy == null) return;
+            int currentTurn = territoryWorld == null ? 0 : territoryWorld.turn;
+            campaignArmySystem.ReconcilePoliticalOrders(factionHierarchy, warSystem, currentTurn);
+            campaignArmySystem.ReconcilePositions(territoryWorld);
+            UpdateCampaignArmyMarkers();
+        }
+
         private bool FinalizeCampaignFactionElimination(string factionId)
         {
             List<string> transitionEvents;
@@ -1142,6 +1151,7 @@ namespace Eldoria.WorldPrototype
             }
             for (int i = 0; i < independenceEvents.Count; i++)
                 RecordCampaignEvent(independenceEvents[i]);
+            ReconcileCampaignArmyPolitics();
             bool declaredWar = false;
             bool existingWar = warSystem != null &&
                 warSystem.GetActiveWar("PLAYER", formerOverlord) != null;
@@ -1186,6 +1196,7 @@ namespace Eldoria.WorldPrototype
             }
             for (int i = 0; i < releaseEvents.Count; i++)
                 RecordCampaignEvent(releaseEvents[i]);
+            ReconcileCampaignArmyPolitics();
             message = vassalId + " is now an independent sovereign.";
             return true;
         }
@@ -1311,6 +1322,7 @@ namespace Eldoria.WorldPrototype
             {
                 for (int i = 0; i < transitionEvents.Count; i++)
                     RecordCampaignEvent(transitionEvents[i]);
+                ReconcileCampaignArmyPolitics();
                 reason = "Vassal accepted. Acceptance score " + score + ".";
             }
             else reason += " (acceptance score " + score + ")";
@@ -1487,6 +1499,7 @@ namespace Eldoria.WorldPrototype
                         factionHierarchy, warSystem, diplomacySystem, territoryWorld.turn);
                 for (int i = 0; i < peaceDiplomacyEvents.Count; i++)
                     RecordCampaignEvent(peaceDiplomacyEvents[i]);
+                ReconcileCampaignArmyPolitics();
                 RecordCampaignEvent("PLAYER concluded peace with " + targetFactionId + ".");
             }
             return concluded;
@@ -1527,6 +1540,7 @@ namespace Eldoria.WorldPrototype
                         factionHierarchy, warSystem, diplomacySystem, territoryWorld.turn);
                 for (int i = 0; i < peaceDiplomacyEvents.Count; i++)
                     RecordCampaignEvent(peaceDiplomacyEvents[i]);
+                ReconcileCampaignArmyPolitics();
                 RecordCampaignEvent("PLAYER concluded peace with " + targetFactionId +
                     " through a border settlement.");
             }
