@@ -185,6 +185,8 @@ namespace Eldoria.Editor
                 "An AI sovereign mobilizes its field army to a legal frontier when the player declares war");
             bool vassalOwnedFrontUsesSovereignArmy = false;
             bool vassalBattleUpdatesRealmWarScore = false;
+            bool enemyVassalAnswered = false;
+            bool enemyVassalLossesApplied = false;
             if (playerWarDeclared && playerWarDefender != null)
             {
                 PrototypeFaction enemyVassal = playerWarHierarchy.Find("AI_002");
@@ -206,7 +208,6 @@ namespace Eldoria.Editor
                         if (playerWarAi.Nations[i] != null &&
                             playerWarAi.Nations[i].factionId == "AI_002")
                             enemyVassalNation = playerWarAi.Nations[i];
-                    bool enemyVassalAnswered = false;
                     if (enemyVassalNation != null)
                     {
                         enemyVassalNation.spearmen = 40;
@@ -220,8 +221,13 @@ namespace Eldoria.Editor
                             defensiveLevies[0].factionId == "AI_002" &&
                             defensiveSupport.Total > 0;
                         if (enemyVassalAnswered)
-                            playerWarArmies.ApplyVassalStrikeLosses(defensiveLevies,
-                                playerWarAi.Nations, playerWarHierarchy, 0.25f);
+                        {
+                            int foodBeforeLevies = enemyVassalNation.food;
+                            int levyCasualties = playerWarArmies.ApplyVassalStrikeLosses(
+                                defensiveLevies, playerWarAi.Nations, playerWarHierarchy, 0.25f);
+                            enemyVassalLossesApplied = levyCasualties > 0 &&
+                                enemyVassalNation.food < foodBeforeLevies;
+                        }
                     }
                     enemyVassal.overlordId = string.Empty;
                 }
@@ -230,6 +236,8 @@ namespace Eldoria.Editor
                 "Battles on enemy-vassal territory resolve against the sovereign field army");
             Check(vassalBattleUpdatesRealmWarScore,
                 "Battles against enemy vassals award war score to the sovereign realm");
+            Check(enemyVassalAnswered && enemyVassalLossesApplied,
+                "Loyal enemy vassals dispatch defensive levies, spend food, and record battle casualties");
             Check(playerWarHierarchy.Find("AI_002") != null &&
                 playerWarHierarchy.Find("AI_002").overlordId == string.Empty,
                 "Enemy vassal fixture restores independent status after defensive levy validation");
