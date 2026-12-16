@@ -186,32 +186,31 @@ namespace Eldoria.Editor
             bool vassalFrontierRecognized = false;
             if (playerWarDeclared && playerWarDefender != null && playerWarCapital != null)
             {
-                PrototypeTerritoryTile sovereignFrontier = null;
-                PrototypeTerritoryTile vassalTile = null;
-                for (int i = 0; i < playerWarTerritory.tiles.Count && sovereignFrontier == null; i++)
-                {
-                    PrototypeTerritoryTile candidate = playerWarTerritory.tiles[i];
-                    if (candidate == null || candidate.ownerFactionId != "AI_001" ||
-                        candidate.isCapital ||
-                        !playerWarTerritory.IsTileBorderingFaction("AI_001", "PLAYER",
-                            candidate.x, candidate.z)) continue;
-                    int[,] offsets = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
-                    for (int n = 0; n < 4; n++)
-                    {
-                        PrototypeTerritoryTile neighbor = playerWarTerritory.GetTile(
-                            candidate.x + offsets[n, 0], candidate.z + offsets[n, 1]);
-                        if (neighbor == null || neighbor.ownerFactionId != "PLAYER" ||
-                            neighbor.isCapital) continue;
-                        sovereignFrontier = candidate;
-                        vassalTile = neighbor;
-                        break;
-                    }
-                }
                 PrototypeFaction playerVassal = playerWarHierarchy.Find("AI_002");
-                if (sovereignFrontier != null && vassalTile != null && playerVassal != null)
+                var convertedBorderTiles = new List<PrototypeTerritoryTile>();
+                if (playerVassal != null)
                 {
                     playerVassal.overlordId = "PLAYER";
-                    vassalTile.ownerFactionId = "AI_002";
+                    for (int i = 0; i < playerWarTerritory.tiles.Count; i++)
+                    {
+                        PrototypeTerritoryTile candidate = playerWarTerritory.tiles[i];
+                        if (candidate == null || candidate.ownerFactionId != "AI_001" ||
+                            candidate.isCapital) continue;
+                        PrototypeTerritoryTile[] neighbors = {
+                            playerWarTerritory.GetTile(candidate.x - 1, candidate.z),
+                            playerWarTerritory.GetTile(candidate.x + 1, candidate.z),
+                            playerWarTerritory.GetTile(candidate.x, candidate.z - 1),
+                            playerWarTerritory.GetTile(candidate.x, candidate.z + 1)
+                        };
+                        for (int n = 0; n < neighbors.Length; n++)
+                        {
+                            PrototypeTerritoryTile neighbor = neighbors[n];
+                            if (neighbor == null || neighbor.ownerFactionId != "PLAYER" ||
+                                neighbor.isCapital) continue;
+                            neighbor.ownerFactionId = "AI_002";
+                            convertedBorderTiles.Add(neighbor);
+                        }
+                    }
                     playerWarDefender.tileX = playerWarCapital.x;
                     playerWarDefender.tileZ = playerWarCapital.z;
                     playerWarDefender.cooldownUntilTurn = 0;
@@ -219,12 +218,22 @@ namespace Eldoria.Editor
                         playerWarAi.Nations, playerWarSystem, 20);
                     PrototypeTerritoryTile vassalFrontierArmyTile = playerWarTerritory.GetTile(
                         playerWarDefender.tileX, playerWarDefender.tileZ);
-                    vassalFrontierRecognized = vassalFrontierArmyTile != null &&
+                    bool stillBorderingSovereignCore = false;
+                    for (int i = 0; i < playerWarTerritory.tiles.Count; i++)
+                    {
+                        PrototypeTerritoryTile candidate = playerWarTerritory.tiles[i];
+                        if (candidate == null || candidate.ownerFactionId != "AI_001") continue;
+                        if (playerWarTerritory.IsTileBorderingFaction("AI_001", "PLAYER",
+                            candidate.x, candidate.z)) { stillBorderingSovereignCore = true; break; }
+                    }
+                    vassalFrontierRecognized = convertedBorderTiles.Count > 0 &&
+                        !stillBorderingSovereignCore && vassalFrontierArmyTile != null &&
                         vassalFrontierArmyTile.ownerFactionId == "AI_001" &&
-                        playerWarTerritory.IsTileBorderingFaction("AI_001", "PLAYER",
-                            sovereignFrontier.x, sovereignFrontier.z);
-                    // Restore the isolated fixture's original ownership and hierarchy.
-                    vassalTile.ownerFactionId = "PLAYER";
+                        playerWarDefender.targetFactionId == "PLAYER" &&
+                        (playerWarDefender.tileX != playerWarCapital.x ||
+                         playerWarDefender.tileZ != playerWarCapital.z);
+                    for (int i = 0; i < convertedBorderTiles.Count; i++)
+                        convertedBorderTiles[i].ownerFactionId = "PLAYER";
                     playerVassal.overlordId = string.Empty;
                 }
             }
