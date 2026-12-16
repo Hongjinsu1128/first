@@ -2163,22 +2163,24 @@ namespace Eldoria.WorldPrototype
                 PrototypeAiNationSimulation candidateAi = new PrototypeAiNationSimulation();
                 if (!candidateAi.Restore(save.aiNations, candidateHierarchy)) return false;
             }
-            if (save.wars != null)
-            {
-                PrototypeWarSystem candidateWars = new PrototypeWarSystem();
-                if (!candidateWars.Restore(save.wars, candidateHierarchy)) return false;
-            }
-            if (save.diplomacy != null)
-            {
-                PrototypeDiplomacySystem candidateDiplomacy = new PrototypeDiplomacySystem();
-                if (!candidateDiplomacy.Restore(save.diplomacy, candidateHierarchy)) return false;
-            }
+            var candidateWars = new PrototypeWarSystem();
+            if (save.wars != null && !candidateWars.Restore(save.wars, candidateHierarchy))
+                return false;
+            var candidateDiplomacy = new PrototypeDiplomacySystem();
+            if (save.diplomacy != null &&
+                !candidateDiplomacy.Restore(save.diplomacy, candidateHierarchy))
+                return false;
+            PrototypeCampaignArmySystem candidateArmies = null;
             if (save.campaignArmies != null)
             {
-                PrototypeCampaignArmySystem candidateArmies = new PrototypeCampaignArmySystem();
+                candidateArmies = new PrototypeCampaignArmySystem();
                 if (!candidateArmies.Restore(save.campaignArmies, candidateHierarchy, candidateTerritory))
                     return false;
             }
+            if (PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
+                candidateHierarchy, candidateTerritory, candidateWars, candidateDiplomacy,
+                candidateArmies, candidateTerritory.turn).Count > 0)
+                return false;
             return true;
         }
 
@@ -2321,12 +2323,9 @@ namespace Eldoria.WorldPrototype
         public string GetCampaignDiagnosticsSummary()
         {
             if (factionHierarchy == null) return "CAMPAIGN DIAGNOSTICS: hierarchy unavailable";
-            List<string> issues = factionHierarchy.GetIntegrityIssues();
-            if (warSystem != null) issues.AddRange(warSystem.GetRecordIntegrityIssues());
-            if (diplomacySystem != null) issues.AddRange(diplomacySystem.GetIntegrityIssues(factionHierarchy));
-            if (warSystem != null) issues.AddRange(warSystem.GetWarQueueIntegrityIssues(factionHierarchy));
-            if (campaignArmySystem != null && territoryWorld != null)
-                issues.AddRange(campaignArmySystem.GetArmyIntegrityIssues(factionHierarchy, territoryWorld));
+            List<string> issues = PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
+                factionHierarchy, territoryWorld, warSystem, diplomacySystem,
+                campaignArmySystem, territoryWorld == null ? 0 : territoryWorld.turn);
             bool territoryMatches = TerritoryRosterMatchesHierarchy();
             if (territoryWorld == null || !territoryWorld.HasValidTerritoryOwnership())
                 issues.Add("Territory ownership, capital, or connected-realm integrity failed.");
