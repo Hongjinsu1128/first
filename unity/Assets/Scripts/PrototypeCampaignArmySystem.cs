@@ -1107,21 +1107,27 @@ namespace Eldoria
         public PrototypeForce PrepareVassalStrike(PrototypeFactionHierarchy hierarchy,
             IReadOnlyList<PrototypeAiNationState> nations, PrototypeWarSystem wars,
             string realmId, string opponentId, int currentTurn, int worldSeed,
-            out List<PrototypeVassalDispatchRecord> dispatches)
+            out List<PrototypeVassalDispatchRecord> dispatches,
+            bool directVassalsOnly = false)
         {
             dispatches = new List<PrototypeVassalDispatchRecord>();
             var support = new PrototypeForce();
             if (hierarchy == null || nations == null || wars == null) return support;
-            List<PrototypeFaction> members = hierarchy.GetRealmMembers(realmId);
+            string sovereignId = hierarchy.GetPoliticalRoot(realmId);
+            string opponentRoot = hierarchy.GetPoliticalRoot(opponentId);
+            if (string.IsNullOrEmpty(sovereignId) || string.IsNullOrEmpty(opponentRoot))
+                return support;
+            List<PrototypeFaction> members = directVassalsOnly
+                ? hierarchy.GetDirectVassals(realmId) : hierarchy.GetRealmMembers(sovereignId);
             for (int i = 0; i < members.Count; i++)
             {
                 PrototypeFaction member = members[i];
                 if (member == null || member.isPlayer || member.isEliminated ||
-                    member.factionId == realmId || member.IsIndependent) continue;
+                    member.factionId == sovereignId || member.IsIndependent) continue;
                 PrototypeWarRecord memberWar = wars.GetActiveWarForFaction(hierarchy, member.factionId);
                 if (memberWar == null ||
-                    !((memberWar.attackerId == realmId && memberWar.defenderId == opponentId) ||
-                      (memberWar.defenderId == realmId && memberWar.attackerId == opponentId))) continue;
+                    !((memberWar.attackerId == sovereignId && memberWar.defenderId == opponentRoot) ||
+                      (memberWar.defenderId == sovereignId && memberWar.attackerId == opponentRoot))) continue;
                 PrototypeAiNationState nation = FindNation(nations, member.factionId);
                 if (nation == null || nation.MilitaryStrength < 18) continue;
 
@@ -1193,7 +1199,7 @@ namespace Eldoria
                 PrototypeCampaignArmyState vassalArmy = FindArmy(member.factionId);
                 if (vassalArmy != null)
                 {
-                    vassalArmy.targetFactionId = opponentId;
+                    vassalArmy.targetFactionId = opponentRoot;
                     vassalArmy.order = PrototypeCampaignArmyOrder.Support;
                 }
                 support.spearman += record.spearmen;
