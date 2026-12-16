@@ -66,15 +66,22 @@ namespace Eldoria.Editor
             var defeatTerritory = new PrototypeTerritoryWorld();
             Check(defeatTerritory.Generate(width, height, 66321, ids, land, terrain),
                 "Defeat test world generates");
-            PrototypeTerritoryTile playerCapital = FindCapital(defeatTerritory, "PLAYER");
-            if (playerCapital != null)
+            for (int i = 0; i < defeatTerritory.tiles.Count; i++)
             {
-                playerCapital.ownerFactionId = string.Empty;
-                playerCapital.isCapital = false;
-                playerCapital.settlementId = string.Empty;
+                PrototypeTerritoryTile tile = defeatTerritory.tiles[i];
+                if (tile == null || tile.ownerFactionId != "PLAYER") continue;
+                tile.ownerFactionId = string.Empty;
+                tile.isCapital = false;
+                tile.settlementId = string.Empty;
+                tile.familyHeirloomId = string.Empty;
+                tile.imperialHeirloomId = string.Empty;
+                tile.heirloomOwnerFactionId = string.Empty;
+                tile.imperialHeirloomOwnerFactionId = string.Empty;
+                tile.garrisonSpearmen = tile.garrisonArchers = 0;
             }
-            defeatTerritory.eliminatedFactionIds.Add("PLAYER");
-            defeatHierarchy.MarkEliminated("PLAYER");
+            Check(defeatTerritory.MarkFactionEliminated("PLAYER") &&
+                defeatHierarchy.MarkEliminated("PLAYER"),
+                "Player's complete territorial and political elimination is recorded");
             var defeatState = new PrototypeCampaignEndgameState();
             bool defeat = PrototypeCampaignEndgameRules.Evaluate(
                 defeatTerritory, defeatHierarchy, new PrototypeCampaignArmySystem(), defeatState, 101);
