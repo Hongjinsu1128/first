@@ -719,7 +719,7 @@ namespace Eldoria
                         TryConcludePeace(war.attackerId, war.defenderId, territory,
                             -1, -1, currentTurn, out reason))
                     {
-                        string submission = TryApplyAiVictorySubmission(hierarchy, territory, war);
+                        string submission = TryApplyAiVictorySubmission(hierarchy, territory, this, diplomacy, war, currentTurn);
                         concluded.Add(war.attackerId + " / " + war.defenderId +
                             ": prolonged war ended without a safe border transfer." +
                             (string.IsNullOrEmpty(submission) ? string.Empty : " " + submission));
