@@ -526,6 +526,19 @@ namespace Eldoria.Editor
                 displacedArmy.targetFactionId == string.Empty &&
                 displacedArmy.order == PrototypeCampaignArmyOrder.Defend,
                 "Displaced campaign army returns to nearest owned tile and clears stale orders");
+
+            displacedArmy.targetFactionId = "AI_002";
+            displacedArmy.order = PrototypeCampaignArmyOrder.March;
+            positionHierarchy.Find("AI_002").overlordId = "AI_001";
+            positionArmies.ReconcilePoliticalOrders(positionHierarchy,
+                new PrototypeWarSystem(), positionTerritory.turn);
+            PrototypeCampaignArmyState vassalArmy = positionArmies.FindArmy("AI_002");
+            Check(displacedArmy.targetFactionId == string.Empty &&
+                displacedArmy.order == PrototypeCampaignArmyOrder.Defend &&
+                vassalArmy != null &&
+                positionTerritory.GetTile(vassalArmy.tileX, vassalArmy.tileZ).ownerFactionId == "AI_002",
+                "Vassalization clears sovereign war orders while preserving the vassal's own field army");
+
             for (int tileIndex = 0; tileIndex < positionTerritory.tiles.Count; tileIndex++)
             {
                 PrototypeTerritoryTile tile = positionTerritory.tiles[tileIndex];
