@@ -593,16 +593,22 @@ namespace Eldoria
         /// enclave containing a surviving settlement or family heirloom site. The
         /// selected seed becomes a developed capital; no occupied land is transferred.
         /// </summary>
-        public bool TryReconstructEliminatedFaction(string factionId, int claimTurn,
-            out List<PrototypeTerritoryTile> reclaimed)
+        public bool CanReconstructEliminatedFaction(string factionId)
         {
-            reclaimed = new List<PrototypeTerritoryTile>();
+            int ignoredSeed;
+            List<int> ignoredCluster;
+            return TryFindReconstructionCluster(factionId, out ignoredSeed, out ignoredCluster);
+        }
+
+        private bool TryFindReconstructionCluster(string factionId, out int bestSeed,
+            out List<int> bestCluster)
+        {
+            bestSeed = -1;
+            bestCluster = null;
             if (string.IsNullOrEmpty(factionId) || factionIds == null ||
                 !factionIds.Contains(factionId) || !IsFactionEliminated(factionId) ||
                 tiles == null || tiles.Count != width * height) return false;
 
-            int bestSeed = -1;
-            List<int> bestCluster = null;
             int bestLegitimacy = int.MinValue;
             for (int seed = 0; seed < tiles.Count; seed++)
             {
@@ -637,7 +643,17 @@ namespace Eldoria
                     bestCluster = cluster;
                 }
             }
-            if (bestSeed < 0 || bestCluster == null) return false;
+            return bestSeed >= 0 && bestCluster != null;
+        }
+
+        public bool TryReconstructEliminatedFaction(string factionId, int claimTurn,
+            out List<PrototypeTerritoryTile> reclaimed)
+        {
+            reclaimed = new List<PrototypeTerritoryTile>();
+            int bestSeed;
+            List<int> bestCluster;
+            if (!TryFindReconstructionCluster(factionId, out bestSeed, out bestCluster))
+                return false;
 
             PrototypeTerritoryTile capital = tiles[bestSeed];
             for (int i = 0; i < bestCluster.Count; i++)
