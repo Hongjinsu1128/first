@@ -128,7 +128,7 @@ namespace Eldoria.Editor
             overflowAi.AdvanceHour(null, maxRosterHierarchy, int.MaxValue, 271828);
             Check(overflowNation != null && overflowNation.wood >= 0 &&
                 overflowNation.stone >= 0 && overflowNation.iron >= 0 &&
-                overflowNation.food == 0 && overflowNation.gold >= 0 &&
+                overflowNation.food == int.MaxValue - (Mathf.Max(0, overflowNation.spearmen) +\n                    Mathf.Max(0, overflowNation.archers) +\n                    Mathf.Max(0, overflowNation.cavalry) * 2 +\n                    Mathf.Max(0, overflowNation.rams) * 2 +\n                    Mathf.Max(0, overflowNation.catapults) * 3) && overflowNation.gold >= 0 &&
                 overflowNation.turnsOperated == int.MaxValue &&
                 overflowNation.foodShortageHours >= 0,
                 "AI fallback production, upkeep, and operated-turn counters remain safe at maximum values");
