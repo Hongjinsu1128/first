@@ -1754,12 +1754,24 @@ namespace Eldoria.WorldPrototype
             PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
             if (territoryWorld == null || factionHierarchy == null ||
                 aiNationSimulation == null || warSystem == null || diplomacySystem == null ||
-                campaignArmySystem == null || army == null || regionEconomies == null || regionEconomies.Length != 9 ||
+                campaignArmySystem == null || campaignEndgame == null ||
+                army == null || regionEconomies == null || regionEconomies.Length != 9 ||
                 prototypeRegionOwners == null || prototypeRegionOwners.Length != 9 ||
                 fractionalProduction == null || fractionalProduction.Length != 5 ||
-                campaignChronicle == null || !TerritoryRosterMatchesHierarchy())
+                campaignChronicle == null || !TerritoryRosterMatchesHierarchy() ||
+                !IsValidCampaignEndgameState(campaignEndgame, territoryWorld == null ? 0 : territoryWorld.turn))
             {
                 Debug.LogWarning("ELDORIA: campaign save skipped because the world state is incomplete or inconsistent.");
+                return false;
+            }
+            List<string> integrityIssues = PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
+                factionHierarchy, territoryWorld, warSystem, diplomacySystem,
+                campaignArmySystem, territoryWorld.turn);
+            if (integrityIssues.Count > 0)
+            {
+                int reportCount = Mathf.Min(4, integrityIssues.Count);
+                Debug.LogWarning("ELDORIA: campaign save skipped because cross-system integrity failed: " +
+                    string.Join(" | ", integrityIssues.GetRange(0, reportCount).ToArray()));
                 return false;
             }
             var save = new PrototypeWorldSaveData
