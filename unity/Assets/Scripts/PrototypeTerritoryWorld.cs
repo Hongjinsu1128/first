@@ -53,6 +53,22 @@ namespace Eldoria
                 eliminatedFactionIds.Contains(factionId);
         }
 
+        /// <summary>
+        /// Records the territorial half of a faction's final elimination.
+        /// A faction can only enter this state after every holding and capital is gone.
+        /// </summary>
+        public bool MarkFactionEliminated(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || factionIds == null ||
+                !factionIds.Contains(factionId) || tiles == null ||
+                CountOwnedTiles(factionId) != 0)
+                return false;
+            if (IsFactionEliminated(factionId)) return true;
+            if (eliminatedFactionIds == null) eliminatedFactionIds = new List<string>();
+            eliminatedFactionIds.Add(factionId);
+            return true;
+        }
+
         public PrototypeTerritoryTile GetTile(int x, int z)
         {
             if (x < 0 || z < 0 || x >= width || z >= height || tiles == null) return null;
