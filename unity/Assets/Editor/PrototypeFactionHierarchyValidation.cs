@@ -87,6 +87,18 @@ namespace Eldoria.Editor
                 restoredRulerSuccession.Find("AI_002").previousRulerIds.Count == 1 &&
                 restoredRulerSuccession.GetIntegrityIssues().Count == 0,
                 "Ruler identity and reign history survive save/restore without sharing mutable history");
+            var legacyRulerSave = hierarchy.CreateSaveCopy();
+            PrototypeFaction legacyRulerFaction = legacyRulerSave.Find(x => x.factionId == "AI_003");
+            legacyRulerFaction.rulerId = null;
+            legacyRulerFaction.reignNumber = 0;
+            legacyRulerFaction.previousRulerIds = null;
+            var migratedLegacyRulerHierarchy = new PrototypeFactionHierarchy();
+            Check(migratedLegacyRulerHierarchy.Restore(legacyRulerSave) &&
+                migratedLegacyRulerHierarchy.Find("AI_003").rulerId == "AI_003_RULER_001" &&
+                migratedLegacyRulerHierarchy.Find("AI_003").reignNumber == 1 &&
+                migratedLegacyRulerHierarchy.Find("AI_003").previousRulerIds.Count == 0 &&
+                migratedLegacyRulerHierarchy.GetIntegrityIssues().Count == 0,
+                "Pre-succession saves migrate to deterministic initial ruler identities");
             Check(!hierarchy.TryAcceptVassal("PLAYER", "AI_001", relation, out score, out reason),
                 "Already-subordinate faction cannot be accepted twice");
             Check(hierarchy.ReleaseVassal("PLAYER", "AI_001") && hierarchy.Find("AI_001").IsIndependent &&
