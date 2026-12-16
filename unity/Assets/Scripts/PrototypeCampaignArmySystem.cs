@@ -168,6 +168,18 @@ namespace Eldoria
             return null;
         }
 
+        /// <summary>
+        /// Resolves a territory-owning vassal to the sovereign field army that
+        /// commands the realm's external war front.
+        /// </summary>
+        public PrototypeCampaignArmyState FindArmyForPoliticalFaction(
+            PrototypeFactionHierarchy hierarchy, string factionId)
+        {
+            if (hierarchy == null || string.IsNullOrEmpty(factionId)) return null;
+            string sovereignId = hierarchy.GetPoliticalRoot(factionId);
+            return string.IsNullOrEmpty(sovereignId) ? null : FindArmy(sovereignId);
+        }
+
         private void ReconcileArmyRoster(PrototypeFactionHierarchy hierarchy,
             PrototypeTerritoryWorld territory, PrototypeWarSystem wars, int currentTurn)
         {
