@@ -883,35 +883,8 @@ namespace Eldoria
                 PrototypeAiNationState nation = FindNation(nations, record.factionId);
                 if (nation == null) continue;
                 nation.food = Mathf.Max(0, nation.food - Mathf.Max(0, record.foodCost));
-                int[] dispatched = { record.spearmen, record.archers, record.cavalry,
-                    record.rams, record.catapults };
-                int[] losses = new int[dispatched.Length];
-                float[] fractions = new float[dispatched.Length];
-                int dispatchedTotal = 0;
-                int roundedLossTotal = 0;
-                for (int unit = 0; unit < dispatched.Length; unit++)
-                {
-                    dispatchedTotal += dispatched[unit];
-                    float exactLoss = dispatched[unit] * lossRatio;
-                    losses[unit] = Mathf.Min(dispatched[unit], Mathf.FloorToInt(exactLoss));
-                    fractions[unit] = exactLoss - losses[unit];
-                    roundedLossTotal += losses[unit];
-                }
-                int targetLossTotal = Mathf.Clamp(Mathf.RoundToInt(dispatchedTotal * lossRatio),
-                    roundedLossTotal, dispatchedTotal);
-                while (roundedLossTotal < targetLossTotal)
-                {
-                    int bestUnit = -1;
-                    float bestFraction = -1f;
-                    for (int unit = 0; unit < dispatched.Length; unit++)
-                        if (losses[unit] < dispatched[unit] && fractions[unit] > bestFraction)
-                        { bestUnit = unit; bestFraction = fractions[unit]; }
-                    if (bestUnit < 0) break;
-                    losses[bestUnit]++;
-                    fractions[bestUnit] = -1f;
-                    roundedLossTotal++;
-                }
-                record.casualties = roundedLossTotal;
+                int[] losses = CalculateVassalDispatchLosses(record, lossRatio);
+                record.casualties = losses[0] + losses[1] + losses[2] + losses[3] + losses[4];
                 totalCasualties += record.casualties;
                 nation.spearmen = Mathf.Max(0, nation.spearmen - losses[0]);
                 nation.archers = Mathf.Max(0, nation.archers - losses[1]);
@@ -959,20 +932,64 @@ namespace Eldoria
             return string.Join(", ", ids.ToArray());
         }
 
+        private static int[] CalculateVassalDispatchLosses(
+            PrototypeVassalDispatchRecord record, float lossRatio)
+        {
+            var losses = new int[5];
+            if (record == null) return losses;
+            lossRatio = Mathf.Clamp01(lossRatio);
+            int[] dispatched = {
+                Mathf.Max(0, record.spearmen), Mathf.Max(0, record.archers),
+                Mathf.Max(0, record.cavalry), Mathf.Max(0, record.rams),
+                Mathf.Max(0, record.catapults)
+            };
+            float[] fractions = new float[dispatched.Length];
+            int dispatchedTotal = 0;
+            int roundedLossTotal = 0;
+            for (int unit = 0; unit < dispatched.Length; unit++)
+            {
+                dispatchedTotal += dispatched[unit];
+                float exactLoss = dispatched[unit] * lossRatio;
+                losses[unit] = Mathf.Min(dispatched[unit], Mathf.FloorToInt(exactLoss));
+                fractions[unit] = exactLoss - losses[unit];
+                roundedLossTotal += losses[unit];
+            }
+
+            // Allocate the rounded aggregate casualty count by largest fractional
+            // remainder. Every consumer uses this same allocation, so the battle's
+            // survivor test cannot disagree with the troop ledger it later commits.
+            int targetLossTotal = Mathf.Clamp(Mathf.RoundToInt(dispatchedTotal * lossRatio),
+                roundedLossTotal, dispatchedTotal);
+            while (roundedLossTotal < targetLossTotal)
+            {
+                int bestUnit = -1;
+                float bestFraction = -1f;
+                for (int unit = 0; unit < dispatched.Length; unit++)
+                    if (losses[unit] < dispatched[unit] && fractions[unit] > bestFraction)
+                    { bestUnit = unit; bestFraction = fractions[unit]; }
+                if (bestUnit < 0) break;
+                losses[bestUnit]++;
+                fractions[bestUnit] = -1f;
+                roundedLossTotal++;
+            }
+            return losses;
+        }
+
         private static int GetDispatchSurvivorStrength(List<PrototypeVassalDispatchRecord> dispatches,
             float lossRatio)
         {
             if (dispatches == null) return 0;
-            lossRatio = Mathf.Clamp01(lossRatio);
             int total = 0;
             for (int i = 0; i < dispatches.Count; i++)
             {
                 PrototypeVassalDispatchRecord d = dispatches[i];
-                total += Mathf.Max(0, d.spearmen - Mathf.RoundToInt(d.spearmen * lossRatio));
-                total += Mathf.Max(0, d.archers - Mathf.RoundToInt(d.archers * lossRatio));
-                total += Mathf.Max(0, d.cavalry - Mathf.RoundToInt(d.cavalry * lossRatio)) * 2;
-                total += Mathf.Max(0, d.rams - Mathf.RoundToInt(d.rams * lossRatio)) * 2;
-                total += Mathf.Max(0, d.catapults - Mathf.RoundToInt(d.catapults * lossRatio)) * 3;
+                if (d == null) continue;
+                int[] losses = CalculateVassalDispatchLosses(d, lossRatio);
+                total += Mathf.Max(0, d.spearmen - losses[0]);
+                total += Mathf.Max(0, d.archers - losses[1]);
+                total += Mathf.Max(0, d.cavalry - losses[2]) * 2;
+                total += Mathf.Max(0, d.rams - losses[3]) * 2;
+                total += Mathf.Max(0, d.catapults - losses[4]) * 3;
             }
             return total;
         }
