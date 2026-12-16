@@ -483,6 +483,11 @@ namespace Eldoria
             int expansionThreshold = doctrine == 1 ? 4 : (doctrine == 0 ? 2 : 3);
             if (n.food < 90 || n.foodShortageHours > 0)
                 n.currentGoal = PrototypeAiStrategicGoal.SecureFood;
+            // Every sovereign begins with a four-tile connected core. Give that
+            // core one guaranteed expansion opportunity before doctrine-specific
+            // settlement thresholds divert the AI into prestige or industry.
+            else if (n.ownedTiles > 0 && n.ownedTiles <= 4)
+                n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
             else if (n.settlements < expansionThreshold)
                 n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
             else if (n.prestige < 300)
