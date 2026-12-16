@@ -107,6 +107,8 @@ namespace Eldoria.WorldPrototype
             prototypeRegionOwners[4] = "Player";
             prototypeRegionOwners[5] = "Hostile";
             economyHourTimer = 0f;
+            // A newly generated campaign starts a new autosave timeline.
+            lastAutosavedTurn = -1;
             for (int i = 0; i < fractionalProduction.Length; i++) fractionalProduction[i] = 0f;
             fractionalFoodUpkeep = 0f;
             playerFoodUpkeepPerHour = 0;
@@ -352,11 +354,12 @@ namespace Eldoria.WorldPrototype
 
             // Persist the complete campaign once per in-game day. The turn guard prevents
             // repeated writes while paused or when the hour accumulator catches up.
-            if (territoryWorld != null && territoryWorld.turn > 0 &&
-                territoryWorld.turn % 24 == 0 && lastAutosavedTurn != territoryWorld.turn)
-            {
-                if (SavePrototypeWorld()) lastAutosavedTurn = territoryWorld.turn;
-            }
+            // Retry a failed daily save on subsequent hours until a checkpoint succeeds.
+            // Comparing day numbers also avoids missing the checkpoint after loading a save
+            // made partway through a day.
+            if (territoryWorld != null && territoryWorld.turn >= 24 &&
+                territoryWorld.turn / 24 > lastAutosavedTurn / 24)
+                SavePrototypeWorld();
         }
 
         private PrototypeResourceBundle GetPlayerHourlyProduction()
@@ -1837,6 +1840,7 @@ namespace Eldoria.WorldPrototype
                 }
                 return false;
             }
+            lastAutosavedTurn = territoryWorld.turn;
             return true;
         }
 
@@ -2009,11 +2013,7 @@ namespace Eldoria.WorldPrototype
                 if (!factionHierarchy.Restore(save.factions)) return false;
             }
             campaignEndgame = save.campaignEndgame ?? new PrototypeCampaignEndgameState();
-            if (!System.Enum.IsDefined(typeof(PrototypeCampaignOutcome), campaignEndgame.outcome) ||
-                campaignEndgame.endTurn < -1 || campaignEndgame.lastEvaluatedTurn < 0 ||
-                campaignEndgame.elapsedTurns < 0 ||
-                (campaignEndgame.outcome == PrototypeCampaignOutcome.InProgress && campaignEndgame.endTurn != -1) ||
-                (campaignEndgame.outcome != PrototypeCampaignOutcome.InProgress && campaignEndgame.endTurn < 0))
+            if (!IsValidCampaignEndgameState(campaignEndgame, territoryWorld == null ? 0 : territoryWorld.turn))
                 return false;
 
             if (territoryWorld == null) territoryWorld = new PrototypeTerritoryWorld();
@@ -2103,6 +2103,23 @@ namespace Eldoria.WorldPrototype
             UpdateCampaignArmyMarkers();
             if (importedLegacyPlayerPrefs) SavePrototypeWorld();
             return true;
+        }
+
+        private static bool IsValidCampaignEndgameState(
+            PrototypeCampaignEndgameState state, int campaignTurn)
+        {
+            if (state == null || campaignTurn < 0 ||
+                !Enum.IsDefined(typeof(PrototypeCampaignOutcome), state.outcome) ||
+                state.endTurn < -1 || state.lastEvaluatedTurn < 0 ||
+                state.elapsedTurns < 0 || state.lastEvaluatedTurn > campaignTurn ||
+                state.elapsedTurns > campaignTurn)
+                return false;
+
+            if (state.outcome == PrototypeCampaignOutcome.InProgress)
+                return state.endTurn == -1;
+
+            return state.endTurn >= 0 && state.endTurn <= campaignTurn &&
+                state.endTurn <= state.lastEvaluatedTurn;
         }
 
         private bool ValidatePrototypeSaveBeforeRestore(PrototypeWorldSaveData save)
@@ -2201,13 +2218,7 @@ namespace Eldoria.WorldPrototype
                 save.playerCatapult < 0))
                 return false;
             if (save.campaignEndgame != null &&
-                (!Enum.IsDefined(typeof(PrototypeCampaignOutcome), save.campaignEndgame.outcome) ||
-                 save.campaignEndgame.endTurn < -1 || save.campaignEndgame.lastEvaluatedTurn < 0 ||
-                 save.campaignEndgame.elapsedTurns < 0 ||
-                 (save.campaignEndgame.outcome == PrototypeCampaignOutcome.InProgress &&
-                  save.campaignEndgame.endTurn != -1) ||
-                 (save.campaignEndgame.outcome != PrototypeCampaignOutcome.InProgress &&
-                  save.campaignEndgame.endTurn < 0)))
+                !IsValidCampaignEndgameState(save.campaignEndgame, save.territoryTurn))
                 return false;
 
             PrototypeFactionHierarchy candidateHierarchy = new PrototypeFactionHierarchy();
