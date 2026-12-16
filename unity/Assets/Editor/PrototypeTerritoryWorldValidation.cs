@@ -332,6 +332,9 @@ namespace Eldoria.Editor
             }
             if (legitimacySite != null)
                 legitimacySite.settlementId = "SURVIVING_HISTORIC_SETTLEMENT_AI_049";
+            bool reconstructionEligible = reconstructionWorld.CanReconstructEliminatedFaction("AI_049");
+            Check(reconstructionEligible,
+                "Reconstruction eligibility can be queried without mutating the neutral legacy enclave");
             var reconstructionArmies = new PrototypeCampaignArmySystem();
             reconstructionArmies.Initialize(reconstructionHierarchy, reconstructionWorld);
             List<string> reconstructionEvents;
@@ -351,8 +354,9 @@ namespace Eldoria.Editor
                 reconstructionWorld.HasValidTerritoryOwnership(),
                 "Eliminated faction reconstructs only from a connected neutral enclave with surviving historical legitimacy");
             Check(!reconstructionWorld.IsFactionEliminated("AI_049") &&
+                !reconstructionWorld.CanReconstructEliminatedFaction("AI_049") &&
                 reconstructionHierarchy.GetIntegrityIssues().Count == 0,
-                "Reconstruction synchronizes territorial and political elimination state");
+                "Reconstruction consumes the legacy enclave and synchronizes territorial and political elimination state");
             var reconstructedTerritorySave = new PrototypeTerritoryWorld();
             var reconstructedHierarchySave = new PrototypeFactionHierarchy();
             var reconstructedArmySave = new PrototypeCampaignArmySystem();
