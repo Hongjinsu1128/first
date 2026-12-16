@@ -1243,12 +1243,16 @@ namespace Eldoria.WorldPrototype
                 warPressure = warSystem != null && warSystem.IsFactionAtWar(targetFactionId) ? 25f : 0f
             };
             int score;
-            bool accepted = factionHierarchy.TryAcceptVassal("PLAYER", targetFactionId,
-                relationship, out score, out reason);
+            List<string> transitionEvents;
+            bool accepted = PrototypePoliticalTransitionSystem.TryAcceptIndependentVassal(
+                factionHierarchy, warSystem, diplomacySystem, "PLAYER", targetFactionId,
+                relationship, territoryWorld == null ? 0 : territoryWorld.turn,
+                out score, out transitionEvents, out reason);
             if (accepted)
             {
+                for (int i = 0; i < transitionEvents.Count; i++)
+                    RecordCampaignEvent(transitionEvents[i]);
                 reason = "Vassal accepted. Acceptance score " + score + ".";
-                RecordCampaignEvent(targetFactionId + " swore vassalage to PLAYER.");
             }
             else reason += " (acceptance score " + score + ")";
             return accepted;
