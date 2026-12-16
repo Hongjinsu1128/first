@@ -250,6 +250,19 @@ namespace Eldoria.WorldPrototype
                 "Select a player-owned settlement on the map. Facility levels are capped at 5.", bodyStyle);
 
             DrawCampaignCommandPanel(width);
+            if (!world.IsCampaignRunning())
+            {
+                const float resultWidth = 520f;
+                const float resultHeight = 116f;
+                float resultLeft = (width - resultWidth) * 0.5f;
+                float resultTop = (height - resultHeight) * 0.5f;
+                GUI.Box(new Rect(resultLeft, resultTop, resultWidth, resultHeight),
+                    GUIContent.none, panelStyle);
+                GUI.Label(new Rect(resultLeft + 18f, resultTop + 12f,
+                    resultWidth - 36f, 28f), "CAMPAIGN CONCLUDED", titleStyle);
+                GUI.Label(new Rect(resultLeft + 18f, resultTop + 44f,
+                    resultWidth - 36f, 58f), world.GetCampaignEndgameSummary(), bodyStyle);
+            }
             GUI.matrix = previous;
         }
 
