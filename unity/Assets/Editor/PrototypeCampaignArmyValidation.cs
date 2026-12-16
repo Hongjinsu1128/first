@@ -220,6 +220,30 @@ namespace Eldoria.Editor
                 queuedDefender.tileX == queuedStartX && queuedDefender.tileZ == queuedStartZ;
             Check(onlyPrimaryMobilized,
                 "Queued player wars do not mobilize secondary AI fronts before the primary war concludes");
+            bool queuedFrontPromoted = false;
+            if (secondaryDeclared)
+            {
+                PrototypeWarRecord firstPlayerWar = queuedWars.GetActiveWar("PLAYER", "AI_001");
+                if (firstPlayerWar != null)
+                {
+                    firstPlayerWar.isActive = false;
+                    firstPlayerWar.outcome = PrototypeWarOutcome.WhitePeace;
+                    firstPlayerWar.endedTurn = 2;
+                    queuedArmies.ReconcilePoliticalOrders(queuedHierarchy, queuedWars, 3);
+                    queuedArmies.MobilizeAgainstPlayer(queuedHierarchy, queuedTerritory,
+                        playerWarAi.Nations, queuedWars, 3);
+                    PrototypeTerritoryTile promotedTile = queuedTerritory.GetTile(
+                        queuedDefender.tileX, queuedDefender.tileZ);
+                    queuedFrontPromoted = string.IsNullOrEmpty(primaryDefender.targetFactionId) &&
+                        queuedDefender.targetFactionId == "PLAYER" &&
+                        promotedTile != null && promotedTile.ownerFactionId == "AI_002" &&
+                        PrototypeCampaignArmySystem.IsTileBorderingPoliticalRealm(
+                            queuedTerritory, queuedHierarchy, "PLAYER",
+                            queuedDefender.tileX, queuedDefender.tileZ);
+                }
+            }
+            Check(queuedFrontPromoted,
+                "A queued player war becomes the mobilized front immediately after the primary war concludes");
 
             bool vassalFrontierRecognized = false;
             if (playerWarDeclared && playerWarDefender != null && playerWarCapital != null)
