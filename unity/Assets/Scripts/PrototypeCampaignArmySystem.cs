@@ -93,6 +93,57 @@ namespace Eldoria
             return true;
         }
 
+        /// <summary>
+        /// Restores the campaign field-army record for a legitimately reconstructed
+        /// sovereign. Existing records are kept idempotently and never duplicated.
+        /// </summary>
+        public bool TryRestoreReconstructedFactionArmy(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, string factionId)
+        {
+            PrototypeFaction faction = hierarchy == null ? null : hierarchy.Find(factionId);
+            if (faction == null || faction.isPlayer || faction.isEliminated ||
+                territory == null || territory.IsFactionEliminated(factionId)) return false;
+
+            PrototypeCampaignArmyState existing = FindArmy(factionId);
+            if (existing != null)
+            {
+                PrototypeTerritoryTile stationed = territory.GetTile(existing.tileX, existing.tileZ);
+                if (stationed != null && stationed.ownerFactionId == factionId) return true;
+                PrototypeTerritoryTile recovery = FindCapital(territory, factionId);
+                if (recovery == null)
+                {
+                    for (int i = 0; i < territory.tiles.Count; i++)
+                        if (territory.tiles[i] != null &&
+                            territory.tiles[i].ownerFactionId == factionId)
+                        { recovery = territory.tiles[i]; break; }
+                }
+                if (recovery == null) return false;
+                existing.tileX = recovery.x;
+                existing.tileZ = recovery.z;
+                existing.targetFactionId = string.Empty;
+                existing.order = PrototypeCampaignArmyOrder.Defend;
+                existing.cooldownUntilTurn = Mathf.Max(0, territory.turn);
+                existing.lastBattleTurn = -1;
+                return true;
+            }
+
+            PrototypeTerritoryTile anchor = FindCapital(territory, factionId);
+            if (anchor == null)
+            {
+                for (int i = 0; i < territory.tiles.Count; i++)
+                    if (territory.tiles[i] != null &&
+                        territory.tiles[i].ownerFactionId == factionId)
+                    { anchor = territory.tiles[i]; break; }
+            }
+            if (anchor == null) return false;
+            armies.Add(new PrototypeCampaignArmyState {
+                factionId=factionId, tileX=anchor.x, tileZ=anchor.z,
+                targetFactionId=string.Empty, order=PrototypeCampaignArmyOrder.Defend,
+                cooldownUntilTurn=Mathf.Max(0, territory.turn), lastBattleTurn=-1
+            });
+            return true;
+        }
+
         public void RetreatArmyFromCapturedTile(PrototypeTerritoryWorld territory,
             string factionId, int capturedX, int capturedZ)
         {
