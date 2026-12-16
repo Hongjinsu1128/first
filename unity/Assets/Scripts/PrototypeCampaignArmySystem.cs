@@ -1199,7 +1199,9 @@ namespace Eldoria
                 PrototypeCampaignArmyState vassalArmy = FindArmy(member.factionId);
                 if (vassalArmy != null)
                 {
-                    vassalArmy.targetFactionId = opponentRoot;
+                    // Support is a temporary realm-level dispatch, not an independent
+                    // sovereign war order owned by this vassal army record.
+                    vassalArmy.targetFactionId = string.Empty;
                     vassalArmy.order = PrototypeCampaignArmyOrder.Support;
                 }
                 support.spearman += record.spearmen;
