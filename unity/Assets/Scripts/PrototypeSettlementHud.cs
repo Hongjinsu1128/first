@@ -343,7 +343,7 @@ namespace Eldoria.WorldPrototype
 
             y += 40f;
             GUI.Label(new Rect(x1, y, panelWidth - 24f, 34f),
-                "FIELD ARMY  " + world.GetCampaignArmySummary(), bodyStyle);
+                "AI ARMIES  " + world.GetCampaignArmySummary(), bodyStyle);
             y += 34f;
             string[] unitTypes = { "spearmen", "archers", "cavalry", "ram", "catapult" };
             string[] unitLabels = { "SPEARMEN +5", "ARCHERS +5", "CAVALRY +2", "RAM +1", "CATAPULT +1" };
