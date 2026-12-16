@@ -506,6 +506,81 @@ namespace Eldoria
             return battles;
         }
 
+        /// <summary>
+        /// Mobilizes the defender's field army when the player opens a sovereign war.
+        /// AI-vs-AI fronts are advanced by AdvanceHour; player-offensive fronts need
+        /// this separate response because the player's army is controlled in world space.
+        /// </summary>
+        public void MobilizeAgainstPlayer(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, IReadOnlyList<PrototypeAiNationState> nations,
+            PrototypeWarSystem wars, int currentTurn)
+        {
+            if (hierarchy == null || territory == null || nations == null || wars == null)
+                return;
+
+            for (int i = 0; i < wars.Wars.Count; i++)
+            {
+                PrototypeWarRecord war = wars.Wars[i];
+                if (war == null || !war.isActive || war.attackerId != "PLAYER" ||
+                    war.defenderId == "PLAYER" ||
+                    wars.GetActiveWarForFaction(hierarchy, war.defenderId) != war)
+                    continue;
+
+                PrototypeFaction defender = hierarchy.Find(war.defenderId);
+                PrototypeCampaignArmyState army = FindArmy(war.defenderId);
+                if (defender == null || defender.isEliminated || !defender.IsIndependent ||
+                    army == null) continue;
+
+                int targetX = -1, targetZ = -1, bestScore = int.MaxValue;
+                int ownedTiles = territory.CountOwnedTiles(war.defenderId);
+                for (int z = 0; z < territory.height; z++)
+                for (int x = 0; x < territory.width; x++)
+                {
+                    PrototypeTerritoryTile tile = territory.GetTile(x, z);
+                    if (tile == null || tile.ownerFactionId != war.defenderId ||
+                        (tile.isCapital && ownedTiles > 1) ||
+                        !territory.IsTileBorderingFaction(war.defenderId, "PLAYER", x, z))
+                        continue;
+
+                    int distance = Mathf.Abs(army.tileX - x) + Mathf.Abs(army.tileZ - z);
+                    int strategicValue = (string.IsNullOrEmpty(tile.settlementId) ? 0 : 4) +
+                        Mathf.Clamp(tile.settlementTier, 0, 4) * 2 +
+                        (tile.isCapital ? 12 : 0);
+                    int score = distance * 20 - strategicValue;
+                    if (score > bestScore ||
+                        (score == bestScore && (z > targetZ ||
+                         (z == targetZ && x >= targetX)))) continue;
+                    bestScore = score;
+                    targetX = x;
+                    targetZ = z;
+                }
+
+                if (targetX < 0)
+                {
+                    army.targetFactionId = string.Empty;
+                    army.order = PrototypeCampaignArmyOrder.Defend;
+                    continue;
+                }
+
+                army.targetFactionId = "PLAYER";
+                if (currentTurn < army.cooldownUntilTurn)
+                {
+                    army.order = PrototypeCampaignArmyOrder.Regroup;
+                    continue;
+                }
+                if (army.tileX == targetX && army.tileZ == targetZ)
+                {
+                    army.order = PrototypeCampaignArmyOrder.Defend;
+                    continue;
+                }
+
+                if (MoveOneStep(territory, army, war.defenderId, targetX, targetZ))
+                    army.order = PrototypeCampaignArmyOrder.March;
+                else
+                    army.order = PrototypeCampaignArmyOrder.Defend;
+            }
+        }
+
         public List<PrototypeCampaignBattleResult> AdvancePlayerDefenseHour(
             PrototypeFactionHierarchy hierarchy, PrototypeTerritoryWorld territory,
             IReadOnlyList<PrototypeAiNationState> nations, PrototypeWarSystem wars,
