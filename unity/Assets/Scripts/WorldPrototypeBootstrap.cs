@@ -912,11 +912,13 @@ namespace Eldoria.WorldPrototype
                 factionHierarchy == null || string.IsNullOrEmpty(factionId)) return null;
             // Field armies belong to sovereign roots, while frontline tiles may be
             // held by a vassal. Resolve the political owner before looking up the army.
+            if (!campaignArmySystem.IsArmyAvailableForBattle(factionHierarchy,
+                factionId, tileX, tileZ, territoryWorld == null ? 0 : territoryWorld.turn))
+                return null;
             PrototypeCampaignArmyState army = campaignArmySystem.FindArmyForPoliticalFaction(
                 factionHierarchy, factionId);
             if (army == null) return null;
             string sovereignId = army.factionId;
-            if (Mathf.Abs(army.tileX - tileX) + Mathf.Abs(army.tileZ - tileZ) > 1) return null;
             return aiNationSimulation.GetForceSnapshot(sovereignId);
         }
 
