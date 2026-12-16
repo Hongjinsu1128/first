@@ -693,6 +693,12 @@ namespace Eldoria.WorldPrototype
                 ram=enemyArmyForce == null ? 0 : enemyArmyForce.ram,
                 catapult=enemyArmyForce == null ? 0 : enemyArmyForce.catapult
             };
+            // Enemy vassals answer the sovereign's defensive war automatically,
+            // matching the levy support already used in AI-vs-AI and AI-vs-player battles.
+            List<PrototypeVassalDispatchRecord> enemyVassalDispatches;
+            PrototypeForce enemyVassalSupport = worldBootstrap.PrepareEnemyVassalDefense(
+                targetFaction, out enemyVassalDispatches);
+            AddForce(defenderForce, enemyVassalSupport);
             string terrain = worldBootstrap.GetCombatTerrainAt(transform.position);
             bool assault = selectedCommand == "assault" || selectedCommand == "vassal_strike";
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
@@ -708,6 +714,15 @@ namespace Eldoria.WorldPrototype
             tile.garrisonArchers = Mathf.RoundToInt(tile.garrisonArchers * (1f - result.defenderLoss));
             if (enemyArmyForce != null)
                 worldBootstrap.ApplyCampaignArmyCasualties(targetFaction, result.defenderLoss);
+            int enemyVassalCasualties = enemyVassalDispatches == null ||
+                enemyVassalDispatches.Count == 0 ? 0 :
+                worldBootstrap.ApplyEnemyVassalDefenseLosses(
+                    enemyVassalDispatches, result.defenderLoss);
+            int enemyVassalFoodSpent = 0;
+            if (enemyVassalDispatches != null)
+                for (int i = 0; i < enemyVassalDispatches.Count; i++)
+                    if (enemyVassalDispatches[i] != null)
+                        enemyVassalFoodSpent += Mathf.Max(0, enemyVassalDispatches[i].foodCost);
 
             if (assault)
             {
@@ -752,6 +767,10 @@ namespace Eldoria.WorldPrototype
                 " / OUR LOSSES " + result.attackerLoss.ToString("P0") +
                 " / GARRISON -" + garrisonCasualties + " (" + garrisonSurvivors + " REMAIN)" +
                 " / GARRISON LOSSES " + result.defenderLoss.ToString("P0") +
+                (enemyVassalDispatches != null && enemyVassalDispatches.Count > 0
+                    ? " / ENEMY VASSAL LEVIES " + enemyVassalDispatches.Count +
+                        " / RATIONS -" + enemyVassalFoodSpent +
+                        " / LEVY LOSSES -" + enemyVassalCasualties : string.Empty) +
                 " / LOYALTY " + tile.loyalty + lootText + captureText;
             status = summary;
             RecordCampaignDefenseResult(summary);
