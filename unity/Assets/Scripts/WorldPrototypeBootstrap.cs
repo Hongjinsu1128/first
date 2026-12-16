@@ -761,6 +761,9 @@ namespace Eldoria.WorldPrototype
             BuildTerritoryBorders();
             BuildCampaignSettlementMarkers();
             BuildCampaignArmyMarkers();
+            if (selectedTerritoryX >= 0 && selectedTerritoryZ >= 0)
+                SelectCampaignTile(new Vector3((selectedTerritoryX + 0.5f) * cellSize, 0f,
+                    (selectedTerritoryZ + 0.5f) * cellSize));
             for (int i = 0; i < transitionEvents.Count; i++)
                 RecordCampaignEvent(transitionEvents[i]);
             RecordCampaignEvent(factionId + " rejoined the living sovereign roster under " +
