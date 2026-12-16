@@ -524,17 +524,18 @@ namespace Eldoria
             string factionId, string realmRootId, int x, int z)
         {
             if (territory == null || hierarchy == null) return false;
-            int[,] offsets = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
-            for (int i = 0; i < 4; i++)
-            {
-                PrototypeTerritoryTile neighbor = territory.GetTile(
-                    x + offsets[i, 0], z + offsets[i, 1]);
-                if (neighbor == null || string.IsNullOrEmpty(neighbor.ownerFactionId))
-                    continue;
-                if (hierarchy.GetPoliticalRoot(neighbor.ownerFactionId) == realmRootId)
-                    return true;
-            }
-            return false;
+            PrototypeTerritoryTile neighbor = territory.GetTile(x - 1, z);
+            if (neighbor != null && hierarchy.GetPoliticalRoot(neighbor.ownerFactionId) == realmRootId)
+                return true;
+            neighbor = territory.GetTile(x + 1, z);
+            if (neighbor != null && hierarchy.GetPoliticalRoot(neighbor.ownerFactionId) == realmRootId)
+                return true;
+            neighbor = territory.GetTile(x, z - 1);
+            if (neighbor != null && hierarchy.GetPoliticalRoot(neighbor.ownerFactionId) == realmRootId)
+                return true;
+            neighbor = territory.GetTile(x, z + 1);
+            return neighbor != null &&
+                hierarchy.GetPoliticalRoot(neighbor.ownerFactionId) == realmRootId;
         }
 
         public void MobilizeAgainstPlayer(PrototypeFactionHierarchy hierarchy,
@@ -553,9 +554,10 @@ namespace Eldoria
                     continue;
 
                 PrototypeFaction defender = hierarchy.Find(war.defenderId);
+                PrototypeAiNationState defenderNation = FindNation(nations, war.defenderId);
                 PrototypeCampaignArmyState army = FindArmy(war.defenderId);
                 if (defender == null || defender.isEliminated || !defender.IsIndependent ||
-                    army == null) continue;
+                    defenderNation == null || army == null) continue;
 
                 int targetX = -1, targetZ = -1, bestScore = int.MaxValue;
                 int ownedTiles = territory.CountOwnedTiles(war.defenderId);
