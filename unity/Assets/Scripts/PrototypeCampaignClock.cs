@@ -21,10 +21,9 @@ namespace Eldoria.WorldPrototype
                 elapsedSeconds < 0f)
                 elapsedSeconds = 0f;
 
-            if (float.IsNaN(hourDurationSeconds) || float.IsInfinity(hourDurationSeconds))
-                return false;
-
-            float duration = Mathf.Max(0.01f, hourDurationSeconds);
+            float duration = float.IsNaN(hourDurationSeconds) ||
+                float.IsInfinity(hourDurationSeconds)
+                ? 0.01f : Mathf.Max(0.01f, hourDurationSeconds);
             accumulatedSeconds += elapsedSeconds;
             if (float.IsInfinity(accumulatedSeconds))
                 accumulatedSeconds = float.MaxValue;
