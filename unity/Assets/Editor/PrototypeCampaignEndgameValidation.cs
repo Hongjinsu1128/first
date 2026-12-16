@@ -80,6 +80,23 @@ namespace Eldoria.Editor
                 defeatTerritory, defeatHierarchy, new PrototypeCampaignArmySystem(), defeatState, 101);
             Check(defeat && defeatState.outcome == PrototypeCampaignOutcome.Defeat,
                 "Loss of the player's final holding ends the campaign in defeat");
+            var restoredDefeatHierarchy = new PrototypeFactionHierarchy();
+            bool defeatHierarchyRestored = restoredDefeatHierarchy.Restore(
+                defeatHierarchy.CreateSaveCopy());
+            Check(defeatHierarchyRestored &&
+                restoredDefeatHierarchy.Find("PLAYER") != null &&
+                restoredDefeatHierarchy.Find("PLAYER").isEliminated,
+                "A terminal defeat can restore its historically eliminated player faction");
+            var defeatWars = new PrototypeWarSystem();
+            var defeatDiplomacy = new PrototypeDiplomacySystem();
+            List<string> terminalIntegrity = PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
+                restoredDefeatHierarchy, defeatTerritory, defeatWars, defeatDiplomacy,
+                null, defeatTerritory.turn, true);
+            List<string> invalidRunningIntegrity = PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
+                restoredDefeatHierarchy, defeatTerritory, defeatWars, defeatDiplomacy,
+                null, defeatTerritory.turn, false);
+            Check(terminalIntegrity.Count == 0 && invalidRunningIntegrity.Count > 0,
+                "Eliminated-player snapshots are valid only when the campaign outcome is terminal defeat");
         }
 
         private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
