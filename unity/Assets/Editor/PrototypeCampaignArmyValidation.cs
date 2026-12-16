@@ -148,6 +148,55 @@ namespace Eldoria.Editor
             Check(campaignFrontPrepared, "Two AI sovereigns receive a connected non-capital frontier");
             if (!campaignFrontPrepared) return;
 
+            // A player-led invasion must cause the defending sovereign's field army
+            // to leave its capital and occupy a legal frontier tile.
+            var playerWarHierarchy = new PrototypeFactionHierarchy();
+            playerWarHierarchy.CreateStartingFactions(45);
+            var playerWarIds = new List<string>();
+            for (int i = 0; i < playerWarHierarchy.Factions.Count; i++)
+                playerWarIds.Add(playerWarHierarchy.Factions[i].factionId);
+            var playerWarTerritory = new PrototypeTerritoryWorld();
+            bool playerWarWorldReady = playerWarTerritory.Generate(width, height, 77393,
+                playerWarIds, land, terrain) &&
+                PrepareBorder(playerWarTerritory, "PLAYER", "AI_001");
+            var playerWarAi = new PrototypeAiNationSimulation();
+            playerWarAi.Initialize(playerWarHierarchy);
+            var playerWarSystem = new PrototypeWarSystem();
+            bool playerWarDeclared = playerWarWorldReady && playerWarSystem.DeclareWar(
+                playerWarHierarchy, playerWarTerritory, "PLAYER", "AI_001", 0, out reason);
+            var playerWarArmies = new PrototypeCampaignArmySystem();
+            if (playerWarWorldReady) playerWarArmies.Initialize(playerWarHierarchy, playerWarTerritory);
+            PrototypeCampaignArmyState playerWarDefender = playerWarArmies.FindArmy("AI_001");
+            PrototypeTerritoryTile playerWarCapital = FindCapital(playerWarTerritory, "AI_001");
+            bool playerWarMobilized = false;
+            if (playerWarDeclared && playerWarDefender != null && playerWarCapital != null)
+            {
+                playerWarArmies.MobilizeAgainstPlayer(playerWarHierarchy, playerWarTerritory,
+                    playerWarAi.Nations, playerWarSystem, 1);
+                PrototypeTerritoryTile mobilizedTile = playerWarTerritory.GetTile(
+                    playerWarDefender.tileX, playerWarDefender.tileZ);
+                playerWarMobilized = playerWarDefender.targetFactionId == "PLAYER" &&
+                    mobilizedTile != null && mobilizedTile.ownerFactionId == "AI_001" &&
+                    playerWarTerritory.IsTileBorderingFaction("AI_001", "PLAYER",
+                        playerWarDefender.tileX, playerWarDefender.tileZ);
+            }
+            Check(playerWarMobilized,
+                "An AI sovereign mobilizes its field army to a legal frontier when the player declares war");
+            bool recoveryRespected = false;
+            if (playerWarDeclared && playerWarDefender != null && playerWarCapital != null)
+            {
+                playerWarDefender.tileX = playerWarCapital.x;
+                playerWarDefender.tileZ = playerWarCapital.z;
+                playerWarDefender.cooldownUntilTurn = 10;
+                playerWarArmies.MobilizeAgainstPlayer(playerWarHierarchy, playerWarTerritory,
+                    playerWarAi.Nations, playerWarSystem, 2);
+                recoveryRespected = playerWarDefender.tileX == playerWarCapital.x &&
+                    playerWarDefender.tileZ == playerWarCapital.z &&
+                    playerWarDefender.order == PrototypeCampaignArmyOrder.Regroup;
+            }
+            Check(recoveryRespected,
+                "A defending field army respects post-battle recovery before marching to the player frontier");
+
             var simulation = new PrototypeAiNationSimulation();
             simulation.Initialize(hierarchy);
             PrototypeAiNationState resourceProbe = null;
