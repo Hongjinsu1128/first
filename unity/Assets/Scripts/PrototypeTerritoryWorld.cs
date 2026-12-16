@@ -588,6 +588,108 @@ namespace Eldoria
             queue.Enqueue(index);
         }
 
+        /// <summary>
+        /// Re-establishes an eliminated faction only from a connected four-tile neutral
+        /// enclave containing a surviving settlement or family heirloom site. The
+        /// selected seed becomes a developed capital; no occupied land is transferred.
+        /// </summary>
+        public bool TryReconstructEliminatedFaction(string factionId, int claimTurn,
+            out List<PrototypeTerritoryTile> reclaimed)
+        {
+            reclaimed = new List<PrototypeTerritoryTile>();
+            if (string.IsNullOrEmpty(factionId) || factionIds == null ||
+                !factionIds.Contains(factionId) || !IsFactionEliminated(factionId) ||
+                tiles == null || tiles.Count != width * height) return false;
+
+            int bestSeed = -1;
+            List<int> bestCluster = null;
+            int bestLegitimacy = int.MinValue;
+            for (int seed = 0; seed < tiles.Count; seed++)
+            {
+                PrototypeTerritoryTile candidate = tiles[seed];
+                if (candidate == null || !candidate.isLand ||
+                    !string.IsNullOrEmpty(candidate.ownerFactionId)) continue;
+                bool hasSettlement = !string.IsNullOrEmpty(candidate.settlementId);
+                bool hasHeirloom = !string.IsNullOrEmpty(candidate.familyHeirloomId);
+                if (!hasSettlement && !hasHeirloom) continue;
+
+                var cluster = new List<int>();
+                var visited = new HashSet<int>();
+                var queue = new Queue<int>();
+                queue.Enqueue(seed);
+                visited.Add(seed);
+                while (queue.Count > 0 && cluster.Count < 4)
+                {
+                    int index = queue.Dequeue();
+                    cluster.Add(index);
+                    int x = index % width, z = index / width;
+                    EnqueueNeutral(x - 1, z, visited, queue);
+                    EnqueueNeutral(x + 1, z, visited, queue);
+                    EnqueueNeutral(x, z - 1, visited, queue);
+                    EnqueueNeutral(x, z + 1, visited, queue);
+                }
+                if (cluster.Count != 4) continue;
+                int legitimacy = (hasSettlement ? 2 : 0) + (hasHeirloom ? 1 : 0);
+                if (legitimacy > bestLegitimacy)
+                {
+                    bestLegitimacy = legitimacy;
+                    bestSeed = seed;
+                    bestCluster = cluster;
+                }
+            }
+            if (bestSeed < 0 || bestCluster == null) return false;
+
+            PrototypeTerritoryTile capital = tiles[bestSeed];
+            for (int i = 0; i < bestCluster.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[bestCluster[i]];
+                tile.ownerFactionId = factionId;
+                tile.claimedTurn = Mathf.Max(0, claimTurn);
+                tile.isCapital = tile == capital;
+                tile.garrisonSpearmen = tile == capital ? 12 : 1;
+                tile.garrisonArchers = tile == capital ? 6 : 0;
+                tile.wallLevel = tile == capital ? Mathf.Max(2, tile.wallLevel) : tile.wallLevel;
+                tile.buildingLevel = tile == capital ? Mathf.Max(2, tile.buildingLevel) : tile.buildingLevel;
+                tile.loyalty = 100;
+                if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = factionId;
+                if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = factionId;
+                reclaimed.Add(tile);
+            }
+            capital.settlementId = "RECONSTRUCTED_CAPITAL_" + factionId + "_" + capital.x + "_" + capital.z;
+            capital.settlementTier = 4;
+            capital.settlementPopulation = Mathf.Max(15000, capital.settlementPopulation);
+            capital.settlementProsperity = Mathf.Max(60, capital.settlementProsperity);
+            capital.settlementDevelopmentLevel = Mathf.Max(3, capital.settlementDevelopmentLevel);
+            capital.settlementSpecialization = DetermineSettlementSpecialization(capital);
+            if (eliminatedFactionIds != null) eliminatedFactionIds.Remove(factionId);
+            if (!HasValidFactionTerritory(factionId))
+            {
+                for (int i = 0; i < bestCluster.Count; i++)
+                {
+                    PrototypeTerritoryTile tile = tiles[bestCluster[i]];
+                    tile.ownerFactionId = string.Empty;
+                    tile.isCapital = false;
+                    tile.garrisonSpearmen = 0;
+                    tile.garrisonArchers = 0;
+                    if (tile.heirloomOwnerFactionId == factionId) tile.heirloomOwnerFactionId = string.Empty;
+                    if (tile.imperialHeirloomOwnerFactionId == factionId) tile.imperialHeirloomOwnerFactionId = string.Empty;
+                }
+                if (eliminatedFactionIds == null) eliminatedFactionIds = new List<string>();
+                eliminatedFactionIds.Add(factionId);
+                reclaimed.Clear();
+                return false;
+            }
+            return true;
+        }
+
+        private void EnqueueNeutral(int x, int z, HashSet<int> visited, Queue<int> queue)
+        {
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (tile == null || !tile.isLand || !string.IsNullOrEmpty(tile.ownerFactionId)) return;
+            int index = z * width + x;
+            if (visited.Add(index)) queue.Enqueue(index);
+        }
+
         public bool TryClaimAdjacent(string factionId, int claimTurn, out PrototypeTerritoryTile claimed)
         {
             claimed = null;
