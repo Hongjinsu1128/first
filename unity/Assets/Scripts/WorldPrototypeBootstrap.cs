@@ -2043,6 +2043,11 @@ namespace Eldoria.WorldPrototype
             if (campaignArmySystem == null) campaignArmySystem = new PrototypeCampaignArmySystem();
             if (save.campaignArmies == null) campaignArmySystem.Initialize(factionHierarchy, territoryWorld);
             else if (!campaignArmySystem.Restore(save.campaignArmies, factionHierarchy, territoryWorld)) return false;
+            // Restore all political signatories before reconciling saved army orders.
+            // A save may legitimately contain an army target from before a peace treaty
+            // or a vassal transition; never resume that stale sovereign command.
+            campaignArmySystem.ReconcilePoliticalOrders(factionHierarchy, warSystem, territoryWorld.turn);
+            campaignArmySystem.ReconcilePositions(territoryWorld);
 
             // Rebuild terrain-derived base yields before applying saved upgrades.
             // This makes repeated Load operations idempotent instead of stacking bonuses.
