@@ -317,10 +317,17 @@ namespace Eldoria.Editor
             for (int i = 0; i < queuedHierarchy.Factions.Count; i++)
                 queuedIds.Add(queuedHierarchy.Factions[i].factionId);
             var queuedTerritory = new PrototypeTerritoryWorld();
-            bool queuedWorldReady = queuedTerritory.Generate(width, height, 77394,
-                queuedIds, land, terrain) &&
-                PrepareBorder(queuedTerritory, "PLAYER", "AI_001") &&
-                PrepareBorder(queuedTerritory, "AI_002", "PLAYER");
+            bool queuedWorldReady = false;
+            // Both wars must share the same real map. Rebuilding the territory twice
+            // would erase the first defender realm, so find a deterministic seed whose
+            // generated borders already support both queued declarations.
+            for (int seedOffset = 0; seedOffset < 128 && !queuedWorldReady; seedOffset++)
+            {
+                queuedWorldReady = queuedTerritory.Generate(width, height, 77394 + seedOffset,
+                    queuedIds, land, terrain) &&
+                    queuedTerritory.AreFactionsAdjacent("PLAYER", "AI_001") &&
+                    queuedTerritory.AreFactionsAdjacent("PLAYER", "AI_002");
+            }
             var queuedWars = new PrototypeWarSystem();
             string queuedReason;
             bool primaryDeclared = queuedWorldReady && queuedWars.DeclareWar(
