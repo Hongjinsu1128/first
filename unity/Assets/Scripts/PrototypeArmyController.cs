@@ -434,7 +434,8 @@ namespace Eldoria.WorldPrototype
                      " | Enemy losses " + result.defenderLoss.ToString("P0") + captureText;
             if (enemy.defeated) status += " | Garrison defeated";
 
-            lastBattleSummary = (result.captured ? "OUTPOST CAPTURED" : "Encounter resolved") +
+            lastBattleSummary = (territoryCaptured ? "OUTPOST CAPTURED" :
+                result.captured ? "GARRISON DEFEATED; TERRITORY NOT TRANSFERRED" : "Encounter resolved") +
                 " — " + selectedCommand.ToUpperInvariant() + " / " + result.winner +
                 (supportingVassals > 0 ? " | VASSALS " + supportingVassals : "") +
                 " | Losses " + result.attackerLoss.ToString("P0") + " : " + result.defenderLoss.ToString("P0") +
