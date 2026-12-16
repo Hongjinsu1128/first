@@ -768,7 +768,8 @@ namespace Eldoria
 
         private static string TryApplyAiVictorySubmission(PrototypeFactionHierarchy hierarchy,
             PrototypeTerritoryWorld territory, PrototypeWarSystem wars,
-            PrototypeDiplomacySystem diplomacy, PrototypeWarRecord war, int currentTurn)
+            PrototypeDiplomacySystem diplomacy, PrototypeWarRecord war, int currentTurn,
+            bool sharesFrontierBeforePeace)
         {
             if (hierarchy == null || territory == null || war == null || war.isActive ||
                 Mathf.Abs(war.warScore) < 35) return string.Empty;
@@ -784,7 +785,7 @@ namespace Eldoria
             List<string> transitionEvents;
             bool submitted = PrototypePoliticalTransitionSystem.TryAcceptDefeatedVassal(
                 hierarchy, wars, diplomacy, winnerId, loserId, Mathf.Abs(war.warScore),
-                HasSharedRealmFrontier(hierarchy, territory, winnerId, loserId), currentTurn,
+                sharesFrontierBeforePeace, currentTurn,
                 out submissionScore, out transitionEvents, out submissionReason);
             return submitted
                 ? loserId + " submitted as a vassal of " + winnerId +
@@ -812,6 +813,8 @@ namespace Eldoria
                     a.isEliminated || b.isEliminated) continue;
 
                 int warDuration = GetElapsedTurns(currentTurn, war.declaredTurn);
+                bool sharesFrontierBeforePeace = HasSharedRealmFrontier(
+                    hierarchy, territory, war.attackerId, war.defenderId);
                 string reason;
                 if (Mathf.Abs(war.warScore) >= 20)
                 {
@@ -819,7 +822,7 @@ namespace Eldoria
                         war.attackerId, war.defenderId, territory, currentTurn, out reason))
                     {
                         string submission = TryApplyAiVictorySubmission(hierarchy, territory, this,
-                            diplomacy, war, currentTurn);
+                            diplomacy, war, currentTurn, sharesFrontierBeforePeace);
                         concluded.Add(war.attackerId + " / " + war.defenderId + ": " + reason +
                             (string.IsNullOrEmpty(submission) ? string.Empty : " " + submission));
                     }
