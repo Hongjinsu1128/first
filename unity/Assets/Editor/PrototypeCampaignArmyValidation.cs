@@ -653,7 +653,7 @@ namespace Eldoria.Editor
             if (playerDefenseVassal != null)
             {
                 playerDefenseVassal.overlordId = "PLAYER";
-                playerDefenseVassal.vassalTerms = new PrototypeVassalTerms {
+                playerDefenseVassal.vassalTerms = new PrototypeVassalRecord {
                     vassalId = "AI_002"
                 };
             }
