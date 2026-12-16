@@ -895,6 +895,7 @@ namespace Eldoria.WorldPrototype
             PrototypeWarRecord primaryWar = warSystem.GetActiveWarForFaction(
                 factionHierarchy, "PLAYER");
             return primaryWar != null &&
+                warSystem.GetActiveWarForFaction(factionHierarchy, targetRoot) == primaryWar &&
                 (primaryWar.attackerId == targetRoot || primaryWar.defenderId == targetRoot);
         }
 
