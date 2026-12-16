@@ -183,6 +183,53 @@ namespace Eldoria.Editor
             }
             Check(playerWarMobilized,
                 "An AI sovereign mobilizes its field army to a legal frontier when the player declares war");
+            bool vassalFrontierRecognized = false;
+            if (playerWarDeclared && playerWarDefender != null && playerWarCapital != null)
+            {
+                PrototypeTerritoryTile sovereignFrontier = null;
+                PrototypeTerritoryTile vassalTile = null;
+                for (int i = 0; i < playerWarTerritory.tiles.Count && sovereignFrontier == null; i++)
+                {
+                    PrototypeTerritoryTile candidate = playerWarTerritory.tiles[i];
+                    if (candidate == null || candidate.ownerFactionId != "AI_001" ||
+                        candidate.isCapital ||
+                        !playerWarTerritory.IsTileBorderingFaction("AI_001", "PLAYER",
+                            candidate.x, candidate.z)) continue;
+                    int[,] offsets = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+                    for (int n = 0; n < 4; n++)
+                    {
+                        PrototypeTerritoryTile neighbor = playerWarTerritory.GetTile(
+                            candidate.x + offsets[n, 0], candidate.z + offsets[n, 1]);
+                        if (neighbor == null || neighbor.ownerFactionId != "PLAYER" ||
+                            neighbor.isCapital) continue;
+                        sovereignFrontier = candidate;
+                        vassalTile = neighbor;
+                        break;
+                    }
+                }
+                PrototypeFaction playerVassal = playerWarHierarchy.Find("AI_002");
+                if (sovereignFrontier != null && vassalTile != null && playerVassal != null)
+                {
+                    playerVassal.overlordId = "PLAYER";
+                    vassalTile.ownerFactionId = "AI_002";
+                    playerWarDefender.tileX = playerWarCapital.x;
+                    playerWarDefender.tileZ = playerWarCapital.z;
+                    playerWarDefender.cooldownUntilTurn = 0;
+                    playerWarArmies.MobilizeAgainstPlayer(playerWarHierarchy, playerWarTerritory,
+                        playerWarAi.Nations, playerWarSystem, 20);
+                    PrototypeTerritoryTile vassalFrontierArmyTile = playerWarTerritory.GetTile(
+                        playerWarDefender.tileX, playerWarDefender.tileZ);
+                    vassalFrontierRecognized = vassalFrontierArmyTile != null &&
+                        vassalFrontierArmyTile.ownerFactionId == "AI_001" &&
+                        playerWarTerritory.IsTileBorderingFaction("AI_001", "PLAYER",
+                            sovereignFrontier.x, sovereignFrontier.z);
+                    // Restore the isolated fixture's original ownership and hierarchy.
+                    vassalTile.ownerFactionId = "PLAYER";
+                    playerVassal.overlordId = string.Empty;
+                }
+            }
+            Check(vassalFrontierRecognized,
+                "An AI defender recognizes borders shared with the player's vassal realm");
             bool recoveryRespected = false;
             if (playerWarDeclared && playerWarDefender != null && playerWarCapital != null)
             {
