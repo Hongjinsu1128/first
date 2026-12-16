@@ -878,8 +878,10 @@ namespace Eldoria.WorldPrototype
 
         public bool IsPlayerBorderTile(string factionId, int x, int z)
         {
-            return territoryWorld != null &&
-                territoryWorld.IsTileBorderingFaction(factionId, "PLAYER", x, z);
+            PrototypeTerritoryTile tile = territoryWorld == null ? null : territoryWorld.GetTile(x, z);
+            return tile != null && tile.ownerFactionId == factionId &&
+                PrototypeCampaignArmySystem.IsTileBorderingPoliticalRealm(
+                    territoryWorld, factionHierarchy, "PLAYER", x, z);
         }
 
         public PrototypeForce GetCampaignArmyForceSnapshot(string factionId, int tileX, int tileZ)
@@ -898,31 +900,77 @@ namespace Eldoria.WorldPrototype
                 territoryWorld == null ? 0 : territoryWorld.turn);
         }
 
+        private List<string> GetPlayerRealmCaptureRecipients(string enemyFactionId, int x, int z)
+        {
+            var recipients = new List<string>();
+            var seen = new HashSet<string>();
+            if (territoryWorld == null || factionHierarchy == null) return recipients;
+            PrototypeTerritoryTile[] neighbors = {
+                territoryWorld.GetTile(x - 1, z), territoryWorld.GetTile(x + 1, z),
+                territoryWorld.GetTile(x, z - 1), territoryWorld.GetTile(x, z + 1)
+            };
+            for (int i = 0; i < neighbors.Length; i++)
+            {
+                PrototypeTerritoryTile neighbor = neighbors[i];
+                if (neighbor == null || string.IsNullOrEmpty(neighbor.ownerFactionId) ||
+                    neighbor.ownerFactionId == enemyFactionId ||
+                    factionHierarchy.GetPoliticalRoot(neighbor.ownerFactionId) != "PLAYER" ||
+                    !seen.Add(neighbor.ownerFactionId)) continue;
+                recipients.Add(neighbor.ownerFactionId);
+            }
+            recipients.Sort((left, right) =>
+            {
+                if (left == "PLAYER") return right == "PLAYER" ? 0 : -1;
+                if (right == "PLAYER") return 1;
+                return string.CompareOrdinal(left, right);
+            });
+            return recipients;
+        }
+
         public bool TryCaptureCampaignTile(string factionId, int x, int z, out string message)
         {
             message = "The campaign tile could not be captured.";
             if (!IsCampaignRunning() || !IsPlayerAtWarWith(factionId) ||
                 territoryWorld == null || factionHierarchy == null ||
-                !territoryWorld.IsTileBorderingFaction(factionId, "PLAYER", x, z)) return false;
+                !IsPlayerBorderTile(factionId, x, z)) return false;
             PrototypeTerritoryTile tile = territoryWorld.GetTile(x, z);
             if (tile == null) return false;
+
+            List<string> recipients = GetPlayerRealmCaptureRecipients(factionId, x, z);
+            string captureRecipientId = string.Empty;
             bool eliminated = false;
-            bool captured = tile.isCapital
-                ? territoryWorld.TryCaptureCapital(factionId, "PLAYER", x, z, out eliminated)
-                : territoryWorld.TryTransferBorderTile(factionId, "PLAYER", x, z);
+            bool captured = false;
+            for (int i = 0; i < recipients.Count; i++)
+            {
+                bool recipientEliminated = false;
+                bool recipientCaptured = tile.isCapital
+                    ? territoryWorld.TryCaptureCapital(factionId, recipients[i], x, z,
+                        out recipientEliminated)
+                    : territoryWorld.TryTransferBorderTile(factionId, recipients[i], x, z);
+                if (!recipientCaptured) continue;
+                captured = true;
+                eliminated = recipientEliminated;
+                captureRecipientId = recipients[i];
+                break;
+            }
             if (!captured) return false;
+
             if (eliminated)
                 FinalizeCampaignFactionElimination(factionId);
             else if (campaignArmySystem != null)
                 campaignArmySystem.RetreatArmyFromCapturedTile(territoryWorld, factionId, x, z);
+            PrototypeFaction player = factionHierarchy.Find("PLAYER");
+            if (player != null && !string.IsNullOrEmpty(tile.settlementId))
+                player.prestige += 12;
             SyncAiFactionProgress();
             SyncPlayerFactionProgress();
             BuildTerritoryBorders();
             UpdateCampaignArmyMarkers();
-            RecordCampaignEvent("PLAYER captured tile " + (x + 1) + "," + (z + 1) +
-                " from " + factionId + (eliminated ? "; the realm was eliminated." : "."));
+            RecordCampaignEvent("PLAYER realm captured tile " + (x + 1) + "," + (z + 1) +
+                " from " + factionId + " for " + captureRecipientId +
+                (eliminated ? "; the realm was eliminated." : "."));
             message = eliminated ? factionId + " has fallen. Its sovereign line is extinguished."
-                : "Frontier captured from " + factionId + ".";
+                : "Frontier captured for " + captureRecipientId + " from " + factionId + ".";
             return true;
         }
 
@@ -1089,7 +1137,19 @@ namespace Eldoria.WorldPrototype
 
         public List<string> GetPlayerAdjacentFactionIds()
         {
-            return territoryWorld == null ? new List<string>() : territoryWorld.GetAdjacentFactionIds("PLAYER");
+            var ids = new List<string>();
+            if (territoryWorld == null || factionHierarchy == null) return ids;
+            for (int i = 0; i < factionHierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = factionHierarchy.Factions[i];
+                if (faction == null || faction.isPlayer || faction.isEliminated ||
+                    !faction.IsIndependent) continue;
+                if (PrototypeWarSystem.HasSharedRealmFrontier(
+                    factionHierarchy, territoryWorld, "PLAYER", faction.factionId))
+                    ids.Add(faction.factionId);
+            }
+            ids.Sort(System.StringComparer.Ordinal);
+            return ids;
         }
 
         public List<string> GetPlayerActiveWarTargets()
@@ -1175,7 +1235,8 @@ namespace Eldoria.WorldPrototype
             string warReason = string.Empty;
             if (existingWar) declaredWar = true;
             else if (warSystem != null && territoryWorld != null &&
-                territoryWorld.AreFactionsAdjacent("PLAYER", formerOverlord))
+                PrototypeWarSystem.HasSharedRealmFrontier(
+                    factionHierarchy, territoryWorld, "PLAYER", formerOverlord))
                 declaredWar = warSystem.DeclareWar(factionHierarchy, territoryWorld,
                     "PLAYER", formerOverlord, territoryWorld.turn, out warReason);
             if (declaredWar)
@@ -1297,7 +1358,8 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
             if (territoryWorld == null ||
-                !territoryWorld.AreFactionsAdjacent("PLAYER", targetFactionId))
+                !PrototypeWarSystem.HasSharedRealmFrontier(
+                    factionHierarchy, territoryWorld, "PLAYER", targetFactionId))
             {
                 reason = "Vassalage requires a neighboring sovereign.";
                 return false;
@@ -1458,7 +1520,8 @@ namespace Eldoria.WorldPrototype
             }
             int acceptanceScore;
             string submissionReason;
-            bool sharesFrontier = territoryWorld.AreFactionsAdjacent("PLAYER", targetFactionId);
+            bool sharesFrontier = PrototypeWarSystem.HasSharedRealmFrontier(
+                factionHierarchy, territoryWorld, "PLAYER", targetFactionId);
             if (factionHierarchy.TryAcceptDefeatedVassal("PLAYER", targetFactionId,
                 playerScore, sharesFrontier, out acceptanceScore, out submissionReason))
             {
