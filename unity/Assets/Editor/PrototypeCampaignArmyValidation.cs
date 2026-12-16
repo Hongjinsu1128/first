@@ -368,15 +368,25 @@ namespace Eldoria.Editor
                 collapseTerritory.CountOwnedTiles("AI_001") == 0,
                 "Capturing the last capital eliminates the sovereign without deleting its identity");
             if (!capitalCaptured || !eliminatedByCapture) return;
-            bool politicalElimination = collapseHierarchy.MarkEliminated("AI_001") &&
-                collapseHierarchy.Find("AI_001").isEliminated;
-            Check(politicalElimination, "Political roster records the defeated faction");
+            var collapseArmies = new PrototypeCampaignArmySystem();
+            collapseArmies.Initialize(collapseHierarchy, collapseTerritory);
+            var collapseDiplomacy = new PrototypeDiplomacySystem();
+            List<string> collapseEvents;
+            string collapseReason;
+            bool politicalElimination = PrototypePoliticalTransitionSystem.TryFinalizeElimination(
+                collapseHierarchy, collapseTerritory, collapseWar, collapseDiplomacy,
+                collapseArmies, "AI_001", 6, out collapseEvents, out collapseReason) &&
+                collapseHierarchy.Find("AI_001").isEliminated &&
+                collapseTerritory.IsFactionEliminated("AI_001");
+            Check(politicalElimination, "One political transition commits territorial and sovereign elimination");
             if (!politicalElimination) return;
-            collapseWar.ConcludeWarsForEliminatedFaction("AI_001", 6);
             Check(collapseWar.GetActiveWar("AI_002", "AI_001") == null &&
                 collapseWar.Wars.Count == 1 &&
                 collapseWar.Wars[0].outcome == PrototypeWarOutcome.AttackerVictory,
-                "Faction collapse automatically ends its active wars");
+                "Faction collapse automatically concludes its active wars");
+            Check(collapseArmies.FindArmy("AI_001") == null &&
+                collapseHierarchy.Find("AI_001").overlordId == string.Empty,
+                "Faction collapse removes its field army and releases its political subordination");
 
             var siegeHierarchy = new PrototypeFactionHierarchy();
             siegeHierarchy.CreateStartingFactions(45);
