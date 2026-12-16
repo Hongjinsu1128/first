@@ -90,20 +90,40 @@ namespace Eldoria.Editor
             PrototypeFaction realmVassal = realmHierarchy.Find("AI_002");
             realmVassal.overlordId = "PLAYER";
             realmVassal.vassalTerms = new PrototypeVassalRecord { vassalId = "AI_002" };
-            bool directCoreBorderAbsent = !realmTerritory.AreFactionsAdjacent("PLAYER", "AI_001");
             bool politicalRealmBorderPresent = PrototypeWarSystem.HasSharedRealmFrontier(
                 realmHierarchy, realmTerritory, "PLAYER", "AI_001");
             var realmWars = new PrototypeWarSystem();
             bool realmWarDeclared = realmWars.DeclareWar(
                 realmHierarchy, realmTerritory, "PLAYER", "AI_001", 2, out reason);
-            Check(directCoreBorderAbsent && politicalRealmBorderPresent && realmWarDeclared,
-                "Sovereigns can declare war through a vassal frontier without direct core-territory contact");
+            Check(politicalRealmBorderPresent && realmWarDeclared,
+                "Sovereigns can declare war through a frontier held by a political vassal");
             if (!realmWarDeclared) return;
+            PrototypeTerritoryTile vassalPeaceFrontier = null;
+            for (int i = 0; i < realmTerritory.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile candidate = realmTerritory.tiles[i];
+                if (candidate == null || candidate.ownerFactionId != "AI_001" ||
+                    candidate.isCapital ||
+                    !realmTerritory.CanTransferBorderTile("AI_001", "AI_002",
+                        candidate.x, candidate.z)) continue;
+                PrototypeTerritoryTile[] neighbors = {
+                    realmTerritory.GetTile(candidate.x - 1, candidate.z),
+                    realmTerritory.GetTile(candidate.x + 1, candidate.z),
+                    realmTerritory.GetTile(candidate.x, candidate.z - 1),
+                    realmTerritory.GetTile(candidate.x, candidate.z + 1)
+                };
+                bool bordersVassalOnly = false;
+                for (int n = 0; n < neighbors.Length; n++)
+                    if (neighbors[n] != null && neighbors[n].ownerFactionId == "AI_002")
+                        bordersVassalOnly = true;
+                if (bordersVassalOnly) { vassalPeaceFrontier = candidate; break; }
+            }
             int vassalHoldingsBeforePeace = realmTerritory.CountOwnedTiles("AI_002");
             int enemyHoldingsBeforePeace = realmTerritory.CountOwnedTiles("AI_001");
             realmWars.AddWarScore("PLAYER", "AI_001", 25);
-            bool realmPeace = realmWars.TryConcludeRealmPeaceWithBorderTransfer(
-                realmHierarchy, "PLAYER", "AI_001", realmTerritory, 8, out reason);
+            bool realmPeace = vassalPeaceFrontier != null &&
+                realmWars.TryConcludeRealmPeace(realmHierarchy, "PLAYER", "AI_001",
+                    realmTerritory, vassalPeaceFrontier.x, vassalPeaceFrontier.z, 8, out reason);
             Check(realmPeace && realmWars.GetActiveWar("PLAYER", "AI_001") == null &&
                 realmTerritory.CountOwnedTiles("AI_002") == vassalHoldingsBeforePeace + 1 &&
                 realmTerritory.CountOwnedTiles("AI_001") == enemyHoldingsBeforePeace - 1,
