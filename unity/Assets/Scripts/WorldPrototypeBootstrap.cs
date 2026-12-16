@@ -445,6 +445,7 @@ namespace Eldoria.WorldPrototype
                 " lost its final territorial holding; its sovereign line ended and its direct vassals regained independence.");
             for (int i = 0; i < transitionEvents.Count; i++)
                 RecordCampaignEvent(transitionEvents[i]);
+            ReconcileCampaignArmyPolitics();
             return true;
         }
 
@@ -495,6 +496,7 @@ namespace Eldoria.WorldPrototype
                     warSystem.DeclareWar(factionHierarchy, territoryWorld, "PLAYER", overlordId,
                         territoryWorld.turn, out ignored);
                 }
+                ReconcileCampaignArmyPolitics();
                 return;
             }
             if (tick.state == PrototypeVassalState.Restless &&
