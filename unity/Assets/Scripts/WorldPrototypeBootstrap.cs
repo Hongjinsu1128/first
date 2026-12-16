@@ -908,17 +908,25 @@ namespace Eldoria.WorldPrototype
 
         public PrototypeForce GetCampaignArmyForceSnapshot(string factionId, int tileX, int tileZ)
         {
-            if (campaignArmySystem == null || aiNationSimulation == null) return null;
-            PrototypeCampaignArmyState army = campaignArmySystem.FindArmy(factionId);
+            if (campaignArmySystem == null || aiNationSimulation == null ||
+                factionHierarchy == null || string.IsNullOrEmpty(factionId)) return null;
+            // Field armies belong to sovereign roots, while frontline tiles may be
+            // held by a vassal. Resolve the political owner before looking up the army.
+            string sovereignId = factionHierarchy.GetPoliticalRoot(factionId);
+            if (string.IsNullOrEmpty(sovereignId)) return null;
+            PrototypeCampaignArmyState army = campaignArmySystem.FindArmy(sovereignId);
             if (army == null || Mathf.Abs(army.tileX - tileX) + Mathf.Abs(army.tileZ - tileZ) > 1) return null;
-            return aiNationSimulation.GetForceSnapshot(factionId);
+            return aiNationSimulation.GetForceSnapshot(sovereignId);
         }
 
         public void ApplyCampaignArmyCasualties(string factionId, float lossRatio)
         {
-            if (aiNationSimulation == null || campaignArmySystem == null) return;
-            aiNationSimulation.ApplyMilitaryLoss(factionId, lossRatio);
-            campaignArmySystem.RecordPlayerBattleResult(factionId, lossRatio,
+            if (aiNationSimulation == null || campaignArmySystem == null ||
+                factionHierarchy == null || string.IsNullOrEmpty(factionId)) return;
+            string sovereignId = factionHierarchy.GetPoliticalRoot(factionId);
+            if (string.IsNullOrEmpty(sovereignId)) return;
+            aiNationSimulation.ApplyMilitaryLoss(sovereignId, lossRatio);
+            campaignArmySystem.RecordPlayerBattleResult(sovereignId, lossRatio,
                 territoryWorld == null ? 0 : territoryWorld.turn);
         }
 
@@ -1702,7 +1710,8 @@ namespace Eldoria.WorldPrototype
 
         public bool AddFactionWarScore(string sideId, string opponentId, int scoreDelta)
         {
-            return warSystem != null && warSystem.AddWarScore(sideId, opponentId, scoreDelta);
+            return warSystem != null && factionHierarchy != null &&
+                warSystem.AddRealmWarScore(factionHierarchy, sideId, opponentId, scoreDelta);
         }
 
         public bool IsCampaignRunning()
