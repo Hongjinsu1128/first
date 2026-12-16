@@ -1714,7 +1714,7 @@ namespace Eldoria.WorldPrototype
         {
             PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
             return IsCampaignRunning() && player != null && !player.isEliminated &&
-                player.IsIndependent && player.rank != PrototypeRulerRank.Lord &&
+                player.rank != PrototypeRulerRank.Lord &&
                 factionHierarchy.GetDirectVassals("PLAYER").Count > 0;
         }
 
@@ -1741,7 +1741,8 @@ namespace Eldoria.WorldPrototype
             return campaignArmySystem.PrepareVassalStrike(factionHierarchy,
                 aiNationSimulation == null ? null : aiNationSimulation.Nations, warSystem,
                 "PLAYER", opponentRoot, territoryWorld == null ? 0 : territoryWorld.turn,
-                territoryWorld == null ? seed : territoryWorld.seed, out dispatches);
+                territoryWorld == null ? seed : territoryWorld.seed, out dispatches,
+                !factionHierarchy.Find("PLAYER").IsIndependent);
         }
 
         public void ApplyPlayerVassalStrikeLosses(List<PrototypeVassalDispatchRecord> dispatches, float lossRatio)
