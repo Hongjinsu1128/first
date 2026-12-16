@@ -94,6 +94,93 @@ namespace Eldoria
             return true;
         }
 
+        /// <summary>
+        /// Audits one complete campaign snapshot. Each subsystem may be locally valid
+        /// while disagreeing with another subsystem, so persistence and diagnostics
+        /// must evaluate their shared political and territorial invariants together.
+        /// </summary>
+        public static List<string> GetCampaignIntegrityIssues(
+            PrototypeFactionHierarchy hierarchy, PrototypeTerritoryWorld territory,
+            PrototypeWarSystem wars, PrototypeDiplomacySystem diplomacy,
+            PrototypeCampaignArmySystem armies, int currentTurn)
+        {
+            var issues = new List<string>();
+            if (hierarchy == null)
+            {
+                issues.Add("Campaign integrity requires a faction hierarchy.");
+                return issues;
+            }
+            if (territory == null)
+                issues.Add("Campaign integrity requires a territory world.");
+            if (wars == null)
+                issues.Add("Campaign integrity requires a war system.");
+            if (diplomacy == null)
+                issues.Add("Campaign integrity requires a diplomacy system.");
+
+            issues.AddRange(hierarchy.GetIntegrityIssues());
+            if (territory != null)
+            {
+                if (territory.factionIds == null ||
+                    territory.factionIds.Count != hierarchy.Factions.Count)
+                    issues.Add("Territory faction roster does not match the political hierarchy.");
+                else
+                {
+                    for (int i = 0; i < hierarchy.Factions.Count; i++)
+                    {
+                        PrototypeFaction faction = hierarchy.Factions[i];
+                        if (faction == null || !territory.factionIds.Contains(faction.factionId) ||
+                            faction.isEliminated != territory.IsFactionEliminated(faction.factionId) ||
+                            !territory.HasValidFactionTerritory(faction.factionId))
+                            issues.Add("Political and territorial lifecycle disagree for " +
+                                (faction == null ? "<null>" : faction.factionId) + ".");
+                    }
+                }
+                if (!territory.HasValidTerritoryOwnership())
+                    issues.Add("Territory ownership, capital, or connected-realm integrity failed.");
+            }
+
+            if (wars != null)
+            {
+                issues.AddRange(wars.GetRecordIntegrityIssues());
+                issues.AddRange(wars.GetWarQueueIntegrityIssues(hierarchy));
+                for (int i = 0; i < wars.Wars.Count; i++)
+                {
+                    PrototypeWarRecord war = wars.Wars[i];
+                    if (war == null || !war.isActive) continue;
+                    if (!hierarchy.IsSovereign(war.attackerId) ||
+                        !hierarchy.IsSovereign(war.defenderId) ||
+                        hierarchy.AreInSameRealm(war.attackerId, war.defenderId))
+                        issues.Add("Active war " + i +
+                            " has a non-sovereign signatory or two signatories in the same realm.");
+                }
+            }
+
+            if (diplomacy != null)
+            {
+                issues.AddRange(diplomacy.GetIntegrityIssues(hierarchy));
+                int safeTurn = currentTurn < 0 ? 0 : currentTurn;
+                for (int i = 0; i < diplomacy.Relations.Count; i++)
+                {
+                    PrototypeDiplomacyRelation relation = diplomacy.Relations[i];
+                    if (relation == null || relation.treaty == PrototypeTreatyType.None ||
+                        relation.endTurn <= safeTurn) continue;
+                    if (!hierarchy.IsSovereign(relation.factionA) ||
+                        !hierarchy.IsSovereign(relation.factionB) ||
+                        hierarchy.AreInSameRealm(relation.factionA, relation.factionB))
+                        issues.Add("Active treaty " + i +
+                            " has a non-sovereign signatory or signatories in the same realm.");
+                }
+            }
+
+            if (armies != null)
+            {
+                if (territory == null)
+                    issues.Add("Campaign armies cannot be validated without territory.");
+                else issues.AddRange(armies.GetArmyIntegrityIssues(hierarchy, territory));
+            }
+            return issues;
+        }
+
         public static List<string> ReconcileWarDiplomacy(
             PrototypeFactionHierarchy hierarchy, PrototypeWarSystem wars,
             PrototypeDiplomacySystem diplomacy, int currentTurn)
