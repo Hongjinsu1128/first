@@ -325,7 +325,10 @@ namespace Eldoria.WorldPrototype
                     for (int i = 0; i < peaceDiplomacyChanges.Count; i++)
                         RecordCampaignEvent(peaceDiplomacyChanges[i]);
                     territoryChanged = true;
-                    campaignArmySystem.ReconcilePositions(territoryWorld);
+                    // Peace can promote a queued sovereign front or invalidate the
+                    // previous target. Reconcile political orders immediately so
+                    // army markers and the next simulation phase share one state.
+                    ReconcileCampaignArmyPolitics();
                 }
                 ReconcileEliminatedAiFactions();
                 if (campaignBattles.Count > 0 || playerBattles.Count > 0 || aiPeace.Count > 0)
