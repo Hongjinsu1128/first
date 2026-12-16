@@ -898,7 +898,7 @@ namespace Eldoria
             return false;
         }
 
-        public bool TryTransferBorderTile(string fromFactionId, string toFactionId, int x, int z)
+        public bool CanTransferBorderTile(string fromFactionId, string toFactionId, int x, int z)
         {
             if (string.IsNullOrEmpty(fromFactionId) || string.IsNullOrEmpty(toFactionId) ||
                 fromFactionId == toFactionId || IsFactionEliminated(fromFactionId) ||
@@ -910,20 +910,26 @@ namespace Eldoria
             if (CountOwnedTiles(fromFactionId) <= 1 || CountOwnedTiles(toFactionId) < 1 ||
                 CountOwnedCardinalNeighbors(x, z, toFactionId) == 0) return false;
 
+            // Temporarily evaluate the proposed owner change, then restore the tile.
+            // No garrison, loyalty, heirloom, or turn data is modified by this query.
+            tile.ownerFactionId = toFactionId;
+            bool connected = HasConnectedOwnership(fromFactionId) &&
+                HasConnectedOwnership(toFactionId);
+            tile.ownerFactionId = fromFactionId;
+            return connected;
+        }
+
+        public bool TryTransferBorderTile(string fromFactionId, string toFactionId, int x, int z)
+        {
+            if (!CanTransferBorderTile(fromFactionId, toFactionId, x, z)) return false;
+            PrototypeTerritoryTile tile = GetTile(x, z);
             tile.ownerFactionId = toFactionId;
             if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = toFactionId;
             if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = toFactionId;
-            if (HasConnectedOwnership(fromFactionId) && HasConnectedOwnership(toFactionId))
-            {
-                tile.garrisonSpearmen = 0;
-                tile.garrisonArchers = 0;
-                tile.loyalty = 100;
-                return true;
-            }
-            tile.ownerFactionId = fromFactionId;
-            if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = fromFactionId;
-            if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = fromFactionId;
-            return false;
+            tile.garrisonSpearmen = 0;
+            tile.garrisonArchers = 0;
+            tile.loyalty = 100;
+            return true;
         }
 
         public bool TryCaptureCapital(string fromFactionId, string toFactionId, int x, int z,
