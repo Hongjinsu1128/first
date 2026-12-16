@@ -55,35 +55,81 @@ namespace Eldoria
                         " became independent after its overlord's sovereign line ended.");
             }
 
-            var concludedWars = new List<PrototypeWarRecord>();
+            if (wars != null)
+            {
+                wars.ConcludeWarsForEliminatedFaction(factionId, currentTurn);
+                events.AddRange(wars.ReconcileSovereignWars(hierarchy, currentTurn));
+            }
+            events.AddRange(ReconcileWarDiplomacy(hierarchy, wars, diplomacy, currentTurn));
+            if (armies != null) armies.RemoveArmy(factionId);
+
+            reason = "Territorial, political, war, diplomatic and army state finalized.";
+            return true;
+        }
+
+        public static bool TryReleaseVassal(
+            PrototypeFactionHierarchy hierarchy, PrototypeWarSystem wars,
+            PrototypeDiplomacySystem diplomacy, string overlordId, string vassalId,
+            int currentTurn, out List<string> events, out string reason)
+        {
+            events = new List<string>();
+            reason = string.Empty;
+            PrototypeFaction overlord = hierarchy == null ? null : hierarchy.Find(overlordId);
+            PrototypeFaction vassal = hierarchy == null ? null : hierarchy.Find(vassalId);
+            if (overlord == null || vassal == null || overlord.isEliminated ||
+                vassal.isEliminated || vassal.overlordId != overlordId)
+            {
+                reason = "The requested direct vassal relationship does not exist.";
+                return false;
+            }
+            if (!hierarchy.ReleaseVassal(overlordId, vassalId))
+            {
+                reason = "The political hierarchy rejected the release.";
+                return false;
+            }
+            events.Add(vassalId + " regained independence from " + overlordId + ".");
+            if (wars != null) events.AddRange(wars.ReconcileSovereignWars(hierarchy, currentTurn));
+            events.AddRange(ReconcileWarDiplomacy(hierarchy, wars, diplomacy, currentTurn));
+            reason = "Vassalage, sovereign war status and diplomatic relations reconciled.";
+            return true;
+        }
+
+        public static List<string> ReconcileWarDiplomacy(
+            PrototypeFactionHierarchy hierarchy, PrototypeWarSystem wars,
+            PrototypeDiplomacySystem diplomacy, int currentTurn)
+        {
+            var events = new List<string>();
+            if (hierarchy == null || diplomacy == null) return events;
+            int safeTurn = currentTurn < 0 ? 0 : currentTurn;
             if (wars != null)
             {
                 for (int i = 0; i < wars.Wars.Count; i++)
                 {
                     PrototypeWarRecord war = wars.Wars[i];
-                    if (war != null && war.isActive &&
-                        (war.attackerId == factionId || war.defenderId == factionId))
-                        concludedWars.Add(war);
+                    if (war == null || war.isActive || war.endedTurn != safeTurn ||
+                        war.outcome == PrototypeWarOutcome.Ongoing) continue;
+                    PrototypeFaction attacker = hierarchy.Find(war.attackerId);
+                    PrototypeFaction defender = hierarchy.Find(war.defenderId);
+                    if (attacker == null || defender == null ||
+                        attacker.isEliminated || defender.isEliminated) continue;
+                    bool alreadyRecorded = false;
+                    for (int r = 0; r < diplomacy.Relations.Count; r++)
+                    {
+                        PrototypeDiplomacyRelation relation = diplomacy.Relations[r];
+                        if (relation == null || relation.lastWarConclusionTurn != safeTurn) continue;
+                        bool samePair =
+                            (relation.factionA == war.attackerId && relation.factionB == war.defenderId) ||
+                            (relation.factionA == war.defenderId && relation.factionB == war.attackerId);
+                        if (samePair) { alreadyRecorded = true; break; }
+                    }
+                    if (alreadyRecorded) continue;
+                    events.Add(diplomacy.RecordWarConclusion(
+                        war.attackerId, war.defenderId, war.battleCount,
+                        war.outcome == PrototypeWarOutcome.WhitePeace, safeTurn));
                 }
-                wars.ConcludeWarsForEliminatedFaction(factionId, currentTurn);
-                for (int i = 0; i < concludedWars.Count; i++)
-                {
-                    PrototypeWarRecord war = concludedWars[i];
-                    if (diplomacy != null)
-                        events.Add(diplomacy.RecordWarConclusion(
-                            war.attackerId, war.defenderId, war.battleCount, false, currentTurn));
-                }
-                List<string> sovereignChanges =
-                    wars.ReconcileSovereignWars(hierarchy, currentTurn);
-                events.AddRange(sovereignChanges);
             }
-
-            if (diplomacy != null)
-                events.AddRange(diplomacy.ReconcilePoliticalRelations(hierarchy, currentTurn));
-            if (armies != null) armies.RemoveArmy(factionId);
-
-            reason = "Territorial, political, war, diplomatic and army state finalized.";
-            return true;
+            events.AddRange(diplomacy.ReconcilePoliticalRelations(hierarchy, safeTurn));
+            return events;
         }
     }
 }
