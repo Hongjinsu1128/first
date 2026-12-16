@@ -162,8 +162,9 @@ namespace Eldoria.Editor
             var playerWarAi = new PrototypeAiNationSimulation();
             playerWarAi.Initialize(playerWarHierarchy);
             var playerWarSystem = new PrototypeWarSystem();
+            string playerWarReason;
             bool playerWarDeclared = playerWarWorldReady && playerWarSystem.DeclareWar(
-                playerWarHierarchy, playerWarTerritory, "PLAYER", "AI_001", 0, out reason);
+                playerWarHierarchy, playerWarTerritory, "PLAYER", "AI_001", 0, out playerWarReason);
             var playerWarArmies = new PrototypeCampaignArmySystem();
             if (playerWarWorldReady) playerWarArmies.Initialize(playerWarHierarchy, playerWarTerritory);
             PrototypeCampaignArmyState playerWarDefender = playerWarArmies.FindArmy("AI_001");
