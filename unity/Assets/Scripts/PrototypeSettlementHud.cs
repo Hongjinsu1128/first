@@ -379,22 +379,8 @@ namespace Eldoria.WorldPrototype
             }
             GUI.enabled = true;
 
-            float speedTop = top + 462f;
-            GUI.Label(new Rect(x1, speedTop + 2f, 58f, 24f), "TIME", bodyStyle);
-            float speedWidth = (panelWidth - 92f) / 3f;
-            float speedX = x1 + 62f;
-            float[] speeds = { 60f, 30f, 15f };
-            string[] speedLabels = { "1x", "2x", "4x" };
-            for (int i = 0; i < speeds.Length; i++)
-            {
-                bool selected = Mathf.Approximately(world.prototypeHourSeconds, speeds[i]);
-                GUI.enabled = world.IsCampaignRunning() || Time.timeScale == 0f;
-                if (GUI.Button(new Rect(speedX + i * (speedWidth + 4f), speedTop,
-                    speedWidth, 26f), selected ? "[" + speedLabels[i] + "]" : speedLabels[i],
-                    campaignControlStyle))
-                    world.prototypeHourSeconds = speeds[i];
-            }
-            GUI.enabled = true;
+            GUI.Label(new Rect(x1, top + 462f, panelWidth - 24f, 22f),
+                "Select map tiles to target diplomacy, move armies and manage holdings.", bodyStyle);
         }
     }
 }
