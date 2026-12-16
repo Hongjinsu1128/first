@@ -273,8 +273,8 @@ namespace Eldoria
                       primaryWar.defenderId == army.targetFactionId) ||
                      (primaryWar.defenderId == army.factionId &&
                       primaryWar.attackerId == army.targetFactionId));
-                if (isPrimaryWarTarget && army.targetFactionId == "PLAYER" &&
-                    wars.GetActiveWarForFaction(hierarchy, "PLAYER") != primaryWar)
+                if (isPrimaryWarTarget &&
+                    wars.GetActiveWarForFaction(hierarchy, army.targetFactionId) != primaryWar)
                     isPrimaryWarTarget = false;
                 // Queued wars remain active in the diplomacy ledger, but armies may
                 // only march on the primary front of both sovereigns.
