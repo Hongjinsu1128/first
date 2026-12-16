@@ -771,6 +771,22 @@ namespace Eldoria
             return true;
         }
 
+        /// <summary>
+        /// Applies the campaign recovery window after the player defeats an AI field army.
+        /// Player-controlled encounters bypass the AI-vs-AI battle loop, so they must
+        /// explicitly record the same cooldown and battle turn here.
+        /// </summary>
+        public void RecordPlayerBattleResult(string factionId, float lossRatio, int currentTurn)
+        {
+            PrototypeCampaignArmyState army = FindArmy(factionId);
+            if (army == null) return;
+            int safeTurn = Mathf.Max(0, currentTurn);
+            army.order = PrototypeCampaignArmyOrder.Regroup;
+            army.lastBattleTurn = safeTurn;
+            army.cooldownUntilTurn = Mathf.Max(army.cooldownUntilTurn,
+                AddCampaignTurns(safeTurn, GetPostBattleRecoveryCooldown(lossRatio, 0)));
+        }
+
         private static int GetPostBattleRecoveryCooldown(float lossRatio, int siegeDamage)
         {
             int casualtyRecovery = Mathf.CeilToInt(Mathf.Clamp01(lossRatio) * 4f);
