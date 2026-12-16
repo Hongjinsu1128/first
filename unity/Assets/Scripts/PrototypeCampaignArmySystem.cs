@@ -273,8 +273,11 @@ namespace Eldoria
                       primaryWar.defenderId == army.targetFactionId) ||
                      (primaryWar.defenderId == army.factionId &&
                       primaryWar.attackerId == army.targetFactionId));
+                if (isPrimaryWarTarget && army.targetFactionId == "PLAYER" &&
+                    wars.GetActiveWarForFaction(hierarchy, "PLAYER") != primaryWar)
+                    isPrimaryWarTarget = false;
                 // Queued wars remain active in the diplomacy ledger, but armies may
-                // only march on the realm's current primary front.
+                // only march on the primary front of both sovereigns.
                 if (isPrimaryWarTarget) continue;
 
                 army.targetFactionId = string.Empty;
@@ -655,7 +658,8 @@ namespace Eldoria
             {
                 PrototypeWarRecord war = wars.Wars[i];
                 if (war == null || !war.isActive || war.defenderId != "PLAYER") continue;
-                if (wars.GetActiveWarForFaction(hierarchy, war.attackerId) != war) continue;
+                if (wars.GetActiveWarForFaction(hierarchy, war.attackerId) != war ||
+                    wars.GetActiveWarForFaction(hierarchy, "PLAYER") != war) continue;
                 PrototypeFaction attackerFaction = hierarchy.Find(war.attackerId);
                 if (attackerFaction == null || attackerFaction.isPlayer || attackerFaction.isEliminated) continue;
                 PrototypeCampaignArmyState attackerArmy = FindArmy(war.attackerId);
