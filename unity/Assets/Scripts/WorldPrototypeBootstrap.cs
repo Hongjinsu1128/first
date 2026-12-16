@@ -277,6 +277,12 @@ namespace Eldoria.WorldPrototype
                             (battle.territoryCaptured ? " and captured a holding." : " at the frontier."));
                     }
                 }
+                // A player-declared war must draw the AI sovereign's field army
+                // toward the threatened frontier; otherwise only static garrisons
+                // answer the player's attacks.
+                campaignArmySystem.MobilizeAgainstPlayer(factionHierarchy, territoryWorld,
+                    aiNationSimulation.Nations, warSystem, territoryWorld.turn);
+
                 int playerTileX = playerArmy == null ? 0 :
                     Mathf.Clamp(Mathf.FloorToInt(playerArmy.transform.position.x / Mathf.Max(0.2f, cellSize)), 0, territoryWorld.width - 1);
                 int playerTileZ = playerArmy == null ? 0 :
