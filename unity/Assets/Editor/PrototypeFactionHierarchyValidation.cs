@@ -63,6 +63,30 @@ namespace Eldoria.Editor
                 hierarchy.Find("AI_001").vassalTerms.discontent == 48,
                 "Hourly governance applies the restless-state tribute multiplier and persists discontent");
             Check(hierarchy.Factions.Count == 50, "Vassalage does not create or delete factions");
+            PrototypeFaction successionTarget = hierarchy.Find("AI_002");
+            string originalFactionId = successionTarget.factionId;
+            string originalOverlordId = successionTarget.overlordId;
+            int originalSettlements = successionTarget.controlledSettlements;
+            string firstRulerId = successionTarget.rulerId;
+            string successionReason;
+            bool rulerSucceeded = hierarchy.TryReplaceRuler("AI_002", "AI_002_RULER_002", out successionReason);
+            Check(rulerSucceeded && successionTarget.factionId == originalFactionId &&
+                successionTarget.rulerId == "AI_002_RULER_002" && successionTarget.reignNumber == 2 &&
+                successionTarget.previousRulerIds.Count == 1 &&
+                successionTarget.previousRulerIds[0] == firstRulerId &&
+                successionTarget.overlordId == originalOverlordId &&
+                successionTarget.controlledSettlements == originalSettlements,
+                "Ruler succession changes the ruler identity while preserving faction, liege and holdings");
+            Check(!hierarchy.TryReplaceRuler("AI_002", firstRulerId, out successionReason) &&
+                !hierarchy.TryReplaceRuler("AI_002", "AI_002_RULER_002", out successionReason),
+                "Ruler succession rejects restoring a former ruler or repeating the current ruler");
+            var restoredRulerSuccession = new PrototypeFactionHierarchy();
+            Check(restoredRulerSuccession.Restore(hierarchy.CreateSaveCopy()) &&
+                restoredRulerSuccession.Find("AI_002").rulerId == "AI_002_RULER_002" &&
+                restoredRulerSuccession.Find("AI_002").reignNumber == 2 &&
+                restoredRulerSuccession.Find("AI_002").previousRulerIds.Count == 1 &&
+                restoredRulerSuccession.GetIntegrityIssues().Count == 0,
+                "Ruler identity and reign history survive save/restore without sharing mutable history");
             Check(!hierarchy.TryAcceptVassal("PLAYER", "AI_001", relation, out score, out reason),
                 "Already-subordinate faction cannot be accepted twice");
             Check(hierarchy.ReleaseVassal("PLAYER", "AI_001") && hierarchy.Find("AI_001").IsIndependent &&
