@@ -412,18 +412,23 @@ namespace Eldoria.WorldPrototype
             enemy.buildingLevel = Mathf.Max(0, enemy.buildingLevel - result.buildingDamage);
             enemy.loyalty = Mathf.Clamp(enemy.loyalty + result.loyaltyDelta, 0, 100);
             enemy.defeated = enemy.force.Total <= 0;
+            bool territoryCaptured = false;
             if (result.captured)
             {
-                enemy.captured = true;
-                enemy.name = "Captured Outpost";
-                enemy.SetCapturedAppearance();
-                if (worldBootstrap != null)
-                {
+                // Do not visually mark an outpost as captured unless its actual
+                // territory tile was transferred by the campaign ownership rules.
+                territoryCaptured = worldBootstrap == null ||
                     worldBootstrap.TryCaptureEnemyTerritory(enemy.factionId, enemy.transform.position);
+                if (territoryCaptured)
+                {
+                    enemy.captured = true;
+                    enemy.name = "Captured Outpost";
+                    enemy.SetCapturedAppearance();
                 }
             }
 
-            string captureText = result.captured ? " | OUTPOST CAPTURED" : "";
+            string captureText = territoryCaptured ? " | OUTPOST CAPTURED" :
+                result.captured ? " | GARRISON DEFEATED; TERRITORY NOT TRANSFERRED" : "";
             status = selectedCommand.ToUpperInvariant() + ": " + result.winner +
                      " | Our losses " + result.attackerLoss.ToString("P0") +
                      " | Enemy losses " + result.defenderLoss.ToString("P0") + captureText;
