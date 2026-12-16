@@ -784,7 +784,7 @@ namespace Eldoria
             List<string> transitionEvents;
             bool submitted = PrototypePoliticalTransitionSystem.TryAcceptDefeatedVassal(
                 hierarchy, wars, diplomacy, winnerId, loserId, Mathf.Abs(war.warScore),
-                territory.AreFactionsAdjacent(winnerId, loserId), currentTurn,
+                HasSharedRealmFrontier(hierarchy, territory, winnerId, loserId), currentTurn,
                 out submissionScore, out transitionEvents, out submissionReason);
             return submitted
                 ? loserId + " submitted as a vassal of " + winnerId +
