@@ -343,6 +343,7 @@ namespace Eldoria.Editor
                 reconstructionHierarchy.Find("AI_049").reignNumber == 2 &&
                 reconstructionWorld.CountOwnedTiles("AI_049") == 4 &&
                 reconstructionWorld.CountOwnedSettlements("AI_049") == 1 &&
+                FindSettlement(reconstructionWorld, "SURVIVING_HISTORIC_SETTLEMENT_AI_049") != null &&
                 reconstructionWorld.HasValidTerritoryOwnership(),
                 "Eliminated faction reconstructs only from a connected neutral enclave with surviving historical legitimacy");
             Check(!reconstructionWorld.IsFactionEliminated("AI_049") &&
