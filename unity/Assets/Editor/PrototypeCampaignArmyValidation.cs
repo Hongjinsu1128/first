@@ -188,10 +188,15 @@ namespace Eldoria.Editor
             {
                 playerWarDefender.tileX = playerWarCapital.x;
                 playerWarDefender.tileZ = playerWarCapital.z;
-                playerWarDefender.cooldownUntilTurn = 10;
+                playerWarArmies.RecordPlayerBattleResult("AI_001", 0.5f, 2);
+                int recoveryTurn = playerWarDefender.cooldownUntilTurn;
+                bool battleRecorded = playerWarDefender.lastBattleTurn == 2 &&
+                    playerWarDefender.order == PrototypeCampaignArmyOrder.Regroup &&
+                    recoveryTurn > 2;
                 playerWarArmies.MobilizeAgainstPlayer(playerWarHierarchy, playerWarTerritory,
-                    playerWarAi.Nations, playerWarSystem, 2);
-                recoveryRespected = playerWarDefender.tileX == playerWarCapital.x &&
+                    playerWarAi.Nations, playerWarSystem, 3);
+                recoveryRespected = battleRecorded &&
+                    playerWarDefender.tileX == playerWarCapital.x &&
                     playerWarDefender.tileZ == playerWarCapital.z &&
                     playerWarDefender.order == PrototypeCampaignArmyOrder.Regroup;
             }
