@@ -254,7 +254,7 @@ namespace Eldoria.WorldPrototype
             float panelWidth = Mathf.Min(350f, width - 32f);
             float left = width - panelWidth - 16f;
             const float top = 68f;
-            const float panelHeight = 474f;
+            const float panelHeight = 492f;
             GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
             GUI.Label(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
                 "REALM COMMAND", titleStyle);
@@ -268,7 +268,6 @@ namespace Eldoria.WorldPrototype
                 target.IsIndependent;
             bool atWar = targetIsForeign && world.IsPlayerAtWarWith(targetId);
             bool directVassal = target != null && target.overlordId == "PLAYER";
-            bool playerIsVassal = player != null && !string.IsNullOrEmpty(player.overlordId);
             GUI.Label(new Rect(left + 12f, top + 34f, panelWidth - 24f, 42f),
                 "TARGET  " + (string.IsNullOrEmpty(targetId) ? "Select a territory" : targetId) +
                 (target == null ? string.Empty : "  /  " + target.rank +
@@ -316,13 +315,20 @@ namespace Eldoria.WorldPrototype
             }
 
             y += 38f;
-            GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar;
-            if (GUI.Button(new Rect(x1, y, buttonWidth, 32f), "NON-AGGRESSION", campaignControlStyle))
+            bool playerIsVassal = player != null && !string.IsNullOrEmpty(player.overlordId);
+            GUI.enabled = world.IsCampaignRunning() &&
+                (playerIsVassal || (targetIsForeign && !atWar));
+            if (GUI.Button(new Rect(x1, y, buttonWidth, 32f),
+                playerIsVassal ? "DECLARE INDEPENDENCE" : "NON-AGGRESSION", campaignControlStyle))
             {
                 string reason;
-                bool ok = world.TryPlayerOfferTreaty(targetId, PrototypeTreatyType.NonAggression, out reason);
-                feedback = ok ? "Non-aggression treaty: " + targetId + "." : reason;
+                bool ok = playerIsVassal
+                    ? world.TryPlayerDeclareIndependence(out reason)
+                    : world.TryPlayerOfferTreaty(targetId, PrototypeTreatyType.NonAggression, out reason);
+                feedback = ok ? (playerIsVassal ? "Independence declared." :
+                    "Non-aggression treaty: " + targetId + ".") : reason;
             }
+            GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar;
             if (GUI.Button(new Rect(x2, y, buttonWidth, 32f), "TRADE PACT", campaignControlStyle))
             {
                 string reason;
@@ -361,7 +367,7 @@ namespace Eldoria.WorldPrototype
             {
                 string reason;
                 bool ok = world.TryEstablishPlayerSettlement(out reason);
-                feedback = ok ? reason : reason;
+                feedback = reason;
             }
             y += 34f;
             GUI.enabled = world.IsCampaignRunning() && world.IsPlayerRealmFaction(targetId);
