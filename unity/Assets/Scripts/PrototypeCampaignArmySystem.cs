@@ -238,20 +238,16 @@ namespace Eldoria
                 bool validTarget = hierarchy.IsSovereign(army.factionId) &&
                     hierarchy.IsSovereign(army.targetFactionId) &&
                     !hierarchy.AreInSameRealm(army.factionId, army.targetFactionId);
-                bool activePairWar = false;
-                if (validTarget && wars != null)
-                {
-                    for (int warIndex = 0; warIndex < wars.Wars.Count; warIndex++)
-                    {
-                        PrototypeWarRecord war = wars.Wars[warIndex];
-                        if (war == null || !war.isActive) continue;
-                        bool samePair =
-                            (war.attackerId == army.factionId && war.defenderId == army.targetFactionId) ||
-                            (war.defenderId == army.factionId && war.attackerId == army.targetFactionId);
-                        if (samePair) { activePairWar = true; break; }
-                    }
-                }
-                if (activePairWar) continue;
+                PrototypeWarRecord primaryWar = validTarget && wars != null
+                    ? wars.GetActiveWarForFaction(hierarchy, army.factionId) : null;
+                bool isPrimaryWarTarget = primaryWar != null &&
+                    ((primaryWar.attackerId == army.factionId &&
+                      primaryWar.defenderId == army.targetFactionId) ||
+                     (primaryWar.defenderId == army.factionId &&
+                      primaryWar.attackerId == army.targetFactionId));
+                // Queued wars remain active in the diplomacy ledger, but armies may
+                // only march on the realm's current primary front.
+                if (isPrimaryWarTarget) continue;
 
                 army.targetFactionId = string.Empty;
                 army.order = PrototypeCampaignArmyOrder.Defend;
