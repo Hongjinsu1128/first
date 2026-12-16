@@ -68,6 +68,47 @@ namespace Eldoria
         }
 
         /// <summary>
+        /// Restores a historically eliminated faction from a legitimate neutral enclave.
+        /// Both territory and political identity must be eligible before either is changed.
+        /// </summary>
+        public static bool TryReconstructFaction(PrototypeFactionHierarchy hierarchy,
+            PrototypeTerritoryWorld territory, string factionId, string successorRulerId,
+            int currentTurn, out List<string> events, out string reason)
+        {
+            events = new List<string>();
+            reason = string.Empty;
+            PrototypeFaction faction = hierarchy == null ? null : hierarchy.Find(factionId);
+            if (faction == null || territory == null || !faction.isEliminated ||
+                !territory.IsFactionEliminated(factionId) ||
+                !hierarchy.CanReestablishEliminatedFaction(factionId, successorRulerId))
+            {
+                reason = "Reconstruction requires an eliminated faction, an unused successor identity and a matching territorial record.";
+                return false;
+            }
+            List<PrototypeTerritoryTile> reclaimed;
+            if (!territory.TryReconstructEliminatedFaction(factionId, currentTurn, out reclaimed))
+            {
+                reason = "No connected four-tile neutral enclave with surviving settlement or family legitimacy is available.";
+                return false;
+            }
+            int settlements = territory.CountOwnedSettlements(factionId);
+            int regions = territory.CountOwnedRegions(factionId);
+            int familyHeirlooms = territory.CountOwnedFamilyHeirlooms(factionId);
+            int imperialHeirlooms = territory.CountOwnedImperialHeirlooms(factionId);
+            if (!hierarchy.TryReestablishEliminatedFaction(factionId, successorRulerId,
+                settlements, regions, 0, familyHeirlooms, imperialHeirlooms))
+            {
+                reason = "Political hierarchy rejected the reconstruction after territorial validation.";
+                return false;
+            }
+            events.Add(factionId + " was reconstructed around a surviving settlement or family legacy.");
+            events.Add("A new ruler assumed the historic faction identity; " + reclaimed.Count +
+                " neutral tiles were reclaimed without displacing another realm.");
+            reason = "Faction reconstruction completed with connected territory and a new sovereign ruler.";
+            return true;
+        }
+
+        /// <summary>
         /// Establishes vassalage and reconciles sovereign-only war and diplomacy state
         /// as one political transition. All callers use the hierarchy's canonical
         /// acceptance calculation; no caller may assign overlordId directly.
