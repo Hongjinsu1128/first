@@ -333,11 +333,14 @@ namespace Eldoria
         public static bool HasSharedRealmFrontier(PrototypeFactionHierarchy hierarchy,
             PrototypeTerritoryWorld territory, string factionA, string factionB)
         {
-            return hierarchy != null && territory != null &&
-                !string.IsNullOrEmpty(factionA) && !string.IsNullOrEmpty(factionB) &&
-                hierarchy.GetPoliticalRoot(factionA) != hierarchy.GetPoliticalRoot(factionB) &&
-                CountSharedRealmBorderTiles(hierarchy, territory,
-                    hierarchy.GetPoliticalRoot(factionA), hierarchy.GetPoliticalRoot(factionB)) > 0;
+            if (hierarchy == null || territory == null ||
+                string.IsNullOrEmpty(factionA) || string.IsNullOrEmpty(factionB))
+                return false;
+            string rootA = hierarchy.GetPoliticalRoot(factionA);
+            string rootB = hierarchy.GetPoliticalRoot(factionB);
+            return !string.IsNullOrEmpty(rootA) && !string.IsNullOrEmpty(rootB) &&
+                rootA != rootB &&
+                CountSharedRealmBorderTiles(hierarchy, territory, rootA, rootB) > 0;
         }
 
         private static int CountSharedRealmBorderTiles(PrototypeFactionHierarchy hierarchy,
