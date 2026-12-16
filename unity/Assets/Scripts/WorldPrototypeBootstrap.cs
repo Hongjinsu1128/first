@@ -909,7 +909,8 @@ namespace Eldoria.WorldPrototype
         public PrototypeForce GetCampaignArmyForceSnapshot(string factionId, int tileX, int tileZ)
         {
             if (campaignArmySystem == null || aiNationSimulation == null ||
-                factionHierarchy == null || string.IsNullOrEmpty(factionId)) return null;
+                factionHierarchy == null || territoryWorld == null ||
+                string.IsNullOrEmpty(factionId)) return null;
             // Field armies belong to sovereign roots, while frontline tiles may be
             // held by a vassal. Resolve the political owner before looking up the army.
             if (!campaignArmySystem.IsArmyAvailableForBattle(factionHierarchy,
