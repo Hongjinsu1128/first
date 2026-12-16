@@ -916,7 +916,7 @@ namespace Eldoria.WorldPrototype
                 factionHierarchy, factionId);
             if (army == null) return null;
             string sovereignId = army.factionId;
-            if (army == null || Mathf.Abs(army.tileX - tileX) + Mathf.Abs(army.tileZ - tileZ) > 1) return null;
+            if (Mathf.Abs(army.tileX - tileX) + Mathf.Abs(army.tileZ - tileZ) > 1) return null;
             return aiNationSimulation.GetForceSnapshot(sovereignId);
         }
 
