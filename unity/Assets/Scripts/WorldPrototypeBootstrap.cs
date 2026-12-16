@@ -311,7 +311,7 @@ namespace Eldoria.WorldPrototype
                         (battle.territoryCaptured ? " and seized a tile." : "."));
                     if (battle.territoryCaptured) territoryChanged = true;
                 }
-                List<string> aiPeace = warSystem.EvaluateAiPeace(factionHierarchy, territoryWorld, territoryWorld.turn);
+                List<string> aiPeace = warSystem.EvaluateAiPeace(factionHierarchy, territoryWorld, territoryWorld.turn, diplomacySystem);
                 if (aiPeace.Count > 0)
                 {
                     for (int i = 0; i < aiPeace.Count; i++) RecordCampaignEvent(aiPeace[i]);
