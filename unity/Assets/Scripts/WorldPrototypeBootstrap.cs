@@ -1766,7 +1766,8 @@ namespace Eldoria.WorldPrototype
             }
             List<string> integrityIssues = PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
                 factionHierarchy, territoryWorld, warSystem, diplomacySystem,
-                campaignArmySystem, territoryWorld.turn);
+                campaignArmySystem, territoryWorld.turn,
+                campaignEndgame.outcome == PrototypeCampaignOutcome.Defeat);
             if (integrityIssues.Count > 0)
             {
                 int reportCount = Mathf.Min(4, integrityIssues.Count);
@@ -2299,9 +2300,11 @@ namespace Eldoria.WorldPrototype
                 if (!candidateArmies.Restore(save.campaignArmies, candidateHierarchy, candidateTerritory))
                     return false;
             }
+            bool terminalDefeat = save.campaignEndgame != null &&
+                save.campaignEndgame.outcome == PrototypeCampaignOutcome.Defeat;
             if (PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
                 candidateHierarchy, candidateTerritory, candidateWars, candidateDiplomacy,
-                candidateArmies, candidateTerritory.turn).Count > 0)
+                candidateArmies, candidateTerritory.turn, terminalDefeat).Count > 0)
                 return false;
             return true;
         }
