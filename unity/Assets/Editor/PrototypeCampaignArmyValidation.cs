@@ -183,6 +183,31 @@ namespace Eldoria.Editor
             }
             Check(playerWarMobilized,
                 "An AI sovereign mobilizes its field army to a legal frontier when the player declares war");
+            bool vassalOwnedFrontUsesSovereignArmy = false;
+            bool vassalBattleUpdatesRealmWarScore = false;
+            if (playerWarDeclared && playerWarDefender != null)
+            {
+                PrototypeFaction enemyVassal = playerWarHierarchy.Find("AI_002");
+                if (enemyVassal != null)
+                {
+                    enemyVassal.overlordId = "AI_001";
+                    PrototypeCampaignArmyState resolvedArmy =
+                        playerWarArmies.FindArmyForPoliticalFaction(playerWarHierarchy, "AI_002");
+                    PrototypeWarRecord playerRealmWar =
+                        playerWarSystem.GetActiveWar("PLAYER", "AI_001");
+                    int scoreBeforeVassalBattle = playerRealmWar == null ? int.MinValue : playerRealmWar.warScore;
+                    bool scoreUpdated = playerWarSystem.AddRealmWarScore(
+                        playerWarHierarchy, "PLAYER", "AI_002", 7);
+                    vassalOwnedFrontUsesSovereignArmy = resolvedArmy == playerWarDefender;
+                    vassalBattleUpdatesRealmWarScore = scoreUpdated && playerRealmWar != null &&
+                        playerRealmWar.warScore == scoreBeforeVassalBattle + 7;
+                    enemyVassal.overlordId = string.Empty;
+                }
+            }
+            Check(vassalOwnedFrontUsesSovereignArmy,
+                "Battles on enemy-vassal territory resolve against the sovereign field army");
+            Check(vassalBattleUpdatesRealmWarScore,
+                "Battles against enemy vassals award war score to the sovereign realm");
 
             // A player may declare several wars, but only the oldest deterministic
             // primary front may mobilize an AI army or accept player tile attacks.
