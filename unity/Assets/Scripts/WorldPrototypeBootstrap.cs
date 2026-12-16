@@ -478,8 +478,22 @@ namespace Eldoria.WorldPrototype
             {
                 player.vassalTerms.powerRatio = overlordPower / (float)playerPower;
                 player.vassalTerms.overlordPrestigeHigher = overlordFaction.prestige > player.prestige;
-                player.vassalTerms.isAdjacent = territoryWorld != null &&
-                    territoryWorld.AreFactionsAdjacent(overlordId, "PLAYER");
+                bool adjacentToOverlordRealm = false;
+                if (territoryWorld != null)
+                {
+                    List<PrototypeFaction> overlordRealm = factionHierarchy.GetRealmMembers(overlordId);
+                    for (int i = 0; i < overlordRealm.Count; i++)
+                    {
+                        PrototypeFaction member = overlordRealm[i];
+                        if (member == null || member.factionId == "PLAYER") continue;
+                        if (territoryWorld.AreFactionsAdjacent("PLAYER", member.factionId))
+                        {
+                            adjacentToOverlordRealm = true;
+                            break;
+                        }
+                    }
+                }
+                player.vassalTerms.isAdjacent = adjacentToOverlordRealm;
                 player.vassalTerms.sharesEnemy = warSystem != null &&
                     warSystem.SharesActiveEnemy(overlordId, "PLAYER");
                 player.vassalTerms.warPressure = warSystem != null &&
