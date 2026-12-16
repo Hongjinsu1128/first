@@ -534,7 +534,7 @@ namespace Eldoria
             return true;
         }
 
-        public List<string> GetIntegrityIssues()
+        public List<string> GetIntegrityIssues(bool allowEliminatedPlayer = false)
         {
             var issues = new List<string>();
             var ids = new HashSet<string>();
@@ -560,7 +560,7 @@ namespace Eldoria
                 if (faction.isPlayer)
                 {
                     playerCount++;
-                    if (faction.factionId != "PLAYER" || faction.isEliminated)
+                    if (faction.factionId != "PLAYER" || (faction.isEliminated && !allowEliminatedPlayer))
                         issues.Add((faction.factionId ?? "<null>") + " has an invalid player identity or status.");
                 }
                 if (faction.profile == null || faction.profile.settlements < 0 ||
@@ -635,7 +635,7 @@ namespace Eldoria
                      new HashSet<string>(faction.previousRulerIds).Count != faction.previousRulerIds.Count) ||
                     faction.prestige < 0 || faction.controlledSettlements < 0 ||
                     faction.controlledRegions < 0 ||
-                    (faction.isPlayer && (faction.factionId != "PLAYER" || faction.isEliminated)))
+                    (faction.isPlayer && faction.factionId != "PLAYER"))
                     return false;
                 if (faction.profile != null &&
                     (faction.profile.settlements < 0 || faction.profile.regionsControlled < 0 ||
