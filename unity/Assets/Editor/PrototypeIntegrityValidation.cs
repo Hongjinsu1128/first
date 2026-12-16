@@ -114,6 +114,43 @@ namespace Eldoria.Editor
                 restoredLifecycleHierarchy.Find("AI_003").overlordId == "AI_002",
                 "Elimination, territorial death marker, nested vassalage and army roster survive coordinated save/restore");
 
+            var vassalTransitionHierarchy = new PrototypeFactionHierarchy();
+            Check(vassalTransitionHierarchy.Restore(hierarchy.CreateSaveCopy()),
+                "Independent-vassal transition fixture clones the starting hierarchy");
+            vassalTransitionHierarchy.SetFactionProgress("PLAYER", 3, 0, 300, 2, 0);
+            var vassalTransitionWars = new PrototypeWarSystem();
+            Check(vassalTransitionWars.Restore(new List<PrototypeWarRecord> {
+                new PrototypeWarRecord {
+                    attackerId = "PLAYER", defenderId = "AI_004",
+                    declaredTurn = 2, endedTurn = -1, isActive = true,
+                    outcome = PrototypeWarOutcome.Ongoing
+                }
+            }, vassalTransitionHierarchy), "Independent-vassal fixture includes a valid sovereign war");
+            var vassalTransitionDiplomacy = new PrototypeDiplomacySystem();
+            var vassalTerms = new PrototypeVassalRecord {
+                vassalId = "AI_004", policy = PrototypeTributePolicy.Generous,
+                discontent = 0, powerRatio = 3f, hasExistingOverlord = false,
+                overlordPrestigeHigher = true, isAdjacent = true,
+                sharesEnemy = true, warPressure = 50f
+            };
+            List<string> vassalTransitionEvents;
+            string vassalTransitionReason;
+            int vassalAcceptanceScore;
+            bool vassalTransitionCommitted =
+                PrototypePoliticalTransitionSystem.TryAcceptIndependentVassal(
+                    vassalTransitionHierarchy, vassalTransitionWars,
+                    vassalTransitionDiplomacy, "PLAYER", "AI_004", vassalTerms, 8,
+                    out vassalAcceptanceScore, out vassalTransitionEvents,
+                    out vassalTransitionReason);
+            Check(vassalTransitionCommitted &&
+                vassalTransitionHierarchy.Find("AI_004").overlordId == "PLAYER" &&
+                vassalTransitionWars.GetActiveWar("PLAYER", "AI_004") == null &&
+                vassalTransitionWars.Wars[0].outcome != PrototypeWarOutcome.Ongoing &&
+                PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
+                    vassalTransitionHierarchy, territory, vassalTransitionWars,
+                    vassalTransitionDiplomacy, null, 8).Count == 0,
+                "Canonical independent vassalization ends sovereign war and preserves cross-system integrity");
+
             var diplomacy = new PrototypeDiplomacySystem();
             Check(diplomacy.GetIntegrityIssues(hierarchy).Count == 0,
                 "Fresh diplomacy state has no invalid treaty records");
