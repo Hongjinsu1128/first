@@ -308,7 +308,19 @@ namespace Eldoria.Editor
             playerAi.Nations[0].catapults = 10;
             var playerArmySystem = new PrototypeCampaignArmySystem();
             playerArmySystem.Initialize(playerHierarchy, supportTerritory);
+            var playerStrikeTerritory = new PrototypeTerritoryWorld();
+            bool playerStrikeFrontPrepared = playerStrikeTerritory.Generate(
+                width, height, 77393, ids, land, terrain) &&
+                PrepareBorder(playerStrikeTerritory, "PLAYER", "AI_002");
+            Check(playerStrikeFrontPrepared,
+                "Player vassal-strike validation prepares a legal sovereign war frontier");
+            if (!playerStrikeFrontPrepared) return;
             var playerWars = new PrototypeWarSystem();
+            bool playerWarDeclared = playerWars.DeclareWar(
+                playerHierarchy, playerStrikeTerritory, "PLAYER", "AI_002", 0, out reason);
+            Check(playerWarDeclared,
+                "Player sovereign declares the war that authorizes vassal strike support");
+            if (!playerWarDeclared) return;
             List<PrototypeVassalDispatchRecord> playerDispatches;
             PrototypeForce playerSupport = playerArmySystem.PrepareVassalStrike(
                 playerHierarchy, playerAi.Nations, playerWars, "PLAYER", "AI_002",
@@ -403,6 +415,10 @@ namespace Eldoria.Editor
                     siegeSimulation.Nations[i].factionId == "AI_001" ? 200 : 1;
                 siegeSimulation.Nations[i].archers = 0;
                 siegeSimulation.Nations[i].cavalry = 0;
+                siegeSimulation.Nations[i].rams =
+                    siegeSimulation.Nations[i].factionId == "AI_001" ? 20 : 0;
+                siegeSimulation.Nations[i].catapults =
+                    siegeSimulation.Nations[i].factionId == "AI_001" ? 10 : 0;
             }
             var siegeWars = new PrototypeWarSystem();
             bool siegeWarDeclared = siegeWars.DeclareWar(
@@ -438,6 +454,8 @@ namespace Eldoria.Editor
             playerDefenseAi.Nations[0].spearmen = 200;
             playerDefenseAi.Nations[0].archers = 0;
             playerDefenseAi.Nations[0].cavalry = 0;
+            playerDefenseAi.Nations[0].rams = 20;
+            playerDefenseAi.Nations[0].catapults = 10;
             var playerDefenseWars = new PrototypeWarSystem();
             bool playerDefenseWarDeclared = playerDefenseWars.DeclareWar(
                 playerDefenseHierarchy, playerDefenseTerritory, "AI_001", "PLAYER", 0, out reason);
