@@ -480,9 +480,9 @@ namespace Eldoria
                 int defenderVassalCasualties = ApplyVassalStrikeLosses(defenderDispatches, nations,
                     hierarchy, combat.defenderLoss);
                 int garrisonBefore = battleTile.garrisonSpearmen + battleTile.garrisonArchers;
-                battleTile.garrisonSpearmen = Mathf.RoundToInt(
+                battleTile.garrisonSpearmen = Mathf.FloorToInt(
                     battleTile.garrisonSpearmen * (1f - combat.defenderLoss));
-                battleTile.garrisonArchers = Mathf.RoundToInt(
+                battleTile.garrisonArchers = Mathf.FloorToInt(
                     battleTile.garrisonArchers * (1f - combat.defenderLoss));
                 int siegeWallDamage = GetSiegeWallDamage(attacker);
                 int siegeBuildingDamage = GetSiegeBuildingDamage(attacker);
@@ -777,9 +777,9 @@ namespace Eldoria
                 result.attackerLoss = combat.attackerLoss;
                 result.defenderLoss = combat.defenderLoss;
 
-                playerBorder.garrisonSpearmen = Mathf.RoundToInt(
+                playerBorder.garrisonSpearmen = Mathf.FloorToInt(
                     playerBorder.garrisonSpearmen * (1f - combat.defenderLoss));
-                playerBorder.garrisonArchers = Mathf.RoundToInt(
+                playerBorder.garrisonArchers = Mathf.FloorToInt(
                     playerBorder.garrisonArchers * (1f - combat.defenderLoss));
                 int siegeWallDamage = GetSiegeWallDamage(attacker);
                 int siegeBuildingDamage = GetSiegeBuildingDamage(attacker);
@@ -1391,11 +1391,13 @@ namespace Eldoria
         private static void ApplyLoss(PrototypeAiNationState state, float ratio)
         {
             ratio = Mathf.Clamp01(ratio);
-            state.spearmen = Mathf.Max(0, Mathf.RoundToInt(state.spearmen * (1f - ratio)));
-            state.archers = Mathf.Max(0, Mathf.RoundToInt(state.archers * (1f - ratio)));
-            state.cavalry = Mathf.Max(0, Mathf.RoundToInt(state.cavalry * (1f - ratio)));
-            state.rams = Mathf.Max(0, Mathf.RoundToInt(state.rams * (1f - ratio)));
-            state.catapults = Mathf.Max(0, Mathf.RoundToInt(state.catapults * (1f - ratio)));
+            // Round surviving headcount down: rounding to nearest leaves a lone
+            // defender alive forever whenever each battle inflicts less than 50% loss.
+            state.spearmen = Mathf.Max(0, Mathf.FloorToInt(state.spearmen * (1f - ratio)));
+            state.archers = Mathf.Max(0, Mathf.FloorToInt(state.archers * (1f - ratio)));
+            state.cavalry = Mathf.Max(0, Mathf.FloorToInt(state.cavalry * (1f - ratio)));
+            state.rams = Mathf.Max(0, Mathf.FloorToInt(state.rams * (1f - ratio)));
+            state.catapults = Mathf.Max(0, Mathf.FloorToInt(state.catapults * (1f - ratio)));
         }
 
         private static int AddCampaignTurns(int currentTurn, int duration)
