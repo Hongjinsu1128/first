@@ -553,6 +553,7 @@ namespace Eldoria
                 PrototypeWarRecord war = wars.Wars[i];
                 if (war == null || !war.isActive || war.attackerId != "PLAYER" ||
                     war.defenderId == "PLAYER" ||
+                    wars.GetActiveWarForFaction(hierarchy, "PLAYER") != war ||
                     wars.GetActiveWarForFaction(hierarchy, war.defenderId) != war)
                     continue;
 
