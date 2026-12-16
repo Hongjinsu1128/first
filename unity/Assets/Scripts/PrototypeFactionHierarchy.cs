@@ -470,6 +470,46 @@ namespace Eldoria
             return true;
         }
 
+        public bool CanReestablishEliminatedFaction(string factionId, string successorRulerId)
+        {
+            PrototypeFaction faction = Find(factionId);
+            if (faction == null || !faction.isEliminated || string.IsNullOrEmpty(successorRulerId) ||
+                faction.reignNumber == int.MaxValue || faction.previousRulerIds == null ||
+                successorRulerId == faction.rulerId || faction.previousRulerIds.Contains(successorRulerId))
+                return false;
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction other = factions[i];
+                if (other != null && other != faction && !other.isEliminated &&
+                    other.rulerId == successorRulerId) return false;
+            }
+            return true;
+        }
+
+        public bool TryReestablishEliminatedFaction(string factionId, string successorRulerId,
+            int settlements, int regions, int prestige, int familyHeirlooms, int imperialHeirlooms)
+        {
+            if (!CanReestablishEliminatedFaction(factionId, successorRulerId)) return false;
+            PrototypeFaction faction = Find(factionId);
+            faction.isEliminated = false;
+            faction.overlordId = string.Empty;
+            faction.vassalTerms = null;
+            faction.rulerId = successorRulerId;
+            faction.reignNumber++;
+            faction.controlledSettlements = Math.Max(1, settlements);
+            faction.controlledRegions = Math.Max(1, regions);
+            faction.prestige = Math.Max(0, prestige);
+            faction.profile = new PrototypeRulerProfile {
+                settlements = faction.controlledSettlements,
+                regionsControlled = faction.controlledRegions,
+                prestige = faction.prestige,
+                familyHeirlooms = Math.Max(0, familyHeirlooms),
+                imperialHeirlooms = Math.Max(0, imperialHeirlooms)
+            };
+            faction.rank = PrototypeVassalRules.GetRulerRank(faction.profile);
+            return true;
+        }
+
         public bool MarkEliminated(string factionId)
         {
             PrototypeFaction faction = Find(factionId);
