@@ -151,6 +151,29 @@ namespace Eldoria.Editor
                     vassalTransitionDiplomacy, null, 8).Count == 0,
                 "Canonical independent vassalization ends sovereign war and preserves cross-system integrity");
 
+            var defeatedSubmissionHierarchy = new PrototypeFactionHierarchy();
+            Check(defeatedSubmissionHierarchy.Restore(hierarchy.CreateSaveCopy()),
+                "Defeated-submission fixture clones the independent sovereign roster");
+            defeatedSubmissionHierarchy.SetFactionProgress("PLAYER", 3, 0, 300, 2, 0);
+            var defeatedSubmissionWars = new PrototypeWarSystem();
+            var defeatedSubmissionDiplomacy = new PrototypeDiplomacySystem();
+            List<string> defeatedSubmissionEvents;
+            string defeatedSubmissionReason;
+            int defeatedSubmissionScore;
+            bool defeatedSubmissionCommitted =
+                PrototypePoliticalTransitionSystem.TryAcceptDefeatedVassal(
+                    defeatedSubmissionHierarchy, defeatedSubmissionWars,
+                    defeatedSubmissionDiplomacy, "PLAYER", "AI_005", 75, true, 9,
+                    out defeatedSubmissionScore, out defeatedSubmissionEvents,
+                    out defeatedSubmissionReason);
+            Check(defeatedSubmissionCommitted &&
+                defeatedSubmissionHierarchy.Find("AI_005").overlordId == "PLAYER" &&
+                defeatedSubmissionHierarchy.Find("AI_005").vassalTerms.discontent == 10 &&
+                PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
+                    defeatedSubmissionHierarchy, territory, defeatedSubmissionWars,
+                    defeatedSubmissionDiplomacy, null, 9).Count == 0,
+                "Defeated sovereign submission uses the same canonical vassalage transition and remains campaign-valid");
+
             var diplomacy = new PrototypeDiplomacySystem();
             Check(diplomacy.GetIntegrityIssues(hierarchy).Count == 0,
                 "Fresh diplomacy state has no invalid treaty records");
