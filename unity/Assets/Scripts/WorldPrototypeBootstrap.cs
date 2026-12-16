@@ -872,8 +872,11 @@ namespace Eldoria.WorldPrototype
 
         public bool IsPlayerAtWarWith(string factionId)
         {
-            return !string.IsNullOrEmpty(factionId) && factionId != "PLAYER" &&
-                warSystem != null && warSystem.GetActiveWar("PLAYER", factionId) != null;
+            if (string.IsNullOrEmpty(factionId) || factionHierarchy == null || warSystem == null)
+                return false;
+            string targetRoot = factionHierarchy.GetPoliticalRoot(factionId);
+            return !string.IsNullOrEmpty(targetRoot) && targetRoot != "PLAYER" &&
+                warSystem.GetActiveWar("PLAYER", targetRoot) != null;
         }
 
         public bool IsPlayerBorderTile(string factionId, int x, int z)
