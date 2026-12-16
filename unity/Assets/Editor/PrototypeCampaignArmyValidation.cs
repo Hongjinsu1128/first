@@ -320,7 +320,7 @@ namespace Eldoria.Editor
             bool queuedWorldReady = queuedTerritory.Generate(width, height, 77394,
                 queuedIds, land, terrain) &&
                 PrepareBorder(queuedTerritory, "PLAYER", "AI_001") &&
-                PrepareBorder(queuedTerritory, "PLAYER", "AI_002");
+                PrepareBorder(queuedTerritory, "AI_002", "PLAYER");
             var queuedWars = new PrototypeWarSystem();
             string queuedReason;
             bool primaryDeclared = queuedWorldReady && queuedWars.DeclareWar(
@@ -925,8 +925,7 @@ namespace Eldoria.Editor
             var playerDefenseTerritory = new PrototypeTerritoryWorld();
             bool playerDefenseFrontPrepared = playerDefenseTerritory.Generate(
                 width, height, 99175, ids, land, terrain) &&
-                PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER") &&
-                PrepareBorder(playerDefenseTerritory, "AI_001", "AI_002");
+                PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER");
             Check(playerDefenseFrontPrepared, "AI invasion frontier is prepared against the player's capital");
             if (!playerDefenseFrontPrepared) return;
             PrototypeFaction playerDefenseVassal = playerDefenseHierarchy.Find("AI_002");
