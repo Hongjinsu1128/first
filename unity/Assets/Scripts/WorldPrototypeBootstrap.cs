@@ -2450,7 +2450,9 @@ namespace Eldoria.WorldPrototype
             if (factionHierarchy == null) return "CAMPAIGN DIAGNOSTICS: hierarchy unavailable";
             List<string> issues = PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
                 factionHierarchy, territoryWorld, warSystem, diplomacySystem,
-                campaignArmySystem, territoryWorld == null ? 0 : territoryWorld.turn);
+                campaignArmySystem, territoryWorld == null ? 0 : territoryWorld.turn,
+                campaignEndgame != null &&
+                    campaignEndgame.outcome == PrototypeCampaignOutcome.Defeat);
             bool territoryMatches = TerritoryRosterMatchesHierarchy();
             if (territoryWorld == null || !territoryWorld.HasValidTerritoryOwnership())
                 issues.Add("Territory ownership, capital, or connected-realm integrity failed.");
