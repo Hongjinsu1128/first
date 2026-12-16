@@ -149,6 +149,10 @@ namespace Eldoria
         {
             PrototypeCampaignArmyState army = FindArmy(factionId);
             if (army == null || territory == null) return;
+            PrototypeTerritoryTile currentTile = territory.GetTile(army.tileX, army.tileZ);
+            // A frontier capture must not teleport an army that was stationed elsewhere.
+            // Retreat only when the captured tile actually displaced its current position.
+            if (currentTile != null && currentTile.ownerFactionId == factionId) return;
             MoveArmyToNearestOwnedTile(territory, army, factionId, capturedX, capturedZ);
             int retreatTurn = Mathf.Max(0, territory.turn);
             army.order = PrototypeCampaignArmyOrder.Regroup;
