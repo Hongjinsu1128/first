@@ -61,6 +61,24 @@ namespace Eldoria.Editor
             Check(ai.Nations[0].turnsOperated == 1 && ai.Nations[0].food < startingFood,
                 "AI economy produces and pays food upkeep deterministically");
 
+            var reconstructionAi = new PrototypeAiNationSimulation();
+            reconstructionAi.Initialize(hierarchy);
+            PrototypeAiNationState reconstructedState = reconstructionAi.Nations[0];
+            reconstructedState.ownedTiles = 0;
+            reconstructedState.settlements = 0;
+            reconstructedState.regions = 0;
+            reconstructedState.familyHeirlooms = 0;
+            reconstructedState.imperialHeirlooms = 0;
+            reconstructionAi.AdvanceHour(territory, hierarchy, territory.turn + 1, 271828);
+            Check(reconstructedState.ownedTiles == territory.CountOwnedTiles("AI_001") &&
+                reconstructedState.settlements == territory.CountOwnedSettlements("AI_001") &&
+                reconstructedState.regions == territory.CountOwnedRegions("AI_001") &&
+                reconstructedState.ownedTiles > 0 && reconstructedState.settlements > 0,
+                "An active AI realm rebuilds its economic footprint from authoritative territory after reconstruction");
+            Check(hierarchy.Find("AI_001").controlledSettlements == reconstructedState.settlements &&
+                hierarchy.Find("AI_001").controlledRegions == reconstructedState.regions,
+                "Reconstructed AI territory progress is reconciled into the political hierarchy");
+
             ai.Nations[0].food = 10;
             ai.Nations[0].wood = 40;
             ai.Nations[0].gold = 40;
