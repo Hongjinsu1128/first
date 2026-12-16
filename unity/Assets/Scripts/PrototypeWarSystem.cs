@@ -654,7 +654,6 @@ namespace Eldoria
             }
 
             string loserRoot = war.warScore > 0 ? war.defenderId : war.attackerId;
-            List<PrototypeFaction> loserMembers = hierarchy.GetRealmMembers(loserRoot);
             for (int i = 0; i < territory.tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = territory.tiles[i];
