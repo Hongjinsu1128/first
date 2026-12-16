@@ -519,6 +519,24 @@ namespace Eldoria
         /// AI-vs-AI fronts are advanced by AdvanceHour; player-offensive fronts need
         /// this separate response because the player's army is controlled in world space.
         /// </summary>
+        private static bool IsTileBorderingPoliticalRealm(
+            PrototypeTerritoryWorld territory, PrototypeFactionHierarchy hierarchy,
+            string factionId, string realmRootId, int x, int z)
+        {
+            if (territory == null || hierarchy == null) return false;
+            int[,] offsets = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+            for (int i = 0; i < 4; i++)
+            {
+                PrototypeTerritoryTile neighbor = territory.GetTile(
+                    x + offsets[i, 0], z + offsets[i, 1]);
+                if (neighbor == null || string.IsNullOrEmpty(neighbor.ownerFactionId))
+                    continue;
+                if (hierarchy.GetPoliticalRoot(neighbor.ownerFactionId) == realmRootId)
+                    return true;
+            }
+            return false;
+        }
+
         public void MobilizeAgainstPlayer(PrototypeFactionHierarchy hierarchy,
             PrototypeTerritoryWorld territory, IReadOnlyList<PrototypeAiNationState> nations,
             PrototypeWarSystem wars, int currentTurn)
@@ -547,7 +565,8 @@ namespace Eldoria
                     PrototypeTerritoryTile tile = territory.GetTile(x, z);
                     if (tile == null || tile.ownerFactionId != war.defenderId ||
                         (tile.isCapital && ownedTiles > 1) ||
-                        !territory.IsTileBorderingFaction(war.defenderId, "PLAYER", x, z))
+                        !IsTileBorderingPoliticalRealm(territory, hierarchy,
+                            war.defenderId, "PLAYER", x, z))
                         continue;
 
                     int distance = Mathf.Abs(army.tileX - x) + Mathf.Abs(army.tileZ - z);
