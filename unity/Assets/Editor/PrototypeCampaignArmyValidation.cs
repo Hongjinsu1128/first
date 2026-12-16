@@ -202,6 +202,21 @@ namespace Eldoria.Editor
             }
             Check(recoveryRespected,
                 "A defending field army respects post-battle recovery before marching to the player frontier");
+            bool resumedAfterRecovery = false;
+            if (playerWarDeclared && playerWarDefender != null)
+            {
+                playerWarArmies.MobilizeAgainstPlayer(playerWarHierarchy, playerWarTerritory,
+                    playerWarAi.Nations, playerWarSystem, playerWarDefender.cooldownUntilTurn);
+                PrototypeTerritoryTile resumedTile = playerWarTerritory.GetTile(
+                    playerWarDefender.tileX, playerWarDefender.tileZ);
+                resumedAfterRecovery = resumedTile != null &&
+                    resumedTile.ownerFactionId == "AI_001" &&
+                    playerWarTerritory.IsTileBorderingFaction("AI_001", "PLAYER",
+                        playerWarDefender.tileX, playerWarDefender.tileZ) &&
+                    playerWarDefender.order != PrototypeCampaignArmyOrder.Regroup;
+            }
+            Check(resumedAfterRecovery,
+                "A defending field army resumes frontier deployment when its recovery window expires");
 
             var simulation = new PrototypeAiNationSimulation();
             simulation.Initialize(hierarchy);
