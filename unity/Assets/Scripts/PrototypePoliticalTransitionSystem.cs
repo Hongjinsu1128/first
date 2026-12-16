@@ -220,7 +220,8 @@ namespace Eldoria
         public static List<string> GetCampaignIntegrityIssues(
             PrototypeFactionHierarchy hierarchy, PrototypeTerritoryWorld territory,
             PrototypeWarSystem wars, PrototypeDiplomacySystem diplomacy,
-            PrototypeCampaignArmySystem armies, int currentTurn)
+            PrototypeCampaignArmySystem armies, int currentTurn,
+            bool allowEliminatedPlayer = false)
         {
             var issues = new List<string>();
             if (hierarchy == null)
@@ -235,7 +236,7 @@ namespace Eldoria
             if (diplomacy == null)
                 issues.Add("Campaign integrity requires a diplomacy system.");
 
-            issues.AddRange(hierarchy.GetIntegrityIssues());
+            issues.AddRange(hierarchy.GetIntegrityIssues(allowEliminatedPlayer));
             if (territory != null)
             {
                 if (territory.factionIds == null ||
