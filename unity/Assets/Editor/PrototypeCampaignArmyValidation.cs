@@ -500,6 +500,43 @@ namespace Eldoria.Editor
                 playerDefenseHierarchy.Find("PLAYER").isEliminated &&
                 playerDefenseWars.GetActiveWar("AI_001", "PLAYER") == null,
                 "AI armies can reduce local settlement garrisons and eventually eliminate a realm without teleporting the field army");
+            var positionHierarchy = new PrototypeFactionHierarchy();
+            positionHierarchy.CreateStartingFactions(45);
+            var positionTerritory = new PrototypeTerritoryWorld();
+            bool positionWorldReady = positionTerritory.Generate(width, height, 99176, ids, land, terrain);
+            Check(positionWorldReady, "Army-position reconciliation fixture creates a valid campaign world");
+            if (!positionWorldReady) return;
+            var positionArmies = new PrototypeCampaignArmySystem();
+            positionArmies.Initialize(positionHierarchy, positionTerritory);
+            PrototypeCampaignArmyState displacedArmy = positionArmies.FindArmy("AI_001");
+            PrototypeTerritoryTile foreignTile = FindCapital(positionTerritory, "AI_002");
+            if (displacedArmy == null || foreignTile == null)
+            {
+                Check(false, "Army-position reconciliation fixture has both sovereign armies");
+                return;
+            }
+            displacedArmy.tileX = foreignTile.x;
+            displacedArmy.tileZ = foreignTile.z;
+            displacedArmy.targetFactionId = "AI_002";
+            displacedArmy.order = PrototypeCampaignArmyOrder.March;
+            positionArmies.ReconcilePositions(positionTerritory);
+            PrototypeTerritoryTile recoveredArmyTile = positionTerritory.GetTile(
+                displacedArmy.tileX, displacedArmy.tileZ);
+            Check(recoveredArmyTile != null && recoveredArmyTile.ownerFactionId == "AI_001" &&
+                displacedArmy.targetFactionId == string.Empty &&
+                displacedArmy.order == PrototypeCampaignArmyOrder.Defend,
+                "Displaced campaign army returns to nearest owned tile and clears stale orders");
+            for (int tileIndex = 0; tileIndex < positionTerritory.tiles.Count; tileIndex++)
+            {
+                PrototypeTerritoryTile tile = positionTerritory.tiles[tileIndex];
+                if (tile == null || tile.ownerFactionId != "AI_001") continue;
+                tile.ownerFactionId = string.Empty;
+                tile.isCapital = false;
+            }
+            positionArmies.ReconcilePositions(positionTerritory);
+            Check(positionArmies.FindArmy("AI_001") == null,
+                "Campaign army with no remaining owned territory is removed instead of remaining orphaned");
+
             var collapseRestore = new PrototypeTerritoryWorld();
             Check(collapseRestore.Restore(collapseTerritory.width, collapseTerritory.height,
                 collapseTerritory.seed, collapseTerritory.turn, collapseTerritory.factionIds,
