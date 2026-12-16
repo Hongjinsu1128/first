@@ -74,7 +74,8 @@ namespace Eldoria
         /// </summary>
         public static bool TryReconstructFaction(PrototypeFactionHierarchy hierarchy,
             PrototypeTerritoryWorld territory, string factionId, string successorRulerId,
-            int currentTurn, out List<string> events, out string reason)
+            int currentTurn, out List<string> events, out string reason,
+            PrototypeCampaignArmySystem armies = null)
         {
             events = new List<string>();
             reason = string.Empty;
@@ -100,6 +101,12 @@ namespace Eldoria
                 settlements, regions, 0, familyHeirlooms, imperialHeirlooms))
             {
                 reason = "Political hierarchy rejected the reconstruction after territorial validation.";
+                return false;
+            }
+            if (armies != null &&
+                !armies.TryRestoreReconstructedFactionArmy(hierarchy, territory, factionId))
+            {
+                reason = "The reconstructed sovereign has no valid owned tile for its campaign army.";
                 return false;
             }
             events.Add(factionId + " was reconstructed around a surviving settlement or family legacy.");
