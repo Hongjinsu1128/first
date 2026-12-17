@@ -84,6 +84,11 @@ namespace Eldoria
         public int totalSettlementPopulation;
         public int averageSettlementProsperity;
         public int minTileX, minTileZ, maxTileX, maxTileZ;
+        public int unownedLandTiles;
+        public int distinctOwnerCount;
+        public int minimumLoyalty;
+        public int maximumLoyalty;
+        public PrototypeRegionControlState controlState;
     }
 
     /// <summary>
