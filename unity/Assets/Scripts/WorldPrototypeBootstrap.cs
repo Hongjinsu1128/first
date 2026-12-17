@@ -189,19 +189,9 @@ namespace Eldoria.WorldPrototype
                 food += territoryProduction.food;
                 gold += territoryProduction.gold;
 
-                // Industry belongs to land the player actually owns, not to a legacy
-                // pre-assigned 3x3 region label. Each developed province contributes
-                // only while at least one of its tiles remains under player control.
-                for (int i = 0; i < regionEconomies.Length; i++)
-                {
-                    PrototypeRegionEconomy economy = regionEconomies[i];
-                    if (economy == null || territoryWorld.CountOwnedTilesInRegion("PLAYER", i) == 0) continue;
-                    food += economy.farmLevel * 12;
-                    wood += economy.lumberLevel * 10;
-                    stone += economy.quarryLevel * 8;
-                    iron += economy.mineLevel * 5;
-                    gold += economy.marketLevel * 4;
-                }
+                // Settlement facilities in PrototypeTerritoryWorld are the sole
+                // campaign production authority for every faction. Legacy 3x3
+                // regionEconomies remain serialized for old-save compatibility only.
             }
             if (diplomacySystem != null)
                 gold += diplomacySystem.GetTradeIncomeBonus("PLAYER", territoryWorld == null ? 0 : territoryWorld.turn);
