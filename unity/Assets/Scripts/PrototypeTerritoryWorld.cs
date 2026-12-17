@@ -4,6 +4,15 @@ using System.Collections.Generic;
 namespace Eldoria
 {
     [Serializable]
+    public sealed class PrototypeCompletedSettlementConstruction
+    {
+        public string factionId;
+        public string settlementId;
+        public int facilityType;
+        public int completedLevel;
+    }
+
+    [Serializable]
     public sealed class PrototypeSettlementConstructionOrder
     {
         // 0 farm, 1 lumberyard, 2 quarry, 3 mine, 4 market, 5 pasture.
@@ -1327,6 +1336,12 @@ namespace Eldoria
         /// </summary>
         public int AdvanceSettlementConstruction(int elapsedHours)
         {
+            return AdvanceSettlementConstruction(elapsedHours, null);
+        }
+
+        public int AdvanceSettlementConstruction(int elapsedHours,
+            List<PrototypeCompletedSettlementConstruction> completedOrders)
+        {
             if (elapsedHours <= 0 || tiles == null) return 0;
             int completed = 0;
             for (int i = 0; i < tiles.Count; i++)
@@ -1349,6 +1364,13 @@ namespace Eldoria
                     remainingHours -= hoursApplied;
                     if (order.remainingWorkHours > 0) break;
 
+                    if (completedOrders != null)
+                        completedOrders.Add(new PrototypeCompletedSettlementConstruction {
+                            factionId=tile.ownerFactionId,
+                            settlementId=tile.settlementId,
+                            facilityType=order.facilityType,
+                            completedLevel=order.targetLevel
+                        });
                     SetFacilityLevel(tile, order.facilityType, order.targetLevel);
                     tile.settlementDevelopmentLevel = PrototypeMathf.Clamp(
                         tile.settlementDevelopmentLevel + 1, 1, 5);
