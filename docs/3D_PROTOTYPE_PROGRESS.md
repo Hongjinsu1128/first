@@ -1670,3 +1670,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added editor validation for region coordinate mapping, full occupation, divided/contested control, and incomplete occupation.
 - This milestone establishes the regional control rules and query layer. Dedicated region UI, regional governors/administrators, region-level taxation, and siege/capture orchestration remain future work; this milestone does not invent new war rules.
 - Static source checks only; Unity compilation and All Campaign Check remain pending.
+
+## Foundation 621–625 — region identity and settlement intelligence
+
+- Added stable neutral labels for the nine strategic sectors (Region 1–9). Lore-specific names remain intentionally undecided rather than introducing unapproved world canon.
+- Added coordinate bounds lookup for each region, using the same proportional 3×3 partition as tile-to-region mapping, including maps whose dimensions are not divisible by three.
+- Expanded region summaries with settlement population, average settlement prosperity, and occupied map bounds in addition to land, ownership, loyalty, and settlement totals.
+- Added faction-scoped settlement counts and population totals per region, with non-negative population handling and saturation at the integer limit.
+- Added editor validation for neutral labels, invalid region IDs, bounds, settlement counts, population totals, and prosperity aggregates.
+- Region summaries remain derived from authoritative territory tiles, preserving existing save data and avoiding a second region-owner record. No region-specific tax or production rates were invented in this step.
+- Static source inspection only; Unity compilation and All Campaign Check remain pending.
