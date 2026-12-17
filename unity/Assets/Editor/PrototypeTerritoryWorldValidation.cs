@@ -464,11 +464,16 @@ namespace Eldoria.Editor
                 "Contested region has no single controller faction");
             Check(dividedRegion != null && dividedRegion.occupationPercent == 100,
                 "Contested region occupation includes land held by all owners");
+            string secondaryOwnerId = firstRegionTile == null ? string.Empty : firstRegionTile.ownerFactionId;
             Dictionary<string, int> contestedOwnerCounts = regionProbe.GetRegionFactionLandCounts(0);
-            int secondaryFactionTiles = regionProbe.CountFactionOwnedLandTilesInRegion("AI_001", 0);
-            Check(contestedOwnerCounts.ContainsKey("AI_001") && contestedOwnerCounts["AI_001"] > 0 &&
-                secondaryFactionTiles > 0 && secondaryFactionTiles == contestedOwnerCounts["AI_001"] &&
-                regionProbe.GetFactionRegionOccupationPercent("AI_001", 0) > 0,
+            int secondaryFactionTiles = regionProbe.CountFactionOwnedLandTilesInRegion(secondaryOwnerId, 0);
+            int secondaryOccupation = regionProbe.GetFactionRegionOccupationPercent(secondaryOwnerId, 0);
+            bool secondaryOwnerListed = !string.IsNullOrEmpty(secondaryOwnerId) &&
+                contestedOwnerCounts.ContainsKey(secondaryOwnerId);
+            int listedSecondaryTiles = secondaryOwnerListed ? contestedOwnerCounts[secondaryOwnerId] : 0;
+            Check(firstRegionTile != null && firstRegionTile.isLand && secondaryOwnerId == "AI_001" &&
+                secondaryOwnerListed && listedSecondaryTiles > 0 && secondaryFactionTiles == listedSecondaryTiles &&
+                secondaryOccupation > 0,
                 "Secondary faction ownership is included consistently in regional occupation queries");
             Check(!regionProbe.IsRegionGovernedBy("PLAYER", 0),
                 "A contested region is not considered governed by one faction");
