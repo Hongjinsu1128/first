@@ -134,12 +134,14 @@ namespace Eldoria.Editor
                 "Shared specialist facility command upgrades a farm and charges its exact costs once");
 
             var poorFacilityTreasury = new PrototypeResourceBundle { wood = 19, gold = 15 };
-            int farmLevelBeforeRejectedUpgrade = upgradedFacilityTile == null ? 0 : upgradedFacilityTile.farmLevel;
+            PrototypeTerritoryTile facilitySiteAfterSuccess = upgradedFacilityTile;
+            int farmLevelBeforeRejectedUpgrade = facilitySiteAfterSuccess == null ? 0 : facilitySiteAfterSuccess.farmLevel;
             bool poorFacilityUpgrade = PrototypeCampaignCommandExecutor.TryExecute(
                 facilityCommand, poorFacilityTreasury, null, commandTerritory, 10,
                 out claimedCommandTile, out upgradedFacilityTile, out claimReason);
             Check(!poorFacilityUpgrade && upgradedFacilityTile == null &&
                 poorFacilityTreasury.wood == 19 && poorFacilityTreasury.gold == 15 &&
+                facilitySiteAfterSuccess != null && facilitySiteAfterSuccess.farmLevel == farmLevelBeforeRejectedUpgrade &&
                 commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim + 1,
                 "Insufficient specialist facility command resources reject without treasury or territory mutation");
 
