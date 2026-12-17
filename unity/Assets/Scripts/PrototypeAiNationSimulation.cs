@@ -32,6 +32,24 @@ namespace Eldoria
         public List<PrototypeAiNationState> nations = new List<PrototypeAiNationState>();
         public IReadOnlyList<PrototypeAiNationState> Nations => nations;
 
+        /// <summary>
+        /// Applies the AI market reward only after the shared territory queue reports
+        /// that the market level has actually completed.
+        /// </summary>
+        public bool ApplyCompletedFacilityConstruction(string factionId, int facilityType)
+        {
+            if (facilityType != 4 || string.IsNullOrEmpty(factionId) || nations == null) return false;
+            for (int i = 0; i < nations.Count; i++)
+            {
+                PrototypeAiNationState nation = nations[i];
+                if (nation == null || nation.factionId != factionId) continue;
+                nation.markets = SaturatingResourceAdd(nation.markets, 1);
+                nation.prestige = SaturatingResourceAdd(nation.prestige, 20);
+                return true;
+            }
+            return false;
+        }
+
         public void Initialize(PrototypeFactionHierarchy hierarchy)
         {
             nations.Clear();
@@ -650,8 +668,15 @@ n.farms = SaturatingResourceAdd(n.farms, 1);
                     if (n.prestige < prestigeTarget && n.wood >= 25 && n.stone >= 25 && n.gold >= 35 &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 4, 25, 25, 0, 0, 35, out marketSite))
                     {
-                        n.markets = SaturatingResourceAdd(n.markets, 1); n.prestige = SaturatingResourceAdd(n.prestige, 20);
-                        return territoryWorld == null ? "Improved the market quarter and ruler prestige." : "Queued market construction to improve prestige.";
+                        if (territoryWorld == null)
+                        {
+                            // Keep the isolated legacy simulation immediate; campaign-world
+                            // rewards are applied by the shared construction completion event.
+                            n.markets = SaturatingResourceAdd(n.markets, 1);
+                            n.prestige = SaturatingResourceAdd(n.prestige, 20);
+                            return "Improved the market quarter and ruler prestige.";
+                        }
+                        return "Queued market construction; prestige is awarded when the market opens.";
                     }
                     return "Accumulating materials for prestige development.";
                 }
