@@ -1095,7 +1095,7 @@ namespace Eldoria.Editor
                 world.CreateEliminatedFactionSaveCopy());
             PrototypeTerritoryTile tunedGarrisonSite = tunedGarrisonWorldRestored
                 ? FindCapital(tunedGarrisonProbe, "PLAYER") : null;
-            int tunedGarrisonUnits, tunedGarrisonFood, tunedGarrisonIron, tunedGarrisonGold;
+            int tunedGarrisonUnits = 0, tunedGarrisonFood = 0, tunedGarrisonIron = 0, tunedGarrisonGold = 0;
             bool tunedGarrisonSucceeded = tunedGarrisonSite != null &&
                 tunedGarrisonProbe.TryRecruitSettlementGarrison("PLAYER", tunedGarrisonSite.x,
                     tunedGarrisonSite.z, false, 8, 2, 3, out tunedGarrisonUnits,
