@@ -480,6 +480,18 @@ namespace Eldoria.Editor
                 !regionProbe.IsRegionGovernedBy("PLAYER", 0),
                 "Unoccupied land prevents a faction from claiming full regional governance");
 
+            for (int tileIndex = 0; tileIndex < regionProbe.tiles.Count; tileIndex++)
+            {
+                PrototypeTerritoryTile tile = regionProbe.tiles[tileIndex];
+                if (tile != null && tile.isLand && regionProbe.GetRegionIndex(tile.x, tile.z) == 0)
+                    tile.ownerFactionId = null;
+            }
+            PrototypeTerritoryRegionStatus unclaimedRegion = regionProbe.GetRegionStatus(0);
+            Check(unclaimedRegion != null && unclaimedRegion.controlState == PrototypeRegionControlState.Unclaimed &&
+                unclaimedRegion.distinctOwnerCount == 0 &&
+                unclaimedRegion.unownedLandTiles == unclaimedRegion.totalLandTiles,
+                "A region with no sovereign owner is explicitly classified as unclaimed");
+
             var constructionWorld = new PrototypeTerritoryWorld();
             bool constructionWorldRestored = constructionWorld.Restore(world.width, world.height,
                 world.seed, world.turn, new List<string>(world.factionIds), world.CreateSaveCopy(),
