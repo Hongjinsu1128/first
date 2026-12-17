@@ -1649,3 +1649,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Integrated one work-hour per campaign-hour into the existing fixed campaign tick and records a completion event. The completed facility is available to the subsequent hourly production calculation.
 - Resource reservation/cost payment and player/AI command adapters are not yet connected; orders currently enter through the domain API. Those are the next implementation tasks.
 - Static source inspection only; Unity compilation and in-game clock/save/load verification remain pending.
+
+## Foundation 613–615 — shared, resource-funded settlement construction
+
+- Added a deterministic selector for an owned settlement site that can accept the next level of a requested facility, considering its current level, already queued levels, specialization affinity, prosperity, tier, and queue capacity.
+- Added the shared `EnqueueFacilityConstruction` campaign command. It validates the treasury, non-negative costs, positive work duration, settlement ownership, facility range, queue capacity, and then charges resources only after a successful enqueue.
+- Added a player campaign adapter that submits this same command and commits the resulting treasury balances only on success.
+- Replaced the AI territory-mode immediate facility upgrade with the same shared construction command. AI resources are charged at enqueue time; the facility becomes productive only after campaign-hour construction completes. The isolated/mapless AI simulation fallback remains unchanged for compatibility.
+- Added territory validation checks for insufficient-resource rejection without mutation, successful single charge and enqueue, no early completion, and facility/queue updates after the full work duration.
+- The existing one-hour campaign tick advances construction. This work does not yet provide a dedicated player-facing construction panel or cancellation/refund flow.
+- Static source checks only; Unity compilation and the All Campaign Check must still be run in the editor.
