@@ -1707,6 +1707,7 @@ namespace Eldoria
                     settlementDevelopmentLevel=t.settlementDevelopmentLevel,
                     farmLevel=t.farmLevel, lumberyardLevel=t.lumberyardLevel, quarryLevel=t.quarryLevel,
                     mineLevel=t.mineLevel, marketLevel=t.marketLevel, pastureLevel=t.pastureLevel,
+                    constructionQueue=CopyConstructionQueue(t.constructionQueue),
                     familyHeirloomId=t.familyHeirloomId,
                     heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
