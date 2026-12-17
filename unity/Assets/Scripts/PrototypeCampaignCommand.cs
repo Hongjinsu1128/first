@@ -4,7 +4,8 @@ namespace Eldoria
 {
     public enum PrototypeCampaignCommandType
     {
-        Recruit = 0
+        Recruit = 0,
+        ClaimAdjacent = 1
     }
 
     /// <summary>
@@ -27,6 +28,16 @@ namespace Eldoria
         public static bool TryExecute(PrototypeCampaignCommand command,
             PrototypeResourceBundle treasury, PrototypeForce force, out string reason)
         {
+            PrototypeTerritoryTile ignoredTile;
+            return TryExecute(command, treasury, force, null, 0, out ignoredTile, out reason);
+        }
+
+        public static bool TryExecute(PrototypeCampaignCommand command,
+            PrototypeResourceBundle treasury, PrototypeForce force,
+            PrototypeTerritoryWorld territoryWorld, int campaignTurn,
+            out PrototypeTerritoryTile claimedTile, out string reason)
+        {
+            claimedTile = null;
             reason = string.Empty;
             if (string.IsNullOrWhiteSpace(command.actorFactionId))
             {
@@ -39,6 +50,27 @@ namespace Eldoria
                 case PrototypeCampaignCommandType.Recruit:
                     return PrototypeRecruitmentRules.TryRecruit(
                         treasury, force, command.unitType, out reason);
+                case PrototypeCampaignCommandType.ClaimAdjacent:
+                    if (treasury == null || territoryWorld == null)
+                    {
+                        reason = "Frontier claim requires a treasury and territory world.";
+                        return false;
+                    }
+                    if (treasury.wood < 10 || treasury.food < 5 || treasury.gold < 5)
+                    {
+                        reason = "Insufficient resources for a frontier claim.";
+                        return false;
+                    }
+                    if (!territoryWorld.TryClaimAdjacent(
+                        command.actorFactionId, campaignTurn, out claimedTile))
+                    {
+                        reason = "No eligible adjacent frontier tile is available.";
+                        return false;
+                    }
+                    treasury.wood -= 10;
+                    treasury.food -= 5;
+                    treasury.gold -= 5;
+                    return true;
                 default:
                     reason = "Unsupported campaign command.";
                     return false;
