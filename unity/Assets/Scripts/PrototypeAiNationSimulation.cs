@@ -531,7 +531,9 @@ namespace Eldoria
                 actorFactionId=nation.factionId,
                 type=PrototypeCampaignCommandType.FundSettlementProject,
                 settlementProjectCount=nation.settlementProjects,
-                woodCost=30, stoneCost=15, goldCost=20
+                woodCost=PrototypeCampaignCommandExecutor.SettlementProjectWoodCost,
+                stoneCost=PrototypeCampaignCommandExecutor.SettlementProjectStoneCost,
+                goldCost=PrototypeCampaignCommandExecutor.SettlementProjectGoldCost
             };
             string reason;
             if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, null,
