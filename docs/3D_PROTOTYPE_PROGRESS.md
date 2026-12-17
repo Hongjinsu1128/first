@@ -2070,3 +2070,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Extended the deterministic territory-backed food-crisis scenario to snapshot the AI field army before the crisis decision and verify that spearmen, archers, and cavalry are unchanged while the food-security goal is active.
 - This confirms that the AI does not divert crisis reserves into ordinary field-army recruitment while its food-security response is being prioritized. The check exercises the existing strategic-goal decision path; no recruitment prices, upkeep coefficients, unit counts, or combat rules were modified.
 - Static source inspection only. Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-17 — AI food shortage recovery validation
+
+- Added a deterministic mapless campaign scenario that begins with no food and verifies the AI records one shortage hour, selects food security, and invests in its first recovery farm through the existing decision path.
+- Advances the next hourly production/upkeep cycle with further construction spending disabled, then verifies that a positive post-upkeep food reserve clears the shortage-duration counter.
+- The check deliberately uses the existing production and upkeep coefficients; it does not add starvation penalties, alter army upkeep, or change resource/cost balance.
+- Static source inspection only. Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
