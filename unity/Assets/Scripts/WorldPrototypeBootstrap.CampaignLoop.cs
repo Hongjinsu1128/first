@@ -12,6 +12,10 @@ namespace Eldoria.WorldPrototype
         /// </summary>
         private void AdvanceCampaignHour()
         {
+            int completedConstruction = territoryWorld == null
+                ? 0 : territoryWorld.AdvanceSettlementConstruction(1);
+            if (completedConstruction > 0)
+                RecordCampaignEvent(completedConstruction + " settlement construction project(s) completed.");
             PrototypeResourceBundle playerProduction = GetPlayerHourlyProduction();
             TickPrototypeEconomy();
             if (territoryWorld != null) territoryWorld.turn++;
