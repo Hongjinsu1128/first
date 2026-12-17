@@ -405,7 +405,9 @@ namespace Eldoria.Editor
                 fullyGovernedRegion.controllerFactionId == "PLAYER" &&
                 fullyGovernedRegion.occupationPercent == 100 &&
                 regionProbe.IsRegionGovernedBy("PLAYER", 0) &&
-                regionProbe.GetFactionRegionOccupationPercent("PLAYER", 0) == 100,
+                regionProbe.GetFactionRegionOccupationPercent("PLAYER", 0) == 100 &&
+                fullyGovernedRegion.averageLoyalty == 80 &&
+                regionProbe.CountGovernedRegions("PLAYER") == 1,
                 "A region becomes governed only when one faction controls every land tile in its sector");
             if (firstRegionTile != null) firstRegionTile.ownerFactionId = "AI_001";
             PrototypeTerritoryRegionStatus dividedRegion = regionProbeRestored
@@ -414,7 +416,8 @@ namespace Eldoria.Editor
                 string.IsNullOrEmpty(dividedRegion.controllerFactionId) &&
                 dividedRegion.occupationPercent == 100 &&
                 regionProbe.GetFactionRegionOccupationPercent("AI_001", 0) > 0 &&
-                !regionProbe.IsRegionGovernedBy("PLAYER", 0),
+                !regionProbe.IsRegionGovernedBy("PLAYER", 0) &&
+                regionProbe.CountContestedRegions() == 1,
                 "A region with multiple sovereign owners is contested and has no single regional governor");
             if (firstRegionTile != null) firstRegionTile.ownerFactionId = null;
             PrototypeTerritoryRegionStatus partiallyOccupiedRegion = regionProbeRestored
