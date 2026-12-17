@@ -1751,3 +1751,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Unknown or removed faction targets are excluded from returned summaries; restore validation already rejects such references in persisted data.
 - These are read-only presentation/query foundations and do not create alliances, wars, or automatic opinion changes.
 - Static source inspection only; Unity compilation and All Campaign Check remain pending.
+
+## Foundation 666–670 — faction sentiment overview
+
+- Added average opinion across recorded diplomatic relationships, using widened accumulation and a neutral zero result when no records exist.
+- Added deterministic most-friendly and most-hostile faction queries. Ties resolve using trust/grievance and then ordinal faction ID.
+- Queries return faction IDs only and do not infer alliances, war status, or diplomatic treaties from opinion values.
+- Static source inspection only; Unity compilation and All Campaign Check remain pending.
