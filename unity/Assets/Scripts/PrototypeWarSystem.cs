@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Eldoria
 {
@@ -36,7 +35,31 @@ namespace Eldoria
     [Serializable]
     public sealed class PrototypeWarSystem
     {
-        [SerializeField] private List<PrototypeWarRecord> wars = new List<PrototypeWarRecord>();
+
+        private static int Clamp(int value, int min, int max)
+        {
+            return Math.Max(min, Math.Min(max, value));
+        }
+
+        private static float Clamp(float value, float min, float max)
+        {
+            if (float.IsNaN(value)) return min;
+            return Math.Max(min, Math.Min(max, value));
+        }
+
+        private static float Lerp(float from, float to, float amount)
+        {
+            amount = Clamp(amount, 0f, 1f);
+            return from + (to - from) * amount;
+        }
+
+        private static bool Approximately(float a, float b)
+        {
+            return Math.Abs(b - a) < Math.Max(0.000001f * Math.Max(Math.Abs(a), Math.Abs(b)),
+                float.Epsilon * 8f);
+        }
+
+        public List<PrototypeWarRecord> wars = new List<PrototypeWarRecord>();
         public IReadOnlyList<PrototypeWarRecord> Wars => wars;
 
         public PrototypeWarRecord GetActiveWar(string factionA, string factionB)
@@ -93,7 +116,7 @@ namespace Eldoria
                 return false;
             }
             wars.Add(new PrototypeWarRecord {
-                attackerId=attackerId, defenderId=defenderId, declaredTurn=Mathf.Max(0, turn),
+                attackerId=attackerId, defenderId=defenderId, declaredTurn=Math.Max(0, turn),
                 warScore=0, battleCount=0, isActive=true, outcome=PrototypeWarOutcome.Ongoing
             });
             reason = "War declared along the shared frontier.";
@@ -118,7 +141,7 @@ namespace Eldoria
                 if (!invalidSignatory && !sameRealm) continue;
                 war.isActive = false;
                 war.outcome = PrototypeWarOutcome.WhitePeace;
-                war.endedTurn = Mathf.Max(war.declaredTurn, currentTurn);
+                war.endedTurn = Math.Max(war.declaredTurn, currentTurn);
                 changes.Add(war.attackerId + " and " + war.defenderId +
                     (sameRealm ? " ended hostilities after entering the same political realm." :
                     " ended hostilities after a war signatory lost sovereign status."));
@@ -208,7 +231,7 @@ namespace Eldoria
                 int attackerStrength = GetRealmMilitaryStrength(hierarchy, territory, aiNations,
                     attacker.factionId, playerMilitaryStrength);
                 int attackerFood = GetRealmFood(hierarchy, aiNations, attacker.factionId);
-                int minimumFoodReserve = Mathf.Clamp(80 + realmSettlements * 18, 100, 520);
+                int minimumFoodReserve = Clamp(80 + realmSettlements * 18, 100, 520);
                 if (attackerStrength < 24 || attackerFood < minimumFoodReserve) continue;
 
                 List<string> neighbors = territory.GetAdjacentFactionIds(attacker.factionId);
@@ -219,7 +242,7 @@ namespace Eldoria
                 float bestScore = float.NegativeInfinity;
                 int relationScore = 0;
                 float aggression = GetDeterministicAggression(attacker.factionId);
-                float declarationRatio = Mathf.Lerp(1.58f, 1.28f, aggression);
+                float declarationRatio = Lerp(1.58f, 1.28f, aggression);
 
                 for (int n = 0; n < neighbors.Count; n++)
                 {
@@ -241,21 +264,21 @@ namespace Eldoria
                     if (borderTiles <= 0) continue;
                     int relation = diplomacy == null ? 0 :
                         diplomacy.GetRelationScore(attacker.factionId, candidateRootId);
-                    float powerRatio = attackerStrength / (float)Mathf.Max(1, strength);
+                    float powerRatio = attackerStrength / (float)Math.Max(1, strength);
                     float targetValue = GetRealmStrategicTargetValue(hierarchy, territory, candidateRootId);
                     int targetFood = candidate.isPlayer ? 0 : GetRealmFood(hierarchy, aiNations, candidateRootId);
-                    int targetReserve = Mathf.Clamp(80 + GetRealmSettlementCount(hierarchy, candidateRootId) * 18, 100, 520);
+                    int targetReserve = Clamp(80 + GetRealmSettlementCount(hierarchy, candidateRootId) * 18, 100, 520);
                     float targetSupplyPressure = candidate.isPlayer ? 0f :
-                        Mathf.Clamp((targetReserve - targetFood) / 35f, 0f, 8f);
+                        Clamp((targetReserve - targetFood) / 35f, 0f, 8f);
                     float score = borderTiles * 3.5f + targetValue * aggression +
                         targetSupplyPressure * aggression +
-                        Mathf.Clamp((powerRatio - 1f) * 24f, -20f, 28f) -
-                        Mathf.Max(0, relation) * 0.42f + Mathf.Max(0, -relation) * 0.18f;
-                    score -= Mathf.Max(0, borderTiles - 8) * 0.65f;
+                        Clamp((powerRatio - 1f) * 24f, -20f, 28f) -
+                        Math.Max(0, relation) * 0.42f + Math.Max(0, -relation) * 0.18f;
+                    score -= Math.Max(0, borderTiles - 8) * 0.65f;
                     if (candidate.isPlayer) score -= 2.5f;
 
                     if (score > bestScore ||
-                        (Mathf.Approximately(score, bestScore) &&
+                        (Approximately(score, bestScore) &&
                          string.CompareOrdinal(candidateRootId, chosenTarget) < 0))
                     {
                         bestScore = score;
@@ -267,7 +290,7 @@ namespace Eldoria
                 }
                 if (chosenTarget == null) continue;
 
-                float finalRatio = attackerStrength / (float)Mathf.Max(1, chosenStrength);
+                float finalRatio = attackerStrength / (float)Math.Max(1, chosenStrength);
                 var decision = new PrototypeAiWarDecision {
                     attackerId=attacker.factionId, defenderId=chosenTarget,
                     attackerStrength=attackerStrength, defenderStrength=chosenStrength
@@ -295,7 +318,7 @@ namespace Eldoria
             int total = 0;
             List<PrototypeFaction> members = hierarchy.GetRealmMembers(factionId);
             for (int i = 0; i < members.Count; i++)
-                total += Mathf.Max(0, members[i].controlledSettlements);
+                total += Math.Max(0, members[i].controlledSettlements);
             return total;
         }
 
@@ -307,7 +330,7 @@ namespace Eldoria
             for (int m = 0; m < members.Count; m++)
                 for (int i = 0; i < nations.Count; i++)
                     if (nations[i] != null && nations[i].factionId == members[m].factionId)
-                        total += Mathf.Max(0, nations[i].food);
+                        total += Math.Max(0, nations[i].food);
             return total;
         }
 
@@ -320,11 +343,11 @@ namespace Eldoria
             for (int m = 0; m < members.Count; m++)
             {
                 PrototypeFaction member = members[m];
-                if (member.isPlayer) total += Mathf.Max(0, playerMilitaryStrength);
+                if (member.isPlayer) total += Math.Max(0, playerMilitaryStrength);
                 else
                     for (int i = 0; i < nations.Count; i++)
                         if (nations[i] != null && nations[i].factionId == member.factionId)
-                            total += Mathf.Max(0, nations[i].MilitaryStrength);
+                            total += Math.Max(0, nations[i].MilitaryStrength);
                 total += territory.GetFactionGarrisonMilitaryStrength(member.factionId);
             }
             return total;
@@ -374,10 +397,10 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = territory.tiles[i];
                 if (tile == null || hierarchy.GetPoliticalRoot(tile.ownerFactionId) != factionId) continue;
                 if (tile.isCapital) value += 16f;
-                value += Mathf.Max(0, tile.settlementTier - 1) * 2.8f;
-                value += Mathf.Clamp(tile.settlementPopulation / 1000f, 0f, 5f) * 0.8f;
-                value += Mathf.Clamp(tile.settlementProsperity / 100f, 0f, 1f) * 1.2f;
-                value += Mathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * 0.7f;
+                value += Math.Max(0, tile.settlementTier - 1) * 2.8f;
+                value += Clamp(tile.settlementPopulation / 1000f, 0f, 5f) * 0.8f;
+                value += Clamp(tile.settlementProsperity / 100f, 0f, 1f) * 1.2f;
+                value += Clamp(tile.settlementDevelopmentLevel, 0, 5) * 0.7f;
                 if (!string.IsNullOrEmpty(tile.settlementId)) value += 1.2f;
             }
             return value;
@@ -423,10 +446,10 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = territory.tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
                 if (tile.isCapital) value += 16f;
-                value += Mathf.Max(0, tile.settlementTier - 1) * 2.8f;
-                value += Mathf.Clamp(tile.settlementPopulation / 1000f, 0f, 5f) * 0.8f;
-                value += Mathf.Clamp(tile.settlementProsperity / 100f, 0f, 1f) * 1.2f;
-                value += Mathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * 0.7f;
+                value += Math.Max(0, tile.settlementTier - 1) * 2.8f;
+                value += Clamp(tile.settlementPopulation / 1000f, 0f, 5f) * 0.8f;
+                value += Clamp(tile.settlementProsperity / 100f, 0f, 1f) * 1.2f;
+                value += Clamp(tile.settlementDevelopmentLevel, 0, 5) * 0.7f;
                 if (!string.IsNullOrEmpty(tile.settlementId)) value += 1.2f;
             }
             return value;
@@ -554,7 +577,7 @@ namespace Eldoria
             bool requestsTransfer = transferX >= 0 || transferZ >= 0;
             if (requestsTransfer)
             {
-                if (transferX < 0 || transferZ < 0 || Mathf.Abs(war.warScore) < 10)
+                if (transferX < 0 || transferZ < 0 || Math.Abs(war.warScore) < 10)
                 {
                     reason = "A territorial settlement requires a valid tile and a decisive war score.";
                     return false;
@@ -576,7 +599,7 @@ namespace Eldoria
             }
 
             war.isActive = false;
-            war.endedTurn = Mathf.Max(war.declaredTurn, currentTurn);
+            war.endedTurn = Math.Max(war.declaredTurn, currentTurn);
             reason = requestsTransfer ? "Peace accepted; border territory transferred." : "Peace accepted; hostilities ended.";
             return true;
         }
@@ -590,7 +613,7 @@ namespace Eldoria
                 reason = "No active border war is available for a territorial settlement.";
                 return false;
             }
-            if (Mathf.Abs(war.warScore) < 10)
+            if (Math.Abs(war.warScore) < 10)
             {
                 reason = "A territorial settlement requires a decisive war score.";
                 return false;
@@ -647,7 +670,7 @@ namespace Eldoria
                 return false;
             }
             PrototypeWarRecord war = GetActiveWar(proposerRoot, opponentRoot);
-            if (war == null || Mathf.Abs(war.warScore) < 10)
+            if (war == null || Math.Abs(war.warScore) < 10)
             {
                 reason = "A territorial settlement requires an active war and decisive war score.";
                 return false;
@@ -674,7 +697,7 @@ namespace Eldoria
             PrototypeWarRecord war = GetActiveWar(proposerRoot, opponentRoot);
             if (war == null || territory == null ||
                 transferX < 0 || transferZ < 0 ||
-                Mathf.Abs(war.warScore) < 10)
+                Math.Abs(war.warScore) < 10)
             {
                 reason = "A territorial settlement requires an active war, a valid tile and decisive war score.";
                 return false;
@@ -717,7 +740,7 @@ namespace Eldoria
             war.outcome = war.warScore > 0
                 ? PrototypeWarOutcome.AttackerVictory : PrototypeWarOutcome.DefenderVictory;
             war.isActive = false;
-            war.endedTurn = Mathf.Max(war.declaredTurn, currentTurn);
+            war.endedTurn = Math.Max(war.declaredTurn, currentTurn);
             reason = "Peace accepted; a connected border holding transferred within the victorious realm.";
             return true;
         }
@@ -771,7 +794,7 @@ namespace Eldoria
             bool sharesFrontierBeforePeace)
         {
             if (hierarchy == null || territory == null || war == null || war.isActive ||
-                Mathf.Abs(war.warScore) < 35) return string.Empty;
+                Math.Abs(war.warScore) < 35) return string.Empty;
             string winnerId = war.warScore > 0 ? war.attackerId : war.defenderId;
             string loserId = war.warScore > 0 ? war.defenderId : war.attackerId;
             bool winnerIsAttacker = war.warScore > 0;
@@ -783,7 +806,7 @@ namespace Eldoria
             string submissionReason;
             List<string> transitionEvents;
             bool submitted = PrototypePoliticalTransitionSystem.TryAcceptDefeatedVassal(
-                hierarchy, wars, diplomacy, winnerId, loserId, Mathf.Abs(war.warScore),
+                hierarchy, wars, diplomacy, winnerId, loserId, Math.Abs(war.warScore),
                 sharesFrontierBeforePeace, currentTurn,
                 out submissionScore, out transitionEvents, out submissionReason);
             return submitted
@@ -815,7 +838,7 @@ namespace Eldoria
                 bool sharesFrontierBeforePeace = HasSharedRealmFrontier(
                     hierarchy, territory, war.attackerId, war.defenderId);
                 string reason;
-                if (Mathf.Abs(war.warScore) >= 20)
+                if (Math.Abs(war.warScore) >= 20)
                 {
                     if (TryConcludeRealmPeaceWithBorderTransfer(hierarchy,
                         war.attackerId, war.defenderId, territory, currentTurn, out reason))
@@ -911,7 +934,7 @@ namespace Eldoria
                     if (!hierarchy.IsSovereign(rootId) || !seen.Add(rootId)) continue;
                     List<PrototypeWarRecord> queued = GetQueuedWarsForFaction(hierarchy, rootId);
                     for (int q = 0; q < queued.Count; q++)
-                        oldest = Mathf.Max(oldest, GetElapsedTurns(currentTurn, queued[q].declaredTurn));
+                        oldest = Math.Max(oldest, GetElapsedTurns(currentTurn, queued[q].declaredTurn));
                 }
             }
             return oldest;
@@ -1063,7 +1086,7 @@ namespace Eldoria
                 if (war == null || !war.isActive ||
                     (war.attackerId != factionId && war.defenderId != factionId)) continue;
                 war.isActive = false;
-                war.endedTurn = Mathf.Max(war.declaredTurn, currentTurn);
+                war.endedTurn = Math.Max(war.declaredTurn, currentTurn);
                 war.outcome = war.attackerId == factionId
                     ? PrototypeWarOutcome.DefenderVictory : PrototypeWarOutcome.AttackerVictory;
             }
