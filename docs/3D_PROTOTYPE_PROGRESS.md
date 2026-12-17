@@ -1733,3 +1733,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added integrity and restore validation for invalid targets, self-relations, duplicate target IDs, and out-of-range values.
 - These values are data foundations only. No automatic war, alliance, rebellion, or vassal acceptance modifiers have been introduced.
 - Static source inspection only; Unity compilation and All Campaign Check remain pending.
+
+## Foundation 656–660 — diplomacy and vassal loyalty queries
+
+- Added individual read accessors for opinion, trust, and grievance, with neutral defaults when no relationship record exists.
+- Added bounded relation changes with widened arithmetic to prevent integer overflow when applying large positive or negative deltas.
+- Added vassal discontent and loyalty queries. Loyalty is exposed as the inverse of the existing discontent value; the existing hourly tribute/discontent rules are unchanged.
+- Save restore now rejects relationship entries targeting faction IDs absent from the restored roster.
+- No new rebellion thresholds, tribute rates, or AI diplomatic decisions were introduced.
+- Static source inspection only; Unity compilation and All Campaign Check remain pending.
