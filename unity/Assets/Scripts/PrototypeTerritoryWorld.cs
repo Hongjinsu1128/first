@@ -1908,6 +1908,43 @@ namespace Eldoria
             return regionZ * 3 + regionX;
         }
 
+        /// <summary>
+        /// Returns region IDs containing unowned land that can be claimed immediately
+        /// from the faction's current cardinal territory frontier.
+        /// </summary>
+        public List<int> GetFactionUnclaimedFrontierRegions(string factionId)
+        {
+            var frontierRegions = new List<int>();
+            if (string.IsNullOrEmpty(factionId) || factionIds == null ||
+                !factionIds.Contains(factionId) || IsFactionEliminated(factionId) ||
+                tiles == null || width <= 0 || height <= 0) return frontierRegions;
+
+            var reachableRegions = new bool[StrategicRegionCount];
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile ownedTile = tiles[i];
+                if (ownedTile == null || !ownedTile.isLand ||
+                    ownedTile.ownerFactionId != factionId) continue;
+
+                int x = ownedTile.x, z = ownedTile.z;
+                int[] neighborX = { x - 1, x + 1, x, x };
+                int[] neighborZ = { z, z, z - 1, z + 1 };
+                for (int n = 0; n < neighborX.Length; n++)
+                {
+                    PrototypeTerritoryTile neighbor = GetTile(neighborX[n], neighborZ[n]);
+                    if (neighbor == null || !neighbor.isLand ||
+                        !string.IsNullOrEmpty(neighbor.ownerFactionId)) continue;
+                    int regionIndex = GetRegionIndex(neighbor.x, neighbor.z);
+                    if (regionIndex >= 0 && regionIndex < StrategicRegionCount)
+                        reachableRegions[regionIndex] = true;
+                }
+            }
+
+            for (int regionIndex = 0; regionIndex < StrategicRegionCount; regionIndex++)
+                if (reachableRegions[regionIndex]) frontierRegions.Add(regionIndex);
+            return frontierRegions;
+        }
+
         private static readonly string[] StrategicRegionNames = {
             "Region 1", "Region 2", "Region 3", "Region 4", "Region 5",
             "Region 6", "Region 7", "Region 8", "Region 9"
