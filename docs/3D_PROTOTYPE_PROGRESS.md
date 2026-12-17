@@ -1596,3 +1596,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added the core force-data validation routine to the existing campaign validation suite: ordinary totals, negative unit counts, and integer-overflow boundaries are checked.
 - Updated the suite's completion count from 13 to 14 routines; all existing validation routines remain registered.
 - Static source review only. Unity compilation and the 14-routine validation result still require confirmation in the Unity Editor.
+
+## Foundations 591–595 — defensive combat input normalization
+
+- Hardened the shared pure-C# combat resolver so negative saved unit counts contribute zero combat power and zero siege output.
+- Combat now reads sanitized local counts; it does not mutate the supplied attacker or defender force objects.
+- Kept the established terrain modifiers, matchup weights, casualty ratios, and siege balance constants unchanged for valid non-negative inputs.
+- Widened loyalty transition arithmetic before evaluating capture, preventing signed integer wraparound from turning extreme loyalty values into false captures.
+- Added campaign army assertions comparing malformed rosters against equivalent sanitized rosters, verifying caller data remains untouched, and checking loyalty arithmetic at the integer boundary.
+- Static source review only. Unity compilation, campaign validation, and live battle behavior remain pending editor confirmation.
