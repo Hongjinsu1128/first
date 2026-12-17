@@ -46,6 +46,14 @@ namespace Eldoria
         public string imperialHeirloomOwnerFactionId;
     }
 
+    [Serializable]
+    public sealed class PrototypeRegionFactionControl
+    {
+        public string factionId;
+        public int landTiles;
+        public int occupationPercent;
+    }
+
     public enum PrototypeRegionControlState
     {
         Unclaimed = 0,
@@ -1855,6 +1863,27 @@ namespace Eldoria
                 counts[tile.ownerFactionId] = count + 1;
             }
             return counts;
+        }
+
+        public List<PrototypeRegionFactionControl> GetRegionFactionControls(int regionIndex)
+        {
+            var controls = new List<PrototypeRegionFactionControl>();
+            Dictionary<string, int> counts = GetRegionFactionLandCounts(regionIndex);
+            PrototypeTerritoryRegionStatus status = GetRegionStatus(regionIndex);
+            if (status == null || status.totalLandTiles <= 0) return controls;
+            foreach (KeyValuePair<string, int> pair in counts)
+            {
+                controls.Add(new PrototypeRegionFactionControl {
+                    factionId = pair.Key,
+                    landTiles = pair.Value,
+                    occupationPercent = (int)((long)pair.Value * 100L / status.totalLandTiles)
+                });
+            }
+            controls.Sort((a, b) => {
+                int byLand = b.landTiles.CompareTo(a.landTiles);
+                return byLand != 0 ? byLand : string.CompareOrdinal(a.factionId, b.factionId);
+            });
+            return controls;
         }
 
         public List<string> GetFactionSettlementIdsInRegion(string factionId, int regionIndex)
