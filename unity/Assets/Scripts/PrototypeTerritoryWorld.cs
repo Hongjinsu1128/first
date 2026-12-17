@@ -1570,10 +1570,54 @@ namespace Eldoria
         {
             var production = new PrototypeResourceBundle();
             PrototypeTerritoryTile tile = GetTile(x, z);
-            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
-                tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId))
-                return production;
+            if (!IsValidOwnedSettlement(tile, factionId)) return production;
             AddTileHourlyProduction(tile, production);
+            return production;
+        }
+
+        public PrototypeResourceBundle GetSettlementFacilityHourlyProduction(string factionId, int x, int z)
+        {
+            var production = new PrototypeResourceBundle();
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (!IsValidOwnedSettlement(tile, factionId)) return production;
+            production.food = tile.farmLevel * 2 + tile.pastureLevel;
+            production.wood = tile.lumberyardLevel * 2;
+            production.stone = tile.quarryLevel;
+            production.iron = tile.mineLevel;
+            production.gold = tile.marketLevel * 2;
+            return production;
+        }
+
+        public PrototypeResourceBundle GetFactionSettlementHourlyProduction(string factionId)
+        {
+            return GetSettlementOnlyHourlyProduction(factionId, -1);
+        }
+
+        public PrototypeResourceBundle GetRegionSettlementHourlyProduction(string factionId, int regionIndex)
+        {
+            if (regionIndex < 0 || regionIndex >= StrategicRegionCount)
+                return new PrototypeResourceBundle();
+            return GetSettlementOnlyHourlyProduction(factionId, regionIndex);
+        }
+
+        private static bool IsValidOwnedSettlement(PrototypeTerritoryTile tile, string factionId)
+        {
+            return !string.IsNullOrEmpty(factionId) && tile != null &&
+                tile.ownerFactionId == factionId && !string.IsNullOrEmpty(tile.settlementId);
+        }
+
+        private PrototypeResourceBundle GetSettlementOnlyHourlyProduction(string factionId, int regionIndex)
+        {
+            var production = new PrototypeResourceBundle();
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) || tiles == null)
+                return production;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (!IsValidOwnedSettlement(tile, factionId) ||
+                    (regionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != regionIndex)) continue;
+                AddSettlementHourlyProduction(tile, production);
+            }
             return production;
         }
 
@@ -1602,7 +1646,13 @@ namespace Eldoria
                 case 2: production.stone += 2; production.iron += 1; break;
                 default: production.stone += 1; production.iron += 2; break;
             }
-            if (string.IsNullOrEmpty(tile.settlementId)) return;
+            if (!string.IsNullOrEmpty(tile.settlementId))
+                AddSettlementHourlyProduction(tile, production);
+        }
+
+        private static void AddSettlementHourlyProduction(PrototypeTerritoryTile tile, PrototypeResourceBundle production)
+        {
+            if (tile == null || production == null || string.IsNullOrEmpty(tile.settlementId)) return;
             production.food += 2;
             production.gold += 1;
             int specialization = tile.settlementSpecialization;
