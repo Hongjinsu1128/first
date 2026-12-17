@@ -56,6 +56,8 @@ namespace Eldoria
         public int cavalryWood = 10, cavalryIron = 15, cavalryFood = 50, cavalryGold = 35, cavalryAmount = 2;
         public int ramWood = 30, ramIron = 10, ramFood = 30, ramGold = 25, ramAmount = 1;
         public int catapultWood = 40, catapultIron = 15, catapultFood = 40, catapultGold = 35, catapultAmount = 1;
+        public int garrisonSpearmenFood = 20, garrisonSpearmenIron = 6, garrisonSpearmenGold = 14, garrisonSpearmenAmount = 4;
+        public int garrisonArchersFood = 24, garrisonArchersIron = 9, garrisonArchersGold = 18, garrisonArchersAmount = 3;
 
         public static PrototypeCampaignBalanceSettings CreateDefaults()
         {
