@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Eldoria;
 
 namespace Eldoria.WorldPrototype
 {
