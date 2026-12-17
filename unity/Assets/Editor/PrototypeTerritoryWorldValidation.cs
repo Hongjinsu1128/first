@@ -260,8 +260,8 @@ namespace Eldoria.Editor
             var claimCommand = new PrototypeCampaignCommand {
                 actorFactionId="PLAYER", type=PrototypeCampaignCommandType.ClaimAdjacent
             };
-            PrototypeTerritoryTile commandClaimA, commandClaimB;
-            string claimCommandReasonA, claimCommandReasonB;
+            PrototypeTerritoryTile commandClaimA = null, commandClaimB = null;
+            string claimCommandReasonA = string.Empty, claimCommandReasonB = string.Empty;
             int playerTilesBeforeCommandClaim = claimCommandWorldA.CountOwnedTiles("PLAYER");
             bool commandClaimAExecuted = claimCommandWorldsRestored &&
                 PrototypeCampaignCommandExecutor.TryExecute(claimCommand, claimTreasuryA, null,
