@@ -83,6 +83,12 @@ namespace Eldoria
         public int occupationPercent;
         public int totalSettlementPopulation;
         public int averageSettlementProsperity;
+        public int hamletCount;
+        public int townCount;
+        public int cityCount;
+        public int capitalCount;
+        public int averageSettlementDevelopmentLevel;
+        public int totalSpecialistFacilityLevels;
         public int minTileX, minTileZ, maxTileX, maxTileZ;
         public int unownedLandTiles;
         public int distinctOwnerCount;
@@ -1903,6 +1909,8 @@ namespace Eldoria
             var status = new PrototypeTerritoryRegionStatus { regionIndex = regionIndex };
             var ownerCounts = new Dictionary<string, int>(StringComparer.Ordinal);
             int loyaltyTotal = 0, settlementProsperityTotal = 0;
+            int settlementDevelopmentTotal = 0;
+            long specialistFacilityLevelTotal = 0;
             int minimumLoyalty = 100, maximumLoyalty = 0;
             int settlementProsperityCount = 0;
             status.minTileX = width; status.minTileZ = height;
@@ -1924,6 +1932,20 @@ namespace Eldoria
                     status.totalSettlementPopulation = populationTotal > int.MaxValue
                         ? int.MaxValue : (int)populationTotal;
                     settlementProsperityTotal += PrototypeMathf.Clamp(tile.settlementProsperity, 0, 100);
+                    settlementDevelopmentTotal += PrototypeMathf.Max(0, tile.settlementDevelopmentLevel);
+                    switch (tile.settlementTier)
+                    {
+                        case 1: status.hamletCount++; break;
+                        case 2: status.townCount++; break;
+                        case 3: status.cityCount++; break;
+                        case 4: status.capitalCount++; break;
+                    }
+                    specialistFacilityLevelTotal += (long)PrototypeMathf.Max(0, tile.farmLevel) +
+                        PrototypeMathf.Max(0, tile.lumberyardLevel) +
+                        PrototypeMathf.Max(0, tile.quarryLevel) +
+                        PrototypeMathf.Max(0, tile.mineLevel) +
+                        PrototypeMathf.Max(0, tile.marketLevel) +
+                        PrototypeMathf.Max(0, tile.pastureLevel);
                     settlementProsperityCount++;
                 }
                 int tileLoyalty = PrototypeMathf.Clamp(tile.loyalty, 0, 100);
@@ -1945,6 +1967,10 @@ namespace Eldoria
             status.distinctOwnerCount = ownerCounts.Count;
             status.averageSettlementProsperity = settlementProsperityCount == 0 ? 0 :
                 settlementProsperityTotal / settlementProsperityCount;
+            status.averageSettlementDevelopmentLevel = settlementProsperityCount == 0 ? 0 :
+                settlementDevelopmentTotal / settlementProsperityCount;
+            status.totalSpecialistFacilityLevels = specialistFacilityLevelTotal > int.MaxValue
+                ? int.MaxValue : (int)specialistFacilityLevelTotal;
             if (status.totalLandTiles == 0) status.minTileX = status.minTileZ = -1;
             status.isContested = ownerCounts.Count > 1;
             status.controlState = ownerCounts.Count == 0 ? PrototypeRegionControlState.Unclaimed :
