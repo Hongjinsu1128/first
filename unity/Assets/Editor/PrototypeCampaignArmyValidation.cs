@@ -100,6 +100,25 @@ namespace Eldoria.Editor
                 1, 1, 100, "plains", true);
             Check(!skirmish.captured, "Skirmishes cannot capture territory outright");
 
+            var malformedAttacker = new PrototypeForce { spearman = -500, archer = 12,
+                cavalry = -3, ram = -2, catapult = 1 };
+            var sanitizedAttacker = new PrototypeForce { archer = 12, catapult = 1 };
+            var combatDefender = new PrototypeForce { spearman = 8, archer = 4 };
+            PrototypeCombatResult malformedCombat = PrototypeCombatRules.Resolve(
+                "assault", malformedAttacker, combatDefender, 1, 1, 100, "plains", true);
+            PrototypeCombatResult sanitizedCombat = PrototypeCombatRules.Resolve(
+                "assault", sanitizedAttacker, combatDefender, 1, 1, 100, "plains", true);
+            Check(Mathf.Abs(malformedCombat.attackerLoss - sanitizedCombat.attackerLoss) < 0.0001f &&
+                Mathf.Abs(malformedCombat.defenderLoss - sanitizedCombat.defenderLoss) < 0.0001f &&
+                malformedAttacker.spearman == -500 && malformedAttacker.cavalry == -3,
+                "Combat ignores negative unit counts without mutating the original force snapshot");
+
+            PrototypeCombatResult extremeLoyalty = PrototypeCombatRules.Resolve(
+                "assault", new PrototypeForce { spearman = 200 },
+                new PrototypeForce { spearman = 1 }, 0, 0, int.MaxValue, "plains");
+            Check(!extremeLoyalty.captured && extremeLoyalty.loyaltyDelta <= 0,
+                "Combat loyalty arithmetic cannot wrap at the signed integer boundary");
+
             var maxRosterHierarchy = new PrototypeFactionHierarchy();
             maxRosterHierarchy.CreateStartingFactions(54);
             var maxRosterAi = new PrototypeAiNationSimulation();
