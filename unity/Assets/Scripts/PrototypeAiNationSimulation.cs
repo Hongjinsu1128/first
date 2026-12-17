@@ -497,6 +497,16 @@ namespace Eldoria
                 nation.iron >= cost.iron && nation.food >= cost.food && nation.gold >= cost.gold;
         }
 
+        private static bool CanAffordGarrison(PrototypeAiNationState nation, bool archers)
+        {
+            if (nation == null) return false;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            int food = Math.Max(0, archers ? balance.garrisonArchersFood : balance.garrisonSpearmenFood);
+            int iron = Math.Max(0, archers ? balance.garrisonArchersIron : balance.garrisonSpearmenIron);
+            int gold = Math.Max(0, archers ? balance.garrisonArchersGold : balance.garrisonSpearmenGold);
+            return nation.food >= food && nation.iron >= iron && nation.gold >= gold;
+        }
+
         private static bool TryRecruitNationThroughSharedRules(
             PrototypeAiNationState nation, string unitType)
         {
@@ -704,14 +714,13 @@ n.farms = SaturatingResourceAdd(n.farms, 1);
                 case PrototypeAiStrategicGoal.StrengthenArmy:
                     // During an active war, restore the mobile field force before spending
                     // the same reserves on additional static garrisons or fortifications.
-                    if (n.MilitaryStrength < PrototypeMathf.Clamp(24 + n.settlements * 12, 36, 120) &&
-                        CanAffordRecruitment(n, "spearmen"))
+                    if (n.MilitaryStrength < PrototypeMathf.Clamp(24 + n.settlements * 12, 36, 120))
                     {
                         if (n.archers < PrototypeMathf.CeilToInt(n.spearmen * 0.6f) &&
                             CanAffordRecruitment(n, "archers"))
                         {
                             bool recruitedArchers = TryRecruitNationThroughSharedRules(n, "archers");
-                            // Recruitment is issued in five-unit companies through the
+                            // Recruitment is issued in configured company sizes through the
                             // shared rules. Do not leave a force with only one company
                             // when its minimum ranged screen requires a second.
                             if (recruitedArchers && n.archers < 6 &&
@@ -756,14 +765,14 @@ n.farms = SaturatingResourceAdd(n.farms, 1);
                     }
                     PrototypeTerritoryTile garrisonSite;
                     int garrisonUnits, garrisonFood, garrisonIron, garrisonGold;
-                    if (territoryWorld != null && n.food >= 140 && n.iron >= 6 && n.gold >= 14 &&
+                    if (territoryWorld != null && CanAffordGarrison(n, false) &&
                         territoryWorld.TryRecruitFactionGarrison(n.factionId, false, n.food, n.iron, n.gold,
                             out garrisonSite, out garrisonUnits, out garrisonFood, out garrisonIron, out garrisonGold))
                     {
                         n.food -= garrisonFood; n.iron -= garrisonIron; n.gold -= garrisonGold;
                         return "Raised " + garrisonUnits + " settlement spearmen at " + garrisonSite.x + ", " + garrisonSite.z + ".";
                     }
-                    if (territoryWorld != null && n.food >= 150 && n.iron >= 9 && n.gold >= 18 &&
+                    if (territoryWorld != null && CanAffordGarrison(n, true) &&
                         territoryWorld.TryRecruitFactionGarrison(n.factionId, true, n.food, n.iron, n.gold,
                             out garrisonSite, out garrisonUnits, out garrisonFood, out garrisonIron, out garrisonGold))
                     {
