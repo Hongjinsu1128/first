@@ -523,19 +523,52 @@ namespace Eldoria.WorldPrototype
                 reason = "The player realm is not available for settlement works.";
                 return false;
             }
-            const int woodCost = 60, stoneCost = 30, goldCost = 40;
-            if (woodStock < woodCost || stoneStock < stoneCost || goldStock < goldCost)
+            if (territoryWorld.CountOwnedTiles("PLAYER") <= 0)
             {
-                reason = "Founding a settlement requires W60, S30, G40.";
+                reason = "The player realm must own territory before funding a settlement.";
                 return false;
             }
-            PrototypeTerritoryTile founded;
-            if (!territoryWorld.TryEstablishSettlement("PLAYER", territoryWorld.turn, out founded))
+            var settlementTreasury = new PrototypeResourceBundle {
+                wood = woodStock, stone = stoneStock, iron = ironStock,
+                food = foodStock, gold = goldStock
+            };
+            PrototypeTerritoryTile founded = null, ignoredUpgrade;
+            string commandReason;
+            for (int stage = 0; stage < 2; stage++)
             {
-                reason = "No suitable unbuilt tile remains inside your connected realm.";
+                var fundingCommand = new PrototypeCampaignCommand {
+                    actorFactionId = "PLAYER",
+                    type = PrototypeCampaignCommandType.FundSettlementProject,
+                    settlementProjectCount = stage,
+                    woodCost = PrototypeCampaignCommandExecutor.SettlementProjectWoodCost,
+                    stoneCost = PrototypeCampaignCommandExecutor.SettlementProjectStoneCost,
+                    goldCost = PrototypeCampaignCommandExecutor.SettlementProjectGoldCost
+                };
+                if (!PrototypeCampaignCommandExecutor.TryExecute(fundingCommand,
+                    settlementTreasury, null, territoryWorld, territoryWorld.turn,
+                    out founded, out ignoredUpgrade, out commandReason))
+                {
+                    reason = commandReason;
+                    return false;
+                }
+            }
+            var establishCommand = new PrototypeCampaignCommand {
+                actorFactionId = "PLAYER",
+                type = PrototypeCampaignCommandType.EstablishSettlement,
+                settlementProjectCount = 2
+            };
+            if (!PrototypeCampaignCommandExecutor.TryExecute(establishCommand,
+                null, null, territoryWorld, territoryWorld.turn,
+                out founded, out ignoredUpgrade, out commandReason))
+            {
+                reason = "Settlement founding failed; resources were not charged. " + commandReason;
                 return false;
             }
-            woodStock -= woodCost; stoneStock -= stoneCost; goldStock -= goldCost;
+            woodStock = settlementTreasury.wood;
+            stoneStock = settlementTreasury.stone;
+            ironStock = settlementTreasury.iron;
+            foodStock = settlementTreasury.food;
+            goldStock = settlementTreasury.gold;
             PrototypeFaction player = factionHierarchy.Find("PLAYER");
             player.prestige += 12;
             SyncPlayerFactionProgress();
