@@ -1053,14 +1053,20 @@ namespace Eldoria.Editor
                 constructionSite.constructionQueue[constructionSite.constructionQueue.Count - 1].remainingWorkHours == 24,
                 "Shared construction command charges resources exactly once and appends a timed order");
             int facilityLevelBeforeWork = constructionSite.farmLevel;
-            int incompleteConstructionCount = constructionWorld.AdvanceSettlementConstruction(23);
-            Check(incompleteConstructionCount == 0 && constructionSite.farmLevel == facilityLevelBeforeWork &&
+            var constructionCompletionEvents = new List<PrototypeCompletedSettlementConstruction>();
+            int incompleteConstructionCount = constructionWorld.AdvanceSettlementConstruction(23, constructionCompletionEvents);
+            Check(incompleteConstructionCount == 0 && constructionCompletionEvents.Count == 0 &&
+                constructionSite.farmLevel == facilityLevelBeforeWork &&
                 constructionSite.constructionQueue.Count == originalQueueCount + 1,
-                "Facility remains unchanged until its full construction duration elapses");
-            int completedConstructionCount = constructionWorld.AdvanceSettlementConstruction(1);
-            Check(completedConstructionCount == 1 && constructionSite.farmLevel == facilityLevelBeforeWork + 1 &&
+                "Facility remains unchanged and emits no completion event before its full construction duration elapses");
+            int completedConstructionCount = constructionWorld.AdvanceSettlementConstruction(1, constructionCompletionEvents);
+            Check(completedConstructionCount == 1 && constructionCompletionEvents.Count == 1 &&
+                constructionCompletionEvents[0].factionId == "PLAYER" &&
+                constructionCompletionEvents[0].facilityType == 0 &&
+                constructionCompletionEvents[0].completedLevel == facilityLevelBeforeWork + 1 &&
+                constructionSite.farmLevel == facilityLevelBeforeWork + 1 &&
                 constructionSite.constructionQueue.Count == originalQueueCount,
-                "Completed construction upgrades the facility and removes its queue order");
+                "Completed construction upgrades the facility, removes its queue order, and emits one ownership-scoped completion event");
             int facilityLevelBeforeBatch = constructionSite.farmLevel;
             bool firstBatchOrderQueued = constructionWorld.TryEnqueueFacilityConstruction(
                 "PLAYER", constructionSite.x, constructionSite.z, 0, 24, out constructionReason);
