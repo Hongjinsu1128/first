@@ -487,6 +487,16 @@ namespace Eldoria
                 n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
         }
 
+        private static bool CanAffordRecruitment(PrototypeAiNationState nation, string unitType)
+        {
+            if (nation == null) return false;
+            PrototypeResourceBundle cost;
+            int amount;
+            if (!PrototypeRecruitmentRules.TryGetTerms(unitType, out cost, out amount)) return false;
+            return nation.wood >= cost.wood && nation.stone >= cost.stone &&
+                nation.iron >= cost.iron && nation.food >= cost.food && nation.gold >= cost.gold;
+        }
+
         private static bool TryRecruitNationThroughSharedRules(
             PrototypeAiNationState nation, string unitType)
         {
@@ -695,17 +705,17 @@ n.farms = SaturatingResourceAdd(n.farms, 1);
                     // During an active war, restore the mobile field force before spending
                     // the same reserves on additional static garrisons or fortifications.
                     if (n.MilitaryStrength < PrototypeMathf.Clamp(24 + n.settlements * 12, 36, 120) &&
-                        n.food >= 100 && n.iron >= 10 && n.gold >= 20)
+                        CanAffordRecruitment(n, "spearmen"))
                     {
                         if (n.archers < PrototypeMathf.CeilToInt(n.spearmen * 0.6f) &&
-                            n.iron >= 8 && n.gold >= 18 && n.food >= 140)
+                            CanAffordRecruitment(n, "archers"))
                         {
                             bool recruitedArchers = TryRecruitNationThroughSharedRules(n, "archers");
                             // Recruitment is issued in five-unit companies through the
                             // shared rules. Do not leave a force with only one company
                             // when its minimum ranged screen requires a second.
                             if (recruitedArchers && n.archers < 6 &&
-                                n.iron >= 3 && n.gold >= 15 && n.food >= 30 && n.wood >= 15)
+                                CanAffordRecruitment(n, "archers"))
                                 TryRecruitNationThroughSharedRules(n, "archers");
                             if (recruitedArchers)
                                 return "Reinforced the field army with archers after campaign losses.";
@@ -716,35 +726,30 @@ n.farms = SaturatingResourceAdd(n.farms, 1);
                     int militaryDoctrine = GetEconomicDoctrine(n.factionId);
                     // Stable doctrines shape the mobile force before additional static defenses.
                     // These units already participate in PrototypeForce combat and campaign saves.
-                    if (militaryDoctrine == 2 && n.food >= 180 && n.wood >= 30 &&
-                        n.iron >= 15 && n.gold >= 30 &&
+                    if (militaryDoctrine == 2 && CanAffordRecruitment(n, "ram") &&
                         n.rams < PrototypeMathf.Max(1, n.settlements / 3))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "ram"))
                             return "Industrial doctrine assembled a battering ram for siege operations.";
                     }
-                    if (militaryDoctrine == 2 && n.food >= 200 && n.wood >= 40 &&
-                        n.iron >= 20 && n.gold >= 40 &&
+                    if (militaryDoctrine == 2 && CanAffordRecruitment(n, "catapult") &&
                         n.rams >= PrototypeMathf.Max(1, n.settlements / 3) &&
                         n.catapults < PrototypeMathf.Max(1, n.settlements / 5))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "catapult"))
                             return "Industrial doctrine deployed a field catapult for siege operations.";
                     }
-                    if (militaryDoctrine == 3 && n.food >= 160 && n.iron >= 18 &&
-                        n.gold >= 35 && n.cavalry < PrototypeMathf.Max(3, n.spearmen / 3))
+                    if (militaryDoctrine == 3 && CanAffordRecruitment(n, "cavalry") && n.cavalry < PrototypeMathf.Max(3, n.spearmen / 3))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "cavalry"))
                             return "Martial doctrine raised a heavier cavalry patrol.";
                     }
-                    if (militaryDoctrine == 1 && n.food >= 140 && n.iron >= 8 &&
-                        n.gold >= 18 && n.archers < PrototypeMathf.CeilToInt(n.spearmen * 0.85f))
+                    if (militaryDoctrine == 1 && CanAffordRecruitment(n, "archers") && n.archers < PrototypeMathf.CeilToInt(n.spearmen * 0.85f))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "archers"))
                             return "Mercantile doctrine funded a professional archer company.";
                     }
-                    if (militaryDoctrine == 0 && n.food >= 100 && n.iron >= 10 &&
-                        n.gold >= 20 && n.spearmen < PrototypeMathf.Max(16, n.settlements * 12))
+                    if (militaryDoctrine == 0 && CanAffordRecruitment(n, "spearmen") && n.spearmen < PrototypeMathf.Max(16, n.settlements * 12))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "spearmen"))
                             return "Agrarian doctrine maintained a dependable spear levy.";
@@ -786,31 +791,31 @@ n.farms = SaturatingResourceAdd(n.farms, 1);
                         n.iron -= defenseIron; n.gold -= defenseGold;
                         return "Expanded defensive works at " + defenseSite.x + ", " + defenseSite.z + ".";
                     }
-                    if (n.food >= 140 && n.iron >= 8 && n.gold >= 18 &&
+                    if (CanAffordRecruitment(n, "archers") &&
                         n.archers < PrototypeMathf.CeilToInt(n.spearmen * 0.6f))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "archers"))
                             return "Recruited an archer company to support the infantry.";
                     }
-                    if (n.food >= 160 && n.iron >= 18 && n.gold >= 35 &&
+                    if (CanAffordRecruitment(n, "cavalry") &&
                         n.cavalry < PrototypeMathf.Max(2, n.spearmen / 5))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "cavalry"))
                             return "Recruited a light cavalry patrol.";
                     }
-                    if (n.food >= 180 && n.wood >= 30 && n.iron >= 15 && n.gold >= 30 &&
+                    if (CanAffordRecruitment(n, "ram") &&
                         n.rams < PrototypeMathf.Max(1, n.settlements / 3))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "ram"))
                             return "Constructed a battering ram for future sieges.";
                     }
-                    if (n.food >= 200 && n.wood >= 40 && n.iron >= 20 && n.gold >= 40 &&
+                    if (CanAffordRecruitment(n, "catapult") &&
                         n.catapults < PrototypeMathf.Max(1, n.settlements / 5))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "catapult"))
                             return "Constructed a field catapult for future sieges.";
                     }
-                    if (n.food >= 100 && n.iron >= 10 && n.gold >= 20)
+                    if (CanAffordRecruitment(n, "spearmen"))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "spearmen"))
                             return "Recruited an additional spear company.";
