@@ -172,9 +172,8 @@ namespace Eldoria
                         return false;
                     }
                     PrototypeResourceBundle upgradeCost;
-                    int upgradeWorkHours;
                     if (!PrototypeCampaignFacilityRules.TryGetTerms(command.facilityType,
-                        out upgradeCost, out upgradeWorkHours))
+                        out upgradeCost, out _))
                     {
                         reason = "Specialist facility type is invalid.";
                         return false;
