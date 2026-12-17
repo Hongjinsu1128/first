@@ -292,6 +292,23 @@ namespace Eldoria.Editor
             Check(ai.Nations[0].lastDecision != "Founding administration",
                 "AI records an executed strategic decision");
 
+            var foodRecoveryHierarchy = new PrototypeFactionHierarchy();
+            foodRecoveryHierarchy.CreateStartingFactions(50);
+            var foodRecoveryAi = new PrototypeAiNationSimulation();
+            foodRecoveryAi.Initialize(foodRecoveryHierarchy);
+            PrototypeAiNationState foodRecoveryNation = foodRecoveryAi.Nations[0];
+            foodRecoveryNation.food = 0;
+            foodRecoveryAi.AdvanceHour();
+            Check(foodRecoveryNation.food == 0 && foodRecoveryNation.foodShortageHours == 1 &&
+                foodRecoveryNation.currentGoal == PrototypeAiStrategicGoal.SecureFood &&
+                foodRecoveryNation.farms == 1,
+                "AI food shortage is recorded and its first recovery farm is invested through the normal decision path");
+            foodRecoveryNation.wood = 0;
+            foodRecoveryNation.gold = 0;
+            foodRecoveryAi.AdvanceHour();
+            Check(foodRecoveryNation.food > 0 && foodRecoveryNation.foodShortageHours == 0,
+                "AI food-shortage duration resets only after hourly production covers upkeep and leaves a positive reserve");
+
             var foodSecurityHierarchy = new PrototypeFactionHierarchy();
             foodSecurityHierarchy.CreateStartingFactions(50);
             var foodSecurityAi = new PrototypeAiNationSimulation();
