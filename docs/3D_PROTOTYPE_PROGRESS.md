@@ -1896,3 +1896,28 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added validation for faction/region count reconciliation, regional filtering, deterministic ordering, detached snapshots, and invalid/unauthorized queries.
 - No economy rates, construction costs, starting resources, ownership rules, or save fields were changed.
 - Static source inspection only; Unity compilation and All Campaign Check must be run in Unity 6000.6.12f1.
+
+## Foundation 811–850 — Direct settlement detail lookup
+
+### 811–820 — Settlement identity lookup
+- Added `GetFactionSettlementOverview(factionId, settlementId)` for retrieving one settlement's detached detail snapshot by stable settlement ID.
+- The query verifies that the faction exists, is not eliminated, and currently owns a valid settlement with that ID.
+- Missing IDs, blank inputs, unknown factions, and eliminated factions safely return null.
+
+### 821–830 — Ambiguity and query efficiency
+- Duplicate settlement IDs are treated as ambiguous and return null instead of silently selecting one tile.
+- The lookup scans authoritative territory tiles directly rather than allocating a full faction directory for every detail request.
+- Directory listing and individual lookup now share one snapshot-projection method, keeping displayed fields and defensive clamping consistent.
+- The shared projection continues to use authoritative hourly production and construction workload queries.
+
+### 831–840 — Editor validation
+- Added validation that an ID lookup matches the corresponding faction directory snapshot, including identity, coordinates, and population.
+- Added a duplicate-ID fixture to verify ambiguous identities are rejected, then restores the fixture tile's original ID.
+- Added null-result checks for unknown factions and blank settlement IDs.
+- Existing directory ordering, region filtering, detached-snapshot, ownership, and aggregate reconciliation checks remain in place.
+
+### 841–850 — Integration review and closeout
+- Re-fetched the exact development-branch files before each update; changes were committed only to `feat/fantasy-manhwa-3d-foundation`.
+- The new API is read-only and does not change ownership, economy rates, construction costs, faction rules, save data, or player/AI behavior.
+- Static source inspection reports balanced braces in both modified C# files and confirms the lookup, shared projection, and duplicate-ID validation are present.
+- Unity compilation and the full All Campaign Check have not been run by this workflow; they remain required in Unity 6000.6.12f1.
