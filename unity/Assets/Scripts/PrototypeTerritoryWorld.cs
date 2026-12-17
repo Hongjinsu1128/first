@@ -1254,6 +1254,24 @@ namespace Eldoria
             }
         }
 
+        public bool HasQueuedFacilityConstruction(string factionId, int facilityType)
+        {
+            if (string.IsNullOrEmpty(factionId) || facilityType < 0 || facilityType > 5 || tiles == null)
+                return false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId || tile.constructionQueue == null)
+                    continue;
+                for (int q = 0; q < tile.constructionQueue.Count; q++)
+                {
+                    PrototypeSettlementConstructionOrder order = tile.constructionQueue[q];
+                    if (order != null && order.facilityType == facilityType) return true;
+                }
+            }
+            return false;
+        }
+
         public bool TryFindFacilityConstructionSite(string factionId, int facilityType,
             out PrototypeTerritoryTile selectedTile)
         {
