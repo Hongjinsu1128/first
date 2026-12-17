@@ -54,6 +54,14 @@ namespace Eldoria
         public int occupationPercent;
     }
 
+    [Serializable]
+    public sealed class PrototypeRegionGarrisonSummary
+    {
+        public int spearmen;
+        public int archers;
+        public int Total => Math.Max(0, spearmen) + Math.Max(0, archers);
+    }
+
     public enum PrototypeRegionControlState
     {
         Unclaimed = 0,
@@ -1587,9 +1595,9 @@ namespace Eldoria
             return production;
         }
 
-        public PrototypeForce GetRegionGarrisonStrength(string factionId, int regionIndex)
+        public PrototypeRegionGarrisonSummary GetRegionGarrisonStrength(string factionId, int regionIndex)
         {
-            var strength = new PrototypeForce();
+            var strength = new PrototypeRegionGarrisonSummary();
             if (string.IsNullOrEmpty(factionId) || regionIndex < 0 ||
                 regionIndex >= StrategicRegionCount || tiles == null || IsFactionEliminated(factionId))
                 return strength;
