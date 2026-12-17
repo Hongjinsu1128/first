@@ -462,14 +462,18 @@ namespace Eldoria.Editor
                 dividedRegion.occupationPercent == 100 &&
                 regionProbe.GetFactionRegionOccupationPercent("AI_001", 0) > 0 &&
                 !regionProbe.IsRegionGovernedBy("PLAYER", 0) &&
-                regionProbe.CountContestedRegions() == 1,
-                "A region with multiple sovereign owners is contested and has no single regional governor");
+                regionProbe.CountContestedRegions() == 1 && dividedRegion.distinctOwnerCount == 2 &&
+                dividedRegion.minimumLoyalty == 80 && dividedRegion.maximumLoyalty == 80 &&
+                regionProbe.CountFactionOwnedLandTilesInRegion("AI_001", 0) == 1,
+                "A region with multiple sovereign owners is contested and exposes ownership and loyalty distribution");
             if (firstRegionTile != null) firstRegionTile.ownerFactionId = null;
             PrototypeTerritoryRegionStatus partiallyOccupiedRegion = regionProbeRestored
                 ? regionProbe.GetRegionStatus(0) : null;
             Check(partiallyOccupiedRegion != null && !partiallyOccupiedRegion.isContested &&
                 string.IsNullOrEmpty(partiallyOccupiedRegion.controllerFactionId) &&
                 partiallyOccupiedRegion.occupationPercent < 100 &&
+                partiallyOccupiedRegion.unownedLandTiles == 1 &&
+                partiallyOccupiedRegion.distinctOwnerCount == 1 &&
                 !regionProbe.IsRegionGovernedBy("PLAYER", 0),
                 "Unoccupied land prevents a faction from claiming full regional governance");
 
