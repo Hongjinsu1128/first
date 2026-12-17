@@ -1413,7 +1413,7 @@ namespace Eldoria
                 Math.Max(0, tile.garrisonArchers));
         }
 
-        private static int SaturatingAdd(int left, int right)
+        public static int SaturatingAdd(int left, int right)
         {
             long total = (long)left + right;
             if (total > int.MaxValue) return int.MaxValue;
