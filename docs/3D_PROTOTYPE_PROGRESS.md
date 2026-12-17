@@ -1552,3 +1552,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 563. Disabled the generic shader fallback for the terrain shader so an incompatible material is not silently substituted.
 - 564. Added explicit diagnostics when the terrain shader or general primitive material shaders cannot be found.
 - 565. Added an Editor validation assertion that the custom terrain shader is discoverable after Unity imports/compiles it. This is source-level implementation only until the user runs Unity validation; no claim of a verified gray-floor fix is made.
+
+
+## Foundations 566–570 — Unity 6 object lookup API migration
+
+- 566. Replaced ten `FindObjectOfType` calls in `WorldPrototypeBootstrap.cs` with `FindFirstObjectByType`.
+- 567. Replaced nine legacy object lookups in `PrototypeArmyController.cs` with the Unity 6 API while retaining null-guarded lazy lookup behavior.
+- 568. Migrated the campaign-loop partial's player-army lookup.
+- 569. Migrated the command partial's army lookup; repository source review found no remaining legacy lookup calls in the other inspected runtime/editor C# files.
+- 570. Static review confirms all 21 previously identified call sites were migrated. Unity compilation and the full Campaign Check remain pending user verification; no runtime success is claimed.
