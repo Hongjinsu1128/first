@@ -1234,18 +1234,18 @@ namespace Eldoria.Editor
             {
                 int index = queue.Dequeue();
                 PrototypeTerritoryTile current = world.tiles[index];
-                int[] neighbors = {
-                    current.z * world.width + current.x - 1,
-                    current.z * world.width + current.x + 1,
-                    (current.z - 1) * world.width + current.x,
-                    (current.z + 1) * world.width + current.x
+                PrototypeTerritoryTile[] neighbors = {
+                    world.GetTile(current.x - 1, current.z),
+                    world.GetTile(current.x + 1, current.z),
+                    world.GetTile(current.x, current.z - 1),
+                    world.GetTile(current.x, current.z + 1)
                 };
                 for (int n = 0; n < neighbors.Length; n++)
                 {
-                    int next = neighbors[n];
-                    if (next < 0 || next >= count || visited[next]) continue;
-                    PrototypeTerritoryTile candidate = world.tiles[next];
-                    if (candidate == null || !candidate.isLand ||
+                    PrototypeTerritoryTile candidate = neighbors[n];
+                    if (candidate == null) continue;
+                    int next = candidate.z * world.width + candidate.x;
+                    if (visited[next] || !candidate.isLand ||
                         !string.IsNullOrEmpty(candidate.ownerFactionId) ||
                         candidate.isCapital) continue;
 
@@ -1270,7 +1270,8 @@ namespace Eldoria.Editor
                 tile.loyalty = 100;
                 cursor = previous[cursor];
             }
-            return HasSharedNonCapitalFrontier(world, factionId, enemyId);
+            return HasSharedNonCapitalFrontier(world, factionId, enemyId) &&
+                world.HasValidTerritoryOwnership();
         }
 
         private static bool BordersFaction(PrototypeTerritoryWorld world,
@@ -1279,13 +1280,17 @@ namespace Eldoria.Editor
             if (world == null || tile == null) return false;
             PrototypeTerritoryTile neighbor;
             neighbor = world.GetTile(tile.x - 1, tile.z);
-            if (neighbor != null && neighbor.ownerFactionId == factionId) return true;
+            if (neighbor != null && neighbor.isLand && !neighbor.isCapital &&
+                neighbor.ownerFactionId == factionId) return true;
             neighbor = world.GetTile(tile.x + 1, tile.z);
-            if (neighbor != null && neighbor.ownerFactionId == factionId) return true;
+            if (neighbor != null && neighbor.isLand && !neighbor.isCapital &&
+                neighbor.ownerFactionId == factionId) return true;
             neighbor = world.GetTile(tile.x, tile.z - 1);
-            if (neighbor != null && neighbor.ownerFactionId == factionId) return true;
+            if (neighbor != null && neighbor.isLand && !neighbor.isCapital &&
+                neighbor.ownerFactionId == factionId) return true;
             neighbor = world.GetTile(tile.x, tile.z + 1);
-            return neighbor != null && neighbor.ownerFactionId == factionId;
+            return neighbor != null && neighbor.isLand && !neighbor.isCapital &&
+                neighbor.ownerFactionId == factionId;
         }
 
         private static bool PrepareCapitalFrontier(PrototypeTerritoryWorld world,
