@@ -2077,3 +2077,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Advances the next hourly production/upkeep cycle with further construction spending disabled, then verifies that a positive post-upkeep food reserve clears the shortage-duration counter.
 - The check deliberately uses the existing production and upkeep coefficients; it does not add starvation penalties, alter army upkeep, or change resource/cost balance.
 - Static source inspection only. Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-17 — AI recruitment food reserve discipline
+
+- AI recruitment affordability now includes the existing field army's next hourly food upkeep plus the upkeep of the proposed company, in addition to the unchanged shared one-time recruitment cost.
+- Per-unit upkeep weights reuse the established campaign convention: infantry/archers 1, cavalry/ram 2, catapult 3. These are upkeep coefficients already used by the hourly payment calculation, not new balance values.
+- The hourly upkeep calculation now calls the same helper, preventing the affordability estimate and actual field-army upkeep from drifting apart.
+- Added an editor scenario intended to confirm that an AI with a positive but insufficient post-recruitment reserve does not expand its army.
+- No player recruitment rules, recruitment prices, starting forces, or territory garrison upkeep values were changed. Static review only; Unity validation pending.
