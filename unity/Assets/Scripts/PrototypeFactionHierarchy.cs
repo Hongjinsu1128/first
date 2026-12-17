@@ -4,6 +4,15 @@ using System.Collections.Generic;
 namespace Eldoria
 {
     [Serializable]
+    public sealed class PrototypeFactionRelation
+    {
+        public string factionId;
+        public int opinion;
+        public int trust;
+        public int grievance;
+    }
+
+    [Serializable]
     public sealed class PrototypeFaction
     {
         public string factionId;
@@ -19,6 +28,7 @@ namespace Eldoria
         public int prestige;
         public int controlledSettlements;
         public int controlledRegions;
+        public List<PrototypeFactionRelation> relations = new List<PrototypeFactionRelation>();
 
         public bool IsIndependent => string.IsNullOrEmpty(overlordId);
     }
@@ -132,6 +142,46 @@ namespace Eldoria
             return false;
         }
 
+        private static List<PrototypeFactionRelation> CloneRelations(List<PrototypeFactionRelation> source)
+        {
+            var copy = new List<PrototypeFactionRelation>();
+            if (source == null) return copy;
+            for (int i = 0; i < source.Count; i++)
+            {
+                PrototypeFactionRelation relation = source[i];
+                if (relation == null) { copy.Add(null); continue; }
+                copy.Add(new PrototypeFactionRelation { factionId = relation.factionId,
+                    opinion = relation.opinion, trust = relation.trust, grievance = relation.grievance });
+            }
+            return copy;
+        }
+
+        public PrototypeFactionRelation GetRelation(string factionId, string otherFactionId)
+        {
+            PrototypeFaction faction = Find(factionId);
+            if (faction == null || string.IsNullOrEmpty(otherFactionId) || faction.relations == null) return null;
+            return faction.relations.Find(x => x != null && x.factionId == otherFactionId);
+        }
+
+        public bool SetRelation(string factionId, string otherFactionId, int opinion, int trust, int grievance)
+        {
+            PrototypeFaction faction = Find(factionId);
+            PrototypeFaction other = Find(otherFactionId);
+            if (faction == null || other == null || faction == other || faction.isEliminated ||
+                other.isEliminated) return false;
+            if (faction.relations == null) faction.relations = new List<PrototypeFactionRelation>();
+            PrototypeFactionRelation relation = GetRelation(factionId, otherFactionId);
+            if (relation == null)
+            {
+                relation = new PrototypeFactionRelation { factionId = otherFactionId };
+                faction.relations.Add(relation);
+            }
+            relation.opinion = Math.Max(-100, Math.Min(100, opinion));
+            relation.trust = Math.Max(0, Math.Min(100, trust));
+            relation.grievance = Math.Max(0, Math.Min(100, grievance));
+            return true;
+        }
+
         private static PrototypeVassalRecord CloneVassalTerms(PrototypeVassalRecord source, string vassalId)
         {
             if (source == null) return null;
@@ -162,6 +212,7 @@ namespace Eldoria
                     overlordId = f.overlordId,
                     rank = f.rank, prestige = f.prestige,
                     controlledSettlements = f.controlledSettlements, controlledRegions = f.controlledRegions,
+                    relations = CloneRelations(f.relations),
                     vassalTerms = CloneVassalTerms(f.vassalTerms, f.factionId),
                     profile = f.profile == null ? new PrototypeRulerProfile() : new PrototypeRulerProfile {
                         settlements = f.profile.settlements, regionsControlled = f.profile.regionsControlled,
@@ -704,6 +755,7 @@ namespace Eldoria
                     overlordId = source.overlordId,
                     rank = source.rank, prestige = source.prestige,
                     controlledSettlements = source.controlledSettlements, controlledRegions = source.controlledRegions,
+                    relations = CloneRelations(source.relations),
                     vassalTerms = CloneVassalTerms(source.vassalTerms, source.factionId),
                     profile = source.profile == null ? new PrototypeRulerProfile() : new PrototypeRulerProfile {
                         settlements = source.profile.settlements, regionsControlled = source.profile.regionsControlled,
