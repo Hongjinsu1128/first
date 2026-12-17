@@ -469,14 +469,16 @@ namespace Eldoria
                 string terrain = TerrainName(battleTile.terrainClass);
                 var attackerForce = ToForce(attacker);
                 var defenderForce = ToForce(defender);
-                defenderForce.spearman += battleTile.garrisonSpearmen;
-                defenderForce.archer += battleTile.garrisonArchers;
+                defenderForce.spearman = SaturatingAdd(Math.Max(0, defenderForce.spearman),
+                    Math.Max(0, battleTile.garrisonSpearmen));
+                defenderForce.archer = SaturatingAdd(Math.Max(0, defenderForce.archer),
+                    Math.Max(0, battleTile.garrisonArchers));
                 AddForce(attackerForce, attackerSupport);
                 AddForce(defenderForce, defenderSupport);
                 PrototypeCombatResult combat = PrototypeCombatRules.Resolve("assault",
                     attackerForce, defenderForce, battleTile.wallLevel, battleTile.buildingLevel,
                     battleTile.loyalty, terrain,
-                    battleTile.garrisonSpearmen + battleTile.garrisonArchers > 0);
+                    GetGarrisonStrength(battleTile) > 0);
                 ApplyLoss(attacker, combat.attackerLoss);
                 ApplyLoss(defender, combat.defenderLoss);
                 int attackerVassalCasualties = ApplyVassalStrikeLosses(attackerDispatches, nations,
@@ -505,9 +507,10 @@ namespace Eldoria
                 var result = new PrototypeCampaignBattleResult {
                     attackerId=war.attackerId, defenderId=war.defenderId, winner=combat.winner,
                     attackerLoss=combat.attackerLoss, defenderLoss=combat.defenderLoss,
-                    supportingVassals=attackerDispatches.Count + defenderDispatches.Count,
-                    vassalFoodSpent=GetDispatchFoodCost(attackerDispatches) + GetDispatchFoodCost(defenderDispatches),
-                    vassalCasualties=attackerVassalCasualties + defenderVassalCasualties,
+                    supportingVassals=SaturatingAdd(attackerDispatches.Count, defenderDispatches.Count),
+                    vassalFoodSpent=SaturatingAdd(GetDispatchFoodCost(attackerDispatches),
+                        GetDispatchFoodCost(defenderDispatches)),
+                    vassalCasualties=SaturatingAdd(attackerVassalCasualties, defenderVassalCasualties),
                     supportingVassalIds=GetDispatchFactionIds(attackerDispatches) +
                         (attackerDispatches.Count > 0 && defenderDispatches.Count > 0 ? ", " : string.Empty) +
                         GetDispatchFactionIds(defenderDispatches),
