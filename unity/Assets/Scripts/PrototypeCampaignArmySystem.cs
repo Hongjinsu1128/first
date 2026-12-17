@@ -444,12 +444,15 @@ namespace Eldoria
                 int defendingPower = SaturatingAdd(
                     SaturatingAdd(defender.MilitaryStrength, GetForceStrength(defenderSupport)),
                     GetGarrisonStrength(battleTile));
-                bool hasAttackingSiege = attacker.rams + attacker.catapults +
-                    attackerSupport.ram + attackerSupport.catapult > 0;
+                long attackingSiege = (long)Math.Max(0, attacker.rams) +
+                    Math.Max(0, attacker.catapults) + Math.Max(0, attackerSupport.ram) +
+                    Math.Max(0, attackerSupport.catapult);
+                bool hasAttackingSiege = attackingSiege > 0L;
                 bool severelyOutmatched = attackingPower < 40 &&
-                    attackingPower * 100 < defendingPower * 38;
+                    (long)attackingPower * 100L < (long)defendingPower * 38L;
                 bool unpreparedForSiege = battleTile.wallLevel >= 4 &&
-                    !hasAttackingSiege && attackingPower * 100 < defendingPower * 125;
+                    !hasAttackingSiege &&
+                    (long)attackingPower * 100L < (long)defendingPower * 125L;
                 if (severelyOutmatched || unpreparedForSiege)
                 {
                     RetreatToSafeSettlement(territory, attackerArmy, war.attackerId);
@@ -1424,14 +1427,25 @@ namespace Eldoria
 
         private static void ApplyLoss(PrototypeAiNationState state, float ratio)
         {
+            if (state == null) return;
+            if (float.IsNaN(ratio) || float.IsInfinity(ratio)) ratio = 0f;
             ratio = PrototypeMathf.Clamp01(ratio);
             // Round surviving headcount down: rounding to nearest leaves a lone
             // defender alive forever whenever each battle inflicts less than 50% loss.
-            state.spearmen = PrototypeMathf.Max(0, PrototypeMathf.FloorToInt(state.spearmen * (1f - ratio)));
-            state.archers = PrototypeMathf.Max(0, PrototypeMathf.FloorToInt(state.archers * (1f - ratio)));
-            state.cavalry = PrototypeMathf.Max(0, PrototypeMathf.FloorToInt(state.cavalry * (1f - ratio)));
-            state.rams = PrototypeMathf.Max(0, PrototypeMathf.FloorToInt(state.rams * (1f - ratio)));
-            state.catapults = PrototypeMathf.Max(0, PrototypeMathf.FloorToInt(state.catapults * (1f - ratio)));
+            state.spearmen = RemainingUnits(state.spearmen, ratio);
+            state.archers = RemainingUnits(state.archers, ratio);
+            state.cavalry = RemainingUnits(state.cavalry, ratio);
+            state.rams = RemainingUnits(state.rams, ratio);
+            state.catapults = RemainingUnits(state.catapults, ratio);
+        }
+
+        private static int RemainingUnits(int count, float lossRatio)
+        {
+            if (count <= 0) return 0;
+            double remaining = count * (1d - lossRatio);
+            if (double.IsNaN(remaining) || remaining <= 0d) return 0;
+            if (remaining >= int.MaxValue) return int.MaxValue;
+            return (int)Math.Floor(remaining);
         }
 
         private static int AddCampaignTurns(int currentTurn, int duration)
