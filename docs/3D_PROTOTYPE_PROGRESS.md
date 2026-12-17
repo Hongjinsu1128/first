@@ -1715,3 +1715,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - These are read-only query APIs over authoritative territory tiles; they do not change ownership, campaign time, resources, or save format.
 - Added editor validation for the nine-region overview, settlement lookup availability, and faction tile distribution.
 - Static source inspection only; Unity compilation and All Campaign Check remain pending.
+
+## Foundation 646–650 — strategic map faction-control summaries
+
+- Added a regional faction-control result containing faction ID, owned land-tile count, and percentage of the region's land.
+- Results are sorted deterministically by descending controlled tile count, then ordinal faction ID for ties. Percentages use widened integer arithmetic and do not invent majority-control or annexation rules.
+- Added editor validation for faction-control ordering, percentages, nine-region snapshots, and invalid region IDs returning empty results.
+- The region system now exposes region identity/bounds, occupation state, population/prosperity, hourly production, garrison strength, ownership distribution, settlement IDs, and faction control summaries as query foundations for later UI and administration work.
+- This completes the requested Foundation 650 milestone. Dedicated visual region panels, region governor appointments, regional tax policy, rebellion and vassal diplomacy integration remain subsequent gameplay work.
+- Static source checks only; Unity compilation and All Campaign Check remain pending.
