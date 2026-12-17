@@ -530,6 +530,28 @@ namespace Eldoria.Editor
                     edgeSettlementSummary.cityCount + edgeSettlementSummary.capitalCount <
                     edgeSettlementSummary.settlementCount,
                 "Settlement summaries clamp extreme values and ignore unknown settlement tiers safely");
+            var settlementSummaryRoundTripWorld = new PrototypeTerritoryWorld();
+            bool settlementSummaryRoundTripRestored = settlementSummaryEdgeRestored &&
+                settlementSummaryRoundTripWorld.Restore(settlementSummaryEdgeWorld.width,
+                    settlementSummaryEdgeWorld.height, settlementSummaryEdgeWorld.seed,
+                    settlementSummaryEdgeWorld.turn, new List<string>(settlementSummaryEdgeWorld.factionIds),
+                    settlementSummaryEdgeWorld.CreateSaveCopy(),
+                    settlementSummaryEdgeWorld.CreateEliminatedFactionSaveCopy());
+            PrototypeFactionSettlementSummary roundTripSettlementSummary =
+                settlementSummaryRoundTripWorld.GetFactionSettlementSummary("PLAYER");
+            PrototypeTerritoryRegionStatus edgeRegionStatus = settlementSummaryEdgeTile == null
+                ? null : settlementSummaryEdgeWorld.GetRegionStatus(
+                    settlementSummaryEdgeWorld.GetRegionIndex(settlementSummaryEdgeTile.x,
+                        settlementSummaryEdgeTile.z));
+            Check(settlementSummaryRoundTripRestored &&
+                roundTripSettlementSummary.settlementCount == edgeSettlementSummary.settlementCount &&
+                roundTripSettlementSummary.totalPopulation == edgeSettlementSummary.totalPopulation &&
+                roundTripSettlementSummary.averageProsperity == edgeSettlementSummary.averageProsperity &&
+                roundTripSettlementSummary.averageDevelopmentLevel == edgeSettlementSummary.averageDevelopmentLevel &&
+                roundTripSettlementSummary.totalSpecialistFacilityLevels ==
+                    edgeSettlementSummary.totalSpecialistFacilityLevels &&
+                edgeRegionStatus != null && edgeRegionStatus.totalSpecialistFacilityLevels == int.MaxValue,
+                "Settlement development summaries are derived consistently after save and restore");
             PrototypeResourceBundle fullFactionProduction = regionProbe.GetHourlyProduction("PLAYER");
             int regionalWood = 0, regionalStone = 0, regionalIron = 0, regionalFood = 0, regionalGold = 0;
             int regionalSpearmen = 0, regionalArchers = 0;
