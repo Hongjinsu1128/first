@@ -1544,3 +1544,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 558. Replaced AI faction-index-based resource variation with the same canonical kit for every AI sovereign; AI force composition was not changed by this resource-only slice.
 - 559. New player campaign generation now applies the same kit before world initialization; loading a saved campaign still restores its serialized treasury after generation.
 - 560. Added editor validation that every initialized AI sovereign receives the exact canonical resource bundle. Static source review is separate from Unity compilation and execution; the user must run All Campaign Check to confirm it in the Editor.
+
+## Foundations 561–565 — terrain shader pipeline fallback hardening
+
+- 561. Inspected the terrain material path and confirmed the previous fallback could select URP/Lit or Standard even though neither path consumes the terrain mesh vertex colors used by the stylized terrain.
+- 562. Added a Built-in Render Pipeline pass to `Eldoria/Manhwa Vertex Terrain`, retaining the existing URP pass for Universal Render Pipeline projects.
+- 563. Disabled the generic shader fallback for the terrain shader so an incompatible material is not silently substituted.
+- 564. Added explicit diagnostics when the terrain shader or general primitive material shaders cannot be found.
+- 565. Added an Editor validation assertion that the custom terrain shader is discoverable after Unity imports/compiles it. This is source-level implementation only until the user runs Unity validation; no claim of a verified gray-floor fix is made.
