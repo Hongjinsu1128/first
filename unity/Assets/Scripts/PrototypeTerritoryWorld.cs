@@ -2107,8 +2107,7 @@ namespace Eldoria
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
-                if (tile == null || tile.ownerFactionId != factionId ||
-                    string.IsNullOrEmpty(tile.settlementId) ||
+                if (!IsValidOwnedSettlement(tile, factionId) ||
                     (regionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != regionIndex)) continue;
                 summary.settlementCount++;
                 populationTotal += PrototypeMathf.Max(0, tile.settlementPopulation);
