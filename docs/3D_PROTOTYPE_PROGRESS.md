@@ -1808,3 +1808,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added an editor validation fixture that queues two consecutive farm upgrades and advances exactly 48 work hours, checking both levels complete and the queue empties.
 - No construction costs, facility production rates, campaign tick duration, or player/AI command rules were changed.
 - Static source review only; Unity compilation and All Campaign Check remain pending.
+
+
+## Foundation 706–710 — deterministic settlement production queries
+
+- Removed a hidden world-state mutation from hourly and regional production queries.
+- Settlements with a legacy or unset specialization now infer the terrain-based specialization into a local calculation variable instead of writing it back into the saved tile.
+- Production values remain based on the same terrain, settlement tier, development level, and facility-level formulas; this change does not rebalance yields.
+- Added an editor validation that sets a capital's specialization to the legacy unset value, queries hourly production, and verifies the saved tile remains unchanged while production is still returned.
+- Existing facility levels continue to contribute to their corresponding resource yields; no AI/player economy rules or starting resources were changed.
+- Static source review only; Unity compilation and All Campaign Check remain pending.
