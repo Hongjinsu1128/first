@@ -36,6 +36,13 @@ namespace Eldoria
             }
         }
 
+        public static int GetRecruitmentAmount(string unitType)
+        {
+            PrototypeResourceBundle ignoredCost;
+            int amount;
+            return TryGetTerms(unitType, out ignoredCost, out amount) ? amount : 0;
+        }
+
         public static string GetCostSummary(string unitType)
         {
             PrototypeResourceBundle cost;
