@@ -1453,10 +1453,16 @@ namespace Eldoria
             }
             if (upgraded == null) return false;
             int current = upgradeWalls ? upgraded.wallLevel : upgraded.buildingLevel;
-            woodCost = upgradeWalls ? 18 + current * 12 : 24 + current * 15;
-            stoneCost = upgradeWalls ? 22 + current * 14 : 14 + current * 10;
-            ironCost = upgradeWalls ? 2 + current * 2 : 5 + current * 4;
-            goldCost = 12 + current * 10;
+            PrototypeResourceBundle cost;
+            if (!PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(upgradeWalls, current, out cost))
+            {
+                upgraded = null;
+                return false;
+            }
+            woodCost = cost.wood;
+            stoneCost = cost.stone;
+            ironCost = cost.iron;
+            goldCost = cost.gold;
             if (availableWood < woodCost || availableStone < stoneCost ||
                 availableIron < ironCost || availableGold < goldCost)
             {
