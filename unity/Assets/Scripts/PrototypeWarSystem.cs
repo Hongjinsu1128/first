@@ -154,6 +154,22 @@ namespace Eldoria
             if (hierarchy == null) return null;
             string rootId = hierarchy.GetPoliticalRoot(factionId);
             if (string.IsNullOrEmpty(rootId)) return null;
+
+            // A war is an active front only when it is the primary war for both
+            // sovereign realms. A player may queue several wars, but the opposing
+            // sovereign must not mobilize a war that the player has not reached yet.
+            PrototypeWarRecord primary = GetEarliestActiveWarForRoot(hierarchy, rootId);
+            if (primary == null) return null;
+            string opponentRoot = primary.attackerId == rootId
+                ? primary.defenderId : primary.attackerId;
+            return GetEarliestActiveWarForRoot(hierarchy, opponentRoot) == primary
+                ? primary : null;
+        }
+
+        private PrototypeWarRecord GetEarliestActiveWarForRoot(
+            PrototypeFactionHierarchy hierarchy, string rootId)
+        {
+            if (hierarchy == null || string.IsNullOrEmpty(rootId)) return null;
             PrototypeWarRecord primary = null;
             for (int i = 0; i < wars.Count; i++)
             {
