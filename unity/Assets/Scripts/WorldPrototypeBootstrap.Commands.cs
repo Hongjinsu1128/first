@@ -45,6 +45,38 @@ namespace Eldoria.WorldPrototype
                     return true;
                 }
 
+                public bool TryQueuePlayerFacilityConstruction(int settlementX, int settlementZ,
+                    int facilityType, int woodCost, int stoneCost, int ironCost,
+                    int foodCost, int goldCost, int workHours, out string reason)
+                {
+                    if (!IsCampaignRunning() || territoryWorld == null || factionHierarchy == null ||
+                        factionHierarchy.Find("PLAYER") == null || factionHierarchy.Find("PLAYER").isEliminated)
+                    {
+                        reason = "The player realm is not available for construction.";
+                        return false;
+                    }
+                    var treasury = new PrototypeResourceBundle {
+                        wood=woodStock, stone=stoneStock, iron=ironStock, food=foodStock, gold=goldStock
+                    };
+                    var command = new PrototypeCampaignCommand {
+                        actorFactionId="PLAYER",
+                        type=PrototypeCampaignCommandType.EnqueueFacilityConstruction,
+                        facilityType=facilityType,
+                        settlementX=settlementX, settlementZ=settlementZ,
+                        constructionWorkHours=workHours,
+                        woodCost=woodCost, stoneCost=stoneCost, ironCost=ironCost,
+                        foodCost=foodCost, goldCost=goldCost
+                    };
+                    PrototypeTerritoryTile ignoredTile;
+                    if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, null,
+                        territoryWorld, territoryWorld.turn, out ignoredTile, out reason)) return false;
+                    woodStock=treasury.wood; stoneStock=treasury.stone; ironStock=treasury.iron;
+                    foodStock=treasury.food; goldStock=treasury.gold;
+                    RecordCampaignEvent("PLAYER queued facility " + facilityType + " construction at (" +
+                        (settlementX + 1) + "," + (settlementZ + 1) + ").");
+                    return true;
+                }
+
                 public bool TryRecruitPlayerUnit(string unitType, out string reason)
                 {
                     if (!IsCampaignRunning() || territoryWorld == null || factionHierarchy == null ||
