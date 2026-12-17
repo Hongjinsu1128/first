@@ -1686,6 +1686,26 @@ namespace Eldoria
                 status.controllerFactionId == factionId && status.occupationPercent == 100;
         }
 
+        public int CountGovernedRegions(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId)) return 0;
+            int count = 0;
+            for (int region = 0; region < StrategicRegionCount; region++)
+                if (IsRegionGovernedBy(factionId, region)) count++;
+            return count;
+        }
+
+        public int CountContestedRegions()
+        {
+            int count = 0;
+            for (int region = 0; region < StrategicRegionCount; region++)
+            {
+                PrototypeTerritoryRegionStatus status = GetRegionStatus(region);
+                if (status != null && status.isContested) count++;
+            }
+            return count;
+        }
+
         public int CountOwnedTilesInRegion(string factionId, int regionIndex)
         {
             if (string.IsNullOrEmpty(factionId) || regionIndex < 0 || regionIndex >= 9) return 0;
