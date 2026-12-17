@@ -1631,3 +1631,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Clarified the approved art direction: no individual general roster or commander progression is required. Army identity is communicated through unit formations, canonical unit roles, and faction standards; visual priorities are medieval settlements, fortifications, natural terrain, and political geography.
 - Kept the existing Unity 6/URP stylized-PBR and selective-outline direction; this is not a switch to chibi, flat 2D, or generic low-poly art.
 - Source checks can verify the new generated props and scope documentation. Unity import, shader compilation, and in-scene visual review are still pending user verification.
+
+## Foundation 611 — save-compatible settlement construction queue model
+
+- Added a serializable per-settlement construction order record with facility type, target level, and remaining campaign work hours.
+- Added a per-tile construction queue. Older saves with a missing/null queue remain readable as an empty queue.
+- Deep-copy the queue in both territory save-copy and restore-copy paths so queued work is not lost or shared by reference.
+- Territory restore validates queue size, settlement ownership context, facility range, target level progression, and positive remaining work.
+- This foundation adds the persistent data contract only. Enqueue commands, resource reservation, campaign-hour advancement, completion effects, AI use, and player UI are not yet implemented.
+- Static source inspection only; Unity compilation, save migration round-trip, and gameplay validation remain pending.
