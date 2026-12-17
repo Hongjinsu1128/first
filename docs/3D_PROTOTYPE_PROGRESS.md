@@ -1509,3 +1509,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 538. Found the validation fixture's territory-count expectation was off by one: its baseline was captured after the preceding successful frontier claim had already increased ownership.
 - 539. Corrected the rejection assertion to compare against that post-claim baseline; the treasury and upgraded-tile preservation assertions remain intact.
 - 540. The source correction is committed, but Unity compilation and the full campaign validation suite must be rerun by the user before this check can be marked passed.
+
+
+## Foundations 541–545 — shared settlement project and founding commands
+
+- 541. Extended the typed campaign command set with settlement-project funding and settlement establishment commands, preserving the existing command numeric values.
+- 542. Added canonical executor handling for the two-stage settlement project cost; insufficient resources and invalid project stages reject before treasury mutation.
+- 543. Routed AI settlement project funding through the shared executor and synchronize its treasury/project-stage state only after successful execution.
+- 544. Routed AI settlement founding through the shared executor; the command requires two funded stages and delegates site selection/mutation to the existing deterministic territory rule.
+- 545. Added editor assertions for insufficient-resource rejection, exact two-stage funding costs, premature-founding rejection, and successful settlement establishment. Static source checks pass; Unity compilation and the user's full campaign validation run are still required.
