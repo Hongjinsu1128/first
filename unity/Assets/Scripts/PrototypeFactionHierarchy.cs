@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Eldoria
 {
@@ -32,13 +31,13 @@ namespace Eldoria
     [Serializable]
     public sealed class PrototypeFactionHierarchy
     {
-        [SerializeField] private List<PrototypeFaction> factions = new List<PrototypeFaction>();
+        public List<PrototypeFaction> factions = new List<PrototypeFaction>();
         public IReadOnlyList<PrototypeFaction> Factions => factions;
 
         public void CreateStartingFactions(int count)
         {
             factions.Clear();
-            int safeCount = Mathf.Clamp(count, 45, 54);
+            int safeCount = Math.Max(45, Math.Min(54, count));
             for (int i = 0; i < safeCount; i++)
             {
                 factions.Add(new PrototypeFaction
@@ -139,7 +138,7 @@ namespace Eldoria
             return new PrototypeVassalRecord {
                 vassalId = vassalId ?? source.vassalId,
                 policy = source.policy,
-                discontent = Mathf.Clamp(source.discontent, 0, 100),
+                discontent = Math.Max(0, Math.Min(100, source.discontent)),
                 powerRatio = source.powerRatio,
                 hasExistingOverlord = source.hasExistingOverlord,
                 overlordPrestigeHigher = source.overlordPrestigeHigher,
@@ -179,15 +178,15 @@ namespace Eldoria
         {
             PrototypeFaction faction = Find(factionId);
             if (faction == null || faction.isEliminated) return false;
-            faction.controlledSettlements = Mathf.Max(0, settlements);
-            faction.controlledRegions = Mathf.Max(0, regions);
-            faction.prestige = Mathf.Max(0, prestige);
+            faction.controlledSettlements = Math.Max(0, settlements);
+            faction.controlledRegions = Math.Max(0, regions);
+            faction.prestige = Math.Max(0, prestige);
             if (faction.profile == null) faction.profile = new PrototypeRulerProfile();
             faction.profile.settlements = faction.controlledSettlements;
             faction.profile.regionsControlled = faction.controlledRegions;
             faction.profile.prestige = faction.prestige;
-            faction.profile.familyHeirlooms = Mathf.Max(0, familyHeirlooms);
-            faction.profile.imperialHeirlooms = Mathf.Max(0, imperialHeirlooms);
+            faction.profile.familyHeirlooms = Math.Max(0, familyHeirlooms);
+            faction.profile.imperialHeirlooms = Math.Max(0, imperialHeirlooms);
             faction.rank = PrototypeVassalRules.GetRulerRank(faction.profile);
             return true;
         }
@@ -197,9 +196,9 @@ namespace Eldoria
             PrototypeFaction faction = Find(factionId);
             if (faction == null || faction.isEliminated) return;
             if (faction.profile == null) faction.profile = new PrototypeRulerProfile();
-            faction.profile.settlements = Mathf.Max(0, faction.controlledSettlements);
-            faction.profile.regionsControlled = Mathf.Max(0, faction.controlledRegions);
-            faction.profile.prestige = Mathf.Max(0, faction.prestige);
+            faction.profile.settlements = Math.Max(0, faction.controlledSettlements);
+            faction.profile.regionsControlled = Math.Max(0, faction.controlledRegions);
+            faction.profile.prestige = Math.Max(0, faction.prestige);
             faction.rank = PrototypeVassalRules.GetRulerRank(faction.profile);
         }
 
@@ -310,9 +309,9 @@ namespace Eldoria
             int rankWeight = faction.rank == PrototypeRulerRank.King ? 500 :
                 faction.rank == PrototypeRulerRank.GrandLord ? 180 : 0;
             int vassalWeight = CountVassals(factionId) * 75;
-            return Mathf.Max(0, faction.controlledSettlements) * 100 +
-                Mathf.Max(0, faction.controlledRegions) * 35 +
-                Mathf.Max(0, faction.prestige) / 5 + rankWeight + vassalWeight;
+            return Math.Max(0, faction.controlledSettlements) * 100 +
+                Math.Max(0, faction.controlledRegions) * 35 +
+                Math.Max(0, faction.prestige) / 5 + rankWeight + vassalWeight;
         }
 
         public int GetRealmPoliticalInfluence(string factionId)
@@ -335,7 +334,7 @@ namespace Eldoria
             PrototypeFaction vassal = Find(vassalId);
             if (vassal == null || string.IsNullOrEmpty(vassal.overlordId)) return 0f;
             return GetPoliticalInfluence(vassalId) /
-                (float)Mathf.Max(1, GetPoliticalInfluence(vassal.overlordId));
+                (float)Math.Max(1, GetPoliticalInfluence(vassal.overlordId));
         }
 
         public List<string> ReconcileAiRealmStability()
@@ -350,8 +349,8 @@ namespace Eldoria
                 PrototypeFaction overlord = Find(vassal.overlordId);
                 if (overlord == null || overlord.isPlayer || overlord.isEliminated) continue;
 
-                int overlordHoldings = Mathf.Max(1, overlord.controlledSettlements);
-                int vassalHoldings = Mathf.Max(1, vassal.controlledSettlements);
+                int overlordHoldings = Math.Max(1, overlord.controlledSettlements);
+                int vassalHoldings = Math.Max(1, vassal.controlledSettlements);
                 vassal.vassalTerms.powerRatio = overlordHoldings / (float)vassalHoldings;
                 vassal.vassalTerms.overlordPrestigeHigher = overlord.prestige > vassal.prestige;
                 float influenceRatio = GetVassalInfluenceRatio(vassal.factionId);
@@ -377,7 +376,7 @@ namespace Eldoria
                     if (ReleaseVassal(overlordId, vassal.factionId))
                         events.Add(vassal.factionId + " secured peaceful independence from " +
                             overlordId + " (vassal influence " +
-                            Mathf.RoundToInt(influenceRatio * 100f) + "%; realm influence " +
+                            (int)Math.Round(influenceRatio * 100f, MidpointRounding.ToEven) + "%; realm influence " +
                             realmInfluence + ").");
                 }
             }
@@ -428,8 +427,8 @@ namespace Eldoria
                 reason = "Defeat terms do not meet sovereign submission conditions.";
                 return false;
             }
-            float powerRatio = Mathf.Max(1, overlord.controlledSettlements) /
-                (float)Mathf.Max(1, defeated.controlledSettlements);
+            float powerRatio = Math.Max(1, overlord.controlledSettlements) /
+                (float)Math.Max(1, defeated.controlledSettlements);
             var terms = new PrototypeVassalRecord {
                 vassalId = defeatedId, policy = PrototypeTributePolicy.Generous,
                 discontent = warScore >= 75 ? 10 : warScore >= 55 ? 18 : 28,
