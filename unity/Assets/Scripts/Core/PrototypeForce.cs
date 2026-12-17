@@ -11,7 +11,15 @@ namespace Eldoria.WorldPrototype
     {
         public int spearman, archer, cavalry, ram, catapult;
 
-        public int Total => spearman + archer + cavalry + ram + catapult;
+        public int Total
+        {
+            get
+            {
+                long total = (long)Math.Max(0, spearman) + Math.Max(0, archer) +
+                    (long)Math.Max(0, cavalry) + Math.Max(0, ram) + Math.Max(0, catapult);
+                return total > int.MaxValue ? int.MaxValue : (int)total;
+            }
+        }
 
         public void ApplyLoss(float ratio)
         {
