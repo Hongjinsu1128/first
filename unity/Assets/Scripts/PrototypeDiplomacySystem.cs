@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Eldoria
 {
@@ -22,7 +21,9 @@ namespace Eldoria
     [Serializable]
     public sealed class PrototypeDiplomacySystem
     {
-        [SerializeField] private List<PrototypeDiplomacyRelation> relations =
+        private static int Clamp(int value, int min, int max) => Math.Max(min, Math.Min(max, value));
+
+        public List<PrototypeDiplomacyRelation> relations =
             new List<PrototypeDiplomacyRelation>();
 
         public IReadOnlyList<PrototypeDiplomacyRelation> Relations => relations;
@@ -135,24 +136,24 @@ namespace Eldoria
 
             PrototypeDiplomacyRelation relation = GetOrCreate(proposerId, targetId);
             bool sharedEnemy = wars != null && wars.SharesActiveEnemy(proposerId, targetId);
-            int powerBonus = Mathf.Clamp(Mathf.RoundToInt(
+            int powerBonus = Clamp((int)Math.Round(
                 (proposer.prestige - target.prestige) / 20f), -10, 10);
             acceptanceScore = relation.relationScore + 20 + powerBonus + (sharedEnemy ? 20 : 0);
             int threshold = treaty == PrototypeTreatyType.NonAggression ? 30 :
                 treaty == PrototypeTreatyType.TradePact ? 45 : 65;
             if (acceptanceScore < threshold)
             {
-                relation.relationScore = Mathf.Clamp(relation.relationScore - 3, -100, 100);
-                relation.lastInteractionTurn = Mathf.Max(0, currentTurn);
+                relation.relationScore = Clamp(relation.relationScore - 3, -100, 100);
+                relation.lastInteractionTurn = Math.Max(0, currentTurn);
                 reason = "Treaty rejected. Acceptance score " + acceptanceScore + " / " + threshold + ".";
                 return false;
             }
 
             relation.treaty = treaty;
-            relation.startTurn = Mathf.Max(0, currentTurn);
+            relation.startTurn = Math.Max(0, currentTurn);
             relation.endTurn = GetTreatyEndTurn(relation.startTurn, treaty);
             relation.lastInteractionTurn = relation.startTurn;
-            relation.relationScore = Mathf.Clamp(relation.relationScore + 10, -100, 100);
+            relation.relationScore = Clamp(relation.relationScore + 10, -100, 100);
             reason = treaty + " formed until campaign turn " + relation.endTurn +
                 " (acceptance score " + acceptanceScore + ").";
             return true;
@@ -167,9 +168,9 @@ namespace Eldoria
                 return false;
             }
             relation.treaty = PrototypeTreatyType.None;
-            relation.endTurn = Mathf.Max(0, currentTurn);
-            relation.lastInteractionTurn = Mathf.Max(0, currentTurn);
-            relation.relationScore = Mathf.Clamp(relation.relationScore - 30, -100, 100);
+            relation.endTurn = Math.Max(0, currentTurn);
+            relation.lastInteractionTurn = Math.Max(0, currentTurn);
+            relation.relationScore = Clamp(relation.relationScore - 30, -100, 100);
             reason = "Treaty broken. Relations deteriorated.";
             return true;
         }
@@ -184,7 +185,7 @@ namespace Eldoria
                 if (relation.treaty != PrototypeTreatyType.None && relation.endTurn <= currentTurn)
                 {
                     relation.treaty = PrototypeTreatyType.None;
-                    relation.relationScore = Mathf.Clamp(relation.relationScore - 5, -100, 100);
+                    relation.relationScore = Clamp(relation.relationScore - 5, -100, 100);
                 }
                 bool atWar = wars != null &&
                     wars.GetActiveWar(relation.factionA, relation.factionB) != null;
@@ -194,11 +195,11 @@ namespace Eldoria
                 if (GetElapsedTurns(currentTurn, relation.lastInteractionTurn) >= driftInterval)
                 {
                     if (atWar)
-                        relation.relationScore = Mathf.Clamp(relation.relationScore - 2, -100, 100);
+                        relation.relationScore = Clamp(relation.relationScore - 2, -100, 100);
                     else if (adjacent)
-                        relation.relationScore = Mathf.Clamp(relation.relationScore + 1, -100, 100);
+                        relation.relationScore = Clamp(relation.relationScore + 1, -100, 100);
                     else if (relation.treaty == PrototypeTreatyType.None)
-                        relation.relationScore = Mathf.Clamp(relation.relationScore - 1, -100, 100);
+                        relation.relationScore = Clamp(relation.relationScore - 1, -100, 100);
                     relation.lastInteractionTurn = currentTurn;
                 }
             }
@@ -231,9 +232,9 @@ namespace Eldoria
                 bool lostSovereignty = !factionA.IsIndependent || !factionB.IsIndependent;
                 if (!sameRealm && !lostSovereignty) continue;
                 relation.treaty = PrototypeTreatyType.None;
-                relation.endTurn = Mathf.Max(0, currentTurn);
-                relation.relationScore = Mathf.Clamp(relation.relationScore + 5, -100, 100);
-                relation.lastInteractionTurn = Mathf.Max(0, currentTurn);
+                relation.endTurn = Math.Max(0, currentTurn);
+                relation.relationScore = Clamp(relation.relationScore + 5, -100, 100);
+                relation.lastInteractionTurn = Math.Max(0, currentTurn);
                 changes.Add(relation.factionA + " and " + relation.factionB +
                     (sameRealm ? " ended sovereign treaties after entering the same realm." :
                     " ended sovereign treaties after a signatory lost independence."));
@@ -247,8 +248,8 @@ namespace Eldoria
             if (string.IsNullOrEmpty(factionA) || string.IsNullOrEmpty(factionB) ||
                 factionA == factionB)
                 return "Invalid signatories for war conclusion diplomacy.";
-            int safeTurn = Mathf.Max(0, currentTurn);
-            int safeBattleCount = Mathf.Max(0, battleCount);
+            int safeTurn = Math.Max(0, currentTurn);
+            int safeBattleCount = Math.Max(0, battleCount);
             PrototypeDiplomacyRelation relation = GetOrCreate(factionA, factionB);
             if (relation.lastWarConclusionTurn == safeTurn)
                 return factionA + " and " + factionB + " already recorded a peace outcome this turn.";
@@ -257,8 +258,8 @@ namespace Eldoria
                 relation.treaty = PrototypeTreatyType.None;
                 relation.endTurn = safeTurn;
             }
-            int impact = whitePeace ? 8 : Mathf.Clamp(18 + safeBattleCount * 2, 18, 40);
-            relation.relationScore = Mathf.Clamp(relation.relationScore - impact, -100, 100);
+            int impact = whitePeace ? 8 : Clamp(18 + safeBattleCount * 2, 18, 40);
+            relation.relationScore = Clamp(relation.relationScore - impact, -100, 100);
             relation.lastInteractionTurn = safeTurn;
             relation.lastWarConclusionTurn = safeTurn;
             return whitePeace
@@ -301,7 +302,7 @@ namespace Eldoria
                             : PrototypeTreatyType.None;
                     if (desired == PrototypeTreatyType.None) continue;
                     relation.treaty = desired;
-                    relation.startTurn = Mathf.Max(0, currentTurn);
+                    relation.startTurn = Math.Max(0, currentTurn);
                     relation.endTurn = GetTreatyEndTurn(relation.startTurn, desired);
                     relation.lastInteractionTurn = relation.startTurn;
                 }
