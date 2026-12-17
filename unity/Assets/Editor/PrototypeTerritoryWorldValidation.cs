@@ -68,6 +68,50 @@ namespace Eldoria.Editor
             Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
             Check(world.HasValidTerritoryOwnership(),
                 "Every living starting faction has exactly one capital and connected land ownership");
+
+            List<int> playerFrontierRegions = world.GetFactionUnclaimedFrontierRegions("PLAYER");
+            var expectedFrontierRegions = new bool[PrototypeTerritoryWorld.StrategicRegionCount];
+            int[] frontierOffsetX = { -1, 1, 0, 0 };
+            int[] frontierOffsetZ = { 0, 0, -1, 1 };
+            for (int tileIndex = 0; tileIndex < world.tiles.Count; tileIndex++)
+            {
+                PrototypeTerritoryTile ownedTile = world.tiles[tileIndex];
+                if (ownedTile == null || !ownedTile.isLand || ownedTile.ownerFactionId != "PLAYER")
+                    continue;
+                for (int direction = 0; direction < frontierOffsetX.Length; direction++)
+                {
+                    PrototypeTerritoryTile neighbor = world.GetTile(
+                        ownedTile.x + frontierOffsetX[direction],
+                        ownedTile.z + frontierOffsetZ[direction]);
+                    if (neighbor == null || !neighbor.isLand ||
+                        !string.IsNullOrEmpty(neighbor.ownerFactionId)) continue;
+                    int adjacentRegion = world.GetRegionIndex(neighbor.x, neighbor.z);
+                    if (adjacentRegion >= 0 &&
+                        adjacentRegion < PrototypeTerritoryWorld.StrategicRegionCount)
+                        expectedFrontierRegions[adjacentRegion] = true;
+                }
+            }
+            bool frontierRegionsMatch = playerFrontierRegions != null;
+            int expectedFrontierRegionCount = 0;
+            for (int regionIndex = 0;
+                regionIndex < PrototypeTerritoryWorld.StrategicRegionCount; regionIndex++)
+            {
+                if (expectedFrontierRegions[regionIndex]) expectedFrontierRegionCount++;
+                bool listed = playerFrontierRegions != null &&
+                    playerFrontierRegions.Contains(regionIndex);
+                if (listed != expectedFrontierRegions[regionIndex]) frontierRegionsMatch = false;
+            }
+            bool frontierOrderingStable = true;
+            for (int frontierIndex = 1;
+                playerFrontierRegions != null && frontierIndex < playerFrontierRegions.Count;
+                frontierIndex++)
+                if (playerFrontierRegions[frontierIndex - 1] >=
+                    playerFrontierRegions[frontierIndex]) frontierOrderingStable = false;
+            Check(frontierRegionsMatch && frontierOrderingStable &&
+                playerFrontierRegions.Count == expectedFrontierRegionCount &&
+                world.GetFactionUnclaimedFrontierRegions("UNKNOWN").Count == 0 &&
+                world.GetFactionUnclaimedFrontierRegions(string.Empty).Count == 0,
+                "Faction frontier region queries match adjacent unowned land and return unique ordered regions");
             // Capital-loss probe: the defeated realm must inherit a complete capital,
             // not merely an isCapital flag on an undeveloped tile.
             var captureProbe = new PrototypeTerritoryWorld();
