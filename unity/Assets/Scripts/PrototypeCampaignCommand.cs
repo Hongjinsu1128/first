@@ -29,30 +29,67 @@ namespace Eldoria
     }
 
     /// <summary>
+    /// Central mutable tuning values for campaign construction and recruitment.
+    /// Gameplay rules read this shared object at execution time; save data stores
+    /// campaign state, not these balance defaults.
+    /// </summary>
+    [System.Serializable]
+    public sealed class PrototypeCampaignBalanceSettings
+    {
+        private static PrototypeCampaignBalanceSettings current = CreateDefaults();
+        public static PrototypeCampaignBalanceSettings Current
+        {
+            get { if (current == null) current = CreateDefaults(); return current; }
+            set { current = value ?? CreateDefaults(); }
+        }
+
+        public int constructionWorkHours = 24;
+        public int farmWood = 20, farmGold = 15;
+        public int lumberyardWood = 30, lumberyardGold = 25;
+        public int quarryWood = 25, quarryGold = 25;
+        public int mineWood = 35, mineStone = 15, mineGold = 30;
+        public int marketWood = 25, marketStone = 25, marketGold = 35;
+        public int pastureWood = 30, pastureStone = 15, pastureGold = 25;
+
+        public int spearmenWood = 10, spearmenIron = 5, spearmenFood = 30, spearmenGold = 15, spearmenAmount = 5;
+        public int archersWood = 15, archersIron = 3, archersFood = 30, archersGold = 15, archersAmount = 5;
+        public int cavalryWood = 10, cavalryIron = 15, cavalryFood = 50, cavalryGold = 35, cavalryAmount = 2;
+        public int ramWood = 30, ramIron = 10, ramFood = 30, ramGold = 25, ramAmount = 1;
+        public int catapultWood = 40, catapultIron = 15, catapultFood = 40, catapultGold = 35, catapultAmount = 1;
+
+        public static PrototypeCampaignBalanceSettings CreateDefaults()
+        {
+            return new PrototypeCampaignBalanceSettings();
+        }
+    }
+
+    /// <summary>
     /// Canonical construction economy shared by player and AI commands.
     /// Facility ids: 0 farm, 1 lumberyard, 2 quarry, 3 mine, 4 market, 5 pasture.
     /// </summary>
     public static class PrototypeCampaignFacilityRules
     {
-        public const int ConstructionWorkHours = 24;
+        public static int ConstructionWorkHours => System.Math.Max(1, PrototypeCampaignBalanceSettings.Current.constructionWorkHours);
 
         public static bool TryGetTerms(int facilityType, out PrototypeResourceBundle cost,
             out int workHours)
         {
             cost = new PrototypeResourceBundle();
             workHours = ConstructionWorkHours;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             switch (facilityType)
             {
-                // Preserve the established AI economy costs as the shared campaign rules.
-                case 0: cost.wood=20; cost.gold=15; return true;
-                case 1: cost.wood=30; cost.gold=25; return true;
-                case 2: cost.wood=25; cost.gold=25; return true;
-                case 3: cost.wood=35; cost.stone=15; cost.gold=30; return true;
-                case 4: cost.wood=25; cost.stone=25; cost.gold=35; return true;
-                case 5: cost.wood=30; cost.stone=15; cost.gold=25; return true;
+                case 0: cost.wood=NonNegative(balance.farmWood); cost.gold=NonNegative(balance.farmGold); return true;
+                case 1: cost.wood=NonNegative(balance.lumberyardWood); cost.gold=NonNegative(balance.lumberyardGold); return true;
+                case 2: cost.wood=NonNegative(balance.quarryWood); cost.gold=NonNegative(balance.quarryGold); return true;
+                case 3: cost.wood=NonNegative(balance.mineWood); cost.stone=NonNegative(balance.mineStone); cost.gold=NonNegative(balance.mineGold); return true;
+                case 4: cost.wood=NonNegative(balance.marketWood); cost.stone=NonNegative(balance.marketStone); cost.gold=NonNegative(balance.marketGold); return true;
+                case 5: cost.wood=NonNegative(balance.pastureWood); cost.stone=NonNegative(balance.pastureStone); cost.gold=NonNegative(balance.pastureGold); return true;
                 default: cost=null; workHours=0; return false;
             }
         }
+
+        private static int NonNegative(int value) { return System.Math.Max(0, value); }
     }
 
     /// <summary>
