@@ -1134,6 +1134,79 @@ namespace Eldoria
             }
         }
 
+        public bool TryEnqueueFacilityConstruction(string factionId, int x, int z,
+            int facilityType, int workHours, out string reason)
+        {
+            reason = string.Empty;
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
+                tile == null || tile.ownerFactionId != factionId ||
+                string.IsNullOrEmpty(tile.settlementId))
+            {
+                reason = "Construction requires an owned settlement.";
+                return false;
+            }
+            if (facilityType < 0 || facilityType > 5 || workHours <= 0)
+            {
+                reason = "Construction facility or work duration is invalid.";
+                return false;
+            }
+            if (tile.constructionQueue == null)
+                tile.constructionQueue = new List<PrototypeSettlementConstructionOrder>();
+            if (tile.constructionQueue.Count >= 32)
+            {
+                reason = "Settlement construction queue is full.";
+                return false;
+            }
+            int currentLevel = GetFacilityLevel(tile, facilityType);
+            for (int i = 0; i < tile.constructionQueue.Count; i++)
+            {
+                PrototypeSettlementConstructionOrder queued = tile.constructionQueue[i];
+                if (queued == null || queued.facilityType != facilityType) continue;
+                currentLevel = queued.targetLevel;
+            }
+            if (currentLevel >= 5)
+            {
+                reason = "Facility is already at maximum level or fully queued.";
+                return false;
+            }
+            tile.constructionQueue.Add(new PrototypeSettlementConstructionOrder {
+                facilityType=facilityType, targetLevel=currentLevel + 1,
+                remainingWorkHours=workHours
+            });
+            return true;
+        }
+
+        /// <summary>
+        /// Consumes campaign work hours on each settlement's first queued order.
+        /// Completed facilities become productive only after their order finishes.
+        /// </summary>
+        public int AdvanceSettlementConstruction(int elapsedHours)
+        {
+            if (elapsedHours <= 0 || tiles == null) return 0;
+            int completed = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || string.IsNullOrEmpty(tile.settlementId) ||
+                    tile.constructionQueue == null || tile.constructionQueue.Count == 0) continue;
+                PrototypeSettlementConstructionOrder order = tile.constructionQueue[0];
+                if (order == null || order.remainingWorkHours <= 0) continue;
+                order.remainingWorkHours = PrototypeMathf.Max(0,
+                    order.remainingWorkHours - PrototypeMathf.Min(elapsedHours, order.remainingWorkHours));
+                if (order.remainingWorkHours > 0) continue;
+                if (order.targetLevel != GetFacilityLevel(tile, order.facilityType) + 1 ||
+                    order.facilityType < 0 || order.facilityType > 5) continue;
+                SetFacilityLevel(tile, order.facilityType, order.targetLevel);
+                tile.settlementDevelopmentLevel = PrototypeMathf.Clamp(
+                    tile.settlementDevelopmentLevel + 1, 1, 5);
+                tile.settlementProsperity = PrototypeMathf.Clamp(tile.settlementProsperity + 1, 0, 100);
+                tile.constructionQueue.RemoveAt(0);
+                completed++;
+            }
+            return completed;
+        }
+
         // preferredFacility: 0 farm, 1 lumberyard, 2 quarry, 3 mine, 4 market, 5 pasture.
         public bool TryUpgradeSpecialistFacility(string factionId, int preferredFacility,
             out PrototypeTerritoryTile upgraded)
