@@ -539,7 +539,7 @@ namespace Eldoria.Editor
             bool overviewInvalidHighRegionSafe =
                 regionProbe.GetFactionSettlementOverviews("PLAYER", 9).Count == 0;
             bool overviewFactionCountMatches =
-                playerSettlementOverviews.Count == playerRegionSettlementSummary.settlementCount;
+                playerSettlementOverviews.Count == playerFactionSettlementSummary.settlementCount;
             bool overviewRegionPartitionMatches =
                 regionalOverviewCount == playerSettlementOverviews.Count && regionalOverviewsMatch;
             bool overviewContractPassed = overviewFactionCountMatches &&
