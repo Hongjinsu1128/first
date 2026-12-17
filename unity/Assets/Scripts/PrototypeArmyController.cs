@@ -1151,6 +1151,11 @@ namespace Eldoria.WorldPrototype
                 if (GUILayout.Button("Trebuchet +" + PrototypeRecruitmentRules.GetRecruitmentAmount("catapult"), campaignButtonStyle))
                 { string reason; worldBootstrap.TryRecruitPlayerUnit("catapult", out reason); status = reason; }
                 GUILayout.EndHorizontal();
+                GUILayout.Label(PrototypeRecruitmentRules.GetCostSummary("spearmen") + "  |  " +
+                    PrototypeRecruitmentRules.GetCostSummary("archers") + "  |  " +
+                    PrototypeRecruitmentRules.GetCostSummary("cavalry"), campaignMutedStyle);
+                GUILayout.Label(PrototypeRecruitmentRules.GetCostSummary("ram") + "  |  " +
+                    PrototypeRecruitmentRules.GetCostSummary("catapult"), campaignMutedStyle);
                 GUILayout.Label("Recruitment consumes food and materials; food upkeep is charged each campaign hour.", campaignMutedStyle);
                 GUILayout.Label(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
                 GUILayout.BeginHorizontal();
