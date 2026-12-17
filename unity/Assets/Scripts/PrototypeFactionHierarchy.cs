@@ -163,6 +163,61 @@ namespace Eldoria
             return faction.relations.Find(x => x != null && x.factionId == otherFactionId);
         }
 
+        public int GetOpinion(string factionId, string otherFactionId)
+        {
+            PrototypeFactionRelation relation = GetRelation(factionId, otherFactionId);
+            return relation == null ? 0 : relation.opinion;
+        }
+
+        public int GetTrust(string factionId, string otherFactionId)
+        {
+            PrototypeFactionRelation relation = GetRelation(factionId, otherFactionId);
+            return relation == null ? 0 : relation.trust;
+        }
+
+        public int GetGrievance(string factionId, string otherFactionId)
+        {
+            PrototypeFactionRelation relation = GetRelation(factionId, otherFactionId);
+            return relation == null ? 0 : relation.grievance;
+        }
+
+        public bool ApplyRelationChange(string factionId, string otherFactionId,
+            int opinionDelta, int trustDelta, int grievanceDelta)
+        {
+            PrototypeFactionRelation relation = GetRelation(factionId, otherFactionId);
+            if (relation == null)
+            {
+                if (!SetRelation(factionId, otherFactionId, 0, 0, 0)) return false;
+                relation = GetRelation(factionId, otherFactionId);
+            }
+            relation.opinion = ClampAdd(relation.opinion, opinionDelta, -100, 100);
+            relation.trust = ClampAdd(relation.trust, trustDelta, 0, 100);
+            relation.grievance = ClampAdd(relation.grievance, grievanceDelta, 0, 100);
+            return true;
+        }
+
+        private static int ClampAdd(int value, int delta, int minimum, int maximum)
+        {
+            long result = (long)value + delta;
+            if (result < minimum) return minimum;
+            if (result > maximum) return maximum;
+            return (int)result;
+        }
+
+        public int GetVassalDiscontent(string vassalId)
+        {
+            PrototypeFaction vassal = Find(vassalId);
+            return vassal == null || vassal.isEliminated || vassal.vassalTerms == null
+                ? 0 : Math.Max(0, Math.Min(100, vassal.vassalTerms.discontent));
+        }
+
+        public int GetVassalLoyalty(string vassalId)
+        {
+            PrototypeFaction vassal = Find(vassalId);
+            return vassal == null || vassal.isEliminated || string.IsNullOrEmpty(vassal.overlordId) ||
+                vassal.vassalTerms == null ? 0 : 100 - GetVassalDiscontent(vassalId);
+        }
+
         public bool SetRelation(string factionId, string otherFactionId, int opinion, int trust, int grievance)
         {
             PrototypeFaction faction = Find(factionId);
