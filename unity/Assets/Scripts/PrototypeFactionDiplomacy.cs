@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Eldoria
 {
@@ -58,7 +57,7 @@ namespace Eldoria
                         vassalId = candidate.factionId,
                         policy = PrototypeTributePolicy.Standard,
                         discontent = 0,
-                        powerRatio = overlordState.MilitaryStrength / (float)Mathf.Max(1, candidateState.MilitaryStrength),
+                        powerRatio = overlordState.MilitaryStrength / (float)Math.Max(1, candidateState.MilitaryStrength),
                         hasExistingOverlord = false,
                         overlordPrestigeHigher = overlord.prestige > candidate.prestige,
                         isAdjacent = true,
