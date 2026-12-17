@@ -562,6 +562,69 @@ namespace Eldoria.Editor
                 regionProbe.GetFactionSettlementOverview("UNKNOWN", "ANY") == null &&
                 regionProbe.GetFactionSettlementOverview("PLAYER", string.Empty) == null,
                 "Settlement ID lookup returns one owned snapshot and rejects missing or ambiguous identities");
+            PrototypeTerritoryRegionOverview regionOverview = regionProbe.GetRegionOverview(0);
+            bool regionOverviewMatches = regionOverview != null &&
+                regionOverview.status != null && regionOverview.status.regionIndex == 0 &&
+                regionOverview.factions.Count == regionProbe.GetRegionFactionControls(0).Count;
+            int regionOverviewSettlementCount = 0;
+            int previousRegionSettlementIndex = -1;
+            for (int regionFactionIndex = 0;
+                regionOverview != null && regionFactionIndex < regionOverview.factions.Count;
+                regionFactionIndex++)
+            {
+                PrototypeRegionFactionOverview factionOverview =
+                    regionOverview.factions[regionFactionIndex];
+                PrototypeFactionSettlementSummary expectedSettlementSummary =
+                    regionProbe.GetFactionSettlementSummary(factionOverview.factionId, 0);
+                PrototypeResourceBundle expectedRegionProduction =
+                    regionProbe.GetRegionHourlyProduction(factionOverview.factionId, 0);
+                PrototypeRegionGarrisonSummary expectedRegionGarrison =
+                    regionProbe.GetRegionGarrisonStrength(factionOverview.factionId, 0);
+                regionOverviewMatches = regionOverviewMatches &&
+                    factionOverview.settlementCount == expectedSettlementSummary.settlementCount &&
+                    factionOverview.totalPopulation == expectedSettlementSummary.totalPopulation &&
+                    factionOverview.hourlyFood == expectedRegionProduction.food &&
+                    factionOverview.hourlyWood == expectedRegionProduction.wood &&
+                    factionOverview.hourlyStone == expectedRegionProduction.stone &&
+                    factionOverview.hourlyIron == expectedRegionProduction.iron &&
+                    factionOverview.hourlyGold == expectedRegionProduction.gold &&
+                    factionOverview.spearmen == expectedRegionGarrison.spearmen &&
+                    factionOverview.archers == expectedRegionGarrison.archers &&
+                    factionOverview.constructionQueueCount ==
+                        regionProbe.GetRegionConstructionQueueCount(factionOverview.factionId, 0) &&
+                    factionOverview.constructionWorkHoursRemaining ==
+                        regionProbe.GetRegionConstructionWorkHoursRemaining(factionOverview.factionId, 0);
+            }
+            for (int regionSettlementIndex = 0;
+                regionOverview != null && regionSettlementIndex < regionOverview.settlements.Count;
+                regionSettlementIndex++)
+            {
+                PrototypeSettlementOverview settlement = regionOverview.settlements[regionSettlementIndex];
+                if (regionProbe.GetRegionIndex(settlement.x, settlement.z) != 0 ||
+                    regionProbe.GetFactionSettlementOverview(settlement.factionId, settlement.settlementId) == null)
+                    regionOverviewMatches = false;
+                if (regionSettlementIndex > 0)
+                {
+                    PrototypeSettlementOverview previous =
+                        regionOverview.settlements[regionSettlementIndex - 1];
+                    int byFaction = string.CompareOrdinal(previous.factionId, settlement.factionId);
+                    int byId = string.CompareOrdinal(previous.settlementId, settlement.settlementId);
+                    if (byFaction > 0 || (byFaction == 0 && byId > 0))
+                        regionOverviewMatches = false;
+                }
+                regionOverviewSettlementCount++;
+            }
+            int expectedRegionSettlementCount = 0;
+            for (int overviewFactionIndex = 0; overviewFactionIndex < regionProbe.factionIds.Count;
+                overviewFactionIndex++)
+                expectedRegionSettlementCount += regionProbe.GetFactionSettlementSummary(
+                    regionProbe.factionIds[overviewFactionIndex], 0).settlementCount;
+            regionOverviewMatches = regionOverviewMatches &&
+                regionOverviewSettlementCount == expectedRegionSettlementCount &&
+                regionProbe.GetRegionOverview(-1) == null &&
+                regionProbe.GetRegionOverview(PrototypeTerritoryWorld.StrategicRegionCount) == null;
+            Check(regionOverviewMatches,
+                "Strategic region overview reconciles faction economy, garrisons, construction, and settlement directories");
             var settlementSummaryEdgeWorld = new PrototypeTerritoryWorld();
             bool settlementSummaryEdgeRestored = settlementSummaryEdgeWorld.Restore(
                 world.width, world.height, world.seed, world.turn,
