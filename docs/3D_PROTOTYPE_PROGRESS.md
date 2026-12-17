@@ -1471,3 +1471,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 516. Tightened command actor validation to reject whitespace-only identities as well as null/empty IDs.
 - 517. Extended AI administration validation to prove whitespace-only actors and unsupported command enum values are rejected without changing treasury/force state.
 - 518. Confirmed the AI recruitment adapter synchronizes the executor's treasury and force snapshots back only after successful execution; player-side settlement eligibility and rally selection remain outside the shared rules boundary.
+
+
+## Foundations 519–523 — shared recruitment command Unity verification
+
+- 519. Updated the local Unity project from commit `1b6d3d6f` to `98b16e4d` using fast-forward-only synchronization; pre-existing local Unity changes were preserved in a Git stash.
+- 520. Confirmed the updated project opened in Unity without red Console errors.
+- 521. Ran **ELDORIA VALIDATION SUITE** in the user's Unity Editor after the update.
+- 522. Recorded the user's result: PASS; all 13 routines completed with zero failed assertions and zero logged errors.
+- 523. This verifies the current 13-routine campaign validation suite in the user's Unity environment, including the new recruitment command rejection checks. It does not certify Play Mode coverage, a production build, or all gameplay behavior.
