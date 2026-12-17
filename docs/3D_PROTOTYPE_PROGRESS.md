@@ -1508,7 +1508,7 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 537. Confirmed the command correctly rejects unaffordable costs before calling the territory upgrade or deducting treasury resources.
 - 538. Found the validation fixture's territory-count expectation was off by one: its baseline was captured after the preceding successful frontier claim had already increased ownership.
 - 539. Corrected the rejection assertion to compare against that post-claim baseline; the treasury and upgraded-tile preservation assertions remain intact.
-- 540. The source correction is committed, but Unity compilation and the full campaign validation suite must be rerun by the user before this check can be marked passed.
+- 540. The user subsequently reran Unity compilation and **All Campaign Check** and reported PASS; this confirms the corrected facility rejection validation in the user's Unity environment.
 
 
 ## Foundations 541–545 — shared settlement project and founding commands
