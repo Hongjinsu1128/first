@@ -1570,3 +1570,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 573. Centralized validation of the six legacy region arrays (owners plus five facility-level arrays) in `HasValidLegacyPrototypeRegionData`.
 - 574. Reused the same schema validation during deserialization and pre-restore validation, and tied legacy region restoration loops to the named constant. The existing save version and exact nine-entry compatibility contract are unchanged.
 - 575. Static source checks confirm no remaining magic `Length != 9` checks in the inspected save path and balanced braces. Unity compilation, legacy-save loading, and full Campaign Check remain pending Editor verification.
+
+## Foundations 576–580 — assembly dependency audit and split readiness
+
+- 576. Confirmed `Eldoria.Core.asmdef` is the only assembly definition currently present; no asmdef `.meta` files are tracked in the repository.
+- 577. Audited all four files under `Scripts/Core`: they use only `System` and project-owned pure C# types, and the Core assembly has `noEngineReferences: true`.
+- 578. Audited runtime script imports: Unity-facing presentation/bootstrap/controller files use `UnityEngine`, while campaign rules/data files predominantly use `System`, collections and project namespaces; no `UnityEditor` import was found in runtime scripts reviewed.
+- 579. Identified the safe next assembly boundary: an `Eldoria.Game` asmdef at `Assets/Scripts` root referencing `Eldoria.Core`, with the nested Core asmdef preserving its separate compilation boundary and Editor scripts remaining outside the runtime folder.
+- 580. Deferred creating additional asmdefs because the repository currently tracks zero asmdef `.meta` files and the project-wide `.meta` policy is unresolved; generating or guessing GUID metadata could destabilize Unity asset identity. No assembly files were moved and no project settings were changed. Unity compilation remains pending.
