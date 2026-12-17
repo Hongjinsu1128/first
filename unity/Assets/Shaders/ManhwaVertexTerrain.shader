@@ -73,5 +73,58 @@ Shader "Eldoria/Manhwa Vertex Terrain"
             ENDHLSL
         }
     }
-    FallBack "Universal Render Pipeline/Lit"
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" "Queue"="Geometry" }
+        Pass
+        {
+            Tags { "LightMode"="ForwardBase" }
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_fwdbase
+            #include "UnityCG.cginc"
+            #include "Lighting.cginc"
+
+            fixed4 _BaseColor;
+            fixed4 _ShadowTint;
+            half _RampSoftness;
+
+            struct appdata
+            {
+                float4 vertex : POSITION;
+                float3 normal : NORMAL;
+                fixed4 color : COLOR;
+            };
+
+            struct v2f
+            {
+                float4 position : SV_POSITION;
+                fixed3 normal : TEXCOORD0;
+                fixed4 color : COLOR;
+            };
+
+            v2f vert(appdata input)
+            {
+                v2f output;
+                output.position = UnityObjectToClipPos(input.vertex);
+                output.normal = UnityObjectToWorldNormal(input.normal);
+                output.color = input.color * _BaseColor;
+                return output;
+            }
+
+            fixed4 frag(v2f input) : SV_Target
+            {
+                fixed3 normal = normalize(input.normal);
+                fixed ndotl = saturate(dot(normal, normalize(_WorldSpaceLightPos0.xyz)));
+                fixed ramp = smoothstep(0.12 - _RampSoftness, 0.72 + _RampSoftness, ndotl);
+                fixed3 ambient = ShadeSH9(half4(normal, 1.0)) * 0.72;
+                fixed3 diffuse = lerp(_ShadowTint.rgb, _LightColor0.rgb, ramp);
+                fixed3 color = input.color.rgb * (ambient + diffuse * (0.28 + ndotl * 0.72) * 0.82);
+                return fixed4(color, input.color.a);
+            }
+            ENDCG
+        }
+    }
+    FallBack Off
 }
