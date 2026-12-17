@@ -539,7 +539,9 @@ namespace Eldoria.Editor
                 lookedUpSettlement.settlementId == firstSettlementOverview.settlementId &&
                 lookedUpSettlement.x == firstSettlementOverview.x &&
                 lookedUpSettlement.z == firstSettlementOverview.z &&
-                lookedUpSettlement.population == firstSettlementOverview.population;
+                firstOverviewTile != null &&
+                lookedUpSettlement.population ==
+                    PrototypeMathf.Max(0, firstOverviewTile.settlementPopulation);
             bool duplicateSettlementIdRejected = false;
             if (playerSettlementOverviews.Count > 1)
             {
