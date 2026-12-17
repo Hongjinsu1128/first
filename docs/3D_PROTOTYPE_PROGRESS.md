@@ -1623,3 +1623,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Saturated combined supporting-vassal counts, dispatched food totals, and casualty totals before storing them in the battle result.
 - Exposed the deterministic saturated integer-add helper for direct boundary validation without changing combat balance values.
 - Added campaign army assertions for ordinary sums, positive overflow saturation, and negative underflow saturation. Unity compilation and execution remain pending Editor confirmation.
+
+
+## Visual foundation 606–610 — medieval fantasy fortress identity
+
+- Expanded the capital keep presentation with a timber gate door, iron portcullis bars, crenellated curtain walls, arrow slits, front windows, and an additional faction banner. These additions are presentation-only and do not change siege, wall strength, ownership, or combat rules.
+- Clarified the approved art direction: no individual general roster or commander progression is required. Army identity is communicated through unit formations, canonical unit roles, and faction standards; visual priorities are medieval settlements, fortifications, natural terrain, and political geography.
+- Kept the existing Unity 6/URP stylized-PBR and selective-outline direction; this is not a switch to chibi, flat 2D, or generic low-poly art.
+- Source checks can verify the new generated props and scope documentation. Unity import, shader compilation, and in-scene visual review are still pending user verification.
