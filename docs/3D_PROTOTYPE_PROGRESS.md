@@ -1742,3 +1742,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Save restore now rejects relationship entries targeting faction IDs absent from the restored roster.
 - No new rebellion thresholds, tribute rates, or AI diplomatic decisions were introduced.
 - Static source inspection only; Unity compilation and All Campaign Check remain pending.
+
+## Foundation 661–665 — diplomacy overview queries
+
+- Added a defensive relation-list query that returns detached copies rather than exposing mutable internal relationship records.
+- Relation results are sorted by faction ID for stable UI rendering and deterministic inspection.
+- Added positive/negative opinion threshold counts for diplomacy overview summaries.
+- Unknown or removed faction targets are excluded from returned summaries; restore validation already rejects such references in persisted data.
+- These are read-only presentation/query foundations and do not create alliances, wars, or automatic opinion changes.
+- Static source inspection only; Unity compilation and All Campaign Check remain pending.
