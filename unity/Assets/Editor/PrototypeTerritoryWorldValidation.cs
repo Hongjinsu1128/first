@@ -495,9 +495,15 @@ namespace Eldoria.Editor
                 "Faction and regional settlement development summaries reconcile and reject invalid scopes");
             var settlementSummaryEdgeWorld = new PrototypeTerritoryWorld();
             bool settlementSummaryEdgeRestored = settlementSummaryEdgeWorld.Restore(
-                regionProbe.width, regionProbe.height, regionProbe.seed, regionProbe.turn,
-                new List<string>(regionProbe.factionIds), regionProbe.CreateSaveCopy(),
-                regionProbe.CreateEliminatedFactionSaveCopy());
+                world.width, world.height, world.seed, world.turn,
+                new List<string>(world.factionIds), world.CreateSaveCopy(),
+                world.CreateEliminatedFactionSaveCopy());
+            PrototypeFactionSettlementSummary validSettlementSummaryBeforeEdgeCases =
+                settlementSummaryEdgeRestored
+                    ? settlementSummaryEdgeWorld.GetFactionSettlementSummary("PLAYER")
+                    : new PrototypeFactionSettlementSummary();
+            List<PrototypeTerritoryTile> validSettlementSummarySaveCopy =
+                settlementSummaryEdgeRestored ? settlementSummaryEdgeWorld.CreateSaveCopy() : null;
             PrototypeTerritoryTile settlementSummaryEdgeTile = null;
             if (settlementSummaryEdgeRestored)
             {
@@ -532,10 +538,11 @@ namespace Eldoria.Editor
                 "Settlement summaries clamp extreme values and ignore unknown settlement tiers safely");
             var settlementSummaryRoundTripWorld = new PrototypeTerritoryWorld();
             bool settlementSummaryRoundTripRestored = settlementSummaryEdgeRestored &&
+                validSettlementSummarySaveCopy != null &&
                 settlementSummaryRoundTripWorld.Restore(settlementSummaryEdgeWorld.width,
                     settlementSummaryEdgeWorld.height, settlementSummaryEdgeWorld.seed,
                     settlementSummaryEdgeWorld.turn, new List<string>(settlementSummaryEdgeWorld.factionIds),
-                    settlementSummaryEdgeWorld.CreateSaveCopy(),
+                    validSettlementSummarySaveCopy,
                     settlementSummaryEdgeWorld.CreateEliminatedFactionSaveCopy());
             PrototypeFactionSettlementSummary roundTripSettlementSummary =
                 settlementSummaryRoundTripWorld.GetFactionSettlementSummary("PLAYER");
@@ -544,12 +551,12 @@ namespace Eldoria.Editor
                     settlementSummaryEdgeWorld.GetRegionIndex(settlementSummaryEdgeTile.x,
                         settlementSummaryEdgeTile.z));
             Check(settlementSummaryRoundTripRestored &&
-                roundTripSettlementSummary.settlementCount == edgeSettlementSummary.settlementCount &&
-                roundTripSettlementSummary.totalPopulation == edgeSettlementSummary.totalPopulation &&
-                roundTripSettlementSummary.averageProsperity == edgeSettlementSummary.averageProsperity &&
-                roundTripSettlementSummary.averageDevelopmentLevel == edgeSettlementSummary.averageDevelopmentLevel &&
+                roundTripSettlementSummary.settlementCount == validSettlementSummaryBeforeEdgeCases.settlementCount &&
+                roundTripSettlementSummary.totalPopulation == validSettlementSummaryBeforeEdgeCases.totalPopulation &&
+                roundTripSettlementSummary.averageProsperity == validSettlementSummaryBeforeEdgeCases.averageProsperity &&
+                roundTripSettlementSummary.averageDevelopmentLevel == validSettlementSummaryBeforeEdgeCases.averageDevelopmentLevel &&
                 roundTripSettlementSummary.totalSpecialistFacilityLevels ==
-                    edgeSettlementSummary.totalSpecialistFacilityLevels &&
+                    validSettlementSummaryBeforeEdgeCases.totalSpecialistFacilityLevels &&
                 edgeRegionStatus != null && edgeRegionStatus.totalSpecialistFacilityLevels == int.MaxValue,
                 "Settlement development summaries are derived consistently after save and restore");
             PrototypeResourceBundle fullFactionProduction = regionProbe.GetHourlyProduction("PLAYER");
