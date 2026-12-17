@@ -483,8 +483,14 @@ namespace Eldoria.Editor
                 capitalHourlyProduction.stone >= playerCapitalForEconomy.quarryLevel &&
                 capitalHourlyProduction.iron >= playerCapitalForEconomy.mineLevel &&
                 capitalHourlyProduction.gold >= playerCapitalForEconomy.marketLevel * 2 &&
-                unauthorizedSettlementProduction.food == 0 && unauthorizedSettlementProduction.gold == 0,
-                "Settlement-level production query exposes local facility yields only to its owning faction");
+                unauthorizedSettlementProduction.food == 0 && unauthorizedSettlementProduction.wood == 0 &&
+                unauthorizedSettlementProduction.stone == 0 && unauthorizedSettlementProduction.iron == 0 &&
+                unauthorizedSettlementProduction.gold == 0 &&
+                regionProbe.GetSettlementHourlyProduction("PLAYER", -1, -1).food == 0 &&
+                regionProbe.GetSettlementFacilityHourlyProduction("PLAYER", -1, -1).gold == 0 &&
+                regionProbe.GetSettlementConstructionQueueCount("PLAYER", -1, -1) == 0 &&
+                regionProbe.GetSettlementConstructionWorkHoursRemaining("PLAYER", -1, -1) == 0,
+                "Settlement-level production and construction queries reject unauthorized and invalid sites");
             PrototypeResourceBundle factionSettlementProduction =
                 regionProbe.GetFactionSettlementHourlyProduction("PLAYER");
             int regionSettlementFood = 0, regionSettlementWood = 0, regionSettlementStone = 0;
