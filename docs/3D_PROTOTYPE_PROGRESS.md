@@ -2063,3 +2063,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Advances a second campaign hour and independently counts queued farm orders across the faction's owned settlements, asserting that the existing queue guard prevents a duplicate investment while the first farm is still under construction.
 - This adds coverage for the territory-backed campaign path; the earlier mapless food-crisis check remains intact. No food upkeep coefficients, starting resources, recruitment costs, diplomacy, or save schema were changed.
 - Static source inspection only. Unity compilation and All Campaign Check must be run in Unity 6000.6.12f1.
+
+
+## 2026-12-17 — AI food-crisis military spending guard validation
+
+- Extended the deterministic territory-backed food-crisis scenario to snapshot the AI field army before the crisis decision and verify that spearmen, archers, and cavalry are unchanged while the food-security goal is active.
+- This confirms that the AI does not divert crisis reserves into ordinary field-army recruitment while its food-security response is being prioritized. The check exercises the existing strategic-goal decision path; no recruitment prices, upkeep coefficients, unit counts, or combat rules were modified.
+- Static source inspection only. Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
