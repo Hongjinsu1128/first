@@ -171,15 +171,17 @@ namespace Eldoria
                         reason = "Facility upgrade requires a treasury and territory world.";
                         return false;
                     }
-                    if (command.woodCost < 0 || command.stoneCost < 0 ||
-                        command.ironCost < 0 || command.foodCost < 0 || command.goldCost < 0)
+                    PrototypeResourceBundle upgradeCost;
+                    int upgradeWorkHours;
+                    if (!PrototypeCampaignFacilityRules.TryGetTerms(command.facilityType,
+                        out upgradeCost, out upgradeWorkHours))
                     {
-                        reason = "Facility upgrade costs cannot be negative.";
+                        reason = "Specialist facility type is invalid.";
                         return false;
                     }
-                    if (treasury.wood < command.woodCost || treasury.stone < command.stoneCost ||
-                        treasury.iron < command.ironCost || treasury.food < command.foodCost ||
-                        treasury.gold < command.goldCost)
+                    if (treasury.wood < upgradeCost.wood || treasury.stone < upgradeCost.stone ||
+                        treasury.iron < upgradeCost.iron || treasury.food < upgradeCost.food ||
+                        treasury.gold < upgradeCost.gold)
                     {
                         reason = "Insufficient resources for a specialist facility upgrade.";
                         return false;
@@ -190,11 +192,11 @@ namespace Eldoria
                         reason = "No eligible specialist facility site is available.";
                         return false;
                     }
-                    treasury.wood -= command.woodCost;
-                    treasury.stone -= command.stoneCost;
-                    treasury.iron -= command.ironCost;
-                    treasury.food -= command.foodCost;
-                    treasury.gold -= command.goldCost;
+                    treasury.wood -= upgradeCost.wood;
+                    treasury.stone -= upgradeCost.stone;
+                    treasury.iron -= upgradeCost.iron;
+                    treasury.food -= upgradeCost.food;
+                    treasury.gold -= upgradeCost.gold;
                     return true;
                 case PrototypeCampaignCommandType.EnqueueFacilityConstruction:
                     if (treasury == null || territoryWorld == null)
