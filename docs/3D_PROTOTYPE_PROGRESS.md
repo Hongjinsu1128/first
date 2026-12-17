@@ -1518,3 +1518,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 543. Routed AI settlement project funding through the shared executor and synchronize its treasury/project-stage state only after successful execution.
 - 544. Routed AI settlement founding through the shared executor; the command requires two funded stages and delegates site selection/mutation to the existing deterministic territory rule.
 - 545. Added editor assertions for insufficient-resource rejection, exact two-stage funding costs, premature-founding rejection, and successful settlement establishment. Static source checks pass; Unity compilation and the user's full campaign validation run are still required.
+
+
+## Foundations 546–550 — canonical settlement funding constraints
+
+- 546. Moved settlement-project resource costs into the shared command executor as canonical constants: 30 wood, 15 stone, and 20 gold per stage.
+- 547. Settlement funding now rejects caller-supplied cost overrides and charges only the canonical amounts, preventing command adapters from discounting or inflating the rule.
+- 548. Settlement funding now requires the acting faction to own territory; rejected attempts preserve the treasury.
+- 549. Settlement establishment now requires exactly two completed project stages, rejecting both premature and out-of-range stage values.
+- 550. Updated the AI adapter to reference canonical costs and added editor assertions for discounted-cost rejection, no-territory rejection, and invalid completion stages. Static source checks remain distinct from Unity compilation and runtime validation, which still require the user's Unity Editor run.
