@@ -1628,8 +1628,8 @@ namespace Eldoria
         }
 
         private static readonly string[] StrategicRegionNames = {
-            "Crownlands", "Northreach", "Eastwatch", "Westmarch", "Heartlands",
-            "Suncoast", "Highlands", "Greenvale", "Southreach"
+            "Region 1", "Region 2", "Region 3", "Region 4", "Region 5",
+            "Region 6", "Region 7", "Region 8", "Region 9"
         };
 
         public string GetRegionName(int regionIndex)
