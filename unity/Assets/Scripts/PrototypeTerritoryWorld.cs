@@ -62,6 +62,22 @@ namespace Eldoria
         public int Total => Math.Max(0, spearmen) + Math.Max(0, archers);
     }
 
+    [Serializable]
+    public sealed class PrototypeFactionSettlementSummary
+    {
+        public string factionId;
+        public int regionIndex = -1;
+        public int settlementCount;
+        public int totalPopulation;
+        public int averageProsperity;
+        public int averageDevelopmentLevel;
+        public int hamletCount;
+        public int townCount;
+        public int cityCount;
+        public int capitalCount;
+        public int totalSpecialistFacilityLevels;
+    }
+
     public enum PrototypeRegionControlState
     {
         Unclaimed = 0,
@@ -1901,6 +1917,53 @@ namespace Eldoria
                 population += PrototypeMathf.Max(0, tile.settlementPopulation);
             }
             return population > int.MaxValue ? int.MaxValue : (int)population;
+        }
+
+        public PrototypeFactionSettlementSummary GetFactionSettlementSummary(string factionId,
+            int regionIndex = -1)
+        {
+            var summary = new PrototypeFactionSettlementSummary {
+                factionId = factionId, regionIndex = regionIndex
+            };
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
+                tiles == null || (regionIndex < -1 || regionIndex >= StrategicRegionCount))
+                return summary;
+            long populationTotal = 0;
+            long prosperityTotal = 0;
+            long developmentTotal = 0;
+            long facilityLevelsTotal = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId ||
+                    string.IsNullOrEmpty(tile.settlementId) ||
+                    (regionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != regionIndex)) continue;
+                summary.settlementCount++;
+                populationTotal += PrototypeMathf.Max(0, tile.settlementPopulation);
+                prosperityTotal += PrototypeMathf.Clamp(tile.settlementProsperity, 0, 100);
+                developmentTotal += PrototypeMathf.Max(0, tile.settlementDevelopmentLevel);
+                switch (tile.settlementTier)
+                {
+                    case 1: summary.hamletCount++; break;
+                    case 2: summary.townCount++; break;
+                    case 3: summary.cityCount++; break;
+                    case 4: summary.capitalCount++; break;
+                }
+                facilityLevelsTotal += (long)PrototypeMathf.Max(0, tile.farmLevel) +
+                    PrototypeMathf.Max(0, tile.lumberyardLevel) +
+                    PrototypeMathf.Max(0, tile.quarryLevel) +
+                    PrototypeMathf.Max(0, tile.mineLevel) +
+                    PrototypeMathf.Max(0, tile.marketLevel) +
+                    PrototypeMathf.Max(0, tile.pastureLevel);
+            }
+            summary.totalPopulation = populationTotal > int.MaxValue ? int.MaxValue : (int)populationTotal;
+            summary.averageProsperity = summary.settlementCount == 0 ? 0 :
+                (int)(prosperityTotal / summary.settlementCount);
+            summary.averageDevelopmentLevel = summary.settlementCount == 0 ? 0 :
+                (int)(developmentTotal / summary.settlementCount);
+            summary.totalSpecialistFacilityLevels = facilityLevelsTotal > int.MaxValue
+                ? int.MaxValue : (int)facilityLevelsTotal;
+            return summary;
         }
 
         public PrototypeTerritoryRegionStatus GetRegionStatus(int regionIndex)
