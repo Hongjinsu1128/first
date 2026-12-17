@@ -525,7 +525,18 @@ namespace Eldoria
             int foodCost, int goldCost, out PrototypeTerritoryTile upgradedTile)
         {
             upgradedTile = null;
-            if (nation == null || territoryWorld == null) return territoryWorld == null;
+            if (nation == null) return false;
+            if (territoryWorld == null)
+            {
+                // Preserve the isolated/mapless AI economy path. The shared command
+                // owns territory-mode upgrades; this fallback has no territory mutation.
+                if (nation.wood < woodCost || nation.stone < stoneCost ||
+                    nation.iron < ironCost || nation.food < foodCost || nation.gold < goldCost)
+                    return false;
+                nation.wood -= woodCost; nation.stone -= stoneCost;
+                nation.iron -= ironCost; nation.food -= foodCost; nation.gold -= goldCost;
+                return true;
+            }
             var treasury = new PrototypeResourceBundle {
                 wood=nation.wood, stone=nation.stone, iron=nation.iron,
                 food=nation.food, gold=nation.gold
