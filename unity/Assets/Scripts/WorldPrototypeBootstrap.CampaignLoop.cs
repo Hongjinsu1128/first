@@ -12,7 +12,8 @@ namespace Eldoria.WorldPrototype
         /// </summary>
         private void AdvanceCampaignHour()
         {
-            var completedConstructionOrders = new List<PrototypeCompletedSettlementConstruction>();
+            List<PrototypeCompletedSettlementConstruction> completedConstructionOrders =
+                aiNationSimulation == null ? null : new List<PrototypeCompletedSettlementConstruction>();
             int completedConstruction = territoryWorld == null
                 ? 0 : territoryWorld.AdvanceSettlementConstruction(1, completedConstructionOrders);
             if (completedConstruction > 0)
