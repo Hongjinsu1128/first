@@ -2587,24 +2587,40 @@ namespace Eldoria.WorldPrototype
                 "\nPOWER = FIELD ARMY + LOCAL GARRISONS; FORT = SEPARATE DEFENSIVE RATING";
         }
 
+        public int GetSelectedGarrisonRecruitmentAmount(bool archers)
+        {
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            return Mathf.Max(1, archers ? balance.garrisonArchersAmount : balance.garrisonSpearmenAmount);
+        }
+
         public bool CanRecruitSelectedGarrison(bool archers)
         {
             if (!IsCampaignRunning()) return false;
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
             if (tile == null) return false;
-            int company = archers ? 3 : 4;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            int company = GetSelectedGarrisonRecruitmentAmount(archers);
             int total = tile.garrisonSpearmen + tile.garrisonArchers;
-            int food = archers ? 24 : 20, iron = archers ? 9 : 6, gold = archers ? 18 : 14;
+            int food = Mathf.Max(0, archers ? balance.garrisonArchersFood : balance.garrisonSpearmenFood);
+            int iron = Mathf.Max(0, archers ? balance.garrisonArchersIron : balance.garrisonSpearmenIron);
+            int gold = Mathf.Max(0, archers ? balance.garrisonArchersGold : balance.garrisonSpearmenGold);
             return total + company <= GetSelectedSettlementGarrisonCapacity() &&
                 foodStock >= food && ironStock >= iron && goldStock >= gold;
         }
 
         public bool TryRecruitSelectedGarrison(bool archers)
         {
+            int ignoredRecruitmentCount;
+            return TryRecruitSelectedGarrison(archers, out ignoredRecruitmentCount);
+        }
+
+        public bool TryRecruitSelectedGarrison(bool archers, out int recruited)
+        {
+            recruited = 0;
             if (!IsCampaignRunning()) return false;
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
             if (tile == null || !CanRecruitSelectedGarrison(archers)) return false;
-            int recruited, food, iron, gold;
+            int food, iron, gold;
             if (!territoryWorld.TryRecruitSettlementGarrison("PLAYER", tile.x, tile.z, archers,
                 foodStock, ironStock, goldStock, out recruited, out food, out iron, out gold)) return false;
             foodStock -= food; ironStock -= iron; goldStock -= gold;
