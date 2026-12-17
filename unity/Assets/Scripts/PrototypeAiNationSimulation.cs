@@ -609,8 +609,7 @@ namespace Eldoria
         {
             if (nation == null) return false;
             PrototypeResourceBundle cost;
-            int workHours;
-            if (!PrototypeCampaignFacilityRules.TryGetTerms(facilityType, out cost, out workHours))
+            if (!PrototypeCampaignFacilityRules.TryGetTerms(facilityType, out cost, out _))
                 return false;
             return nation.wood >= cost.wood && nation.stone >= cost.stone &&
                 nation.iron >= cost.iron && nation.food >= cost.food && nation.gold >= cost.gold;
@@ -623,8 +622,7 @@ namespace Eldoria
             upgradedTile = null;
             if (nation == null) return false;
             PrototypeResourceBundle cost;
-            int workHours;
-            if (!PrototypeCampaignFacilityRules.TryGetTerms(facilityType, out cost, out workHours) ||
+            if (!PrototypeCampaignFacilityRules.TryGetTerms(facilityType, out cost, out _) ||
                 !CanAffordFacility(nation, facilityType)) return false;
             if (territoryWorld == null)
             {
