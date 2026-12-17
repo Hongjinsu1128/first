@@ -7,7 +7,7 @@ namespace Eldoria
     /// This data type has no Unity dependency.
     /// </summary>
     [Serializable]
-    public sealed class PrototypeResourceBundle
+    public class PrototypeResourceBundle
     {
         public int wood, stone, iron, food, gold;
 
