@@ -576,8 +576,7 @@ namespace Eldoria
             if (nation == null) return false;
             if (territoryWorld == null)
             {
-                // Preserve the isolated/mapless AI economy path. The shared command
-                // owns territory-mode upgrades; this fallback has no territory mutation.
+                // Preserve the isolated/mapless AI economy path used by legacy simulations.
                 if (nation.wood < woodCost || nation.stone < stoneCost ||
                     nation.iron < ironCost || nation.food < foodCost || nation.gold < goldCost)
                     return false;
@@ -585,22 +584,29 @@ namespace Eldoria
                 nation.iron -= ironCost; nation.food -= foodCost; nation.gold -= goldCost;
                 return true;
             }
+            if (!territoryWorld.TryFindFacilityConstructionSite(nation.factionId,
+                facilityType, out upgradedTile)) return false;
             var treasury = new PrototypeResourceBundle {
                 wood=nation.wood, stone=nation.stone, iron=nation.iron,
                 food=nation.food, gold=nation.gold
             };
             var command = new PrototypeCampaignCommand {
                 actorFactionId=nation.factionId,
-                type=PrototypeCampaignCommandType.UpgradeSpecialistFacility,
+                type=PrototypeCampaignCommandType.EnqueueFacilityConstruction,
                 facilityType=facilityType,
+                settlementX=upgradedTile.x, settlementZ=upgradedTile.z,
+                constructionWorkHours=24,
                 woodCost=woodCost, stoneCost=stoneCost, ironCost=ironCost,
                 foodCost=foodCost, goldCost=goldCost
             };
             PrototypeTerritoryTile ignoredClaim;
             string reason;
             if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, null,
-                territoryWorld, 0, out ignoredClaim, out upgradedTile, out reason))
+                territoryWorld, territoryWorld.turn, out ignoredClaim, out reason))
+            {
+                upgradedTile = null;
                 return false;
+            }
             nation.wood=treasury.wood; nation.stone=treasury.stone;
             nation.iron=treasury.iron; nation.food=treasury.food; nation.gold=treasury.gold;
             return true;
@@ -617,7 +623,7 @@ namespace Eldoria
                         TryUpgradeSpecialistFacility(n, territoryWorld, 0, 20, 0, 0, 0, 15, out _))
                     {
 n.farms = SaturatingResourceAdd(n.farms, 1);
-                        return "Built a farm to stabilize food supply.";
+                        return territoryWorld == null ? "Expanded farm capacity to stabilize food supply." : "Queued farm construction to stabilize food supply.";
                     }
                     return "Farm unavailable; preserving the treasury for food security.";
                 }
@@ -645,7 +651,7 @@ n.farms = SaturatingResourceAdd(n.farms, 1);
                         TryUpgradeSpecialistFacility(n, territoryWorld, 4, 25, 25, 0, 0, 35, out marketSite))
                     {
                         n.markets = SaturatingResourceAdd(n.markets, 1); n.prestige = SaturatingResourceAdd(n.prestige, 20);
-                        return "Improved the market quarter and ruler prestige.";
+                        return territoryWorld == null ? "Improved the market quarter and ruler prestige." : "Queued market construction to improve prestige.";
                     }
                     return "Accumulating materials for prestige development.";
                 }
