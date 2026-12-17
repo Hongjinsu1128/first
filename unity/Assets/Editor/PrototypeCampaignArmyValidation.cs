@@ -355,8 +355,14 @@ namespace Eldoria.Editor
             string queuedSummary = queuedWars.GetFactionWarSummary(queuedHierarchy, "PLAYER");
             bool queuedWarClearlyLabeled = queuedSummary.Contains("AI_001") &&
                 queuedSummary.Contains("AI_002") && queuedSummary.Contains("QUEUED");
-            Check(onlyPrimaryMobilized && queuedWarClearlyLabeled,
-                "Queued player wars stay inactive and are clearly labeled in the diplomacy summary");
+            bool queuedOpponentHasNoActiveFront =
+                queuedWars.GetActiveWarForFaction(queuedHierarchy, "AI_002") == null;
+            bool primaryOpponentHasPrimaryFront =
+                queuedWars.GetActiveWarForFaction(queuedHierarchy, "AI_001") ==
+                    queuedWars.GetActiveWar("PLAYER", "AI_001");
+            Check(onlyPrimaryMobilized && queuedWarClearlyLabeled &&
+                queuedOpponentHasNoActiveFront && primaryOpponentHasPrimaryFront,
+                "Queued player wars stay inactive for both sides and are clearly labeled in the diplomacy summary");
             bool queuedFrontPromoted = false;
             if (secondaryDeclared)
             {
