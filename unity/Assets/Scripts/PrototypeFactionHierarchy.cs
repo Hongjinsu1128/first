@@ -33,6 +33,25 @@ namespace Eldoria
         public bool IsIndependent => string.IsNullOrEmpty(overlordId);
     }
 
+    [Serializable]
+    public sealed class PrototypeRealmPoliticalSummary
+    {
+        public string requestedFactionId;
+        public string sovereignFactionId;
+        public int realmMemberCount;
+        public int independentFactionCount;
+        public int directVassalCount;
+        public int loyalVassalCount;
+        public int restlessVassalCount;
+        public int disloyalVassalCount;
+        public int rebelliousVassalCount;
+        public int averageVassalLoyalty;
+        public int averageVassalDiscontent;
+        public long controlledSettlementTotal;
+        public long controlledRegionTotal;
+        public long prestigeTotal;
+    }
+
     /// <summary>
     /// Campaign political roster. Starting factions are independent; vassalage changes
     /// political allegiance only and never merges or deletes the subordinate faction.
@@ -324,6 +343,50 @@ namespace Eldoria
                 sharesEnemy = source.sharesEnemy,
                 warPressure = source.warPressure
             };
+        }
+
+        // Read-only realm snapshot. All values are derived from the canonical faction roster;
+        // this does not advance ticks, change tribute, or alter rebellion rules.
+        public PrototypeRealmPoliticalSummary GetRealmPoliticalSummary(string factionId)
+        {
+            var summary = new PrototypeRealmPoliticalSummary { requestedFactionId = factionId };
+            string rootId = GetPoliticalRoot(factionId);
+            if (string.IsNullOrEmpty(rootId)) return summary;
+            summary.sovereignFactionId = rootId;
+            long loyaltyTotal = 0;
+            long discontentTotal = 0;
+            int vassalCount = 0;
+            for (int i = 0; i < factions.Count; i++)
+            {
+                PrototypeFaction member = factions[i];
+                if (member == null || member.isEliminated || GetPoliticalRoot(member.factionId) != rootId)
+                    continue;
+                summary.realmMemberCount++;
+                if (member.IsIndependent) summary.independentFactionCount++;
+                summary.controlledSettlementTotal += Math.Max(0, member.controlledSettlements);
+                summary.controlledRegionTotal += Math.Max(0, member.controlledRegions);
+                summary.prestigeTotal += Math.Max(0, member.prestige);
+                if (member.factionId == rootId) continue;
+                int discontent = GetVassalDiscontent(member.factionId);
+                int loyalty = 100 - discontent;
+                vassalCount++;
+                loyaltyTotal += loyalty;
+                discontentTotal += discontent;
+                switch (PrototypeVassalRules.GetVassalState(discontent))
+                {
+                    case PrototypeVassalState.Loyal: summary.loyalVassalCount++; break;
+                    case PrototypeVassalState.Restless: summary.restlessVassalCount++; break;
+                    case PrototypeVassalState.Disloyal: summary.disloyalVassalCount++; break;
+                    case PrototypeVassalState.Rebellion: summary.rebelliousVassalCount++; break;
+                }
+                if (member.overlordId == rootId) summary.directVassalCount++;
+            }
+            if (vassalCount > 0)
+            {
+                summary.averageVassalLoyalty = (int)(loyaltyTotal / vassalCount);
+                summary.averageVassalDiscontent = (int)(discontentTotal / vassalCount);
+            }
+            return summary;
         }
 
         public List<PrototypeFaction> CreateSaveCopy()
