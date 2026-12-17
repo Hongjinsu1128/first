@@ -1721,6 +1721,7 @@ namespace Eldoria
             var status = new PrototypeTerritoryRegionStatus { regionIndex = regionIndex };
             var ownerCounts = new Dictionary<string, int>(StringComparer.Ordinal);
             int loyaltyTotal = 0, settlementProsperityTotal = 0;
+            int minimumLoyalty = 100, maximumLoyalty = 0;
             int settlementProsperityCount = 0;
             status.minTileX = width; status.minTileZ = height;
             status.maxTileX = status.maxTileZ = -1;
@@ -1743,13 +1744,23 @@ namespace Eldoria
                     settlementProsperityTotal += PrototypeMathf.Clamp(tile.settlementProsperity, 0, 100);
                     settlementProsperityCount++;
                 }
-                loyaltyTotal += PrototypeMathf.Clamp(tile.loyalty, 0, 100);
-                if (string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                int tileLoyalty = PrototypeMathf.Clamp(tile.loyalty, 0, 100);
+                loyaltyTotal += tileLoyalty;
+                minimumLoyalty = PrototypeMathf.Min(minimumLoyalty, tileLoyalty);
+                maximumLoyalty = PrototypeMathf.Max(maximumLoyalty, tileLoyalty);
+                if (string.IsNullOrEmpty(tile.ownerFactionId))
+                {
+                    status.unownedLandTiles++;
+                    continue;
+                }
                 int count;
                 ownerCounts.TryGetValue(tile.ownerFactionId, out count);
                 ownerCounts[tile.ownerFactionId] = count + 1;
             }
             status.averageLoyalty = status.totalLandTiles == 0 ? 0 : loyaltyTotal / status.totalLandTiles;
+            status.minimumLoyalty = status.totalLandTiles == 0 ? 0 : minimumLoyalty;
+            status.maximumLoyalty = status.totalLandTiles == 0 ? 0 : maximumLoyalty;
+            status.distinctOwnerCount = ownerCounts.Count;
             status.averageSettlementProsperity = settlementProsperityCount == 0 ? 0 :
                 settlementProsperityTotal / settlementProsperityCount;
             if (status.totalLandTiles == 0) status.minTileX = status.minTileZ = -1;
@@ -1771,6 +1782,20 @@ namespace Eldoria
             status.occupationPercent = status.totalLandTiles == 0 ? 0 :
                 (int)((long)status.controlledLandTiles * 100L / status.totalLandTiles);
             return status;
+        }
+
+        public int CountFactionOwnedLandTilesInRegion(string factionId, int regionIndex)
+        {
+            if (string.IsNullOrEmpty(factionId) || regionIndex < 0 ||
+                regionIndex >= StrategicRegionCount || tiles == null) return 0;
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile != null && tile.isLand && tile.ownerFactionId == factionId &&
+                    GetRegionIndex(tile.x, tile.z) == regionIndex) count++;
+            }
+            return count;
         }
 
         public int GetFactionRegionOccupationPercent(string factionId, int regionIndex)
