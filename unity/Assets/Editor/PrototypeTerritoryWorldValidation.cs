@@ -381,11 +381,18 @@ namespace Eldoria.Editor
             Check(world.GetRegionIndex(0, 0) == 0 && world.GetRegionIndex(width - 1, height - 1) == 8 &&
                 world.GetRegionIndex(-1, 0) == -1 && world.GetRegionIndex(width, 0) == -1,
                 "Strategic region indexing maps the nine canonical map sectors and rejects out-of-bounds tiles");
+            int regionMinX, regionMinZ, regionMaxX, regionMaxZ;
+            Check(world.GetRegionName(0) == "Region 1" && world.GetRegionName(8) == "Region 9" &&
+                string.IsNullOrEmpty(world.GetRegionName(9)) &&
+                world.TryGetRegionBounds(0, out regionMinX, out regionMinZ, out regionMaxX, out regionMaxZ) &&
+                regionMinX == 0 && regionMinZ == 0 && regionMaxX < width && regionMaxZ < height &&
+                !world.TryGetRegionBounds(9, out regionMinX, out regionMinZ, out regionMaxX, out regionMaxZ),
+                "Strategic regions expose stable neutral labels and valid coordinate bounds");
             var regionProbe = new PrototypeTerritoryWorld();
             bool regionProbeRestored = regionProbe.Restore(world.width, world.height, world.seed,
                 world.turn, new List<string>(world.factionIds), world.CreateSaveCopy(),
                 world.CreateEliminatedFactionSaveCopy());
-            int regionLandTiles = 0;
+            int regionLandTiles = 0, expectedRegionSettlements = 0;
             PrototypeTerritoryTile firstRegionTile = null;
             if (regionProbeRestored)
             {
@@ -397,6 +404,12 @@ namespace Eldoria.Editor
                     if (firstRegionTile == null) firstRegionTile = tile;
                     tile.ownerFactionId = "PLAYER";
                     tile.loyalty = 80;
+                    if (!string.IsNullOrEmpty(tile.settlementId))
+                    {
+                        tile.settlementPopulation = 100;
+                        tile.settlementProsperity = 70;
+                        expectedRegionSettlements++;
+                    }
                 }
             }
             PrototypeTerritoryRegionStatus fullyGovernedRegion = regionProbeRestored
@@ -407,7 +420,12 @@ namespace Eldoria.Editor
                 regionProbe.IsRegionGovernedBy("PLAYER", 0) &&
                 regionProbe.GetFactionRegionOccupationPercent("PLAYER", 0) == 100 &&
                 fullyGovernedRegion.averageLoyalty == 80 &&
-                regionProbe.CountGovernedRegions("PLAYER") == 1,
+                regionProbe.CountGovernedRegions("PLAYER") == 1 &&
+                fullyGovernedRegion.settlementCount == expectedRegionSettlements &&
+                fullyGovernedRegion.totalSettlementPopulation == expectedRegionSettlements * 100 &&
+                fullyGovernedRegion.averageSettlementProsperity == (expectedRegionSettlements > 0 ? 70 : 0) &&
+                regionProbe.CountFactionSettlementsInRegion("PLAYER", 0) == expectedRegionSettlements &&
+                regionProbe.GetFactionRegionPopulation("PLAYER", 0) == expectedRegionSettlements * 100,
                 "A region becomes governed only when one faction controls every land tile in its sector");
             if (firstRegionTile != null) firstRegionTile.ownerFactionId = "AI_001";
             PrototypeTerritoryRegionStatus dividedRegion = regionProbeRestored
