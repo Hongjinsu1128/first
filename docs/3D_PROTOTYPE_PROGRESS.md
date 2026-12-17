@@ -2032,3 +2032,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Existing default values are preserved as provisional tuning values; no save schema or serialized campaign state was changed. WorldPrototypeBootstrap exposes the serializable settings fields in the Unity Inspector so designers can tune values on the scene component.
 - Updated field-army and settlement-garrison recruitment buttons/feedback to display configured company sizes instead of fixed labels; field-army recruitment panels now show live resource costs for all five unit types. Added editor validation that temporarily changes farm cost, construction duration, fortification cost, settlement project cost, spearmen/garrison costs, and company sizes, then verifies rules and displayed recruitment terms respond before restoring defaults.
 - Static source review only. Unity compilation and All Campaign Check must be run in Unity 6000.6.12f1.
+
+
+## 2026-12-17 — AI facility investment queue discipline
+
+- AI facility investment now checks the faction-wide construction queue before selecting a site or spending resources. This applies to farms, lumberyards, quarries, mines, markets, and pasture orders, preventing hourly planning from queuing duplicate investments of the same facility type while an order is already underway.
+- The abstract AI facility counters (farms, lumberyards, quarries, mines, and markets) now advance only in the mapless legacy simulation. Territory-backed campaigns use the territory model as the facility and production authority, so queued orders no longer inflate a second abstract ledger before completion.
+- Existing market prestige remains awarded on actual construction completion in territory-backed campaigns. No starting resources, army composition, diplomacy, vassalage, war, or save schema was changed.
+- Static source inspection only. Unity compilation and All Campaign Check must be run in Unity 6000.6.12f1.
