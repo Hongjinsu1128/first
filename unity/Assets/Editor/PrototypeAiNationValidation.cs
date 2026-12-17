@@ -70,6 +70,23 @@ namespace Eldoria.Editor
             Check(ai.Nations[0].factionId == "AI_001", "AI states preserve canonical faction identity");
             Check(hierarchy.Find("PLAYER") != null && hierarchy.Find("PLAYER").isPlayer,
                 "Player is excluded from autonomous AI decisions");
+            PrototypeResourceBundle canonicalStartingKit = PrototypeStartingKit.CreateResources();
+            bool everyAiHasCanonicalStartingResources = ai.Nations.Count > 0;
+            for (int i = 0; i < ai.Nations.Count; i++)
+            {
+                PrototypeAiNationState nation = ai.Nations[i];
+                if (nation == null || nation.wood != canonicalStartingKit.wood ||
+                    nation.stone != canonicalStartingKit.stone ||
+                    nation.iron != canonicalStartingKit.iron ||
+                    nation.food != canonicalStartingKit.food ||
+                    nation.gold != canonicalStartingKit.gold)
+                    everyAiHasCanonicalStartingResources = false;
+            }
+            Check(everyAiHasCanonicalStartingResources &&
+                canonicalStartingKit.wood == 100 && canonicalStartingKit.stone == 80 &&
+                canonicalStartingKit.iron == 50 && canonicalStartingKit.food == 1000 &&
+                canonicalStartingKit.gold == 100,
+                "Every AI sovereign receives the same canonical resource kit as a new player campaign");
 
             ai.Nations[0].spearmen = 30;
             ai.Nations[0].archers = 0;
