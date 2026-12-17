@@ -1256,8 +1256,8 @@ namespace Eldoria
         }
 
         /// <summary>
-        /// Consumes campaign work hours on each settlement's first queued order.
-        /// Completed facilities become productive only after their order finishes.
+        /// Consumes campaign work hours in queue order. Any time left after completing
+        /// an order carries into the next order at the same settlement.
         /// </summary>
         public int AdvanceSettlementConstruction(int elapsedHours)
         {
@@ -1268,19 +1268,28 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || string.IsNullOrEmpty(tile.settlementId) ||
                     tile.constructionQueue == null || tile.constructionQueue.Count == 0) continue;
-                PrototypeSettlementConstructionOrder order = tile.constructionQueue[0];
-                if (order == null || order.remainingWorkHours <= 0) continue;
-                order.remainingWorkHours = PrototypeMathf.Max(0,
-                    order.remainingWorkHours - PrototypeMathf.Min(elapsedHours, order.remainingWorkHours));
-                if (order.remainingWorkHours > 0) continue;
-                if (order.targetLevel != GetFacilityLevel(tile, order.facilityType) + 1 ||
-                    order.facilityType < 0 || order.facilityType > 5) continue;
-                SetFacilityLevel(tile, order.facilityType, order.targetLevel);
-                tile.settlementDevelopmentLevel = PrototypeMathf.Clamp(
-                    tile.settlementDevelopmentLevel + 1, 1, 5);
-                tile.settlementProsperity = PrototypeMathf.Clamp(tile.settlementProsperity + 1, 0, 100);
-                tile.constructionQueue.RemoveAt(0);
-                completed++;
+
+                int remainingHours = elapsedHours;
+                while (remainingHours > 0 && tile.constructionQueue.Count > 0)
+                {
+                    PrototypeSettlementConstructionOrder order = tile.constructionQueue[0];
+                    if (order == null || order.remainingWorkHours <= 0 ||
+                        order.facilityType < 0 || order.facilityType > 5 ||
+                        order.targetLevel != GetFacilityLevel(tile, order.facilityType) + 1)
+                        break;
+
+                    int hoursApplied = PrototypeMathf.Min(remainingHours, order.remainingWorkHours);
+                    order.remainingWorkHours -= hoursApplied;
+                    remainingHours -= hoursApplied;
+                    if (order.remainingWorkHours > 0) break;
+
+                    SetFacilityLevel(tile, order.facilityType, order.targetLevel);
+                    tile.settlementDevelopmentLevel = PrototypeMathf.Clamp(
+                        tile.settlementDevelopmentLevel + 1, 1, 5);
+                    tile.settlementProsperity = PrototypeMathf.Clamp(tile.settlementProsperity + 1, 0, 100);
+                    tile.constructionQueue.RemoveAt(0);
+                    completed++;
+                }
             }
             return completed;
         }
