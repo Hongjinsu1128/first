@@ -1561,3 +1561,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 568. Migrated the campaign-loop partial's player-army lookup.
 - 569. Migrated the command partial's army lookup; repository source review found no remaining legacy lookup calls in the other inspected runtime/editor C# files.
 - 570. Static review confirms all 21 previously identified call sites were migrated. Unity compilation and the full Campaign Check remain pending user verification; no runtime success is claimed.
+
+
+## Foundations 571–575 — legacy 3x3 region save-schema clarification
+
+- 571. Traced the remaining `owners.Length != 9` checks to the legacy 3x3 settlement/economy overlay, not the configurable campaign territory grid or the 45–54 faction roster.
+- 572. Introduced `LegacyPrototypeRegionCount` as the explicit fixed-size schema constant and used it for the legacy owner/economy arrays and serialized economy-level allocations.
+- 573. Centralized validation of the six legacy region arrays (owners plus five facility-level arrays) in `HasValidLegacyPrototypeRegionData`.
+- 574. Reused the same schema validation during deserialization and pre-restore validation, and tied legacy region restoration loops to the named constant. The existing save version and exact nine-entry compatibility contract are unchanged.
+- 575. Static source checks confirm no remaining magic `Length != 9` checks in the inspected save path and balanced braces. Unity compilation, legacy-save loading, and full Campaign Check remain pending Editor verification.
