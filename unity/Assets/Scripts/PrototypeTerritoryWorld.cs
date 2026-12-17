@@ -14,19 +14,19 @@ namespace Eldoria
         public int claimedTurn;
         public int garrisonSpearmen, garrisonArchers;
         public int wallLevel, buildingLevel;
-        [Range(0, 100)] public int loyalty = 100;
+        public int loyalty = 100;
         public string settlementId;
         // Settlement scale is campaign data, not inferred from its visual marker.
         // Tiers: 1 hamlet, 2 town, 3 city, 4 capital.
-        [Range(0, 4)] public int settlementTier;
+        public int settlementTier;
         public int settlementPopulation;
-        [Range(0, 100)] public int settlementProsperity = 50;
+        public int settlementProsperity = 50;
         // 0 agriculture, 1 forestry, 2 mining, 3 trade, 4 pastoral.
-        [Range(-1, 4)] public int settlementSpecialization = -1;
+        public int settlementSpecialization = -1;
         // Visible and economic development of the settlement's built-up area.
-        [Range(0, 5)] public int settlementDevelopmentLevel = 1;
+        public int settlementDevelopmentLevel = 1;
         // Persistent specialist facilities; each level adds a local production bonus.
-        [Range(0, 5)] public int farmLevel, lumberyardLevel, quarryLevel, mineLevel, marketLevel, pastureLevel;
+        public int farmLevel, lumberyardLevel, quarryLevel, mineLevel, marketLevel, pastureLevel;
         public string familyHeirloomId;
         public string heirloomOwnerFactionId;
         public string imperialHeirloomId;
