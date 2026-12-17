@@ -19,6 +19,7 @@ namespace Eldoria.Editor
             Application.logMessageReceived += captureFailures;
             Debug.Log("ELDORIA VALIDATION SUITE: starting all campaign checks.");
             RunRoutine("Fixed-hour campaign clock", RunCampaignClockChecks, ref routineFailures);
+            RunRoutine("Core force data invariants", RunCoreForceChecks, ref routineFailures);
 
             RunRoutine("Faction hierarchy", PrototypeFactionHierarchyValidation.Run, ref routineFailures);
             RunRoutine("Vassal golden rules", PrototypeVassalRulesValidation.Run, ref routineFailures);
@@ -36,7 +37,7 @@ namespace Eldoria.Editor
             Application.logMessageReceived -= captureFailures;
 
             if (routineFailures == 0 && loggedFailures == 0)
-                Debug.Log("ELDORIA VALIDATION SUITE: PASS — all 13 routines completed with zero failed assertions or logged errors.");
+                Debug.Log("ELDORIA VALIDATION SUITE: PASS — all 14 routines completed with zero failed assertions or logged errors.");
             else
                 Debug.LogError("ELDORIA VALIDATION SUITE: FAIL — " + routineFailures +
                     " routine exception(s), " + loggedFailures +
@@ -81,6 +82,31 @@ namespace Eldoria.Editor
                 "Invalid elapsed-time values cannot corrupt the campaign clock");
         }
 
+        private static void RunCoreForceChecks()
+        {
+            PrototypeForce normal = new PrototypeForce
+            {
+                spearman = 10, archer = 5, cavalry = 3, ram = 1, catapult = 1
+            };
+            Check(normal.Total == 20,
+                "Force totals preserve ordinary unit counts");
+
+            PrototypeForce overflowing = new PrototypeForce
+            {
+                spearman = int.MaxValue, archer = int.MaxValue,
+                cavalry = -50, ram = 10, catapult = 10
+            };
+            Check(overflowing.Total == int.MaxValue,
+                "Force totals saturate safely instead of overflowing into negative strength");
+
+            PrototypeForce negative = new PrototypeForce
+            {
+                spearman = -10, archer = -20, cavalry = -30, ram = -40, catapult = -50
+            };
+            Check(negative.Total == 0,
+                "Invalid negative unit counts do not contribute to strategic force totals");
+        }
+
         private static int SimulateCampaignClock(
             float frameElapsed, int frameCount, float hourDuration, out float remaining)
         {
@@ -103,8 +129,8 @@ namespace Eldoria.Editor
 
         private static void Check(bool condition, string label)
         {
-            if (condition) Debug.Log("ELDORIA CAMPAIGN CLOCK CHECK PASSED: " + label);
-            else Debug.LogError("ELDORIA CAMPAIGN CLOCK CHECK FAILED: " + label);
+            if (condition) Debug.Log("ELDORIA CORE CHECK PASSED: " + label);
+            else Debug.LogError("ELDORIA CORE CHECK FAILED: " + label);
         }
 
         private static void RunRoutine(string name, System.Action routine, ref int failures)
