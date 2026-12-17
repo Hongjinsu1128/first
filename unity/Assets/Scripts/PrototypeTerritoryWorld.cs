@@ -1833,6 +1833,48 @@ namespace Eldoria
                 status.controllerFactionId == factionId && status.occupationPercent == 100;
         }
 
+        public List<PrototypeTerritoryRegionStatus> GetAllRegionStatuses()
+        {
+            var statuses = new List<PrototypeTerritoryRegionStatus>(StrategicRegionCount);
+            for (int regionIndex = 0; regionIndex < StrategicRegionCount; regionIndex++)
+                statuses.Add(GetRegionStatus(regionIndex));
+            return statuses;
+        }
+
+        public Dictionary<string, int> GetRegionFactionLandCounts(int regionIndex)
+        {
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (regionIndex < 0 || regionIndex >= StrategicRegionCount || tiles == null) return counts;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || !tile.isLand || string.IsNullOrEmpty(tile.ownerFactionId) ||
+                    GetRegionIndex(tile.x, tile.z) != regionIndex) continue;
+                int count;
+                counts.TryGetValue(tile.ownerFactionId, out count);
+                counts[tile.ownerFactionId] = count + 1;
+            }
+            return counts;
+        }
+
+        public List<string> GetFactionSettlementIdsInRegion(string factionId, int regionIndex)
+        {
+            var ids = new List<string>();
+            if (string.IsNullOrEmpty(factionId) || regionIndex < 0 ||
+                regionIndex >= StrategicRegionCount || tiles == null) return ids;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId ||
+                    string.IsNullOrEmpty(tile.settlementId) || GetRegionIndex(tile.x, tile.z) != regionIndex ||
+                    !seen.Add(tile.settlementId)) continue;
+                ids.Add(tile.settlementId);
+            }
+            ids.Sort(StringComparer.Ordinal);
+            return ids;
+        }
+
         public int CountGovernedRegions(string factionId)
         {
             if (string.IsNullOrEmpty(factionId)) return 0;
