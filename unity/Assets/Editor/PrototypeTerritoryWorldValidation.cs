@@ -572,6 +572,16 @@ namespace Eldoria.Editor
             Check(completedConstructionCount == 1 && constructionSite.farmLevel == facilityLevelBeforeWork + 1 &&
                 constructionSite.constructionQueue.Count == originalQueueCount,
                 "Completed construction upgrades the facility and removes its queue order");
+            int facilityLevelBeforeBatch = constructionSite.farmLevel;
+            bool firstBatchOrderQueued = constructionWorld.TryEnqueueFacilityConstruction(
+                "PLAYER", constructionSite.x, constructionSite.z, 0, 24, out constructionReason);
+            bool secondBatchOrderQueued = constructionWorld.TryEnqueueFacilityConstruction(
+                "PLAYER", constructionSite.x, constructionSite.z, 0, 24, out constructionReason);
+            int batchCompletedOrders = constructionWorld.AdvanceSettlementConstruction(48);
+            Check(firstBatchOrderQueued && secondBatchOrderQueued && batchCompletedOrders == 2 &&
+                constructionSite.farmLevel == facilityLevelBeforeBatch + 2 &&
+                constructionSite.constructionQueue.Count == 0,
+                "Unused campaign hours carry forward to complete consecutive settlement construction orders");
         }
 
         private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
