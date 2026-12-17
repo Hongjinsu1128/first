@@ -1587,3 +1587,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 583. Audited PrototypeRecruitmentRules and PrototypeStartingKit: both are Unity-independent and depend on the resource/force data contracts. They form a coherent extraction cluster with the resource bundle rather than isolated one-file moves.
 - 584. Kept PrototypeCampaignCommand and PrototypeCampaignEndgameRules outside the proposed pure Core cluster: their execution paths depend on territory, faction hierarchy, army systems, and other campaign-domain services that currently belong to the game layer.
 - 585. Recorded the next safe migration order: first establish a repository-wide .meta GUID policy, then relocate the resource/recruitment/starting-kit cluster with their existing metadata, update assembly references, and run Unity compilation plus EditMode/Campaign validations. No source files were moved and no .meta files were fabricated in this audit slice.
+
+## Foundations 586–590 — overflow-safe shared force data
+
+- Audited the shared `PrototypeForce.Total` calculation used by campaign combat and strategic military-strength consumers.
+- Replaced unchecked five-unit integer addition with a widened `long` sum and a non-negative per-unit contribution.
+- Saturated totals at `int.MaxValue`, preventing corrupted or extreme unit values from wrapping into negative army strength.
+- Added the core force-data validation routine to the existing campaign validation suite: ordinary totals, negative unit counts, and integer-overflow boundaries are checked.
+- Updated the suite's completion count from 13 to 14 routines; all existing validation routines remain registered.
+- Static source review only. Unity compilation and the 14-routine validation result still require confirmation in the Unity Editor.
