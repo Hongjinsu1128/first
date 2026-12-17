@@ -1994,3 +1994,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Routed the campaign economy panel and settlement HUD facility actions into the territory settlement construction queue. Facility levels and production now change through construction completion rather than instant player-only upgrades.
 - The previous AI prestige award on market queueing remains scheduled for the next normalization pass; it must be moved to market construction completion for all factions.
 - Static source review only. Unity compilation and All Campaign Check have not been run in this environment.
+
+### Construction validation correction — 2026-12-17
+
+- The three construction assertions shared one root cause: the farm command was rejected before enqueue because the newly introduced canonical farm price (40 wood / 10 stone / 25 gold) contradicted the established AI farm investment rule and the validation fixture (20 wood / 15 gold).
+- Corrected the canonical facility price table to preserve established AI economy costs: farm 20W/15G; lumberyard 30W/25G; quarry 25W/25G; mine 35W/15S/30G; market 25W/25S/35G; pasture 30W/15S/25G.
+- Updated AI mercantile market affordability and order terms to match the shared market rule.
+- Kept the original validation assertions unchanged. Static source checks confirm the fixture now affords the farm order, enqueue occurs before resource charging, and the existing 24-hour completion logic is intact.
+- Unity compilation and All Campaign Check still require confirmation in the Unity editor.
