@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 using Eldoria.WorldPrototype;
 
 namespace Eldoria
@@ -67,7 +66,7 @@ namespace Eldoria
     [Serializable]
     public sealed class PrototypeAiNationSimulation
     {
-        [SerializeField] private List<PrototypeAiNationState> nations = new List<PrototypeAiNationState>();
+        public List<PrototypeAiNationState> nations = new List<PrototypeAiNationState>();
         public IReadOnlyList<PrototypeAiNationState> Nations => nations;
 
         public void Initialize(PrototypeFactionHierarchy hierarchy)
@@ -174,11 +173,11 @@ namespace Eldoria
                                 faction.vassalTerms.policy == PrototypeTributePolicy.Generous)
                                 hierarchy.SetVassalPolicy(overlordId, n.factionId, PrototypeTributePolicy.Standard);
                         }
-                        int overlordPower = overlordFaction.isPlayer ? Mathf.Max(1, playerMilitaryStrength) :
-                            Mathf.Max(1, GetMilitaryStrength(overlordId, territoryWorld));
+                        int overlordPower = overlordFaction.isPlayer ? PrototypeMathf.Max(1, playerMilitaryStrength) :
+                            PrototypeMathf.Max(1, GetMilitaryStrength(overlordId, territoryWorld));
                         int vassalPower = n.MilitaryStrength + (territoryWorld == null ? 0 :
                             territoryWorld.GetFactionGarrisonMilitaryStrength(n.factionId));
-                        faction.vassalTerms.powerRatio = overlordPower / (float)Mathf.Max(1, vassalPower);
+                        faction.vassalTerms.powerRatio = overlordPower / (float)PrototypeMathf.Max(1, vassalPower);
                         faction.vassalTerms.overlordPrestigeHigher = overlordFaction.prestige > faction.prestige;
                         faction.vassalTerms.isAdjacent = territoryWorld != null &&
                             territoryWorld.AreFactionsAdjacent(overlordId, n.factionId);
@@ -214,7 +213,7 @@ namespace Eldoria
                 }
 
                 ChooseGoal(n);
-                int wartimeRecoveryTarget = Mathf.Clamp(24 + n.settlements * 12, 36, 120);
+                int wartimeRecoveryTarget = PrototypeMathf.Clamp(24 + n.settlements * 12, 36, 120);
                 if (warSystem != null && warSystem.IsFactionAtWar(n.factionId) &&
                     n.food >= 100 && n.MilitaryStrength < wartimeRecoveryTarget)
                     n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
@@ -232,8 +231,8 @@ namespace Eldoria
                         territoryClaimed = true;
                         claimedX = tile.x; claimedZ = tile.z;
                         n.ownedTiles = territoryWorld.CountOwnedTiles(n.factionId);
-                        n.settlements = Mathf.Max(1, territoryWorld.CountOwnedSettlements(n.factionId));
-                        n.regions = Mathf.Max(1, territoryWorld.CountOwnedRegions(n.factionId));
+                        n.settlements = PrototypeMathf.Max(1, territoryWorld.CountOwnedSettlements(n.factionId));
+                        n.regions = PrototypeMathf.Max(1, territoryWorld.CountOwnedRegions(n.factionId));
                         n.familyHeirlooms = territoryWorld.CountOwnedFamilyHeirlooms(n.factionId);
                         n.imperialHeirlooms = territoryWorld.CountOwnedImperialHeirlooms(n.factionId);
                         if (!string.IsNullOrEmpty(tile.settlementId)) n.prestige = SaturatingResourceAdd(n.prestige, 12);
@@ -351,9 +350,9 @@ namespace Eldoria
         {
             if (requested == null) return new PrototypeResourceBundle();
             var removed = new PrototypeResourceBundle {
-                wood=Mathf.Min(n.wood, requested.wood), stone=Mathf.Min(n.stone, requested.stone),
-                iron=Mathf.Min(n.iron, requested.iron), food=Mathf.Min(n.food, requested.food),
-                gold=Mathf.Min(n.gold, requested.gold)
+                wood=PrototypeMathf.Min(n.wood, requested.wood), stone=PrototypeMathf.Min(n.stone, requested.stone),
+                iron=PrototypeMathf.Min(n.iron, requested.iron), food=PrototypeMathf.Min(n.food, requested.food),
+                gold=PrototypeMathf.Min(n.gold, requested.gold)
             };
             n.wood -= removed.wood; n.stone -= removed.stone; n.iron -= removed.iron;
             n.food -= removed.food; n.gold -= removed.gold;
@@ -424,11 +423,11 @@ namespace Eldoria
             {
                 PrototypeAiNationState n = nations[i];
                 if (n == null || n.factionId != factionId) continue;
-                float rate = Mathf.Clamp(share, 0f, 0.25f);
+                float rate = PrototypeMathf.Clamp(share, 0f, 0.25f);
                 var requested = new PrototypeResourceBundle {
-                    wood=Mathf.FloorToInt(n.wood * rate), stone=Mathf.FloorToInt(n.stone * rate),
-                    iron=Mathf.FloorToInt(n.iron * rate), food=Mathf.FloorToInt(n.food * rate),
-                    gold=Mathf.FloorToInt(n.gold * rate)
+                    wood=PrototypeMathf.FloorToInt(n.wood * rate), stone=PrototypeMathf.FloorToInt(n.stone * rate),
+                    iron=PrototypeMathf.FloorToInt(n.iron * rate), food=PrototypeMathf.FloorToInt(n.food * rate),
+                    gold=PrototypeMathf.FloorToInt(n.gold * rate)
                 };
                 loot = RemoveResources(n, requested);
                 return true;
@@ -594,10 +593,10 @@ namespace Eldoria
                 case PrototypeAiStrategicGoal.StrengthenArmy:
                     // During an active war, restore the mobile field force before spending
                     // the same reserves on additional static garrisons or fortifications.
-                    if (n.MilitaryStrength < Mathf.Clamp(24 + n.settlements * 12, 36, 120) &&
+                    if (n.MilitaryStrength < PrototypeMathf.Clamp(24 + n.settlements * 12, 36, 120) &&
                         n.food >= 100 && n.iron >= 10 && n.gold >= 20)
                     {
-                        if (n.archers < Mathf.CeilToInt(n.spearmen * 0.6f) &&
+                        if (n.archers < PrototypeMathf.CeilToInt(n.spearmen * 0.6f) &&
                             n.iron >= 8 && n.gold >= 18 && n.food >= 140)
                         {
                             bool recruitedArchers = TryRecruitNationThroughSharedRules(n, "archers");
@@ -618,33 +617,33 @@ namespace Eldoria
                     // These units already participate in PrototypeForce combat and campaign saves.
                     if (militaryDoctrine == 2 && n.food >= 180 && n.wood >= 30 &&
                         n.iron >= 15 && n.gold >= 30 &&
-                        n.rams < Mathf.Max(1, n.settlements / 3))
+                        n.rams < PrototypeMathf.Max(1, n.settlements / 3))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "ram"))
                             return "Industrial doctrine assembled a battering ram for siege operations.";
                     }
                     if (militaryDoctrine == 2 && n.food >= 200 && n.wood >= 40 &&
                         n.iron >= 20 && n.gold >= 40 &&
-                        n.rams >= Mathf.Max(1, n.settlements / 3) &&
-                        n.catapults < Mathf.Max(1, n.settlements / 5))
+                        n.rams >= PrototypeMathf.Max(1, n.settlements / 3) &&
+                        n.catapults < PrototypeMathf.Max(1, n.settlements / 5))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "catapult"))
                             return "Industrial doctrine deployed a field catapult for siege operations.";
                     }
                     if (militaryDoctrine == 3 && n.food >= 160 && n.iron >= 18 &&
-                        n.gold >= 35 && n.cavalry < Mathf.Max(3, n.spearmen / 3))
+                        n.gold >= 35 && n.cavalry < PrototypeMathf.Max(3, n.spearmen / 3))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "cavalry"))
                             return "Martial doctrine raised a heavier cavalry patrol.";
                     }
                     if (militaryDoctrine == 1 && n.food >= 140 && n.iron >= 8 &&
-                        n.gold >= 18 && n.archers < Mathf.CeilToInt(n.spearmen * 0.85f))
+                        n.gold >= 18 && n.archers < PrototypeMathf.CeilToInt(n.spearmen * 0.85f))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "archers"))
                             return "Mercantile doctrine funded a professional archer company.";
                     }
                     if (militaryDoctrine == 0 && n.food >= 100 && n.iron >= 10 &&
-                        n.gold >= 20 && n.spearmen < Mathf.Max(16, n.settlements * 12))
+                        n.gold >= 20 && n.spearmen < PrototypeMathf.Max(16, n.settlements * 12))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "spearmen"))
                             return "Agrarian doctrine maintained a dependable spear levy.";
@@ -687,25 +686,25 @@ namespace Eldoria
                         return "Expanded defensive works at " + defenseSite.x + ", " + defenseSite.z + ".";
                     }
                     if (n.food >= 140 && n.iron >= 8 && n.gold >= 18 &&
-                        n.archers < Mathf.CeilToInt(n.spearmen * 0.6f))
+                        n.archers < PrototypeMathf.CeilToInt(n.spearmen * 0.6f))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "archers"))
                             return "Recruited an archer company to support the infantry.";
                     }
                     if (n.food >= 160 && n.iron >= 18 && n.gold >= 35 &&
-                        n.cavalry < Mathf.Max(2, n.spearmen / 5))
+                        n.cavalry < PrototypeMathf.Max(2, n.spearmen / 5))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "cavalry"))
                             return "Recruited a light cavalry patrol.";
                     }
                     if (n.food >= 180 && n.wood >= 30 && n.iron >= 15 && n.gold >= 30 &&
-                        n.rams < Mathf.Max(1, n.settlements / 3))
+                        n.rams < PrototypeMathf.Max(1, n.settlements / 3))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "ram"))
                             return "Constructed a battering ram for future sieges.";
                     }
                     if (n.food >= 200 && n.wood >= 40 && n.iron >= 20 && n.gold >= 40 &&
-                        n.catapults < Mathf.Max(1, n.settlements / 5))
+                        n.catapults < PrototypeMathf.Max(1, n.settlements / 5))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "catapult"))
                             return "Constructed a field catapult for future sieges.";
@@ -855,7 +854,7 @@ namespace Eldoria
                     settlementProjects=n.settlementProjects, spearmen=n.spearmen, archers=n.archers, cavalry=n.cavalry,
                     rams=n.rams, catapults=n.catapults,
                     prestige=n.prestige, familyHeirlooms=n.familyHeirlooms, imperialHeirlooms=n.imperialHeirlooms,
-                    turnsOperated=n.turnsOperated, nextExpansionTurn=Mathf.Max(1, n.nextExpansionTurn),
+                    turnsOperated=n.turnsOperated, nextExpansionTurn=PrototypeMathf.Max(1, n.nextExpansionTurn),
                     currentGoal=n.currentGoal, lastDecision=n.lastDecision,
                     foodShortageHours=n.foodShortageHours, settlements=n.settlements, regions=n.regions, ownedTiles=n.ownedTiles
                 });
