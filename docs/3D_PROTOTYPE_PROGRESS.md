@@ -1707,3 +1707,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added editor validation for all four states, including the fully unclaimed region case.
 - State remains computed from tiles and is not serialized separately, preventing stale regional governance after ownership transfers.
 - Static source inspection only; Unity compilation and All Campaign Check remain pending.
+
+## Foundation 641–645 — regional overview data access
+
+- Added a single-call snapshot list for all nine strategic regions, allowing strategic-map and regional-detail consumers to retrieve a consistent set of derived summaries.
+- Added faction-to-land-tile counts for each region and faction-owned settlement ID lookup with duplicate suppression and deterministic ordinal sorting.
+- These are read-only query APIs over authoritative territory tiles; they do not change ownership, campaign time, resources, or save format.
+- Added editor validation for the nine-region overview, settlement lookup availability, and faction tile distribution.
+- Static source inspection only; Unity compilation and All Campaign Check remain pending.
