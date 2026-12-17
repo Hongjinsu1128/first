@@ -11,6 +11,13 @@ namespace Eldoria.Editor
         public static void Run()
         {
             string reason;
+            Check(PrototypeCampaignArmySystem.SaturatingAdd(int.MaxValue, 1) == int.MaxValue &&
+                PrototypeCampaignArmySystem.SaturatingAdd(int.MaxValue - 4, 4) == int.MaxValue &&
+                PrototypeCampaignArmySystem.SaturatingAdd(12, 8) == 20,
+                "Campaign battle accounting saturates extreme positive garrison and support totals");
+            Check(PrototypeCampaignArmySystem.SaturatingAdd(-8, 3) == -5 &&
+                PrototypeCampaignArmySystem.SaturatingAdd(int.MinValue, -1) == int.MinValue,
+                "Campaign battle accounting preserves signed sums without integer underflow");
             var movementProbe = new GameObject("Eldoria Army Movement Validation");
             PrototypeArmyController movementController = movementProbe.AddComponent<PrototypeArmyController>();
             bool invalidMoveAccepted = movementController.TryIssueMoveOrder(
