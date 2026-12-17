@@ -4,6 +4,16 @@ using System.Collections.Generic;
 namespace Eldoria
 {
     [Serializable]
+    public sealed class PrototypeSettlementConstructionOrder
+    {
+        // 0 farm, 1 lumberyard, 2 quarry, 3 mine, 4 market, 5 pasture.
+        public int facilityType;
+        public int targetLevel;
+        // Work is measured in campaign hours; the campaign clock consumes it.
+        public int remainingWorkHours;
+    }
+
+    [Serializable]
     public sealed class PrototypeTerritoryTile
     {
         public int x, z;
@@ -27,6 +37,9 @@ namespace Eldoria
         public int settlementDevelopmentLevel = 1;
         // Persistent specialist facilities; each level adds a local production bonus.
         public int farmLevel, lumberyardLevel, quarryLevel, mineLevel, marketLevel, pastureLevel;
+        // Null is treated as an empty queue for saves created before construction queues existed.
+        public List<PrototypeSettlementConstructionOrder> constructionQueue =
+            new List<PrototypeSettlementConstructionOrder>();
         public string familyHeirloomId;
         public string heirloomOwnerFactionId;
         public string imperialHeirloomId;
@@ -1558,6 +1571,45 @@ namespace Eldoria
             return count;
         }
 
+        private static List<PrototypeSettlementConstructionOrder> CopyConstructionQueue(
+            List<PrototypeSettlementConstructionOrder> source)
+        {
+            var copy = new List<PrototypeSettlementConstructionOrder>();
+            if (source == null) return copy;
+            for (int i = 0; i < source.Count; i++)
+            {
+                PrototypeSettlementConstructionOrder order = source[i];
+                copy.Add(order == null ? null : new PrototypeSettlementConstructionOrder {
+                    facilityType=order.facilityType, targetLevel=order.targetLevel,
+                    remainingWorkHours=order.remainingWorkHours
+                });
+            }
+            return copy;
+        }
+
+        private static bool IsValidConstructionQueue(PrototypeTerritoryTile tile)
+        {
+            if (tile == null) return false;
+            if (tile.constructionQueue == null) return true;
+            if (tile.constructionQueue.Count > 32) return false;
+            int[] lastTargetByFacility = {
+                tile.farmLevel, tile.lumberyardLevel, tile.quarryLevel,
+                tile.mineLevel, tile.marketLevel, tile.pastureLevel
+            };
+            for (int i = 0; i < tile.constructionQueue.Count; i++)
+            {
+                PrototypeSettlementConstructionOrder order = tile.constructionQueue[i];
+                if (order == null || string.IsNullOrEmpty(tile.settlementId) ||
+                    order.facilityType < 0 || order.facilityType > 5 ||
+                    order.targetLevel < 1 || order.targetLevel > 5 ||
+                    order.remainingWorkHours <= 0 ||
+                    order.targetLevel != lastTargetByFacility[order.facilityType] + 1)
+                    return false;
+                lastTargetByFacility[order.facilityType] = order.targetLevel;
+            }
+            return true;
+        }
+
         public List<PrototypeTerritoryTile> CreateSaveCopy()
         {
             var copy = new List<PrototypeTerritoryTile>(tiles.Count);
@@ -1575,6 +1627,7 @@ namespace Eldoria
                     settlementDevelopmentLevel=t.settlementDevelopmentLevel,
                     farmLevel=t.farmLevel, lumberyardLevel=t.lumberyardLevel, quarryLevel=t.quarryLevel,
                     mineLevel=t.mineLevel, marketLevel=t.marketLevel, pastureLevel=t.pastureLevel,
+                    constructionQueue=CopyConstructionQueue(t.constructionQueue),
                     familyHeirloomId=t.familyHeirloomId,
                     heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
@@ -1631,6 +1684,7 @@ namespace Eldoria
                     t.farmLevel < 0 || t.farmLevel > 5 || t.lumberyardLevel < 0 || t.lumberyardLevel > 5 ||
                     t.quarryLevel < 0 || t.quarryLevel > 5 || t.mineLevel < 0 || t.mineLevel > 5 ||
                     t.marketLevel < 0 || t.marketLevel > 5 || t.pastureLevel < 0 || t.pastureLevel > 5 ||
+                    !IsValidConstructionQueue(t) ||
                     (!string.IsNullOrEmpty(t.ownerFactionId) && !ids.Contains(t.ownerFactionId)) ||
                     (t.isCapital && (!t.isLand || string.IsNullOrEmpty(t.ownerFactionId) ||
                      !capitals.Add(t.ownerFactionId))) || (!t.isLand && !string.IsNullOrEmpty(t.ownerFactionId)) ||
