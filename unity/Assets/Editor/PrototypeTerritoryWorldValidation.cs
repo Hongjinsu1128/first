@@ -485,6 +485,37 @@ namespace Eldoria.Editor
                 capitalHourlyProduction.gold >= playerCapitalForEconomy.marketLevel * 2 &&
                 unauthorizedSettlementProduction.food == 0 && unauthorizedSettlementProduction.gold == 0,
                 "Settlement-level production query exposes local facility yields only to its owning faction");
+            PrototypeResourceBundle factionSettlementProduction =
+                regionProbe.GetFactionSettlementHourlyProduction("PLAYER");
+            int regionSettlementFood = 0, regionSettlementWood = 0, regionSettlementStone = 0;
+            int regionSettlementIron = 0, regionSettlementGold = 0;
+            for (int regionIndex = 0; regionIndex < PrototypeTerritoryWorld.StrategicRegionCount; regionIndex++)
+            {
+                PrototypeResourceBundle regionSettlementProduction =
+                    regionProbe.GetRegionSettlementHourlyProduction("PLAYER", regionIndex);
+                regionSettlementFood += regionSettlementProduction.food;
+                regionSettlementWood += regionSettlementProduction.wood;
+                regionSettlementStone += regionSettlementProduction.stone;
+                regionSettlementIron += regionSettlementProduction.iron;
+                regionSettlementGold += regionSettlementProduction.gold;
+            }
+            PrototypeResourceBundle capitalFacilityProduction = playerCapitalForEconomy == null
+                ? new PrototypeResourceBundle()
+                : regionProbe.GetSettlementFacilityHourlyProduction("PLAYER",
+                    playerCapitalForEconomy.x, playerCapitalForEconomy.z);
+            Check(factionSettlementProduction.food == regionSettlementFood &&
+                factionSettlementProduction.wood == regionSettlementWood &&
+                factionSettlementProduction.stone == regionSettlementStone &&
+                factionSettlementProduction.iron == regionSettlementIron &&
+                factionSettlementProduction.gold == regionSettlementGold &&
+                capitalFacilityProduction.food == playerCapitalForEconomy.farmLevel * 2 +
+                    playerCapitalForEconomy.pastureLevel &&
+                capitalFacilityProduction.wood == playerCapitalForEconomy.lumberyardLevel * 2 &&
+                capitalFacilityProduction.stone == playerCapitalForEconomy.quarryLevel &&
+                capitalFacilityProduction.iron == playerCapitalForEconomy.mineLevel &&
+                capitalFacilityProduction.gold == playerCapitalForEconomy.marketLevel * 2 &&
+                regionProbe.GetRegionSettlementHourlyProduction("PLAYER", -1).food == 0,
+                "Faction and regional settlement production reconcile, with facility-only yields isolated");
             if (firstRegionTile != null) firstRegionTile.ownerFactionId = "AI_001";
             PrototypeTerritoryRegionStatus dividedRegion = regionProbeRestored
                 ? regionProbe.GetRegionStatus(0) : null;
