@@ -177,28 +177,27 @@ namespace Eldoria.WorldPrototype
                 int level = world.GetSelectedFacilityLevel(i);
                 bool available = playerSettlement && level >= 0 && level < 5 &&
                     world.CanUpgradeSelectedSettlementFacility(i);
-                int wood = 12 + Mathf.Max(0, level) * 10;
-                int stone = (i == 2 || i == 3 || i == 4) ? 8 + Mathf.Max(0, level) * 7 : Mathf.Max(0, level) * 3;
-                int iron = i == 3 ? 4 + Mathf.Max(0, level) * 3 : Mathf.Max(0, level);
-                int gold = 10 + Mathf.Max(0, level) * 12;
-                int food = 5 + Mathf.Max(0, level) * 4;
+                Eldoria.PrototypeResourceBundle cost;
+                int workHours;
+                bool hasTerms = Eldoria.PrototypeCampaignFacilityRules.TryGetTerms(i, out cost, out workHours);
                 string label = level < 0 ? FacilityNames[i] + "\n—" :
-                    FacilityNames[i] + "  Lv." + level + "\nW" + wood + " S" + stone +
-                    " I" + iron + " G" + gold + " F" + food;
+                    FacilityNames[i] + "  Lv." + level + "\nW" + (hasTerms ? cost.wood : 0) +
+                    " S" + (hasTerms ? cost.stone : 0) + " I" + (hasTerms ? cost.iron : 0) +
+                    " G" + (hasTerms ? cost.gold : 0) + "\n" + (hasTerms ? workHours : 0) + "h";
                 GUI.enabled = available;
                 if (GUI.Button(new Rect(left + 14f + i * (buttonWidth + gap), buttonTop,
                     buttonWidth, 54f), label, buttonStyle))
                 {
                     bool upgraded = world.TryUpgradeSelectedSettlementFacility(i);
-                    feedback = upgraded ? FacilityNames[i] + " upgraded." :
-                        "Upgrade failed: check resources and settlement ownership.";
+                    feedback = upgraded ? FacilityNames[i] + " construction queued (24h)." :
+                        "Construction order failed: check resources, settlement ownership and queue capacity.";
                 }
                 GUI.enabled = true;
             }
 
             string stateHint = !playerSettlement ? "Select a player-owned settlement to build." :
                 world.GetSelectedFacilityLevel(0) < 0 ? "This tile has no settlement." :
-                "Unavailable buttons require more resources or have reached level 5.";
+                "Orders take 24 campaign hours; production starts after completion.";
             float defenseTop = buttonTop + 61f;
             int wallLevel = world.GetSelectedWallLevel();
             int worksLevel = world.GetSelectedDefensiveBuildingLevel();
