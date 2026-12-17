@@ -204,7 +204,8 @@ namespace Eldoria
                 int claimedX = -1, claimedZ = -1;
                 if (territoryWorld != null && n.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings &&
                     currentTurn >= n.nextExpansionTurn &&
-                    territoryWorld.GetFactionUnclaimedFrontierRegions(n.factionId).Count > 0)
+                    territoryWorld.GetFactionUnclaimedFrontierRegions(n.factionId).Count > 0 &&
+                    CanAffordFrontierClaim(n, territoryWorld))
                 {
                     PrototypeTerritoryTile tile;
                     if (TryClaimAdjacentThroughSharedRules(n, territoryWorld, currentTurn, out tile))
@@ -530,6 +531,18 @@ namespace Eldoria
                 default:
                     return 0;
             }
+        }
+
+        private static bool CanAffordFrontierClaim(
+            PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld)
+        {
+            if (nation == null || territoryWorld == null ||
+                nation.wood < 10 || nation.gold < 5) return false;
+            // A frontier claim is discretionary expansion spending. Keep the next
+            // full field-army and settlement-garrison upkeep cycle protected.
+            long nextHourlyUpkeep = GetFieldArmyHourlyFoodUpkeep(nation) +
+                Math.Max(0, territoryWorld.GetFactionGarrisonUpkeep(nation.factionId));
+            return nation.food >= 5L + nextHourlyUpkeep;
         }
 
         private static bool CanAffordRecruitment(PrototypeAiNationState nation, string unitType)
