@@ -63,6 +63,25 @@ namespace Eldoria
     }
 
     [Serializable]
+    public sealed class PrototypeSettlementOverview
+    {
+        public string factionId;
+        public string settlementId;
+        public int x, z;
+        public int tier;
+        public int population;
+        public int prosperity;
+        public int specialization;
+        public int developmentLevel;
+        public int farmLevel, lumberyardLevel, quarryLevel, mineLevel, marketLevel, pastureLevel;
+        public int garrisonSpearmen, garrisonArchers;
+        public int wallLevel, buildingLevel, loyalty;
+        public int constructionQueueCount;
+        public int constructionWorkHoursRemaining;
+        public int hourlyFood, hourlyWood, hourlyStone, hourlyIron, hourlyGold;
+    }
+
+    [Serializable]
     public sealed class PrototypeFactionSettlementSummary
     {
         public string factionId;
@@ -1917,6 +1936,62 @@ namespace Eldoria
                 population += PrototypeMathf.Max(0, tile.settlementPopulation);
             }
             return population > int.MaxValue ? int.MaxValue : (int)population;
+        }
+
+        public List<PrototypeSettlementOverview> GetFactionSettlementOverviews(string factionId,
+            int regionIndex = -1)
+        {
+            var overviews = new List<PrototypeSettlementOverview>();
+            if (string.IsNullOrEmpty(factionId) || factionIds == null ||
+                !factionIds.Contains(factionId) || IsFactionEliminated(factionId) ||
+                tiles == null || regionIndex < -1 || regionIndex >= StrategicRegionCount)
+                return overviews;
+
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (!IsValidOwnedSettlement(tile, factionId) ||
+                    (regionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != regionIndex))
+                    continue;
+                PrototypeResourceBundle production = GetSettlementHourlyProduction(factionId, tile.x, tile.z);
+                overviews.Add(new PrototypeSettlementOverview {
+                    factionId = factionId,
+                    settlementId = tile.settlementId,
+                    x = tile.x,
+                    z = tile.z,
+                    tier = tile.settlementTier,
+                    population = PrototypeMathf.Max(0, tile.settlementPopulation),
+                    prosperity = PrototypeMathf.Clamp(tile.settlementProsperity, 0, 100),
+                    specialization = tile.settlementSpecialization,
+                    developmentLevel = PrototypeMathf.Max(0, tile.settlementDevelopmentLevel),
+                    farmLevel = PrototypeMathf.Max(0, tile.farmLevel),
+                    lumberyardLevel = PrototypeMathf.Max(0, tile.lumberyardLevel),
+                    quarryLevel = PrototypeMathf.Max(0, tile.quarryLevel),
+                    mineLevel = PrototypeMathf.Max(0, tile.mineLevel),
+                    marketLevel = PrototypeMathf.Max(0, tile.marketLevel),
+                    pastureLevel = PrototypeMathf.Max(0, tile.pastureLevel),
+                    garrisonSpearmen = PrototypeMathf.Max(0, tile.garrisonSpearmen),
+                    garrisonArchers = PrototypeMathf.Max(0, tile.garrisonArchers),
+                    wallLevel = PrototypeMathf.Max(0, tile.wallLevel),
+                    buildingLevel = PrototypeMathf.Max(0, tile.buildingLevel),
+                    loyalty = PrototypeMathf.Clamp(tile.loyalty, 0, 100),
+                    constructionQueueCount = GetSettlementConstructionQueueCount(factionId, tile.x, tile.z),
+                    constructionWorkHoursRemaining =
+                        GetSettlementConstructionWorkHoursRemaining(factionId, tile.x, tile.z),
+                    hourlyFood = production.food,
+                    hourlyWood = production.wood,
+                    hourlyStone = production.stone,
+                    hourlyIron = production.iron,
+                    hourlyGold = production.gold
+                });
+            }
+            overviews.Sort((a, b) => {
+                int byId = string.CompareOrdinal(a.settlementId, b.settlementId);
+                if (byId != 0) return byId;
+                int byZ = a.z.CompareTo(b.z);
+                return byZ != 0 ? byZ : a.x.CompareTo(b.x);
+            });
+            return overviews;
         }
 
         public PrototypeFactionSettlementSummary GetFactionSettlementSummary(string factionId,
