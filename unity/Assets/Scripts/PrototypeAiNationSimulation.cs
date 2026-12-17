@@ -664,6 +664,9 @@ n.farms = SaturatingResourceAdd(n.farms, 1);
                     bool pursuingKing = n.settlements >= 8 && n.regions >= 2 &&
                         n.familyHeirlooms >= 5 && n.imperialHeirlooms >= 2;
                     int prestigeTarget = pursuingKing ? 1200 : 300;
+                    if (territoryWorld != null &&
+                        territoryWorld.HasQueuedFacilityConstruction(n.factionId, 4))
+                        return "Market construction is underway; prestige is awarded when it completes.";
                     PrototypeTerritoryTile marketSite;
                     if (n.prestige < prestigeTarget && n.wood >= 25 && n.stone >= 25 && n.gold >= 35 &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 4, 25, 25, 0, 0, 35, out marketSite))
