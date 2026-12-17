@@ -8,7 +8,8 @@ namespace Eldoria
         ClaimAdjacent = 1,
         UpgradeSpecialistFacility = 2,
         FundSettlementProject = 3,
-        EstablishSettlement = 4
+        EstablishSettlement = 4,
+        EnqueueFacilityConstruction = 5
     }
 
     /// <summary>
@@ -23,6 +24,8 @@ namespace Eldoria
         public int facilityType;
         public int woodCost, stoneCost, ironCost, foodCost, goldCost;
         public int settlementProjectCount;
+        public int settlementX, settlementZ;
+        public int constructionWorkHours;
     }
 
     /// <summary>
@@ -96,6 +99,35 @@ namespace Eldoria
                         reason = "No eligible specialist facility site is available.";
                         return false;
                     }
+                    treasury.wood -= command.woodCost;
+                    treasury.stone -= command.stoneCost;
+                    treasury.iron -= command.ironCost;
+                    treasury.food -= command.foodCost;
+                    treasury.gold -= command.goldCost;
+                    return true;
+                case PrototypeCampaignCommandType.EnqueueFacilityConstruction:
+                    if (treasury == null || territoryWorld == null)
+                    {
+                        reason = "Facility construction requires a treasury and territory world.";
+                        return false;
+                    }
+                    if (command.woodCost < 0 || command.stoneCost < 0 ||
+                        command.ironCost < 0 || command.foodCost < 0 || command.goldCost < 0 ||
+                        command.constructionWorkHours <= 0)
+                    {
+                        reason = "Facility construction costs and work duration must be valid.";
+                        return false;
+                    }
+                    if (treasury.wood < command.woodCost || treasury.stone < command.stoneCost ||
+                        treasury.iron < command.ironCost || treasury.food < command.foodCost ||
+                        treasury.gold < command.goldCost)
+                    {
+                        reason = "Insufficient resources for facility construction.";
+                        return false;
+                    }
+                    if (!territoryWorld.TryEnqueueFacilityConstruction(command.actorFactionId,
+                        command.settlementX, command.settlementZ, command.facilityType,
+                        command.constructionWorkHours, out reason)) return false;
                     treasury.wood -= command.woodCost;
                     treasury.stone -= command.stoneCost;
                     treasury.iron -= command.ironCost;
