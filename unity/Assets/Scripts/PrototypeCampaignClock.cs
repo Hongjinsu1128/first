@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace Eldoria.WorldPrototype
 {
     /// <summary>
@@ -23,7 +21,7 @@ namespace Eldoria.WorldPrototype
 
             float duration = float.IsNaN(hourDurationSeconds) ||
                 float.IsInfinity(hourDurationSeconds)
-                ? 0.01f : Mathf.Max(0.01f, hourDurationSeconds);
+                ? 0.01f : Math.Max(0.01f, hourDurationSeconds);
             // The public accumulator is a float, whose resolution becomes coarser
             // than one microsecond as it grows. Millisecond quantization stays safely
             // below float precision for ordinary campaign backlogs and makes 20ms/60ms
@@ -33,14 +31,14 @@ namespace Eldoria.WorldPrototype
             double elapsedMillisValue = (double)elapsedSeconds * millisecondsPerSecond;
             double durationMillisValue = (double)duration * millisecondsPerSecond;
             long accumulatedMillis = accumulatedMillisValue >= long.MaxValue
-                ? long.MaxValue : (long)System.Math.Round(accumulatedMillisValue,
-                    System.MidpointRounding.AwayFromZero);
+                ? long.MaxValue : (long)Math.Round(accumulatedMillisValue,
+                    MidpointRounding.AwayFromZero);
             long elapsedMillis = elapsedMillisValue >= long.MaxValue
-                ? long.MaxValue : (long)System.Math.Round(elapsedMillisValue,
-                    System.MidpointRounding.AwayFromZero);
+                ? long.MaxValue : (long)Math.Round(elapsedMillisValue,
+                    MidpointRounding.AwayFromZero);
             long durationMillis = durationMillisValue >= long.MaxValue
-                ? long.MaxValue : System.Math.Max(10L, (long)System.Math.Round(
-                    durationMillisValue, System.MidpointRounding.AwayFromZero));
+                ? long.MaxValue : Math.Max(10L, (long)Math.Round(
+                    durationMillisValue, MidpointRounding.AwayFromZero));
 
             long totalMillis = long.MaxValue - accumulatedMillis < elapsedMillis
                 ? long.MaxValue : accumulatedMillis + elapsedMillis;
