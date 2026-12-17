@@ -163,6 +163,40 @@ namespace Eldoria
             return faction.relations.Find(x => x != null && x.factionId == otherFactionId);
         }
 
+        public List<PrototypeFactionRelation> GetRelations(string factionId)
+        {
+            var result = new List<PrototypeFactionRelation>();
+            PrototypeFaction faction = Find(factionId);
+            if (faction == null || faction.relations == null) return result;
+            for (int i = 0; i < faction.relations.Count; i++)
+            {
+                PrototypeFactionRelation relation = faction.relations[i];
+                if (relation == null || Find(relation.factionId) == null) continue;
+                result.Add(new PrototypeFactionRelation { factionId = relation.factionId,
+                    opinion = relation.opinion, trust = relation.trust, grievance = relation.grievance });
+            }
+            result.Sort((a, b) => string.CompareOrdinal(a.factionId, b.factionId));
+            return result;
+        }
+
+        public int CountRelationsAtOrAboveOpinion(string factionId, int threshold)
+        {
+            List<PrototypeFactionRelation> relations = GetRelations(factionId);
+            int count = 0;
+            for (int i = 0; i < relations.Count; i++)
+                if (relations[i].opinion >= threshold) count++;
+            return count;
+        }
+
+        public int CountRelationsAtOrBelowOpinion(string factionId, int threshold)
+        {
+            List<PrototypeFactionRelation> relations = GetRelations(factionId);
+            int count = 0;
+            for (int i = 0; i < relations.Count; i++)
+                if (relations[i].opinion <= threshold) count++;
+            return count;
+        }
+
         public int GetOpinion(string factionId, string otherFactionId)
         {
             PrototypeFactionRelation relation = GetRelation(factionId, otherFactionId);
