@@ -2055,3 +2055,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added an editor validation that independently totals all six specialist facility levels from owned settlement tiles and compares them with the faction's detached settlement overview snapshots. This covers the exact overview data now consumed by territory-backed AI facility planning and catches missing, duplicated, or stale facility levels.
 - The validation checks farms, lumberyards, quarries, mines, markets, and pasture while excluding non-owned tiles and non-settlement land.
 - Static source inspection only. Unity compilation and All Campaign Check must be run in Unity 6000.6.12f1.
+
+
+## 2026-12-17 — AI food-security construction validation
+
+- Extended AI nation editor validation with a separate deterministic territory-backed food-crisis scenario. The test starts one AI sovereign with an empty food reserve and sufficient construction resources, advances the shared hourly campaign simulation, and verifies that its food-security goal queues a farm through the normal territory construction path.
+- Advances a second campaign hour and independently counts queued farm orders across the faction's owned settlements, asserting that the existing queue guard prevents a duplicate investment while the first farm is still under construction.
+- This adds coverage for the territory-backed campaign path; the earlier mapless food-crisis check remains intact. No food upkeep coefficients, starting resources, recruitment costs, diplomacy, or save schema were changed.
+- Static source inspection only. Unity compilation and All Campaign Check must be run in Unity 6000.6.12f1.
