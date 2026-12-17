@@ -25,10 +25,18 @@ namespace Eldoria.WorldPrototype
                     if (!IsCampaignRunning() || territoryWorld == null ||
                         factionHierarchy == null || factionHierarchy.Find("PLAYER") == null ||
                         factionHierarchy.Find("PLAYER").isEliminated) return false;
-                    if (woodStock < 10 || foodStock < 5 || goldStock < 5) return false;
+                    var treasury = new PrototypeResourceBundle {
+                        wood = woodStock, food = foodStock, gold = goldStock
+                    };
+                    var command = new PrototypeCampaignCommand {
+                        actorFactionId = "PLAYER",
+                        type = PrototypeCampaignCommandType.ClaimAdjacent
+                    };
                     PrototypeTerritoryTile tile;
-                    if (!territoryWorld.TryClaimAdjacent("PLAYER", territoryWorld.turn, out tile)) return false;
-                    woodStock -= 10; foodStock -= 5; goldStock -= 5;
+                    string reason;
+                    if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, null,
+                        territoryWorld, territoryWorld.turn, out tile, out reason)) return false;
+                    woodStock = treasury.wood; foodStock = treasury.food; goldStock = treasury.gold;
                     PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
                     if (player != null && !string.IsNullOrEmpty(tile.settlementId)) player.prestige += 12;
                     SyncPlayerFactionProgress();
