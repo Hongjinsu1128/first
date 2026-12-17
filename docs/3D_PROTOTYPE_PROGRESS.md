@@ -1499,4 +1499,4 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 532. Added shared facility execution that validates world/treasury inputs, rejects negative or unaffordable costs, and charges resources only after the territory upgrade succeeds.
 - 533. Migrated AI specialist-facility upgrade decisions to submit the shared command and synchronize the resulting treasury only after success.
 - 534. Preserved the existing facility-specific costs, doctrine priorities, and mapless legacy economy fallback; removed the duplicate territory-mode deductions from the AI call sites.
-- 535. Static source review only. Unity compilation and the user's full campaign validation run are still required; facility success/rejection editor fixtures remain to be added before this slice is considered fully verified.
+- 535. Added editor validation for a successful farm upgrade with exact cost deduction and an insufficient-resource rejection that preserves treasury and tile state. Unity compilation and the user's full campaign validation run are still required.
