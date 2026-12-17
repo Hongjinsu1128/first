@@ -66,6 +66,7 @@ namespace Eldoria
     public sealed class PrototypeRegionFactionOverview
     {
         public string factionId;
+        public int regionIndex;
         public int landTiles;
         public int occupationPercent;
         public int settlementCount;
@@ -2261,6 +2262,7 @@ namespace Eldoria
                     GetRegionGarrisonStrength(factionId, regionIndex);
                 overview.factions.Add(new PrototypeRegionFactionOverview {
                     factionId = factionId,
+                    regionIndex = regionIndex,
                     landTiles = control.landTiles,
                     occupationPercent = control.occupationPercent,
                     settlementCount = settlements.settlementCount,
@@ -2296,6 +2298,51 @@ namespace Eldoria
                 return byZ != 0 ? byZ : a.x.CompareTo(b.x);
             });
             return overview;
+        }
+
+        /// <summary>
+        /// Returns one faction's regional management rows in stable strategic-region order.
+        /// Empty or eliminated factions receive an empty list.
+        /// </summary>
+        public List<PrototypeRegionFactionOverview> GetFactionRegionOverviews(string factionId)
+        {
+            var overviews = new List<PrototypeRegionFactionOverview>();
+            if (string.IsNullOrEmpty(factionId) || factionIds == null ||
+                !factionIds.Contains(factionId) || IsFactionEliminated(factionId) || tiles == null)
+                return overviews;
+
+            for (int regionIndex = 0; regionIndex < StrategicRegionCount; regionIndex++)
+            {
+                PrototypeFactionSettlementSummary settlements =
+                    GetFactionSettlementSummary(factionId, regionIndex);
+                PrototypeResourceBundle production =
+                    GetRegionHourlyProduction(factionId, regionIndex);
+                PrototypeRegionGarrisonSummary garrison =
+                    GetRegionGarrisonStrength(factionId, regionIndex);
+                int landTiles = CountFactionOwnedLandTilesInRegion(factionId, regionIndex);
+                PrototypeTerritoryRegionStatus status = GetRegionStatus(regionIndex);
+                int occupationPercent = status == null || status.totalLandTiles <= 0 ? 0 :
+                    (int)((long)landTiles * 100L / status.totalLandTiles);
+                overviews.Add(new PrototypeRegionFactionOverview {
+                    factionId = factionId,
+                    regionIndex = regionIndex,
+                    landTiles = landTiles,
+                    occupationPercent = occupationPercent,
+                    settlementCount = settlements.settlementCount,
+                    totalPopulation = settlements.totalPopulation,
+                    hourlyFood = production.food,
+                    hourlyWood = production.wood,
+                    hourlyStone = production.stone,
+                    hourlyIron = production.iron,
+                    hourlyGold = production.gold,
+                    spearmen = garrison.spearmen,
+                    archers = garrison.archers,
+                    constructionQueueCount = GetRegionConstructionQueueCount(factionId, regionIndex),
+                    constructionWorkHoursRemaining =
+                        GetRegionConstructionWorkHoursRemaining(factionId, regionIndex)
+                });
+            }
+            return overviews;
         }
 
         public Dictionary<string, int> GetRegionFactionLandCounts(int regionIndex)
