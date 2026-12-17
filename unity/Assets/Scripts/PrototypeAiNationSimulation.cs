@@ -187,10 +187,8 @@ namespace Eldoria
                     currentTurn >= n.nextExpansionTurn)
                 {
                     PrototypeTerritoryTile tile;
-                    if (n.wood >= 10 && n.food >= 5 && n.gold >= 5 &&
-                        territoryWorld.TryClaimAdjacent(n.factionId, currentTurn, out tile))
+                    if (TryClaimAdjacentThroughSharedRules(n, territoryWorld, currentTurn, out tile))
                     {
-                        n.wood -= 10; n.food -= 5; n.gold -= 5;
                         territoryClaimed = true;
                         claimedX = tile.x; claimedZ = tile.z;
                         n.ownedTiles = territoryWorld.CountOwnedTiles(n.factionId);
@@ -494,6 +492,30 @@ namespace Eldoria
             nation.iron=treasury.iron; nation.food=treasury.food; nation.gold=treasury.gold;
             nation.spearmen=force.spearman; nation.archers=force.archer;
             nation.cavalry=force.cavalry; nation.rams=force.ram; nation.catapults=force.catapult;
+            return true;
+        }
+
+        private static bool TryClaimAdjacentThroughSharedRules(
+            PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld,
+            int campaignTurn, out PrototypeTerritoryTile claimedTile)
+        {
+            claimedTile = null;
+            if (nation == null || territoryWorld == null) return false;
+            var treasury = new PrototypeResourceBundle {
+                wood=nation.wood, stone=nation.stone, iron=nation.iron,
+                food=nation.food, gold=nation.gold
+            };
+            var command = new PrototypeCampaignCommand {
+                actorFactionId = nation.factionId,
+                type = PrototypeCampaignCommandType.ClaimAdjacent
+            };
+            PrototypeForce force = null;
+            string reason;
+            if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, force,
+                territoryWorld, campaignTurn, out claimedTile, out reason))
+                return false;
+            nation.wood=treasury.wood; nation.stone=treasury.stone;
+            nation.iron=treasury.iron; nation.food=treasury.food; nation.gold=treasury.gold;
             return true;
         }
 
