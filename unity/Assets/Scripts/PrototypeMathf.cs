@@ -4,7 +4,7 @@ namespace Eldoria
 {
     /// <summary>
     /// Unity-independent equivalents for the Mathf operations used by campaign rules.
-    /// Integer rounding follows Mathf.RoundToInt midpoint-to-even behavior.
+    /// Integer rounding follows Unity-compatible midpoint-to-even behavior.
     /// </summary>
     public static class PrototypeMathf
     {
