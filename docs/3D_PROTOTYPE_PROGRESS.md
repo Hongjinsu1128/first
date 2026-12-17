@@ -2013,3 +2013,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added editor validation for zero completion events before the final work hour and exactly one ownership-scoped event when a facility completes.
 - Static source review only; Unity compilation and All Campaign Check must be run in the editor.
 - Prevented AI market over-queueing while a market order is already pending; the AI waits for that order's completion reward before deciding whether another market is needed.
+
+
+## 2026-12-17 — Shared frontier claim parity validation
+
+- Confirmed AI frontier expansion already submits the same `ClaimAdjacent` campaign command through `PrototypeCampaignCommandExecutor`; territory selection, adjacency, and ownership mutation remain centralized in `PrototypeTerritoryWorld.TryClaimAdjacent`.
+- Added editor regression coverage that executes the same player-style command against two identical restored worlds and verifies identical selected coordinates, exactly one ownership increment, and exactly-once canonical costs (10 wood, 5 food, 5 gold).
+- Added insufficient-funds coverage proving that a rejected frontier command leaves both treasury and territory ownership unchanged.
+- No territory, diplomacy, vassal, or deterministic selection rules were changed.
+- Static source review only; Unity compilation and All Campaign Check must be run in the editor.
