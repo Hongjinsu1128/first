@@ -1519,12 +1519,25 @@ namespace Eldoria
 
         public PrototypeResourceBundle GetHourlyProduction(string factionId)
         {
+            return GetHourlyProduction(factionId, -1);
+        }
+
+        public PrototypeResourceBundle GetRegionHourlyProduction(string factionId, int regionIndex)
+        {
+            if (regionIndex < 0 || regionIndex >= StrategicRegionCount) return new PrototypeResourceBundle();
+            return GetHourlyProduction(factionId, regionIndex);
+        }
+
+        private PrototypeResourceBundle GetHourlyProduction(string factionId, int regionIndex)
+        {
             var production = new PrototypeResourceBundle();
-            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId)) return production;
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) || tiles == null)
+                return production;
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
-                if (tile == null || tile.ownerFactionId != factionId) continue;
+                if (tile == null || tile.ownerFactionId != factionId ||
+                    (regionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != regionIndex)) continue;
                 switch (tile.terrainClass)
                 {
                     case 0: production.food += 1; break;
@@ -1556,6 +1569,26 @@ namespace Eldoria
                 }
             }
             return production;
+        }
+
+        public PrototypeForce GetRegionGarrisonStrength(string factionId, int regionIndex)
+        {
+            var strength = new PrototypeForce();
+            if (string.IsNullOrEmpty(factionId) || regionIndex < 0 ||
+                regionIndex >= StrategicRegionCount || tiles == null || IsFactionEliminated(factionId))
+                return strength;
+            long spearmen = 0, archers = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId ||
+                    GetRegionIndex(tile.x, tile.z) != regionIndex) continue;
+                spearmen += PrototypeMathf.Max(0, tile.garrisonSpearmen);
+                archers += PrototypeMathf.Max(0, tile.garrisonArchers);
+            }
+            strength.spearmen = spearmen > int.MaxValue ? int.MaxValue : (int)spearmen;
+            strength.archers = archers > int.MaxValue ? int.MaxValue : (int)archers;
+            return strength;
         }
 
         public int CountOwnedSettlements(string factionId)
