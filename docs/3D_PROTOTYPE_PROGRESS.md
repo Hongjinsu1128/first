@@ -1578,3 +1578,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 578. Audited runtime script imports: Unity-facing presentation/bootstrap/controller files use `UnityEngine`, while campaign rules/data files predominantly use `System`, collections and project namespaces; no `UnityEditor` import was found in runtime scripts reviewed.
 - 579. Identified the safe next assembly boundary: an `Eldoria.Game` asmdef at `Assets/Scripts` root referencing `Eldoria.Core`, with the nested Core asmdef preserving its separate compilation boundary and Editor scripts remaining outside the runtime folder.
 - 580. Deferred creating additional asmdefs because the repository currently tracks zero asmdef `.meta` files and the project-wide `.meta` policy is unresolved; generating or guessing GUID metadata could destabilize Unity asset identity. No assembly files were moved and no project settings were changed. Unity compilation remains pending.
+
+
+## Foundations 581–585 — pure-rule extraction boundary audit
+
+- 581. Audited PrototypeCampaignClock: it imports only System and has no Unity, scene, or campaign-presentation dependency; it is a safe Core candidate once source-file identity can be preserved during relocation.
+- 582. Audited PrototypeResourceBundle: it is a serializable data contract using only System. Its consumers span recruitment, starting-kit initialization, vassal tribute, saves, and UI adapters, so its assembly move must be coordinated with all dependent rules and serializers.
+- 583. Audited PrototypeRecruitmentRules and PrototypeStartingKit: both are Unity-independent and depend on the resource/force data contracts. They form a coherent extraction cluster with the resource bundle rather than isolated one-file moves.
+- 584. Kept PrototypeCampaignCommand and PrototypeCampaignEndgameRules outside the proposed pure Core cluster: their execution paths depend on territory, faction hierarchy, army systems, and other campaign-domain services that currently belong to the game layer.
+- 585. Recorded the next safe migration order: first establish a repository-wide .meta GUID policy, then relocate the resource/recruitment/starting-kit cluster with their existing metadata, update assembly references, and run Unity compilation plus EditMode/Campaign validations. No source files were moved and no .meta files were fabricated in this audit slice.
