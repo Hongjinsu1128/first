@@ -533,6 +533,33 @@ namespace Eldoria.Editor
                 regionProbe.GetFactionSettlementOverviews("PLAYER", -2).Count == 0 &&
                 regionProbe.GetFactionSettlementOverviews("PLAYER", 9).Count == 0,
                 "Settlement overview snapshots are ordered, region-scoped, detached, and ownership-safe");
+            PrototypeSettlementOverview lookedUpSettlement = firstSettlementOverview == null
+                ? null : regionProbe.GetFactionSettlementOverview("PLAYER", firstSettlementOverview.settlementId);
+            bool settlementLookupMatches = firstSettlementOverview != null && lookedUpSettlement != null &&
+                lookedUpSettlement.settlementId == firstSettlementOverview.settlementId &&
+                lookedUpSettlement.x == firstSettlementOverview.x &&
+                lookedUpSettlement.z == firstSettlementOverview.z &&
+                lookedUpSettlement.population == firstSettlementOverview.population;
+            bool duplicateSettlementIdRejected = false;
+            if (playerSettlementOverviews.Count > 1)
+            {
+                PrototypeSettlementOverview secondSettlementOverview = playerSettlementOverviews[1];
+                PrototypeTerritoryTile secondOverviewTile = regionProbe.GetTile(
+                    secondSettlementOverview.x, secondSettlementOverview.z);
+                if (secondOverviewTile != null)
+                {
+                    string originalSecondSettlementId = secondOverviewTile.settlementId;
+                    secondOverviewTile.settlementId = firstSettlementOverview.settlementId;
+                    duplicateSettlementIdRejected =
+                        regionProbe.GetFactionSettlementOverview("PLAYER",
+                            firstSettlementOverview.settlementId) == null;
+                    secondOverviewTile.settlementId = originalSecondSettlementId;
+                }
+            }
+            Check(settlementLookupMatches && duplicateSettlementIdRejected &&
+                regionProbe.GetFactionSettlementOverview("UNKNOWN", "ANY") == null &&
+                regionProbe.GetFactionSettlementOverview("PLAYER", string.Empty) == null,
+                "Settlement ID lookup returns one owned snapshot and rejects missing or ambiguous identities");
             var settlementSummaryEdgeWorld = new PrototypeTerritoryWorld();
             bool settlementSummaryEdgeRestored = settlementSummaryEdgeWorld.Restore(
                 world.width, world.height, world.seed, world.turn,
