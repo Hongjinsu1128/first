@@ -2048,3 +2048,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Replaced those territory-campaign checks with totals derived from owned settlement overview snapshots, using completed facility levels as the authoritative count. Mapless legacy simulation continues to use its original counters.
 - Cleaned the surrounding legacy-counter guards so their scope is explicit; no recruitment, combat, diplomacy, vassalage, starting-resource, or save-schema rules changed.
 - Static source inspection only. Unity compilation and All Campaign Check must be run in Unity 6000.6.12f1.
+
+
+## 2026-12-17 — Territory facility ledger validation
+
+- Added an editor validation that independently totals all six specialist facility levels from owned settlement tiles and compares them with the faction's detached settlement overview snapshots. This covers the exact overview data now consumed by territory-backed AI facility planning and catches missing, duplicated, or stale facility levels.
+- The validation checks farms, lumberyards, quarries, mines, markets, and pasture while excluding non-owned tiles and non-settlement land.
+- Static source inspection only. Unity compilation and All Campaign Check must be run in Unity 6000.6.12f1.
