@@ -1,6 +1,6 @@
 # ELDORIA 3D Prototype — Implementation Progress
 
-Updated: 2026-12-14  
+Updated: 2026-12-17  
 Branch: `feat/fantasy-manhwa-3d-foundation`  
 Tracking PR: #88 (draft)
 
@@ -1446,3 +1446,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 503. `GetActiveWarForFaction` now returns a war only when it is the earliest valid active war for both sovereign signatories.
 - 504. Queued wars remain in the diplomatic war ledger and summary, but neither side may mobilize them until the opponent's earlier front concludes.
 - 505. Expanded Campaign Army validation to assert that the queued opponent has no active front while the primary opponent retains the primary war. Static review only; Unity Editor compilation and execution remain pending.
+
+
+## Foundations 506–510 — campaign validation and AI command-boundary audit
+
+- 506. Recorded the user's Unity Editor result for **ELDORIA VALIDATION SUITE**: PASS; all 13 routines completed with zero failed assertions and zero logged errors.
+- 507. The successful run confirms the current campaign validation suite executed in the user's Unity environment; it does not by itself certify every Play Mode scenario or a production build.
+- 508. Re-audited the campaign-hour integration and confirmed the existing phase order remains economy, settlement growth, player vassal processing, AI administration, diplomacy, war decisions, campaign armies, player defense, peace, elimination, endgame, and persistence.
+- 509. Identified the next architectural seam: `PrototypeAiNationSimulation.AdvanceHour` still performs strategic choice and state mutation in the same routine, while `WorldPrototypeBootstrap.CampaignLoop` consumes its results and applies cross-system effects. This is the next candidate for separating AI intent generation from shared command execution.
+- 510. No campaign balance, war/vassal rules, phase ordering, or save format was changed in this audit. The next implementation should introduce a narrow command slice with deterministic validation before migrating additional AI actions.
