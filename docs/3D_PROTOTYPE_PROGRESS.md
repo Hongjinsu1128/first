@@ -1885,3 +1885,14 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Retained existing regional ownership and diplomatic/vassal rules; no player/AI rule divergence or starting-resource changes were made.
 - Existing validation checks were retained and extended.
 - Static source inspection only. Unity compilation, Territory Expansion Checks, and the full All Campaign Check must be run in Unity 6000.6.12f1 before treating this milestone as editor-validated.
+
+## Foundation 801–810 — Settlement directory snapshots
+
+- Added the read-only `PrototypeSettlementOverview` snapshot for owned settlements.
+- Each snapshot exposes settlement identity and coordinates, tier, population, prosperity, specialization, development, facility levels, garrison, fortifications, loyalty, construction queue workload, and hourly resource production.
+- Added `GetFactionSettlementOverviews(factionId, regionIndex)` for faction-wide or one-region settlement directories.
+- Results are detached value snapshots and sorted deterministically by settlement ID, then coordinates; callers cannot mutate campaign tile state through the returned list.
+- Unknown factions, eliminated factions, and invalid region scopes return an empty list. Production and queue values reuse the existing authoritative settlement query paths.
+- Added validation for faction/region count reconciliation, regional filtering, deterministic ordering, detached snapshots, and invalid/unauthorized queries.
+- No economy rates, construction costs, starting resources, ownership rules, or save fields were changed.
+- Static source inspection only; Unity compilation and All Campaign Check must be run in Unity 6000.6.12f1.
