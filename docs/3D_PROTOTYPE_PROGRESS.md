@@ -1480,3 +1480,14 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 521. Ran **ELDORIA VALIDATION SUITE** in the user's Unity Editor after the update.
 - 522. Recorded the user's result: PASS; all 13 routines completed with zero failed assertions and zero logged errors.
 - 523. This verifies the current 13-routine campaign validation suite in the user's Unity environment, including the new recruitment command rejection checks. It does not certify Play Mode coverage, a production build, or all gameplay behavior.
+
+
+## Foundations 524–530 — shared adjacent frontier claim command vertical slice
+
+- 524. Extended the typed campaign command set with `ClaimAdjacent`, preserving the existing recruitment command.
+- 525. Added one executor path for adjacent frontier claims: it validates actor identity, required treasury/world inputs, and the canonical 10 wood / 5 food / 5 gold cost before attempting the deterministic territory claim.
+- 526. The executor deducts the frontier cost only after `PrototypeTerritoryWorld.TryClaimAdjacent` succeeds; insufficient resources and unavailable territory leave the treasury unchanged.
+- 527. Migrated AI adjacent expansion to submit `ClaimAdjacent` through the shared executor, then synchronize the resulting treasury snapshot back to AI state.
+- 528. Migrated the player frontier-claim adapter to submit the same command and executor; player campaign eligibility, prestige presentation, hierarchy synchronization, borders, and event logging remain adapter responsibilities.
+- 529. Added editor validation for successful claim/cost application and insufficient-resource rejection without territory or treasury mutation.
+- 530. This is a narrow shared-command slice only. Settlement-project funding/founding and specialist-facility upgrades remain legacy AI actions; Unity compilation and the full validation suite are pending user execution.
