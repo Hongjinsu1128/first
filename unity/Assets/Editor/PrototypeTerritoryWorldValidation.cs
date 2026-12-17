@@ -1056,6 +1056,38 @@ namespace Eldoria.Editor
                 unclaimedRegion.unownedLandTiles == unclaimedRegion.totalLandTiles,
                 "A region with no sovereign owner is explicitly classified as unclaimed");
 
+            PrototypeCampaignBalanceSettings originalBalance = PrototypeCampaignBalanceSettings.Current;
+            PrototypeCampaignBalanceSettings testBalance = PrototypeCampaignBalanceSettings.CreateDefaults();
+            testBalance.farmWood = 13;
+            testBalance.farmGold = 9;
+            testBalance.constructionWorkHours = 7;
+            testBalance.spearmenWood = 7;
+            testBalance.spearmenIron = 2;
+            testBalance.spearmenFood = 11;
+            testBalance.spearmenGold = 5;
+            testBalance.spearmenAmount = 2;
+            PrototypeCampaignBalanceSettings.Current = testBalance;
+            PrototypeResourceBundle tunedFarmCost;
+            int tunedConstructionHours;
+            bool tunedFarmTerms = PrototypeCampaignFacilityRules.TryGetTerms(0,
+                out tunedFarmCost, out tunedConstructionHours);
+            var tunedRecruitmentTreasury = new PrototypeResourceBundle {
+                wood=7, iron=2, food=11, gold=5
+            };
+            var tunedRecruitmentForce = new PrototypeForce();
+            string tunedRecruitmentReason;
+            bool tunedRecruitmentSucceeded = PrototypeRecruitmentRules.TryRecruit(
+                tunedRecruitmentTreasury, tunedRecruitmentForce, "spearmen", out tunedRecruitmentReason);
+            string tunedRecruitmentSummary = PrototypeRecruitmentRules.GetCostSummary("spearmen");
+            Check(tunedFarmTerms && tunedFarmCost.wood == 13 && tunedFarmCost.gold == 9 &&
+                tunedConstructionHours == 7 && tunedRecruitmentSucceeded &&
+                tunedRecruitmentForce.spearman == 2 && tunedRecruitmentTreasury.wood == 0 &&
+                tunedRecruitmentTreasury.iron == 0 && tunedRecruitmentTreasury.food == 0 &&
+                tunedRecruitmentTreasury.gold == 0 && tunedRecruitmentSummary.Contains("2 Spearmen") &&
+                tunedRecruitmentSummary.Contains("W7 I2 F11 G5"),
+                "Construction, recruitment charging, company size, and HUD cost summary all read mutable shared balance values");
+            PrototypeCampaignBalanceSettings.Current = originalBalance;
+
             var constructionWorld = new PrototypeTerritoryWorld();
             bool constructionWorldRestored = constructionWorld.Restore(world.width, world.height,
                 world.seed, world.turn, new List<string>(world.factionIds), world.CreateSaveCopy(),
