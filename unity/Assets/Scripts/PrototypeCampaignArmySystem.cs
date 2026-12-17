@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Collections.Generic;
 using Eldoria.WorldPrototype;
 
@@ -1423,7 +1424,7 @@ namespace Eldoria
                 hierarchy, territory, wars, diplomacy, this, factionId, currentTurn,
                 out events, out reason))
             {
-                Debug.LogError("Political elimination transition failed for " +
+                Trace.TraceError("Political elimination transition failed for " +
                     factionId + ": " + reason);
             }
         }
