@@ -617,6 +617,19 @@ namespace Eldoria
                     faction.profile.regionsControlled < 0 || faction.profile.prestige < 0 ||
                     faction.profile.familyHeirlooms < 0 || faction.profile.imperialHeirlooms < 0)
                     issues.Add((faction.factionId ?? "<null>") + " has invalid ruler profile values.");
+                if (faction.relations != null)
+                {
+                    var relationTargets = new HashSet<string>();
+                    for (int relationIndex = 0; relationIndex < faction.relations.Count; relationIndex++)
+                    {
+                        PrototypeFactionRelation relation = faction.relations[relationIndex];
+                        if (relation == null || string.IsNullOrEmpty(relation.factionId) ||
+                            relation.factionId == faction.factionId || !relationTargets.Add(relation.factionId) ||
+                            relation.opinion < -100 || relation.opinion > 100 || relation.trust < 0 ||
+                            relation.trust > 100 || relation.grievance < 0 || relation.grievance > 100)
+                            issues.Add((faction.factionId ?? "<null>") + " has invalid diplomatic relationship data.");
+                    }
+                }
                 if (faction.vassalTerms != null &&
                     (!Enum.IsDefined(typeof(PrototypeTributePolicy), faction.vassalTerms.policy) ||
                      faction.vassalTerms.discontent < 0 || faction.vassalTerms.discontent > 100 ||
@@ -698,6 +711,19 @@ namespace Eldoria
                      faction.profile.prestige != faction.prestige ||
                      PrototypeVassalRules.GetRulerRank(faction.profile) != faction.rank))
                     return false;
+                if (faction.relations != null)
+                {
+                    var relationTargets = new HashSet<string>();
+                    for (int relationIndex = 0; relationIndex < faction.relations.Count; relationIndex++)
+                    {
+                        PrototypeFactionRelation relation = faction.relations[relationIndex];
+                        if (relation == null || string.IsNullOrEmpty(relation.factionId) ||
+                            relation.factionId == faction.factionId || !relationTargets.Add(relation.factionId) ||
+                            relation.opinion < -100 || relation.opinion > 100 || relation.trust < 0 ||
+                            relation.trust > 100 || relation.grievance < 0 || relation.grievance > 100)
+                            return false;
+                    }
+                }
                 if (faction.vassalTerms != null &&
                     (!Enum.IsDefined(typeof(PrototypeTributePolicy), faction.vassalTerms.policy) ||
                      faction.vassalTerms.discontent < 0 || faction.vassalTerms.discontent > 100 ||
