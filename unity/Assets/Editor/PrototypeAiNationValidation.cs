@@ -164,6 +164,26 @@ namespace Eldoria.Editor
                 commandTerritory.CountOwnedTiles("AI_001") == settlementTilesBeforeFunding,
                 "Insufficient settlement project resources reject without treasury or territory mutation");
 
+            var discountedSettlementCommand = settlementFundingCommand;
+            discountedSettlementCommand.woodCost = 1;
+            var discountedTreasury = new PrototypeResourceBundle { wood = 100, stone = 100, gold = 100 };
+            bool discountedSettlementFunding = PrototypeCampaignCommandExecutor.TryExecute(
+                discountedSettlementCommand, discountedTreasury, null, commandTerritory, 11,
+                out claimedCommandTile, out upgradedFacilityTile, out claimReason);
+            Check(!discountedSettlementFunding && discountedTreasury.wood == 100 &&
+                discountedTreasury.stone == 100 && discountedTreasury.gold == 100,
+                "Settlement project command rejects caller-supplied discounted costs");
+
+            var unownedSettlementCommand = settlementFundingCommand;
+            unownedSettlementCommand.actorFactionId = "NO_OWNED_TERRITORY";
+            var unownedSettlementTreasury = new PrototypeResourceBundle { wood = 60, stone = 30, gold = 40 };
+            bool unownedSettlementFunding = PrototypeCampaignCommandExecutor.TryExecute(
+                unownedSettlementCommand, unownedSettlementTreasury, null, commandTerritory, 11,
+                out claimedCommandTile, out upgradedFacilityTile, out claimReason);
+            Check(!unownedSettlementFunding && unownedSettlementTreasury.wood == 60 &&
+                unownedSettlementTreasury.stone == 30 && unownedSettlementTreasury.gold == 40,
+                "Settlement project funding rejects factions without owned territory");
+
             var settlementTreasury = new PrototypeResourceBundle { wood = 60, stone = 30, gold = 40 };
             bool firstSettlementStage = PrototypeCampaignCommandExecutor.TryExecute(
                 settlementFundingCommand, settlementTreasury, null, commandTerritory, 12,
@@ -190,6 +210,15 @@ namespace Eldoria.Editor
             Check(!prematureSettlement && claimedCommandTile == null &&
                 commandTerritory.CountOwnedSettlements("AI_001") == settlementsBeforePremature,
                 "Settlement establishment rejects before two project stages without territory mutation");
+
+            var excessSettlementStageCommand = prematureSettlementCommand;
+            excessSettlementStageCommand.settlementProjectCount = 3;
+            bool excessSettlementStage = PrototypeCampaignCommandExecutor.TryExecute(
+                excessSettlementStageCommand, null, null, commandTerritory, 14,
+                out claimedCommandTile, out upgradedFacilityTile, out claimReason);
+            Check(!excessSettlementStage && claimedCommandTile == null &&
+                commandTerritory.CountOwnedSettlements("AI_001") == settlementsBeforePremature,
+                "Settlement establishment rejects invalid project stages above the exact completion stage");
 
             var establishSettlementCommand = prematureSettlementCommand;
             establishSettlementCommand.settlementProjectCount = 2;
