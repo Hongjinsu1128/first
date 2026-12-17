@@ -631,6 +631,11 @@ namespace Eldoria
                 nation.iron -= cost.iron; nation.food -= cost.food; nation.gold -= cost.gold;
                 return true;
             }
+            // A facility order is an investment already in progress. Do not let
+            // the hourly AI planner spend the same reserve on duplicate queued work.
+            // This applies to every facility type, not only prestige markets.
+            if (territoryWorld.HasQueuedFacilityConstruction(nation.factionId, facilityType))
+                return false;
             if (!territoryWorld.TryFindFacilityConstructionSite(nation.factionId,
                 facilityType, out upgradedTile)) return false;
             var treasury = new PrototypeResourceBundle {
@@ -666,7 +671,8 @@ namespace Eldoria
                     if (CanAffordFacility(n, 0) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 0, out _))
                     {
-n.farms = SaturatingResourceAdd(n.farms, 1);
+if (territoryWorld == null)
+                            n.farms = SaturatingResourceAdd(n.farms, 1);
                         return territoryWorld == null ? "Expanded farm capacity to stabilize food supply." : "Queued farm construction to stabilize food supply.";
                     }
                     return "Farm unavailable; preserving the treasury for food security.";
