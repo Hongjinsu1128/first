@@ -21,7 +21,7 @@ namespace Eldoria.WorldPrototype
             ProcessPlayerVassalHour(playerProduction);
             if (aiNationSimulation != null && territoryWorld != null)
             {
-                PrototypeArmyController playerArmy = FindObjectOfType<PrototypeArmyController>();
+                PrototypeArmyController playerArmy = FindFirstObjectByType<PrototypeArmyController>();
                 int playerFieldStrength = playerArmy == null ? 0 : playerArmy.GetStrategicMilitaryStrength();
                 int playerStrength = Mathf.Max(1, playerFieldStrength +
                     territoryWorld.GetFactionGarrisonMilitaryStrength("PLAYER"));
