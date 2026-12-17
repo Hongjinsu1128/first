@@ -1925,7 +1925,8 @@ namespace Eldoria
             var summary = new PrototypeFactionSettlementSummary {
                 factionId = factionId, regionIndex = regionIndex
             };
-            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
+            if (string.IsNullOrEmpty(factionId) || factionIds == null ||
+                !factionIds.Contains(factionId) || IsFactionEliminated(factionId) ||
                 tiles == null || (regionIndex < -1 || regionIndex >= StrategicRegionCount))
                 return summary;
             long populationTotal = 0;
@@ -1971,8 +1972,9 @@ namespace Eldoria
             if (regionIndex < 0 || regionIndex >= StrategicRegionCount || tiles == null) return null;
             var status = new PrototypeTerritoryRegionStatus { regionIndex = regionIndex };
             var ownerCounts = new Dictionary<string, int>(StringComparer.Ordinal);
-            int loyaltyTotal = 0, settlementProsperityTotal = 0;
-            int settlementDevelopmentTotal = 0;
+            int loyaltyTotal = 0;
+            long settlementProsperityTotal = 0;
+            long settlementDevelopmentTotal = 0;
             long specialistFacilityLevelTotal = 0;
             int minimumLoyalty = 100, maximumLoyalty = 0;
             int settlementProsperityCount = 0;
