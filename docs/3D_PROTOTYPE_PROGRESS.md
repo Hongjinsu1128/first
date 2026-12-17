@@ -2094,3 +2094,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added an editor scenario that assigns all remaining unowned land to another faction, confirms AI_001 has no reachable unclaimed frontier, and checks that its settlement-development decision proceeds without setting an expansion cooldown.
 - The shared claim executor, claim costs, deterministic tile selection, settlement project costs, ownership, diplomacy, war, vassalage, and save data are unchanged.
 - Static source inspection only. Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-17 — AI frontier expansion food reserve
+
+- Added an AI-only affordability guard before the shared frontier-claim command. A claim now requires the canonical 10 wood / 5 food / 5 gold payment plus one full next-hour field-army and settlement-garrison food upkeep reserve.
+- If the next upkeep reserve would be consumed, the AI skips the claim attempt and continues its existing settlement-development decision without starting an expansion retry cooldown.
+- Added deterministic editor coverage for a reachable frontier with a large field army and a food reserve that is sufficient for the current hour but insufficient for the next upkeep plus claim payment.
+- The player claim command, canonical claim price, field/garrison upkeep coefficients, territory ownership, war, diplomacy, vassalage, and save data are unchanged.
+- Static source inspection only. Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
