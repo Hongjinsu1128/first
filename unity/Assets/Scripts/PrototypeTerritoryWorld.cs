@@ -2031,9 +2031,9 @@ namespace Eldoria
             status.maximumLoyalty = status.totalLandTiles == 0 ? 0 : maximumLoyalty;
             status.distinctOwnerCount = ownerCounts.Count;
             status.averageSettlementProsperity = settlementProsperityCount == 0 ? 0 :
-                settlementProsperityTotal / settlementProsperityCount;
+                (int)(settlementProsperityTotal / settlementProsperityCount);
             status.averageSettlementDevelopmentLevel = settlementProsperityCount == 0 ? 0 :
-                settlementDevelopmentTotal / settlementProsperityCount;
+                (int)(settlementDevelopmentTotal / settlementProsperityCount);
             status.totalSpecialistFacilityLevels = specialistFacilityLevelTotal > int.MaxValue
                 ? int.MaxValue : (int)specialistFacilityLevelTotal;
             if (status.totalLandTiles == 0) status.minTileX = status.minTileZ = -1;
