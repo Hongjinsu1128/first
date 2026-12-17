@@ -1066,11 +1066,21 @@ namespace Eldoria.Editor
             testBalance.spearmenFood = 11;
             testBalance.spearmenGold = 5;
             testBalance.spearmenAmount = 2;
+            testBalance.garrisonSpearmenFood = 8;
+            testBalance.garrisonSpearmenIron = 2;
+            testBalance.garrisonSpearmenGold = 3;
+            testBalance.garrisonSpearmenAmount = 2;
+            testBalance.settlementProjectWood = 17;
+            testBalance.wallWoodBase = 5;
+            testBalance.wallWoodPerLevel = 2;
             PrototypeCampaignBalanceSettings.Current = testBalance;
             PrototypeResourceBundle tunedFarmCost;
             int tunedConstructionHours;
             bool tunedFarmTerms = PrototypeCampaignFacilityRules.TryGetTerms(0,
                 out tunedFarmCost, out tunedConstructionHours);
+            PrototypeResourceBundle tunedWallCost;
+            bool tunedWallTerms = PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
+                true, 3, out tunedWallCost);
             var tunedRecruitmentTreasury = new PrototypeResourceBundle {
                 wood=7, iron=2, food=11, gold=5
             };
@@ -1079,13 +1089,28 @@ namespace Eldoria.Editor
             bool tunedRecruitmentSucceeded = PrototypeRecruitmentRules.TryRecruit(
                 tunedRecruitmentTreasury, tunedRecruitmentForce, "spearmen", out tunedRecruitmentReason);
             string tunedRecruitmentSummary = PrototypeRecruitmentRules.GetCostSummary("spearmen");
+            var tunedGarrisonProbe = new PrototypeTerritoryWorld();
+            bool tunedGarrisonWorldRestored = tunedGarrisonProbe.Restore(world.width, world.height,
+                world.seed, world.turn, new List<string>(world.factionIds), world.CreateSaveCopy(),
+                world.CreateEliminatedFactionSaveCopy());
+            PrototypeTerritoryTile tunedGarrisonSite = tunedGarrisonWorldRestored
+                ? FindCapital(tunedGarrisonProbe, "PLAYER") : null;
+            int tunedGarrisonUnits, tunedGarrisonFood, tunedGarrisonIron, tunedGarrisonGold;
+            bool tunedGarrisonSucceeded = tunedGarrisonSite != null &&
+                tunedGarrisonProbe.TryRecruitSettlementGarrison("PLAYER", tunedGarrisonSite.x,
+                    tunedGarrisonSite.z, false, 8, 2, 3, out tunedGarrisonUnits,
+                    out tunedGarrisonFood, out tunedGarrisonIron, out tunedGarrisonGold);
             Check(tunedFarmTerms && tunedFarmCost.wood == 13 && tunedFarmCost.gold == 9 &&
-                tunedConstructionHours == 7 && tunedRecruitmentSucceeded &&
-                tunedRecruitmentForce.spearman == 2 && tunedRecruitmentTreasury.wood == 0 &&
-                tunedRecruitmentTreasury.iron == 0 && tunedRecruitmentTreasury.food == 0 &&
-                tunedRecruitmentTreasury.gold == 0 && tunedRecruitmentSummary.Contains("2 Spearmen") &&
-                tunedRecruitmentSummary.Contains("W7 I2 F11 G5"),
-                "Construction, recruitment charging, company size, and HUD cost summary all read mutable shared balance values");
+                tunedConstructionHours == 7 && tunedWallTerms && tunedWallCost.wood == 11 &&
+                PrototypeCampaignCommandExecutor.SettlementProjectWoodCost == 17 &&
+                tunedRecruitmentSucceeded && tunedRecruitmentForce.spearman == 2 &&
+                tunedRecruitmentTreasury.wood == 0 && tunedRecruitmentTreasury.iron == 0 &&
+                tunedRecruitmentTreasury.food == 0 && tunedRecruitmentTreasury.gold == 0 &&
+                tunedRecruitmentSummary.Contains("2 Spearmen") &&
+                tunedRecruitmentSummary.Contains("W7 I2 F11 G5") && tunedGarrisonSucceeded &&
+                tunedGarrisonUnits == 2 && tunedGarrisonFood == 8 && tunedGarrisonIron == 2 &&
+                tunedGarrisonGold == 3,
+                "Construction, settlement projects, fortifications, field recruitment, garrisons, and UI terms all read mutable shared balance values");
             PrototypeCampaignBalanceSettings.Current = originalBalance;
 
             var constructionWorld = new PrototypeTerritoryWorld();
