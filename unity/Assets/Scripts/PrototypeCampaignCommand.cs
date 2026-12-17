@@ -6,7 +6,9 @@ namespace Eldoria
     {
         Recruit = 0,
         ClaimAdjacent = 1,
-        UpgradeSpecialistFacility = 2
+        UpgradeSpecialistFacility = 2,
+        FundSettlementProject = 3,
+        EstablishSettlement = 4
     }
 
     /// <summary>
@@ -20,6 +22,7 @@ namespace Eldoria
         public string unitType;
         public int facilityType;
         public int woodCost, stoneCost, ironCost, foodCost, goldCost;
+        public int settlementProjectCount;
     }
 
     /// <summary>
@@ -95,6 +98,45 @@ namespace Eldoria
                     treasury.iron -= command.ironCost;
                     treasury.food -= command.foodCost;
                     treasury.gold -= command.goldCost;
+                    return true;
+                case PrototypeCampaignCommandType.FundSettlementProject:
+                    if (treasury == null || territoryWorld == null ||
+                        command.settlementProjectCount < 0 || command.settlementProjectCount >= 2)
+                    {
+                        reason = "Settlement project funding requires a valid treasury, territory, and project stage.";
+                        return false;
+                    }
+                    if (command.woodCost < 0 || command.stoneCost < 0 ||
+                        command.ironCost < 0 || command.foodCost < 0 || command.goldCost < 0)
+                    {
+                        reason = "Settlement project costs cannot be negative.";
+                        return false;
+                    }
+                    if (treasury.wood < command.woodCost || treasury.stone < command.stoneCost ||
+                        treasury.iron < command.ironCost || treasury.food < command.foodCost ||
+                        treasury.gold < command.goldCost)
+                    {
+                        reason = "Insufficient resources for settlement project funding.";
+                        return false;
+                    }
+                    treasury.wood -= command.woodCost;
+                    treasury.stone -= command.stoneCost;
+                    treasury.iron -= command.ironCost;
+                    treasury.food -= command.foodCost;
+                    treasury.gold -= command.goldCost;
+                    return true;
+                case PrototypeCampaignCommandType.EstablishSettlement:
+                    if (territoryWorld == null || command.settlementProjectCount < 2)
+                    {
+                        reason = "Settlement establishment requires two funded project stages and a territory world.";
+                        return false;
+                    }
+                    if (!territoryWorld.TryEstablishSettlement(
+                        command.actorFactionId, campaignTurn, out claimedTile))
+                    {
+                        reason = "No eligible owned territory is available for settlement establishment.";
+                        return false;
+                    }
                     return true;
                 case PrototypeCampaignCommandType.ClaimAdjacent:
                     if (treasury == null || territoryWorld == null)
