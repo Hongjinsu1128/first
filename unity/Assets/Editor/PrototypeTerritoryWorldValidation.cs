@@ -468,6 +468,15 @@ namespace Eldoria.Editor
                 dividedRegion.minimumLoyalty == 80 && dividedRegion.maximumLoyalty == 80 &&
                 regionProbe.CountFactionOwnedLandTilesInRegion("AI_001", 0) == 1,
                 "A region with multiple sovereign owners is contested and exposes ownership and loyalty distribution");
+            List<PrototypeTerritoryRegionStatus> allRegionStatuses = regionProbe.GetAllRegionStatuses();
+            List<PrototypeRegionFactionControl> regionFactionControls = regionProbe.GetRegionFactionControls(0);
+            List<string> playerRegionSettlementIds = regionProbe.GetFactionSettlementIdsInRegion("PLAYER", 0);
+            Check(allRegionStatuses != null && allRegionStatuses.Count == PrototypeTerritoryWorld.StrategicRegionCount &&
+                regionFactionControls.Count == 2 && regionFactionControls[0].landTiles >= regionFactionControls[1].landTiles &&
+                regionFactionControls[0].factionId == "PLAYER" &&
+                regionFactionControls[0].occupationPercent + regionFactionControls[1].occupationPercent <= 100 &&
+                playerRegionSettlementIds != null,
+                "Region overview returns nine snapshots and deterministic faction control and settlement data");
             if (firstRegionTile != null) firstRegionTile.ownerFactionId = null;
             PrototypeTerritoryRegionStatus partiallyOccupiedRegion = regionProbeRestored
                 ? regionProbe.GetRegionStatus(0) : null;
