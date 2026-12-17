@@ -1570,7 +1570,7 @@ namespace Eldoria
         {
             var production = new PrototypeResourceBundle();
             PrototypeTerritoryTile tile = GetTile(x, z);
-            if (!IsValidOwnedSettlement(tile, factionId)) return production;
+            if (IsFactionEliminated(factionId) || !IsValidOwnedSettlement(tile, factionId)) return production;
             AddTileHourlyProduction(tile, production);
             return production;
         }
@@ -1579,7 +1579,7 @@ namespace Eldoria
         {
             var production = new PrototypeResourceBundle();
             PrototypeTerritoryTile tile = GetTile(x, z);
-            if (!IsValidOwnedSettlement(tile, factionId)) return production;
+            if (IsFactionEliminated(factionId) || !IsValidOwnedSettlement(tile, factionId)) return production;
             production.food = tile.farmLevel * 2 + tile.pastureLevel;
             production.wood = tile.lumberyardLevel * 2;
             production.stone = tile.quarryLevel;
@@ -1603,7 +1603,8 @@ namespace Eldoria
         public int GetSettlementConstructionQueueCount(string factionId, int x, int z)
         {
             PrototypeTerritoryTile tile = GetTile(x, z);
-            if (!IsValidOwnedSettlement(tile, factionId) || tile.constructionQueue == null) return 0;
+            if (IsFactionEliminated(factionId) || !IsValidOwnedSettlement(tile, factionId) ||
+                tile.constructionQueue == null) return 0;
             int count = 0;
             for (int i = 0; i < tile.constructionQueue.Count; i++)
                 if (tile.constructionQueue[i] != null) count++;
@@ -1613,7 +1614,8 @@ namespace Eldoria
         public int GetSettlementConstructionWorkHoursRemaining(string factionId, int x, int z)
         {
             PrototypeTerritoryTile tile = GetTile(x, z);
-            if (!IsValidOwnedSettlement(tile, factionId) || tile.constructionQueue == null) return 0;
+            if (IsFactionEliminated(factionId) || !IsValidOwnedSettlement(tile, factionId) ||
+                tile.constructionQueue == null) return 0;
             long remaining = 0;
             for (int i = 0; i < tile.constructionQueue.Count; i++)
                 if (tile.constructionQueue[i] != null)
