@@ -1994,6 +1994,28 @@ namespace Eldoria
             return overviews;
         }
 
+        /// <summary>
+        /// Returns one owned settlement snapshot by its stable settlement ID.
+        /// Ambiguous duplicate IDs are rejected rather than selecting an arbitrary tile.
+        /// </summary>
+        public PrototypeSettlementOverview GetFactionSettlementOverview(string factionId,
+            string settlementId)
+        {
+            if (string.IsNullOrEmpty(factionId) || string.IsNullOrEmpty(settlementId))
+                return null;
+            List<PrototypeSettlementOverview> overviews = GetFactionSettlementOverviews(factionId);
+            PrototypeSettlementOverview match = null;
+            for (int i = 0; i < overviews.Count; i++)
+            {
+                PrototypeSettlementOverview candidate = overviews[i];
+                if (candidate == null || !string.Equals(candidate.settlementId, settlementId,
+                    StringComparison.Ordinal)) continue;
+                if (match != null) return null;
+                match = candidate;
+            }
+            return match;
+        }
+
         public PrototypeFactionSettlementSummary GetFactionSettlementSummary(string factionId,
             int regionIndex = -1)
         {
