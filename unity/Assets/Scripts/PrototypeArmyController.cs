@@ -49,7 +49,7 @@ namespace Eldoria.WorldPrototype
 
         public bool TryIssueMoveOrder(Vector3 destination, out string reason)
         {
-            if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
+            if (worldBootstrap == null) worldBootstrap = FindFirstObjectByType<WorldPrototypeBootstrap>();
             if (worldBootstrap != null && !worldBootstrap.IsCampaignRunning())
             {
                 reason = "The campaign has ended; field orders are disabled.";
@@ -130,7 +130,7 @@ namespace Eldoria.WorldPrototype
         private void Start()
         {
             if (worldCamera == null) worldCamera = Camera.main;
-            if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
+            if (worldBootstrap == null) worldBootstrap = FindFirstObjectByType<WorldPrototypeBootstrap>();
             FindTerrain();
         }
 
@@ -214,12 +214,12 @@ namespace Eldoria.WorldPrototype
                 (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) &&
                 Input.GetKeyDown(KeyCode.S))
             {
-                if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
+                if (worldBootstrap == null) worldBootstrap = FindFirstObjectByType<WorldPrototypeBootstrap>();
                 status = worldBootstrap != null && worldBootstrap.SavePrototypeWorld()
                     ? "Quick save completed."
                     : "Quick save failed; previous save preserved.";
             }
-            if (worldBootstrap == null) worldBootstrap = FindObjectOfType<WorldPrototypeBootstrap>();
+            if (worldBootstrap == null) worldBootstrap = FindFirstObjectByType<WorldPrototypeBootstrap>();
             if (worldBootstrap != null && playerForce != null)
                 worldBootstrap.SetPlayerFoodUpkeep(playerForce.spearman + playerForce.archer + playerForce.cavalry * 2 + playerForce.ram * 2 + playerForce.catapult * 3);
             if (IsDefeated)
@@ -238,7 +238,7 @@ namespace Eldoria.WorldPrototype
             if (worldCamera == null || !Input.GetMouseButtonDown(0)) return;
             Vector2 guiMouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
             if (GetCampaignPanelRect().Contains(guiMouse)) return;
-            PrototypeSettlementHud settlementHud = FindObjectOfType<PrototypeSettlementHud>();
+            PrototypeSettlementHud settlementHud = FindFirstObjectByType<PrototypeSettlementHud>();
             if (settlementHud != null && settlementHud.IsPointerOverHud(guiMouse)) return;
 
             Ray ray = worldCamera.ScreenPointToRay(Input.mousePosition);
@@ -1382,15 +1382,15 @@ namespace Eldoria.WorldPrototype
         {
             initialY = transform.position.y;
             if (initialForceTotal <= 0) initialForceTotal = force != null ? force.Total : 0;
-            targetArmy = FindObjectOfType<PrototypeArmyController>();
-            world = FindObjectOfType<WorldPrototypeBootstrap>();
+            targetArmy = FindFirstObjectByType<PrototypeArmyController>();
+            world = FindFirstObjectByType<WorldPrototypeBootstrap>();
         }
 
         private void Update()
         {
             if (captured || defeated || force.Total <= 0) return;
-            if (targetArmy == null) targetArmy = FindObjectOfType<PrototypeArmyController>();
-            if (world == null) world = FindObjectOfType<WorldPrototypeBootstrap>();
+            if (targetArmy == null) targetArmy = FindFirstObjectByType<PrototypeArmyController>();
+            if (world == null) world = FindFirstObjectByType<WorldPrototypeBootstrap>();
             if (targetArmy == null || targetArmy.IsDefeated) return;
 
             Vector3 delta = targetArmy.transform.position - transform.position;
