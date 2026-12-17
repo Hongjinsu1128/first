@@ -1680,3 +1680,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added editor validation for neutral labels, invalid region IDs, bounds, settlement counts, population totals, and prosperity aggregates.
 - Region summaries remain derived from authoritative territory tiles, preserving existing save data and avoiding a second region-owner record. No region-specific tax or production rates were invented in this step.
 - Static source inspection only; Unity compilation and All Campaign Check remain pending.
+
+## Foundation 626–630 — regional economy and garrison summaries
+
+- Refactored hourly territory production behind one shared calculation path, preserving the existing faction-wide production formula and rates.
+- Added region-scoped hourly production for food, wood, stone, iron, and gold. Summing all nine regional results reproduces the faction-wide territory production totals; no regional tax multipliers or new resource rules were introduced.
+- Added regional garrison aggregation for spearmen and archers, using non-negative tile values and saturating totals at the integer limit.
+- Added editor validation comparing the sum of all regional production and garrison results against faction-wide values, plus invalid-region handling.
+- These APIs provide the data foundation for a future region detail panel and regional administration UI; they do not yet alter treasury income or move troops.
+- Static source inspection only; Unity compilation and All Campaign Check remain pending.
