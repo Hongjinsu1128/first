@@ -36,22 +36,21 @@ namespace Eldoria
         {
             nations.Clear();
             if (hierarchy == null) return;
-            int aiIndex = 0;
             for (int i = 0; i < hierarchy.Factions.Count; i++)
             {
                 PrototypeFaction faction = hierarchy.Factions[i];
                 if (faction == null || faction.isPlayer) continue;
+                PrototypeResourceBundle startingResources = PrototypeStartingKit.CreateResources();
                 nations.Add(new PrototypeAiNationState {
                     factionId = faction.factionId,
-                    wood = 70 + (aiIndex * 17 % 31),
-                    stone = 50 + (aiIndex * 13 % 27),
-                    iron = 30 + (aiIndex * 7 % 19),
-                    food = 170 + (aiIndex * 23 % 61),
-                    gold = 80 + (aiIndex * 11 % 41),
-                    spearmen = 6 + (aiIndex % 4) * 2,
-                    archers = 4 + (aiIndex % 3) * 2
+                    wood = startingResources.wood,
+                    stone = startingResources.stone,
+                    iron = startingResources.iron,
+                    food = startingResources.food,
+                    gold = startingResources.gold,
+                    spearmen = 6,
+                    archers = 4
                 });
-                aiIndex++;
             }
         }
 
