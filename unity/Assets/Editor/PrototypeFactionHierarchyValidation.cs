@@ -157,6 +157,41 @@ namespace Eldoria.Editor
                 restoredSuccession.GetPoliticalRoot("AI_013") == "AI_011" &&
                 restoredSuccession.GetIntegrityIssues().Count == 0,
                 "Elimination succession and nested vassal chain survive hierarchy save and restore");
+            var realmProbe = new PrototypeFactionHierarchy();
+            realmProbe.CreateStartingFactions(45);
+            PrototypeFaction realmRoot = realmProbe.Find("PLAYER");
+            realmRoot.controlledSettlements = 4;
+            realmRoot.controlledRegions = 2;
+            realmRoot.prestige = 500;
+            string[] realmIds = { "AI_001", "AI_002", "AI_003", "AI_004" };
+            int[] realmDiscontent = { 10, 45, 75, 90 };
+            for (int i = 0; i < realmIds.Length; i++)
+            {
+                PrototypeFaction member = realmProbe.Find(realmIds[i]);
+                member.overlordId = i < 2 ? "PLAYER" : "AI_001";
+                member.vassalTerms = new PrototypeVassalRecord {
+                    vassalId = member.factionId, discontent = realmDiscontent[i]
+                };
+                member.controlledSettlements = i + 1;
+                member.controlledRegions = 1;
+                member.prestige = (i + 1) * 100;
+            }
+            PrototypeRealmPoliticalSummary realmSummary = realmProbe.GetRealmPoliticalSummary("AI_003");
+            Check(realmSummary.sovereignFactionId == "PLAYER" && realmSummary.realmMemberCount == 5 &&
+                realmSummary.independentFactionCount == 1 && realmSummary.directVassalCount == 2,
+                "Realm summary resolves nested vassal membership and direct vassals");
+            Check(realmSummary.loyalVassalCount == 1 && realmSummary.restlessVassalCount == 1 &&
+                realmSummary.disloyalVassalCount == 1 && realmSummary.rebelliousVassalCount == 1 &&
+                realmSummary.averageVassalLoyalty == 45 && realmSummary.averageVassalDiscontent == 55,
+                "Realm summary classifies loyalty using canonical vassal-state thresholds");
+            Check(realmSummary.controlledSettlementTotal == 14 &&
+                realmSummary.controlledRegionTotal == 6 && realmSummary.prestigeTotal == 1500,
+                "Realm summary aggregates member holdings and prestige without mutating factions");
+            Check(realmProbe.GetRealmPoliticalSummary("UNKNOWN").realmMemberCount == 0 &&
+                realmProbe.GetRealmPoliticalSummary("PLAYER").realmMemberCount == 5,
+                "Realm summary handles unknown IDs and sovereign-root queries safely");
+            Check(realmProbe.GetIntegrityIssues().Count == 0,
+                "Nested realm summary fixture retains valid hierarchy integrity");
             Debug.Log("ELDORIA faction hierarchy checks completed.");
         }
 
