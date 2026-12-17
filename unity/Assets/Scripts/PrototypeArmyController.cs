@@ -1298,22 +1298,6 @@ namespace Eldoria.WorldPrototype
         }
     }
 
-    [System.Serializable]
-    public sealed class PrototypeForce
-    {
-        public int spearman, archer, cavalry, ram, catapult;
-        public int Total => spearman + archer + cavalry + ram + catapult;
-        public void ApplyLoss(float ratio)
-        {
-            ratio = Mathf.Clamp01(ratio);
-            spearman = Mathf.Max(0, Mathf.RoundToInt(spearman * (1f - ratio)));
-            archer = Mathf.Max(0, Mathf.RoundToInt(archer * (1f - ratio)));
-            cavalry = Mathf.Max(0, Mathf.RoundToInt(cavalry * (1f - ratio)));
-            ram = Mathf.Max(0, Mathf.RoundToInt(ram * (1f - ratio)));
-            catapult = Mathf.Max(0, Mathf.RoundToInt(catapult * (1f - ratio)));
-        }
-    }
-
     public sealed class PrototypeEnemyGarrison : MonoBehaviour
     {
         public string factionId;
