@@ -1758,3 +1758,42 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added deterministic most-friendly and most-hostile faction queries. Ties resolve using trust/grievance and then ordinal faction ID.
 - Queries return faction IDs only and do not infer alliances, war status, or diplomatic treaties from opinion values.
 - Static source inspection only; Unity compilation and All Campaign Check remain pending.
+
+## Foundations 671–700 — Realm political intelligence and vassal stability reporting
+
+### 671–675 — Canonical realm summary contract
+- Added the serializable `PrototypeRealmPoliticalSummary` read model.
+- The snapshot identifies the requested faction and its resolved sovereign root.
+- It reports realm membership, independent members, and direct vassals separately.
+- The summary is derived from the existing faction hierarchy; no second ownership or allegiance store was introduced.
+
+### 676–680 — Nested realm membership aggregation
+- Added `GetRealmPoliticalSummary(factionId)`.
+- A request made for a nested vassal resolves to the same sovereign realm as a request made for its sovereign.
+- Eliminated and null faction records are excluded from aggregates.
+- Unknown factions return an empty summary rather than throwing or fabricating a sovereign.
+
+### 681–685 — Vassal loyalty-state reporting
+- Aggregates loyal, restless, disloyal, and rebellion-state vassal counts.
+- Uses the existing `PrototypeVassalRules.GetVassalState` thresholds; no new discontent threshold or rebellion behavior was invented.
+- Average vassal loyalty and discontent are integer averages over living non-sovereign realm members.
+- This is a read-only report and does not advance the hourly vassal tick.
+
+### 686–690 — Realm holdings and prestige overview
+- Aggregates controlled settlement count, controlled region count, and prestige across living realm members.
+- Totals use 64-bit fields to avoid narrow integer accumulation.
+- Direct vassal count remains distinct from total nested realm membership.
+- Existing territory ownership, tribute calculation, ruler rank, and vassal policy rules remain authoritative and unchanged.
+
+### 691–695 — Nested hierarchy validation
+- Added a 45-faction fixture with one sovereign, two direct vassals, and two nested vassals.
+- Covers all four existing vassal states in one deterministic summary fixture.
+- Verifies average loyalty/discontent and aggregate holdings/prestige.
+- Confirms querying from a nested vassal resolves the sovereign realm and unknown IDs return an empty result.
+
+### 696–700 — Static integration review and milestone closeout
+- Re-fetched the current development-branch source before each update and committed only to `feat/fantasy-manhwa-3d-foundation`.
+- Reviewed the summary implementation for null/eliminated-member filtering, deterministic hierarchy traversal, and read-only behavior.
+- Existing vassal acceptance, tribute tick, rebellion state, faction elimination, reconstruction, and diplomacy transition rules were preserved.
+- Static source checks are not a substitute for Unity compilation or running the Editor validation menu. Those checks remain pending user-side verification.
+
