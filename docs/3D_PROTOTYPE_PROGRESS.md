@@ -1986,3 +1986,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - No settlement ownership, growth, production, construction, diplomacy, or save rules were changed.
 - Static source inspection only. Unity compilation and the full All Campaign Check must be rerun in Unity 6000.6.12f1.
 
+## 2026-12-17 — Campaign rule normalization
+
+- Removed the player-only legacy 3x3 regional economy bonus from hourly production. The territory settlement facility model is now the production authority for both player and AI; legacy region-economy fields remain serialized for save compatibility.
+- Corrected the field-army recruitment labels to match the shared recruitment rules: 5 spearmen and 5 archers per order.
+- Added canonical facility construction terms shared by player and AI commands: facility costs are resolved by facility type in the command executor and construction duration is 24 campaign work hours.
+- Routed the campaign economy panel and settlement HUD facility actions into the territory settlement construction queue. Facility levels and production now change through construction completion rather than instant player-only upgrades.
+- The previous AI prestige award on market queueing remains scheduled for the next normalization pass; it must be moved to market construction completion for all factions.
+- Static source review only. Unity compilation and All Campaign Check have not been run in this environment.
