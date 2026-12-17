@@ -31,6 +31,9 @@ namespace Eldoria
     /// </summary>
     public static class PrototypeCampaignCommandExecutor
     {
+        public const int SettlementProjectWoodCost = 30;
+        public const int SettlementProjectStoneCost = 15;
+        public const int SettlementProjectGoldCost = 20;
         public static bool TryExecute(PrototypeCampaignCommand command,
             PrototypeResourceBundle treasury, PrototypeForce force, out string reason)
         {
@@ -101,34 +104,35 @@ namespace Eldoria
                     return true;
                 case PrototypeCampaignCommandType.FundSettlementProject:
                     if (treasury == null || territoryWorld == null ||
-                        command.settlementProjectCount < 0 || command.settlementProjectCount >= 2)
+                        command.settlementProjectCount < 0 || command.settlementProjectCount >= 2 ||
+                        territoryWorld.CountOwnedTiles(command.actorFactionId) <= 0)
                     {
-                        reason = "Settlement project funding requires a valid treasury, territory, and project stage.";
+                        reason = "Settlement project funding requires owned territory, a valid treasury, and an unfinished project stage.";
                         return false;
                     }
-                    if (command.woodCost < 0 || command.stoneCost < 0 ||
-                        command.ironCost < 0 || command.foodCost < 0 || command.goldCost < 0)
+                    if (command.woodCost != SettlementProjectWoodCost ||
+                        command.stoneCost != SettlementProjectStoneCost ||
+                        command.ironCost != 0 || command.foodCost != 0 ||
+                        command.goldCost != SettlementProjectGoldCost)
                     {
-                        reason = "Settlement project costs cannot be negative.";
+                        reason = "Settlement project costs must match the canonical rule.";
                         return false;
                     }
-                    if (treasury.wood < command.woodCost || treasury.stone < command.stoneCost ||
-                        treasury.iron < command.ironCost || treasury.food < command.foodCost ||
-                        treasury.gold < command.goldCost)
+                    if (treasury.wood < SettlementProjectWoodCost ||
+                        treasury.stone < SettlementProjectStoneCost ||
+                        treasury.gold < SettlementProjectGoldCost)
                     {
                         reason = "Insufficient resources for settlement project funding.";
                         return false;
                     }
-                    treasury.wood -= command.woodCost;
-                    treasury.stone -= command.stoneCost;
-                    treasury.iron -= command.ironCost;
-                    treasury.food -= command.foodCost;
-                    treasury.gold -= command.goldCost;
+                    treasury.wood -= SettlementProjectWoodCost;
+                    treasury.stone -= SettlementProjectStoneCost;
+                    treasury.gold -= SettlementProjectGoldCost;
                     return true;
                 case PrototypeCampaignCommandType.EstablishSettlement:
-                    if (territoryWorld == null || command.settlementProjectCount < 2)
+                    if (territoryWorld == null || command.settlementProjectCount != 2)
                     {
-                        reason = "Settlement establishment requires two funded project stages and a territory world.";
+                        reason = "Settlement establishment requires exactly two funded project stages and a territory world.";
                         return false;
                     }
                     if (!territoryWorld.TryEstablishSettlement(
