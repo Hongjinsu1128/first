@@ -2085,3 +2085,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The hourly upkeep calculation now calls the same helper, preventing the affordability estimate and actual field-army upkeep from drifting apart.
 - Added an editor scenario intended to confirm that an AI with a positive but insufficient post-recruitment reserve does not expand its army.
 - No player recruitment rules, recruitment prices, starting forces, or territory garrison upkeep values were changed. Static review only; Unity validation pending.
+
+
+## 2026-12-17 — AI closed-frontier settlement planning
+
+- Connected the existing reachable-unclaimed-frontier query to the AI expansion decision. The AI now issues a shared adjacent-claim command only when a claimable frontier actually exists.
+- When the frontier is closed, the AI skips the failed-claim cooldown and immediately continues its existing settlement-development decision path instead of wasting 4–7 campaign hours waiting to retry an impossible claim.
+- Added an editor scenario that assigns all remaining unowned land to another faction, confirms AI_001 has no reachable unclaimed frontier, and checks that its settlement-development decision proceeds without setting an expansion cooldown.
+- The shared claim executor, claim costs, deterministic tile selection, settlement project costs, ownership, diplomacy, war, vassalage, and save data are unchanged.
+- Static source inspection only. Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
