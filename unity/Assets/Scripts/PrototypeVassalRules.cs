@@ -101,7 +101,7 @@ namespace Eldoria
             int geo = (v.isAdjacent ? 15 : 0) + (v.sharesEnemy ? 15 : 0);
             int overlordPenalty = v.hasExistingOverlord
                 ? (v.overlordPrestigeHigher ? -20 : -40) : 0;
-            return (int)Math.Round(power + rankBonus + war + geo + overlordPenalty, MidpointRounding.AwayFromZero);
+            return (int)Math.Round(power + rankBonus + war + geo + overlordPenalty, MidpointRounding.ToEven);
         }
 
         public static PrototypeVassalState GetVassalState(int discontent)
