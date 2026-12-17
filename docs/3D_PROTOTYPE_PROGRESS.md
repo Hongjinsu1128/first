@@ -1921,3 +1921,33 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The new API is read-only and does not change ownership, economy rates, construction costs, faction rules, save data, or player/AI behavior.
 - Static source inspection reports balanced braces in both modified C# files and confirms the lookup, shared projection, and duplicate-ID validation are present.
 - Unity compilation and the full All Campaign Check have not been run by this workflow; they remain required in Unity 6000.6.12f1.
+
+## Foundation 851–900 — Strategic region management snapshots
+
+### 851–860 — Consolidated region overview contract
+- Added `PrototypeTerritoryRegionOverview` as a detached read model for one strategic region.
+- The overview includes the region's derived territory status, faction control rows, and the settlements located in that region.
+- Added `PrototypeRegionFactionOverview` to report each controlling faction's land share, settlements, population, hourly economy, garrison, and construction workload.
+
+### 861–870 — Region-to-faction economic and military data
+- Added `GetRegionOverview(regionIndex)`, composing existing authoritative region, settlement, production, garrison, and construction queries.
+- Faction rows follow the existing deterministic region-control ordering.
+- Settlement entries are ordered by faction ID, settlement ID, then coordinates.
+- Invalid region indices return null; no new regional ownership or economy rules are introduced.
+
+### 871–880 — Faction regional management directory
+- Added `GetFactionRegionOverviews(factionId)`, returning one row for each of the nine strategic regions in stable region-index order.
+- Each row exposes owned land count, regional occupation percentage, settlement count/population, hourly resource production, garrison strength, and construction workload.
+- Unknown and eliminated factions return an empty list.
+- All figures are derived from existing territory and economy query paths; no duplicated persistent regional state was added.
+
+### 881–890 — Cross-query and partition validation
+- Added region overview validation against the authoritative region-control list, faction settlement summaries, hourly production, garrison, and construction queries.
+- Added checks that every listed settlement belongs to the requested region and resolves through its owning faction's settlement lookup.
+- Added validation that faction regional rows cover all nine regions and reconcile settlement counts, population, production, garrisons, and construction workload to faction-wide totals.
+- Added detached-snapshot verification so mutating a returned settlement row cannot mutate the territory tile.
+
+### 891–900 — Integration review and milestone closeout
+- Re-fetched the exact development-branch files before every update; all changes were committed only to `feat/fantasy-manhwa-3d-foundation`.
+- The new region and faction directory APIs are read-only and preserve existing ownership, economy, construction, diplomacy, save, and player/AI rules.
+- Static source inspection is required before editor verification; Unity compilation and the full All Campaign Check remain pending in Unity 6000.6.12f1.
