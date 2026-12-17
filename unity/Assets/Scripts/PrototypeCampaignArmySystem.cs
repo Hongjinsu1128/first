@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 using Eldoria.WorldPrototype;
 
 namespace Eldoria
@@ -52,7 +51,7 @@ namespace Eldoria
     [Serializable]
     public sealed class PrototypeCampaignArmySystem
     {
-        [SerializeField] private List<PrototypeCampaignArmyState> armies =
+        public List<PrototypeCampaignArmyState> armies =
             new List<PrototypeCampaignArmyState>();
 
         public IReadOnlyList<PrototypeCampaignArmyState> Armies => armies;
@@ -122,7 +121,7 @@ namespace Eldoria
                 existing.tileZ = recovery.z;
                 existing.targetFactionId = string.Empty;
                 existing.order = PrototypeCampaignArmyOrder.Defend;
-                existing.cooldownUntilTurn = Mathf.Max(0, territory.turn);
+                existing.cooldownUntilTurn = PrototypeMathf.Max(0, territory.turn);
                 existing.lastBattleTurn = -1;
                 return true;
             }
@@ -139,7 +138,7 @@ namespace Eldoria
             armies.Add(new PrototypeCampaignArmyState {
                 factionId=factionId, tileX=anchor.x, tileZ=anchor.z,
                 targetFactionId=string.Empty, order=PrototypeCampaignArmyOrder.Defend,
-                cooldownUntilTurn=Mathf.Max(0, territory.turn), lastBattleTurn=-1
+                cooldownUntilTurn=PrototypeMathf.Max(0, territory.turn), lastBattleTurn=-1
             });
             return true;
         }
@@ -162,10 +161,10 @@ namespace Eldoria
             // inside the same political realm.
             if (currentOwnerRoot == sovereignId) return;
             MoveArmyToNearestRealmTile(territory, hierarchy, army, sovereignId, capturedX, capturedZ);
-            int retreatTurn = Mathf.Max(0, territory.turn);
+            int retreatTurn = PrototypeMathf.Max(0, territory.turn);
             army.order = PrototypeCampaignArmyOrder.Regroup;
             army.lastBattleTurn = retreatTurn;
-            army.cooldownUntilTurn = Mathf.Max(army.cooldownUntilTurn,
+            army.cooldownUntilTurn = PrototypeMathf.Max(army.cooldownUntilTurn,
                 AddCampaignTurns(retreatTurn, GetPostBattleRecoveryCooldown(0f, 0)));
         }
 
@@ -180,7 +179,7 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = territory.tiles[i];
                 if (tile == null || string.IsNullOrEmpty(tile.ownerFactionId) ||
                     hierarchy.GetPoliticalRoot(tile.ownerFactionId) != sovereignId) continue;
-                int distance = Mathf.Abs(tile.x - nearX) + Mathf.Abs(tile.z - nearZ);
+                int distance = PrototypeMathf.Abs(tile.x - nearX) + PrototypeMathf.Abs(tile.z - nearZ);
                 if (distance > bestDistance || (distance == bestDistance && i >= bestIndex)) continue;
                 bestDistance = distance;
                 bestIndex = i;
@@ -213,7 +212,7 @@ namespace Eldoria
         {
             PrototypeCampaignArmyState army = FindArmyForPoliticalFaction(hierarchy, factionId);
             if (army == null || currentTurn < army.cooldownUntilTurn) return false;
-            return Mathf.Abs(army.tileX - tileX) + Mathf.Abs(army.tileZ - tileZ) <= 1;
+            return PrototypeMathf.Abs(army.tileX - tileX) + PrototypeMathf.Abs(army.tileZ - tileZ) <= 1;
         }
 
         private void ReconcileArmyRoster(PrototypeFactionHierarchy hierarchy,
@@ -245,7 +244,7 @@ namespace Eldoria
                 {
                     army.targetFactionId = string.Empty;
                     army.order = PrototypeCampaignArmyOrder.Defend;
-                    army.cooldownUntilTurn = Mathf.Min(army.cooldownUntilTurn, currentTurn);
+                    army.cooldownUntilTurn = PrototypeMathf.Min(army.cooldownUntilTurn, currentTurn);
                     PrototypeTerritoryTile currentTile = territory.GetTile(army.tileX, army.tileZ);
                     if (!IsValidArmyStationing(hierarchy, army, currentTile))
                     {
@@ -317,8 +316,8 @@ namespace Eldoria
 
                 army.targetFactionId = string.Empty;
                 army.order = PrototypeCampaignArmyOrder.Defend;
-                army.cooldownUntilTurn = Mathf.Min(army.cooldownUntilTurn,
-                    Mathf.Max(0, currentTurn));
+                army.cooldownUntilTurn = PrototypeMathf.Min(army.cooldownUntilTurn,
+                    PrototypeMathf.Max(0, currentTurn));
             }
         }
 
@@ -480,17 +479,17 @@ namespace Eldoria
                 int defenderVassalCasualties = ApplyVassalStrikeLosses(defenderDispatches, nations,
                     hierarchy, combat.defenderLoss);
                 int garrisonBefore = battleTile.garrisonSpearmen + battleTile.garrisonArchers;
-                battleTile.garrisonSpearmen = Mathf.FloorToInt(
+                battleTile.garrisonSpearmen = PrototypeMathf.FloorToInt(
                     battleTile.garrisonSpearmen * (1f - combat.defenderLoss));
-                battleTile.garrisonArchers = Mathf.FloorToInt(
+                battleTile.garrisonArchers = PrototypeMathf.FloorToInt(
                     battleTile.garrisonArchers * (1f - combat.defenderLoss));
                 int siegeWallDamage = GetSiegeWallDamage(attacker);
                 int siegeBuildingDamage = GetSiegeBuildingDamage(attacker);
-                battleTile.wallLevel = Mathf.Max(0, battleTile.wallLevel -
+                battleTile.wallLevel = PrototypeMathf.Max(0, battleTile.wallLevel -
                     combat.wallReduction - siegeWallDamage);
-                battleTile.buildingLevel = Mathf.Max(0, battleTile.buildingLevel -
+                battleTile.buildingLevel = PrototypeMathf.Max(0, battleTile.buildingLevel -
                     combat.buildingDamage - siegeBuildingDamage);
-                battleTile.loyalty = Mathf.Clamp(battleTile.loyalty + combat.loyaltyDelta, 0, 100);
+                battleTile.loyalty = PrototypeMathf.Clamp(battleTile.loyalty + combat.loyaltyDelta, 0, 100);
                 int attackerSurvivors = attacker.MilitaryStrength +
                     GetDispatchSurvivorStrength(attackerDispatches, combat.attackerLoss);
                 int defenderSurvivors = defender.MilitaryStrength +
@@ -506,7 +505,7 @@ namespace Eldoria
                     supportingVassalIds=GetDispatchFactionIds(attackerDispatches) +
                         (attackerDispatches.Count > 0 && defenderDispatches.Count > 0 ? ", " : string.Empty) +
                         GetDispatchFactionIds(defenderDispatches),
-                    garrisonCasualties=Mathf.Max(0, garrisonBefore -
+                    garrisonCasualties=PrototypeMathf.Max(0, garrisonBefore -
                         battleTile.garrisonSpearmen - battleTile.garrisonArchers),
                     garrisonSurvivors=battleTile.garrisonSpearmen + battleTile.garrisonArchers,
                     siegeWallDamage=siegeWallDamage, siegeBuildingDamage=siegeBuildingDamage,
@@ -633,9 +632,9 @@ namespace Eldoria
                             "PLAYER", x, z))
                         continue;
 
-                    int distance = Mathf.Abs(army.tileX - x) + Mathf.Abs(army.tileZ - z);
+                    int distance = PrototypeMathf.Abs(army.tileX - x) + PrototypeMathf.Abs(army.tileZ - z);
                     int strategicValue = (string.IsNullOrEmpty(tile.settlementId) ? 0 : 4) +
-                        Mathf.Clamp(tile.settlementTier, 0, 4) * 2 +
+                        PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * 2 +
                         (tile.isCapital ? 12 : 0);
                     int score = distance * 20 - strategicValue;
                     if (score > bestScore ||
@@ -685,8 +684,8 @@ namespace Eldoria
             if (player == null || player.isEliminated) return battles;
             var playerPosition = new PrototypeCampaignArmyState {
                 factionId="PLAYER",
-                tileX=Mathf.Clamp(playerTileX, 0, territory.width - 1),
-                tileZ=Mathf.Clamp(playerTileZ, 0, territory.height - 1)
+                tileX=PrototypeMathf.Clamp(playerTileX, 0, territory.width - 1),
+                tileZ=PrototypeMathf.Clamp(playerTileZ, 0, territory.height - 1)
             };
 
             for (int i = 0; i < wars.Wars.Count; i++)
@@ -724,8 +723,8 @@ namespace Eldoria
                 PrototypeTerritoryTile playerBorder = territory.GetTile(px, pz);
                 if (playerBorder == null || playerBorder.ownerFactionId != defenderTileFactionId ||
                     hierarchy.GetPoliticalRoot(playerBorder.ownerFactionId) != "PLAYER") continue;
-                int playerDistance = Mathf.Abs(playerPosition.tileX - px) +
-                    Mathf.Abs(playerPosition.tileZ - pz);
+                int playerDistance = PrototypeMathf.Abs(playerPosition.tileX - px) +
+                    PrototypeMathf.Abs(playerPosition.tileZ - pz);
                 bool fieldArmyEngaged = playerForce != null && playerForce.Total > 0 && playerDistance <= 2;
                 var result = new PrototypeCampaignBattleResult {
                     attackerId=war.attackerId, defenderId="PLAYER",
@@ -777,22 +776,22 @@ namespace Eldoria
                 result.attackerLoss = combat.attackerLoss;
                 result.defenderLoss = combat.defenderLoss;
 
-                playerBorder.garrisonSpearmen = Mathf.FloorToInt(
+                playerBorder.garrisonSpearmen = PrototypeMathf.FloorToInt(
                     playerBorder.garrisonSpearmen * (1f - combat.defenderLoss));
-                playerBorder.garrisonArchers = Mathf.FloorToInt(
+                playerBorder.garrisonArchers = PrototypeMathf.FloorToInt(
                     playerBorder.garrisonArchers * (1f - combat.defenderLoss));
                 int siegeWallDamage = GetSiegeWallDamage(attacker);
                 int siegeBuildingDamage = GetSiegeBuildingDamage(attacker);
-                playerBorder.wallLevel = Mathf.Max(0, playerBorder.wallLevel -
+                playerBorder.wallLevel = PrototypeMathf.Max(0, playerBorder.wallLevel -
                     combat.wallReduction - siegeWallDamage);
-                playerBorder.buildingLevel = Mathf.Max(0, playerBorder.buildingLevel -
+                playerBorder.buildingLevel = PrototypeMathf.Max(0, playerBorder.buildingLevel -
                     combat.buildingDamage - siegeBuildingDamage);
                 result.siegeWallDamage = siegeWallDamage;
                 result.siegeBuildingDamage = siegeBuildingDamage;
-                result.garrisonCasualties = Mathf.Max(0, garrisonBefore -
+                result.garrisonCasualties = PrototypeMathf.Max(0, garrisonBefore -
                     playerBorder.garrisonSpearmen - playerBorder.garrisonArchers);
                 result.garrisonSurvivors = playerBorder.garrisonSpearmen + playerBorder.garrisonArchers;
-                playerBorder.loyalty = Mathf.Clamp(playerBorder.loyalty + combat.loyaltyDelta, 0, 100);
+                playerBorder.loyalty = PrototypeMathf.Clamp(playerBorder.loyalty + combat.loyaltyDelta, 0, 100);
 
                 if (combat.winner == "attacker")
                     wars.AddWarScore(war.attackerId, "PLAYER", 10);
@@ -861,9 +860,9 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile tile = territory.tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
-                int distance = Mathf.Abs(tile.x - army.tileX) + Mathf.Abs(tile.z - army.tileZ);
+                int distance = PrototypeMathf.Abs(tile.x - army.tileX) + PrototypeMathf.Abs(tile.z - army.tileZ);
                 int protection = tile.wallLevel * 3 + tile.buildingLevel * 2 +
-                    Mathf.Clamp(tile.settlementTier, 0, 4) * 4 +
+                    PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * 4 +
                     (tile.isCapital ? 12 : 0) +
                     (!string.IsNullOrEmpty(tile.settlementId) ? 3 : 0);
                 int score = distance * 4 - protection;
@@ -886,31 +885,31 @@ namespace Eldoria
         {
             PrototypeCampaignArmyState army = FindArmy(factionId);
             if (army == null) return;
-            int safeTurn = Mathf.Max(0, currentTurn);
+            int safeTurn = PrototypeMathf.Max(0, currentTurn);
             army.order = PrototypeCampaignArmyOrder.Regroup;
             army.lastBattleTurn = safeTurn;
-            army.cooldownUntilTurn = Mathf.Max(army.cooldownUntilTurn,
+            army.cooldownUntilTurn = PrototypeMathf.Max(army.cooldownUntilTurn,
                 AddCampaignTurns(safeTurn, GetPostBattleRecoveryCooldown(lossRatio, 0)));
         }
 
         private static int GetPostBattleRecoveryCooldown(float lossRatio, int siegeDamage)
         {
-            int casualtyRecovery = Mathf.CeilToInt(Mathf.Clamp01(lossRatio) * 4f);
+            int casualtyRecovery = PrototypeMathf.CeilToInt(PrototypeMathf.Clamp01(lossRatio) * 4f);
             int siegeRecovery = siegeDamage > 0 ? 1 : 0;
-            return Mathf.Clamp(2 + casualtyRecovery + siegeRecovery, 2, 7);
+            return PrototypeMathf.Clamp(2 + casualtyRecovery + siegeRecovery, 2, 7);
         }
 
         private static int GetSiegeWallDamage(PrototypeAiNationState attacker)
         {
             if (attacker == null) return 0;
-            return Mathf.Clamp((attacker.rams > 0 ? 1 : 0) +
-                Mathf.Min(2, attacker.catapults), 0, 3);
+            return PrototypeMathf.Clamp((attacker.rams > 0 ? 1 : 0) +
+                PrototypeMathf.Min(2, attacker.catapults), 0, 3);
         }
 
         private static int GetSiegeBuildingDamage(PrototypeAiNationState attacker)
         {
             if (attacker == null || attacker.catapults <= 0) return 0;
-            return Mathf.Clamp(1 + (attacker.catapults - 1) / 3, 1, 2);
+            return PrototypeMathf.Clamp(1 + (attacker.catapults - 1) / 3, 1, 2);
         }
 
         private static bool FindNearestBorderPairAgainstRealm(
@@ -979,16 +978,16 @@ namespace Eldoria
             if (!border.isCapital && !territory.CanTransferBorderTile(
                 border.ownerFactionId, attackerFactionId, x, z)) return;
 
-            int distance = Mathf.Abs(ownX - attackerArmy.tileX) +
-                Mathf.Abs(ownZ - attackerArmy.tileZ) +
-                Mathf.Abs(x - defenderPosition.tileX) + Mathf.Abs(z - defenderPosition.tileZ);
+            int distance = PrototypeMathf.Abs(ownX - attackerArmy.tileX) +
+                PrototypeMathf.Abs(ownZ - attackerArmy.tileZ) +
+                PrototypeMathf.Abs(x - defenderPosition.tileX) + PrototypeMathf.Abs(z - defenderPosition.tileZ);
             int strategicValue = (border.isCapital ? 24 : 0) +
-                Mathf.Clamp(border.settlementTier, 0, 4) * 4 +
-                Mathf.Clamp(border.settlementProsperity / 10, 0, 10) +
-                Mathf.Clamp(border.settlementDevelopmentLevel, 0, 5) * 2;
+                PrototypeMathf.Clamp(border.settlementTier, 0, 4) * 4 +
+                PrototypeMathf.Clamp(border.settlementProsperity / 10, 0, 10) +
+                PrototypeMathf.Clamp(border.settlementDevelopmentLevel, 0, 5) * 2;
             int defensiveCost = (border.garrisonSpearmen + border.garrisonArchers) * 2 +
                 border.wallLevel * 7 + border.buildingLevel * 4 +
-                Mathf.Clamp(border.loyalty, 0, 100) / 20;
+                PrototypeMathf.Clamp(border.loyalty, 0, 100) / 20;
             int approachCost = GetMovementTerrainCost(border.terrainClass) * 3;
             int siegeReadinessPenalty = border.wallLevel >= 4 && attackerState != null &&
                 attackerState.rams + attackerState.catapults <= 0 ? 18 : 0;
@@ -1036,15 +1035,15 @@ namespace Eldoria
             // transfer without splitting either realm's connected territory.
             if (!b.isCapital && !territory.CanTransferBorderTile(
                 factionB, armyA.factionId, x, z)) return;
-            int distance = Mathf.Abs(ownX - armyA.tileX) + Mathf.Abs(ownZ - armyA.tileZ) +
-                Mathf.Abs(x - armyB.tileX) + Mathf.Abs(z - armyB.tileZ);
+            int distance = PrototypeMathf.Abs(ownX - armyA.tileX) + PrototypeMathf.Abs(ownZ - armyA.tileZ) +
+                PrototypeMathf.Abs(x - armyB.tileX) + PrototypeMathf.Abs(z - armyB.tileZ);
             // Prefer an accessible weak point with meaningful strategic value.
             // Distance remains dominant; defenses discourage suicidal attacks on fortified tiles.
-            int strategicValue = (b.isCapital ? 24 : 0) + Mathf.Clamp(b.settlementTier, 0, 4) * 4 +
-                Mathf.Clamp(b.settlementProsperity / 10, 0, 10) +
-                Mathf.Clamp(b.settlementDevelopmentLevel, 0, 5) * 2;
+            int strategicValue = (b.isCapital ? 24 : 0) + PrototypeMathf.Clamp(b.settlementTier, 0, 4) * 4 +
+                PrototypeMathf.Clamp(b.settlementProsperity / 10, 0, 10) +
+                PrototypeMathf.Clamp(b.settlementDevelopmentLevel, 0, 5) * 2;
             int defensiveCost = (b.garrisonSpearmen + b.garrisonArchers) * 2 +
-                b.wallLevel * 7 + b.buildingLevel * 4 + Mathf.Clamp(b.loyalty, 0, 100) / 20;
+                b.wallLevel * 7 + b.buildingLevel * 4 + PrototypeMathf.Clamp(b.loyalty, 0, 100) / 20;
             // Prefer a practical lowland approach when two frontier targets are otherwise comparable.
             // This is a local approach modifier; owned-territory connectivity remains enforced by pathfinding.
             int approachCost = GetMovementTerrainCost(b.terrainClass) * 3;
@@ -1133,7 +1132,7 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile tile = territory.tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
-                int distance = Mathf.Abs(tile.x - nearX) + Mathf.Abs(tile.z - nearZ);
+                int distance = PrototypeMathf.Abs(tile.x - nearX) + PrototypeMathf.Abs(tile.z - nearZ);
                 if (distance >= best) continue;
                 best = distance; army.tileX = tile.x; army.tileZ = tile.z;
             }
@@ -1173,34 +1172,34 @@ namespace Eldoria
                     continue;
                 PrototypeTributePolicy policy = member.vassalTerms == null
                     ? PrototypeTributePolicy.Standard : member.vassalTerms.policy;
-                float policyShare = Mathf.Min(0.32f, PrototypeVassalRules.GetStrikeDispatchRate(policy));
+                float policyShare = PrototypeMathf.Min(0.32f, PrototypeVassalRules.GetStrikeDispatchRate(policy));
                 float loyaltyFactor = discontent >= 70 ? 0.5f :
                     discontent >= 45 ? 0.75f : discontent <= 20 ? 1f : 0.9f;
                 float share = policyShare * loyaltyFactor;
                 var record = new PrototypeVassalDispatchRecord {
                     factionId = member.factionId,
-                    spearmen = Mathf.Clamp(Mathf.FloorToInt(nation.spearmen * share), 0, nation.spearmen),
-                    archers = Mathf.Clamp(Mathf.FloorToInt(nation.archers * share), 0, nation.archers),
-                    cavalry = Mathf.Clamp(Mathf.FloorToInt(nation.cavalry * share), 0, nation.cavalry),
-                    rams = Mathf.Clamp(Mathf.FloorToInt(nation.rams * share), 0, nation.rams),
-                    catapults = Mathf.Clamp(Mathf.FloorToInt(nation.catapults * share), 0, nation.catapults)
+                    spearmen = PrototypeMathf.Clamp(PrototypeMathf.FloorToInt(nation.spearmen * share), 0, nation.spearmen),
+                    archers = PrototypeMathf.Clamp(PrototypeMathf.FloorToInt(nation.archers * share), 0, nation.archers),
+                    cavalry = PrototypeMathf.Clamp(PrototypeMathf.FloorToInt(nation.cavalry * share), 0, nation.cavalry),
+                    rams = PrototypeMathf.Clamp(PrototypeMathf.FloorToInt(nation.rams * share), 0, nation.rams),
+                    catapults = PrototypeMathf.Clamp(PrototypeMathf.FloorToInt(nation.catapults * share), 0, nation.catapults)
                 };
                 int dispatchedTroops = record.spearmen + record.archers + record.cavalry +
                     record.rams + record.catapults;
                 int currentMilitaryStrength = nation.spearmen + nation.archers +
                     nation.cavalry * 2 + nation.rams * 2 + nation.catapults * 3;
-                int reserveStrength = Mathf.Max(0, nation.settlements) * 8;
+                int reserveStrength = PrototypeMathf.Max(0, nation.settlements) * 8;
                 int dispatchStrength = record.spearmen + record.archers +
                     record.cavalry * 2 + record.rams * 2 + record.catapults * 3;
-                int availableStrength = Mathf.Max(0, currentMilitaryStrength - reserveStrength);
+                int availableStrength = PrototypeMathf.Max(0, currentMilitaryStrength - reserveStrength);
                 if (dispatchStrength > availableStrength && dispatchStrength > 0)
                 {
                     float reserveFactor = availableStrength / (float)dispatchStrength;
-                    record.spearmen = Mathf.FloorToInt(record.spearmen * reserveFactor);
-                    record.archers = Mathf.FloorToInt(record.archers * reserveFactor);
-                    record.cavalry = Mathf.FloorToInt(record.cavalry * reserveFactor);
-                    record.rams = Mathf.FloorToInt(record.rams * reserveFactor);
-                    record.catapults = Mathf.FloorToInt(record.catapults * reserveFactor);
+                    record.spearmen = PrototypeMathf.FloorToInt(record.spearmen * reserveFactor);
+                    record.archers = PrototypeMathf.FloorToInt(record.archers * reserveFactor);
+                    record.cavalry = PrototypeMathf.FloorToInt(record.cavalry * reserveFactor);
+                    record.rams = PrototypeMathf.FloorToInt(record.rams * reserveFactor);
+                    record.catapults = PrototypeMathf.FloorToInt(record.catapults * reserveFactor);
                     dispatchedTroops = record.spearmen + record.archers + record.cavalry +
                         record.rams + record.catapults;
                     dispatchStrength = record.spearmen + record.archers +
@@ -1214,22 +1213,22 @@ namespace Eldoria
                     dispatchedTroops = 0;
                     dispatchStrength = 0;
                 }
-                int foodReserve = Mathf.Clamp(30 + nation.settlements * 12, 30, 180);
-                int availableFood = Mathf.Max(0, nation.food - foodReserve);
+                int foodReserve = PrototypeMathf.Clamp(30 + nation.settlements * 12, 30, 180);
+                int availableFood = PrototypeMathf.Max(0, nation.food - foodReserve);
                 int affordableTroops = availableFood * 8;
                 if (dispatchedTroops > affordableTroops && dispatchedTroops > 0)
                 {
                     float affordability = affordableTroops / (float)dispatchedTroops;
-                    record.spearmen = Mathf.FloorToInt(record.spearmen * affordability);
-                    record.archers = Mathf.FloorToInt(record.archers * affordability);
-                    record.cavalry = Mathf.FloorToInt(record.cavalry * affordability);
-                    record.rams = Mathf.FloorToInt(record.rams * affordability);
-                    record.catapults = Mathf.FloorToInt(record.catapults * affordability);
+                    record.spearmen = PrototypeMathf.FloorToInt(record.spearmen * affordability);
+                    record.archers = PrototypeMathf.FloorToInt(record.archers * affordability);
+                    record.cavalry = PrototypeMathf.FloorToInt(record.cavalry * affordability);
+                    record.rams = PrototypeMathf.FloorToInt(record.rams * affordability);
+                    record.catapults = PrototypeMathf.FloorToInt(record.catapults * affordability);
                     dispatchedTroops = record.spearmen + record.archers + record.cavalry +
                         record.rams + record.catapults;
                 }
                 if (dispatchedTroops <= 0) continue;
-                record.foodCost = Mathf.Max(1, Mathf.CeilToInt(dispatchedTroops / 8f));
+                record.foodCost = PrototypeMathf.Max(1, PrototypeMathf.CeilToInt(dispatchedTroops / 8f));
                 dispatches.Add(record);
                 PrototypeCampaignArmyState vassalArmy = FindArmy(member.factionId);
                 if (vassalArmy != null)
@@ -1253,7 +1252,7 @@ namespace Eldoria
             float lossRatio)
         {
             if (dispatches == null || nations == null) return 0;
-            lossRatio = Mathf.Clamp01(lossRatio);
+            lossRatio = PrototypeMathf.Clamp01(lossRatio);
             int totalCasualties = 0;
             for (int i = 0; i < dispatches.Count; i++)
             {
@@ -1261,19 +1260,19 @@ namespace Eldoria
                 if (record == null) continue;
                 PrototypeAiNationState nation = FindNation(nations, record.factionId);
                 if (nation == null) continue;
-                nation.food = Mathf.Max(0, nation.food - Mathf.Max(0, record.foodCost));
+                nation.food = PrototypeMathf.Max(0, nation.food - PrototypeMathf.Max(0, record.foodCost));
                 int[] losses = CalculateVassalDispatchLosses(record, lossRatio);
                 record.casualties = losses[0] + losses[1] + losses[2] + losses[3] + losses[4];
                 totalCasualties += record.casualties;
-                nation.spearmen = Mathf.Max(0, nation.spearmen - losses[0]);
-                nation.archers = Mathf.Max(0, nation.archers - losses[1]);
-                nation.cavalry = Mathf.Max(0, nation.cavalry - losses[2]);
-                nation.rams = Mathf.Max(0, nation.rams - losses[3]);
-                nation.catapults = Mathf.Max(0, nation.catapults - losses[4]);
+                nation.spearmen = PrototypeMathf.Max(0, nation.spearmen - losses[0]);
+                nation.archers = PrototypeMathf.Max(0, nation.archers - losses[1]);
+                nation.cavalry = PrototypeMathf.Max(0, nation.cavalry - losses[2]);
+                nation.rams = PrototypeMathf.Max(0, nation.rams - losses[3]);
+                nation.catapults = PrototypeMathf.Max(0, nation.catapults - losses[4]);
                 PrototypeFaction vassal = hierarchy == null ? null : hierarchy.Find(record.factionId);
                 if (vassal != null && vassal.vassalTerms != null && record.casualties > 0)
-                    vassal.vassalTerms.discontent = Mathf.Clamp(vassal.vassalTerms.discontent +
-                        Mathf.Max(1, Mathf.CeilToInt(record.casualties / 12f)), 0, 100);
+                    vassal.vassalTerms.discontent = PrototypeMathf.Clamp(vassal.vassalTerms.discontent +
+                        PrototypeMathf.Max(1, PrototypeMathf.CeilToInt(record.casualties / 12f)), 0, 100);
             }
             return totalCasualties;
         }
@@ -1297,7 +1296,7 @@ namespace Eldoria
             int total = 0;
             if (dispatches == null) return total;
             for (int i = 0; i < dispatches.Count; i++)
-                if (dispatches[i] != null) total += Mathf.Max(0, dispatches[i].foodCost);
+                if (dispatches[i] != null) total += PrototypeMathf.Max(0, dispatches[i].foodCost);
             return total;
         }
 
@@ -1316,11 +1315,11 @@ namespace Eldoria
         {
             var losses = new int[5];
             if (record == null) return losses;
-            lossRatio = Mathf.Clamp01(lossRatio);
+            lossRatio = PrototypeMathf.Clamp01(lossRatio);
             int[] dispatched = {
-                Mathf.Max(0, record.spearmen), Mathf.Max(0, record.archers),
-                Mathf.Max(0, record.cavalry), Mathf.Max(0, record.rams),
-                Mathf.Max(0, record.catapults)
+                PrototypeMathf.Max(0, record.spearmen), PrototypeMathf.Max(0, record.archers),
+                PrototypeMathf.Max(0, record.cavalry), PrototypeMathf.Max(0, record.rams),
+                PrototypeMathf.Max(0, record.catapults)
             };
             float[] fractions = new float[dispatched.Length];
             int dispatchedTotal = 0;
@@ -1329,7 +1328,7 @@ namespace Eldoria
             {
                 dispatchedTotal += dispatched[unit];
                 float exactLoss = dispatched[unit] * lossRatio;
-                losses[unit] = Mathf.Min(dispatched[unit], Mathf.FloorToInt(exactLoss));
+                losses[unit] = PrototypeMathf.Min(dispatched[unit], PrototypeMathf.FloorToInt(exactLoss));
                 fractions[unit] = exactLoss - losses[unit];
                 roundedLossTotal += losses[unit];
             }
@@ -1337,7 +1336,7 @@ namespace Eldoria
             // Allocate the rounded aggregate casualty count by largest fractional
             // remainder. Every consumer uses this same allocation, so the battle's
             // survivor test cannot disagree with the troop ledger it later commits.
-            int targetLossTotal = Mathf.Clamp(Mathf.RoundToInt(dispatchedTotal * lossRatio),
+            int targetLossTotal = PrototypeMathf.Clamp(PrototypeMathf.RoundToInt(dispatchedTotal * lossRatio),
                 roundedLossTotal, dispatchedTotal);
             while (roundedLossTotal < targetLossTotal)
             {
@@ -1364,11 +1363,11 @@ namespace Eldoria
                 PrototypeVassalDispatchRecord d = dispatches[i];
                 if (d == null) continue;
                 int[] losses = CalculateVassalDispatchLosses(d, lossRatio);
-                total += Mathf.Max(0, d.spearmen - losses[0]);
-                total += Mathf.Max(0, d.archers - losses[1]);
-                total += Mathf.Max(0, d.cavalry - losses[2]) * 2;
-                total += Mathf.Max(0, d.rams - losses[3]) * 2;
-                total += Mathf.Max(0, d.catapults - losses[4]) * 3;
+                total += PrototypeMathf.Max(0, d.spearmen - losses[0]);
+                total += PrototypeMathf.Max(0, d.archers - losses[1]);
+                total += PrototypeMathf.Max(0, d.cavalry - losses[2]) * 2;
+                total += PrototypeMathf.Max(0, d.rams - losses[3]) * 2;
+                total += PrototypeMathf.Max(0, d.catapults - losses[4]) * 3;
             }
             return total;
         }
@@ -1390,14 +1389,14 @@ namespace Eldoria
 
         private static void ApplyLoss(PrototypeAiNationState state, float ratio)
         {
-            ratio = Mathf.Clamp01(ratio);
+            ratio = PrototypeMathf.Clamp01(ratio);
             // Round surviving headcount down: rounding to nearest leaves a lone
             // defender alive forever whenever each battle inflicts less than 50% loss.
-            state.spearmen = Mathf.Max(0, Mathf.FloorToInt(state.spearmen * (1f - ratio)));
-            state.archers = Mathf.Max(0, Mathf.FloorToInt(state.archers * (1f - ratio)));
-            state.cavalry = Mathf.Max(0, Mathf.FloorToInt(state.cavalry * (1f - ratio)));
-            state.rams = Mathf.Max(0, Mathf.FloorToInt(state.rams * (1f - ratio)));
-            state.catapults = Mathf.Max(0, Mathf.FloorToInt(state.catapults * (1f - ratio)));
+            state.spearmen = PrototypeMathf.Max(0, PrototypeMathf.FloorToInt(state.spearmen * (1f - ratio)));
+            state.archers = PrototypeMathf.Max(0, PrototypeMathf.FloorToInt(state.archers * (1f - ratio)));
+            state.cavalry = PrototypeMathf.Max(0, PrototypeMathf.FloorToInt(state.cavalry * (1f - ratio)));
+            state.rams = PrototypeMathf.Max(0, PrototypeMathf.FloorToInt(state.rams * (1f - ratio)));
+            state.catapults = PrototypeMathf.Max(0, PrototypeMathf.FloorToInt(state.catapults * (1f - ratio)));
         }
 
         private static int AddCampaignTurns(int currentTurn, int duration)
@@ -1409,7 +1408,7 @@ namespace Eldoria
         private static int GetCaptureWarScore(PrototypeTerritoryTile tile)
         {
             if (tile == null) return 8;
-            return 8 + Mathf.Clamp(tile.settlementTier, 0, 4) * 2 +
+            return 8 + PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * 2 +
                 (tile.isCapital ? 10 : 0) +
                 (!string.IsNullOrEmpty(tile.settlementId) ? 2 : 0);
         }
@@ -1448,8 +1447,8 @@ namespace Eldoria
                 return;
             }
             state.ownedTiles = territory.CountOwnedTiles(state.factionId);
-            state.settlements = Mathf.Max(1, territory.CountOwnedSettlements(state.factionId));
-            state.regions = Mathf.Max(1, territory.CountOwnedRegions(state.factionId));
+            state.settlements = PrototypeMathf.Max(1, territory.CountOwnedSettlements(state.factionId));
+            state.regions = PrototypeMathf.Max(1, territory.CountOwnedRegions(state.factionId));
             state.familyHeirlooms = territory.CountOwnedFamilyHeirlooms(state.factionId);
             state.imperialHeirlooms = territory.CountOwnedImperialHeirlooms(state.factionId);
         }
@@ -1501,8 +1500,8 @@ namespace Eldoria
                 {
                     PrototypeTerritoryTile candidate = territory.tiles[tileIndex];
                     if (!IsValidArmyStationing(hierarchy, army, candidate)) continue;
-                    int distance = Mathf.Abs(candidate.x - army.tileX) +
-                        Mathf.Abs(candidate.z - army.tileZ);
+                    int distance = PrototypeMathf.Abs(candidate.x - army.tileX) +
+                        PrototypeMathf.Abs(candidate.z - army.tileZ);
                     if (distance >= bestDistance) continue;
                     bestDistance = distance;
                     recovery = candidate;
@@ -1518,8 +1517,8 @@ namespace Eldoria
                 army.tileZ = recovery.z;
                 army.targetFactionId = string.Empty;
                 army.order = PrototypeCampaignArmyOrder.Defend;
-                army.cooldownUntilTurn = Mathf.Max(army.cooldownUntilTurn, territory.turn);
-                army.lastBattleTurn = Mathf.Max(army.lastBattleTurn, territory.turn);
+                army.cooldownUntilTurn = PrototypeMathf.Max(army.cooldownUntilTurn, territory.turn);
+                army.lastBattleTurn = PrototypeMathf.Max(army.lastBattleTurn, territory.turn);
             }
         }
 
