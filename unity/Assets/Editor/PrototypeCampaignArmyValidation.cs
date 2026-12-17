@@ -325,8 +325,8 @@ namespace Eldoria.Editor
             {
                 queuedWorldReady = queuedTerritory.Generate(width, height, 77394 + seedOffset,
                     queuedIds, land, terrain) &&
-                    queuedTerritory.AreFactionsAdjacent("PLAYER", "AI_001") &&
-                    queuedTerritory.AreFactionsAdjacent("PLAYER", "AI_002");
+                    HasLegalSharedFrontier(queuedTerritory, "PLAYER", "AI_001") &&
+                    HasLegalSharedFrontier(queuedTerritory, "PLAYER", "AI_002");
             }
             var queuedWars = new PrototypeWarSystem();
             string queuedReason;
@@ -930,10 +930,14 @@ namespace Eldoria.Editor
             var playerDefenseHierarchy = new PrototypeFactionHierarchy();
             playerDefenseHierarchy.CreateStartingFactions(45);
             var playerDefenseTerritory = new PrototypeTerritoryWorld();
-            bool playerDefenseFrontPrepared = playerDefenseTerritory.Generate(
-                width, height, 99175, ids, land, terrain) &&
-                PrepareCapitalFrontier(playerDefenseTerritory, "AI_002", "AI_001") &&
-                PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER");
+            bool playerDefenseFrontPrepared = false;
+            for (int seedOffset = 0; seedOffset < 128 && !playerDefenseFrontPrepared; seedOffset++)
+            {
+                playerDefenseFrontPrepared = playerDefenseTerritory.Generate(
+                    width, height, 99175 + seedOffset, ids, land, terrain) &&
+                    PrepareCapitalFrontier(playerDefenseTerritory, "AI_002", "AI_001") &&
+                    PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER");
+            }
             Check(playerDefenseFrontPrepared, "AI invasion frontier is prepared against the player's capital");
             if (!playerDefenseFrontPrepared) return;
             PrototypeFaction playerDefenseVassal = playerDefenseHierarchy.Find("AI_002");
@@ -1165,6 +1169,33 @@ namespace Eldoria.Editor
                     (world.GetTile(tile.x, tile.z + 1) != null &&
                         world.GetTile(tile.x, tile.z + 1).ownerFactionId == attackerId);
                 if (bordersAttacker) return true;
+            }
+            return false;
+        }
+
+        private static bool HasLegalSharedFrontier(PrototypeTerritoryWorld world,
+            string factionA, string factionB)
+        {
+            if (world == null) return false;
+            for (int i = 0; i < world.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = world.tiles[i];
+                if (tile == null || tile.ownerFactionId != factionA || tile.isCapital) continue;
+                PrototypeTerritoryTile[] neighbors = {
+                    world.GetTile(tile.x - 1, tile.z),
+                    world.GetTile(tile.x + 1, tile.z),
+                    world.GetTile(tile.x, tile.z - 1),
+                    world.GetTile(tile.x, tile.z + 1)
+                };
+                for (int n = 0; n < neighbors.Length; n++)
+                {
+                    PrototypeTerritoryTile neighbor = neighbors[n];
+                    if (neighbor == null || neighbor.ownerFactionId != factionB || neighbor.isCapital)
+                        continue;
+                    if (world.CanTransferBorderTile(factionA, factionB, tile.x, tile.z) &&
+                        world.CanTransferBorderTile(factionB, factionA, neighbor.x, neighbor.z))
+                        return true;
+                }
             }
             return false;
         }
