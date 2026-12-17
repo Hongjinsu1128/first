@@ -377,6 +377,53 @@ namespace Eldoria.Editor
                 !reconstructedTerritorySave.IsFactionEliminated("AI_049") &&
                 reconstructedHierarchySave.GetIntegrityIssues().Count == 0,
                 "Reconstructed sovereign identity, new ruler and connected capital survive coordinated save/restore");
+
+            var constructionWorld = new PrototypeTerritoryWorld();
+            bool constructionWorldRestored = constructionWorld.Restore(world.width, world.height,
+                world.seed, world.turn, new List<string>(world.factionIds), world.CreateSaveCopy(),
+                world.CreateEliminatedFactionSaveCopy());
+            PrototypeTerritoryTile constructionSite;
+            bool constructionSiteFound = constructionWorldRestored &&
+                constructionWorld.TryFindFacilityConstructionSite("PLAYER", 0, out constructionSite);
+            if (!constructionSiteFound) constructionSite = null;
+            var constructionTreasury = new PrototypeResourceBundle {
+                wood=19, stone=0, iron=0, food=0, gold=15
+            };
+            var constructionCommand = new PrototypeCampaignCommand {
+                actorFactionId="PLAYER", type=PrototypeCampaignCommandType.EnqueueFacilityConstruction,
+                facilityType=0, settlementX=constructionSite == null ? -1 : constructionSite.x,
+                settlementZ=constructionSite == null ? -1 : constructionSite.z,
+                constructionWorkHours=24, woodCost=20, goldCost=15
+            };
+            string constructionReason;
+            PrototypeTerritoryTile ignoredConstructionTile;
+            int originalQueueCount = constructionSite == null || constructionSite.constructionQueue == null
+                ? 0 : constructionSite.constructionQueue.Count;
+            bool rejectedUnaffordableConstruction = constructionSiteFound &&
+                !PrototypeCampaignCommandExecutor.TryExecute(constructionCommand, constructionTreasury,
+                    null, constructionWorld, constructionWorld.turn, out ignoredConstructionTile,
+                    out constructionReason);
+            Check(rejectedUnaffordableConstruction && constructionTreasury.wood == 19 &&
+                (constructionSite.constructionQueue == null ? 0 : constructionSite.constructionQueue.Count) == originalQueueCount,
+                "Facility construction rejects insufficient resources without charging or queuing work");
+            constructionTreasury.wood = 20;
+            bool constructionQueued = constructionSiteFound &&
+                PrototypeCampaignCommandExecutor.TryExecute(constructionCommand, constructionTreasury,
+                    null, constructionWorld, constructionWorld.turn, out ignoredConstructionTile,
+                    out constructionReason);
+            Check(constructionQueued && constructionTreasury.wood == 0 && constructionTreasury.gold == 0 &&
+                constructionSite.constructionQueue.Count == originalQueueCount + 1 &&
+                constructionSite.constructionQueue[constructionSite.constructionQueue.Count - 1].remainingWorkHours == 24,
+                "Shared construction command charges resources exactly once and appends a timed order");
+            int facilityLevelBeforeWork = constructionSite.farmLevel;
+            int incompleteConstructionCount = constructionWorld.AdvanceSettlementConstruction(23);
+            Check(incompleteConstructionCount == 0 && constructionSite.farmLevel == facilityLevelBeforeWork &&
+                constructionSite.constructionQueue.Count == originalQueueCount + 1,
+                "Facility remains unchanged until its full construction duration elapses");
+            int completedConstructionCount = constructionWorld.AdvanceSettlementConstruction(1);
+            Check(completedConstructionCount == 1 && constructionSite.farmLevel == facilityLevelBeforeWork + 1 &&
+                constructionSite.constructionQueue.Count == originalQueueCount,
+                "Completed construction upgrades the facility and removes its queue order");
         }
 
         private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
