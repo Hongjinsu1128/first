@@ -1703,8 +1703,10 @@ namespace Eldoria
                 if (!string.IsNullOrEmpty(tile.settlementId))
                 {
                     status.settlementCount++;
-                    status.totalSettlementPopulation = (int)PrototypeMathf.Min(int.MaxValue,
-                        (long)status.totalSettlementPopulation + PrototypeMathf.Max(0, tile.settlementPopulation));
+                    long populationTotal = (long)status.totalSettlementPopulation +
+                        PrototypeMathf.Max(0, tile.settlementPopulation);
+                    status.totalSettlementPopulation = populationTotal > int.MaxValue
+                        ? int.MaxValue : (int)populationTotal;
                     settlementProsperityTotal += PrototypeMathf.Clamp(tile.settlementProsperity, 0, 100);
                     settlementProsperityCount++;
                 }
