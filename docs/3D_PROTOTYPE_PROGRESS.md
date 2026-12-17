@@ -1659,3 +1659,14 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added territory validation checks for insufficient-resource rejection without mutation, successful single charge and enqueue, no early completion, and facility/queue updates after the full work duration.
 - The existing one-hour campaign tick advances construction. This work does not yet provide a dedicated player-facing construction panel or cancellation/refund flow.
 - Static source checks only; Unity compilation and the All Campaign Check must still be run in the editor.
+
+## Foundation 616–620 — strategic region occupation and governance
+
+- Formalized the existing canonical 3×3 strategic map sectors as nine addressable region IDs while retaining the current map dimensions and tile ownership model.
+- Added a region status aggregate derived from authoritative tile ownership: land-tile count, total occupied tiles, settlement count, average loyalty, contested status, and occupation percentage.
+- A region receives a single governing faction only when that faction owns every land tile in the region. Multiple faction owners make it contested; any unowned land prevents full governance. This avoids granting regional control from a small border foothold.
+- Added faction-specific regional occupation percentage, full-governance query, governed-region count, and contested-region count. Existing CountOwnedRegions behavior is preserved for campaign progression compatibility; it continues to mean sectors in which a faction has any territory.
+- Region status is derived from saved tile ownership, so existing save files remain compatible and no duplicated region-owner state can drift out of sync with tile ownership.
+- Added editor validation for region coordinate mapping, full occupation, divided/contested control, and incomplete occupation.
+- This milestone establishes the regional control rules and query layer. Dedicated region UI, regional governors/administrators, region-level taxation, and siege/capture orchestration remain future work; this milestone does not invent new war rules.
+- Static source checks only; Unity compilation and All Campaign Check remain pending.
