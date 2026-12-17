@@ -1587,11 +1587,12 @@ namespace Eldoria
                 {
                     production.food += 2;
                     production.gold += 1;
-                    if (tile.settlementSpecialization < 0 || tile.settlementSpecialization > 4)
-                        tile.settlementSpecialization = DetermineSettlementSpecialization(tile);
+                    int specialization = tile.settlementSpecialization;
+                    if (specialization < 0 || specialization > 4)
+                        specialization = DetermineSettlementSpecialization(tile);
                     int scale = PrototypeMathf.Clamp(tile.settlementTier, 1, 4);
                     int development = PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 1, 5);
-                    switch (tile.settlementSpecialization)
+                    switch (specialization)
                     {
                         case 0: production.food += scale * 2 + development; break;
                         case 1: production.wood += scale * 2 + development; break;
