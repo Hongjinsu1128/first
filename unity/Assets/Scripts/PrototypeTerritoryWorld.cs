@@ -1714,7 +1714,7 @@ namespace Eldoria
             return production;
         }
 
-        private static void AddTileHourlyProduction(PrototypeTerritoryTile tile, PrototypeResourceBundle production)
+        private void AddTileHourlyProduction(PrototypeTerritoryTile tile, PrototypeResourceBundle production)
         {
             if (tile == null || production == null) return;
             switch (tile.terrainClass)
@@ -1728,7 +1728,7 @@ namespace Eldoria
                 AddSettlementHourlyProduction(tile, production);
         }
 
-        private static void AddSettlementHourlyProduction(PrototypeTerritoryTile tile, PrototypeResourceBundle production)
+        private void AddSettlementHourlyProduction(PrototypeTerritoryTile tile, PrototypeResourceBundle production)
         {
             if (tile == null || production == null || string.IsNullOrEmpty(tile.settlementId)) return;
             production.food += 2;
