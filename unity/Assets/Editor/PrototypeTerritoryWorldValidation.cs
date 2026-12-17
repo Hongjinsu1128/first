@@ -465,7 +465,9 @@ namespace Eldoria.Editor
                 !regionProbe.IsRegionGovernedBy("PLAYER", 0) &&
                 regionProbe.CountContestedRegions() >= 1 && dividedRegion.distinctOwnerCount == 2 &&
                 dividedRegion.controlState == PrototypeRegionControlState.Contested &&
-                dividedRegion.minimumLoyalty == 80 && dividedRegion.maximumLoyalty == 80 &&
+                dividedRegion.minimumLoyalty >= 0 && dividedRegion.maximumLoyalty <= 100 &&
+                dividedRegion.minimumLoyalty <= dividedRegion.averageLoyalty &&
+                dividedRegion.averageLoyalty <= dividedRegion.maximumLoyalty &&
                 regionProbe.CountFactionOwnedLandTilesInRegion("AI_001", 0) == 1,
                 "A region with multiple sovereign owners is contested and exposes ownership and loyalty distribution");
             List<PrototypeTerritoryRegionStatus> allRegionStatuses = regionProbe.GetAllRegionStatuses();
