@@ -84,6 +84,38 @@ namespace Eldoria.Editor
             for (int i = 0; i < land.Length; i++) land[i] = true;
             Check(territory.Generate(60, 60, 271828, factionIds, land, terrain),
                 "AI campaign receives a shared territory world");
+
+            var commandTerritory = new PrototypeTerritoryWorld();
+            Check(commandTerritory.Generate(60, 60, 271828, factionIds, land, terrain),
+                "Shared frontier command receives a deterministic territory fixture");
+            var claimTreasury = new PrototypeResourceBundle {
+                wood = 20, food = 15, gold = 10
+            };
+            var claimCommand = new PrototypeCampaignCommand {
+                actorFactionId = "AI_001",
+                type = PrototypeCampaignCommandType.ClaimAdjacent
+            };
+            int tilesBeforeCommandClaim = commandTerritory.CountOwnedTiles("AI_001");
+            PrototypeTerritoryTile claimedCommandTile;
+            string claimReason;
+            bool claimExecuted = PrototypeCampaignCommandExecutor.TryExecute(
+                claimCommand, claimTreasury, null, commandTerritory, 7,
+                out claimedCommandTile, out claimReason);
+            Check(claimExecuted && claimedCommandTile != null &&
+                commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeCommandClaim + 1 &&
+                claimTreasury.wood == 10 && claimTreasury.food == 10 && claimTreasury.gold == 5,
+                "Shared frontier command claims one adjacent tile and deducts canonical costs once");
+            var poorClaimTreasury = new PrototypeResourceBundle { wood = 9, food = 5, gold = 5 };
+            int tilesBeforeRejectedClaim = commandTerritory.CountOwnedTiles("AI_001");
+            bool poorClaimExecuted = PrototypeCampaignCommandExecutor.TryExecute(
+                claimCommand, poorClaimTreasury, null, commandTerritory, 8,
+                out claimedCommandTile, out claimReason);
+            Check(!poorClaimExecuted && claimedCommandTile == null &&
+                commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim &&
+                poorClaimTreasury.wood == 9 && poorClaimTreasury.food == 5 &&
+                poorClaimTreasury.gold == 5,
+                "Insufficient frontier command resources reject without territory or treasury mutation");
+
             territory.turn = 1;
             var first = ai.AdvanceHour(territory);
             int claimed = 0;
