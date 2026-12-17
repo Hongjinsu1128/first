@@ -104,6 +104,30 @@ namespace Eldoria.Editor
             Check(territory.Generate(60, 60, 271828, factionIds, land, terrain),
                 "AI campaign receives a shared territory world");
 
+            var closedFrontierTerritory = new PrototypeTerritoryWorld();
+            Check(closedFrontierTerritory.Generate(60, 60, 271828, factionIds, land, terrain),
+                "AI closed-frontier scenario receives a deterministic territory fixture");
+            for (int tileIndex = 0; tileIndex < closedFrontierTerritory.tiles.Count; tileIndex++)
+            {
+                PrototypeTerritoryTile tile = closedFrontierTerritory.tiles[tileIndex];
+                if (tile != null && tile.isLand && string.IsNullOrEmpty(tile.ownerFactionId))
+                    tile.ownerFactionId = "AI_002";
+            }
+            Check(closedFrontierTerritory.GetFactionUnclaimedFrontierRegions("AI_001").Count == 0,
+                "Closed-frontier scenario has no immediately claimable land for AI_001");
+            var closedFrontierAi = new PrototypeAiNationSimulation();
+            closedFrontierAi.Initialize(hierarchy);
+            closedFrontierTerritory.turn = 1;
+            List<PrototypeAiTurnResult> closedFrontierTurns =
+                closedFrontierAi.AdvanceHour(closedFrontierTerritory, hierarchy, 1, 271828);
+            Check(closedFrontierTurns.Count > 0 &&
+                !closedFrontierTurns[0].territoryClaimed &&
+                closedFrontierAi.Nations[0].currentGoal == PrototypeAiStrategicGoal.ExpandHoldings &&
+                closedFrontierAi.Nations[0].nextExpansionTurn == 0 &&
+                closedFrontierAi.Nations[0].lastDecision !=
+                    "No reachable unclaimed frontier; consolidating holdings.",
+                "AI skips empty-frontier cooldown and continues its settlement development decision");
+
             var commandTerritory = new PrototypeTerritoryWorld();
             Check(commandTerritory.Generate(60, 60, 271828, factionIds, land, terrain),
                 "Shared frontier command receives a deterministic territory fixture");
