@@ -2487,9 +2487,8 @@ namespace Eldoria.WorldPrototype
                 default: message = "Unknown regional industry."; return false;
             }
             PrototypeResourceBundle facilityCost;
-            int constructionHours;
             if (!PrototypeCampaignFacilityRules.TryGetTerms(facilityType,
-                out facilityCost, out constructionHours))
+                out facilityCost, out _))
             {
                 message = "Regional industry terms are unavailable.";
                 return false;
