@@ -870,38 +870,12 @@ namespace Eldoria.WorldPrototype
 
         // Called by the campaign settlement panel. Facility: 0 farm, 1 lumberyard,
         // 2 quarry, 3 mine, 4 market, 5 pasture.
+        // Compatibility entry point retained for existing HUD callers.
+        // Facility upgrades now enqueue work instead of mutating levels instantly.
         public bool TryUpgradeSelectedSettlementFacility(int facility)
         {
-            if (!IsCampaignRunning()) return false;
-            if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0 ||
-                facility < 0 || facility > 5) return false;
-            PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
-            if (tile == null || tile.ownerFactionId != "PLAYER" || string.IsNullOrEmpty(tile.settlementId))
-                return false;
-            int currentLevel = facility == 0 ? tile.farmLevel : facility == 1 ? tile.lumberyardLevel :
-                facility == 2 ? tile.quarryLevel : facility == 3 ? tile.mineLevel :
-                facility == 4 ? tile.marketLevel : tile.pastureLevel;
-            if (currentLevel < 0 || currentLevel >= 5) return false;
-
-            int woodCost = 12 + currentLevel * 10;
-            int stoneCost = (facility == 2 || facility == 3 || facility == 4) ? 8 + currentLevel * 7 : currentLevel * 3;
-            int ironCost = facility == 3 ? 4 + currentLevel * 3 : currentLevel;
-            int goldCost = 10 + currentLevel * 12;
-            int foodCost = 5 + currentLevel * 4;
-            if (woodStock < woodCost || stoneStock < stoneCost || ironStock < ironCost ||
-                goldStock < goldCost || foodStock < foodCost) return false;
-            if (!territoryWorld.TryUpgradeSettlementFacility("PLAYER", selectedTerritoryX,
-                selectedTerritoryZ, facility)) return false;
-
-            woodStock -= woodCost; stoneStock -= stoneCost; ironStock -= ironCost;
-            goldStock -= goldCost; foodStock -= foodCost;
-            BuildCampaignSettlementMarkers();
-            if (tile.isCapital) RefreshPlayerCapitalFacilityVisuals(tile);
-            SelectCampaignTile(new Vector3((selectedTerritoryX + 0.5f) * cellSize, 0f,
-                (selectedTerritoryZ + 0.5f) * cellSize));
-            RecordCampaignEvent(tile.settlementId + " upgraded a specialist facility to level " +
-                (currentLevel + 1) + ".");
-            return true;
+            string reason;
+            return TryQueuePlayerFacilityAtSelectedSettlement(facility, out reason);
         }
 
         public int GetSelectedWallLevel()
@@ -967,23 +941,21 @@ namespace Eldoria.WorldPrototype
 
         public bool CanUpgradeSelectedSettlementFacility(int facility)
         {
-            if (!IsCampaignRunning()) return false;
-            if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0 ||
-                facility < 0 || facility > 5) return false;
+            if (!IsCampaignRunning() || territoryWorld == null ||
+                selectedTerritoryX < 0 || selectedTerritoryZ < 0) return false;
             PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
             if (tile == null || tile.ownerFactionId != "PLAYER" || string.IsNullOrEmpty(tile.settlementId))
                 return false;
             int level = facility == 0 ? tile.farmLevel : facility == 1 ? tile.lumberyardLevel :
                 facility == 2 ? tile.quarryLevel : facility == 3 ? tile.mineLevel :
-                facility == 4 ? tile.marketLevel : tile.pastureLevel;
-            if (level < 0 || level >= 5) return false;
-            int wood = 12 + level * 10;
-            int stone = (facility == 2 || facility == 3 || facility == 4) ? 8 + level * 7 : level * 3;
-            int iron = facility == 3 ? 4 + level * 3 : level;
-            int gold = 10 + level * 12;
-            int food = 5 + level * 4;
-            return woodStock >= wood && stoneStock >= stone && ironStock >= iron &&
-                goldStock >= gold && foodStock >= food;
+                facility == 4 ? tile.marketLevel : facility == 5 ? tile.pastureLevel : -1;
+            if (facility < 0 || facility > 5 || level < 0 || level >= 5) return false;
+            PrototypeResourceBundle cost;
+            int workHours;
+            if (!PrototypeCampaignFacilityRules.TryGetTerms(facility, out cost, out workHours))
+                return false;
+            return woodStock >= cost.wood && stoneStock >= cost.stone && ironStock >= cost.iron &&
+                foodStock >= cost.food && goldStock >= cost.gold;
         }
 
         public int GetSelectedFacilityLevel(int facility)
