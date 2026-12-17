@@ -2040,3 +2040,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The abstract AI facility counters (farms, lumberyards, quarries, mines, and markets) now advance only in the mapless legacy simulation. Territory-backed campaigns use the territory model as the facility and production authority, so queued orders no longer inflate a second abstract ledger before completion.
 - Existing market prestige remains awarded on actual construction completion in territory-backed campaigns. No starting resources, army composition, diplomacy, vassalage, war, or save schema was changed.
 - Static source inspection only. Unity compilation and All Campaign Check must be run in Unity 6000.6.12f1.
+
+
+## 2026-12-17 — AI territory facility ledger reconciliation
+
+- Found a follow-on issue after separating legacy AI facility counters from territory-backed campaigns: the economy fallback still used the legacy lumberyard, quarry, and mine counters to decide whether the faction had reached its minimum industrial base. Those counters intentionally remain unchanged in territory campaigns, so the planner could repeatedly invest in the same facility category after each order completed.
+- Replaced those territory-campaign checks with totals derived from owned settlement overview snapshots, using completed facility levels as the authoritative count. Mapless legacy simulation continues to use its original counters.
+- Cleaned the surrounding legacy-counter guards so their scope is explicit; no recruitment, combat, diplomacy, vassalage, starting-resource, or save-schema rules changed.
+- Static source inspection only. Unity compilation and All Campaign Check must be run in Unity 6000.6.12f1.
