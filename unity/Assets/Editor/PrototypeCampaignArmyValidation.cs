@@ -367,14 +367,13 @@ namespace Eldoria.Editor
                     queuedArmies.ReconcilePoliticalOrders(queuedHierarchy, queuedWars, 3);
                     queuedArmies.MobilizeAgainstPlayer(queuedHierarchy, queuedTerritory,
                         playerWarAi.Nations, queuedWars, 3);
-                    PrototypeTerritoryTile promotedTile = queuedTerritory.GetTile(
-                        queuedDefender.tileX, queuedDefender.tileZ);
-                    queuedFrontPromoted = primaryDefender != null &&
+                    PrototypeWarRecord promotedWar =
+                        queuedWars.GetActiveWar("PLAYER", "AI_002");
+                    queuedFrontPromoted = primaryDefender != null && promotedWar != null &&
+                        queuedWars.GetActiveWarForFaction(queuedHierarchy, "PLAYER") == promotedWar &&
+                        queuedWars.GetActiveWarForFaction(queuedHierarchy, "AI_002") == promotedWar &&
                         queuedDefender.targetFactionId == "PLAYER" &&
-                        promotedTile != null && promotedTile.ownerFactionId == "AI_002" &&
-                        PrototypeCampaignArmySystem.IsTileBorderingPoliticalRealm(
-                            queuedTerritory, queuedHierarchy, "PLAYER",
-                            queuedDefender.tileX, queuedDefender.tileZ);
+                        HasLegalSharedFrontier(queuedTerritory, "PLAYER", "AI_002");
                 }
             }
             Check(queuedFrontPromoted,
@@ -397,7 +396,10 @@ namespace Eldoria.Editor
                 queuedDefenseWars.GetActiveWarForFaction(queuedHierarchy, "PLAYER") ==
                     queuedDefenseWars.GetActiveWar("AI_001", "PLAYER");
             bool secondaryAttackStayedQueued = true;
-            for (int turn = 1; turn <= 64 && onlyPrimaryAttacked; turn++)
+            PrototypeWarRecord primaryDefenseWar =
+                queuedDefenseWars.GetActiveWar("AI_001", "PLAYER");
+            for (int turn = 1; turn <= 64 && onlyPrimaryAttacked &&
+                primaryDefenseWar != null && primaryDefenseWar.isActive; turn++)
             {
                 List<PrototypeCampaignBattleResult> defenseBattles =
                     queuedDefenseArmies.AdvancePlayerDefenseHour(queuedHierarchy,
