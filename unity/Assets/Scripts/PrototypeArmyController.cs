@@ -825,8 +825,19 @@ namespace Eldoria.WorldPrototype
         private void BuildIndustry(string industry)
         {
             if (worldBootstrap == null) return;
-            worldBootstrap.TryBuildRegionalIndustry(transform.position, industry, out string message);
-            status = message;
+            int facilityType;
+            switch (industry)
+            {
+                case "farm": facilityType = 0; break;
+                case "lumber": facilityType = 1; break;
+                case "quarry": facilityType = 2; break;
+                case "mine": facilityType = 3; break;
+                case "market": facilityType = 4; break;
+                default: status = "Unknown settlement facility."; return;
+            }
+            string reason;
+            bool queued = worldBootstrap.TryQueuePlayerFacilityAtSelectedSettlement(facilityType, out reason);
+            status = queued ? "Construction order queued. " + reason : reason;
         }
 
         private Rect GetCampaignPanelRect()
@@ -1044,8 +1055,9 @@ namespace Eldoria.WorldPrototype
             if (worldBootstrap == null) return;
             GUILayout.Label("TREASURY & PRODUCTION", campaignSectionStyle);
             GUILayout.Label(worldBootstrap.GetPrototypeEconomySummary(), campaignBodyStyle);
-            GUILayout.Label("CURRENT PROVINCE", campaignSectionStyle);
-            GUILayout.Label(worldBootstrap.GetRegionalIndustrySummaryAt(transform.position), campaignBodyStyle);
+            GUILayout.Label("SELECTED SETTLEMENT", campaignSectionStyle);
+            GUILayout.Label(worldBootstrap.GetSelectedTerritorySummary(), campaignBodyStyle);
+            GUILayout.Label("Select one of your settlement tiles on the map, then queue a facility. All facilities cost resources and require 24 campaign work hours.", campaignMutedStyle);
             GUILayout.Label("SETTLEMENT WORKS", campaignSectionStyle);
             GUILayout.Label("Found a permanent settlement on an unbuilt tile in your connected realm. Cost: W60 / S30 / G40.", campaignMutedStyle);
             if (GUILayout.Button("Found Settlement", campaignButtonStyle))
@@ -1064,7 +1076,7 @@ namespace Eldoria.WorldPrototype
             if (GUILayout.Button("Mine", campaignButtonStyle)) BuildIndustry("mine");
             if (GUILayout.Button("Market", campaignButtonStyle)) BuildIndustry("market");
             GUILayout.EndHorizontal();
-            GUILayout.Label("Industry only produces while you hold land in that province.", campaignMutedStyle);
+            GUILayout.Label("Orders enter the same settlement construction queue used by AI factions. Production begins after completion.", campaignMutedStyle);
             GUILayout.Label("CAMPAIGN SAVE", campaignSectionStyle);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Save World", campaignButtonStyle))
