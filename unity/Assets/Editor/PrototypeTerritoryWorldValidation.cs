@@ -382,10 +382,10 @@ namespace Eldoria.Editor
             bool constructionWorldRestored = constructionWorld.Restore(world.width, world.height,
                 world.seed, world.turn, new List<string>(world.factionIds), world.CreateSaveCopy(),
                 world.CreateEliminatedFactionSaveCopy());
-            PrototypeTerritoryTile constructionSite;
+            PrototypeTerritoryTile constructionSite = null;
             bool constructionSiteFound = constructionWorldRestored &&
                 constructionWorld.TryFindFacilityConstructionSite("PLAYER", 0, out constructionSite);
-            if (!constructionSiteFound) constructionSite = null;
+            if (constructionSiteFound) constructionSite.constructionQueue.Clear();
             var constructionTreasury = new PrototypeResourceBundle {
                 wood=19, stone=0, iron=0, food=0, gold=15
             };
