@@ -292,6 +292,56 @@ namespace Eldoria.Editor
             Check(ai.Nations[0].lastDecision != "Founding administration",
                 "AI records an executed strategic decision");
 
+            var foodSecurityHierarchy = new PrototypeFactionHierarchy();
+            foodSecurityHierarchy.CreateStartingFactions(50);
+            var foodSecurityAi = new PrototypeAiNationSimulation();
+            foodSecurityAi.Initialize(foodSecurityHierarchy);
+            PrototypeAiNationState foodSecurityNation = foodSecurityAi.Nations[0];
+            foodSecurityNation.food = 0;
+            foodSecurityNation.wood = 100;
+            foodSecurityNation.gold = 100;
+            var foodSecurityTerritory = new PrototypeTerritoryWorld();
+            var foodSecurityFactionIds = new List<string>();
+            for (int factionIndex = 0; factionIndex < foodSecurityHierarchy.Factions.Count; factionIndex++)
+                foodSecurityFactionIds.Add(foodSecurityHierarchy.Factions[factionIndex].factionId);
+            Check(foodSecurityTerritory.Generate(60, 60, 314159, foodSecurityFactionIds, land, terrain),
+                "Food security AI receives a deterministic territory fixture");
+            foodSecurityTerritory.turn = 1;
+            foodSecurityAi.AdvanceHour(foodSecurityTerritory, foodSecurityHierarchy, 1, 314159);
+            int queuedFoodFarms = 0;
+            PrototypeTerritoryTile foodSecuritySite = null;
+            for (int tileIndex = 0; tileIndex < foodSecurityTerritory.tiles.Count; tileIndex++)
+            {
+                PrototypeTerritoryTile tile = foodSecurityTerritory.tiles[tileIndex];
+                if (tile == null || tile.ownerFactionId != foodSecurityNation.factionId ||
+                    string.IsNullOrEmpty(tile.settlementId)) continue;
+                if (tile.constructionQueue != null)
+                    for (int orderIndex = 0; orderIndex < tile.constructionQueue.Count; orderIndex++)
+                        if (tile.constructionQueue[orderIndex] != null &&
+                            tile.constructionQueue[orderIndex].facilityType == 0)
+                        {
+                            queuedFoodFarms++;
+                            foodSecuritySite = tile;
+                        }
+            }
+            bool foodFarmQueued = foodSecurityTerritory.HasQueuedFacilityConstruction(
+                foodSecurityNation.factionId, 0);
+            foodSecurityAi.AdvanceHour(foodSecurityTerritory, foodSecurityHierarchy, 2, 314159);
+            int queuedFoodFarmsAfterSecondHour = 0;
+            for (int tileIndex = 0; tileIndex < foodSecurityTerritory.tiles.Count; tileIndex++)
+            {
+                PrototypeTerritoryTile tile = foodSecurityTerritory.tiles[tileIndex];
+                if (tile == null || tile.ownerFactionId != foodSecurityNation.factionId ||
+                    string.IsNullOrEmpty(tile.settlementId) || tile.constructionQueue == null) continue;
+                for (int orderIndex = 0; orderIndex < tile.constructionQueue.Count; orderIndex++)
+                    if (tile.constructionQueue[orderIndex] != null &&
+                        tile.constructionQueue[orderIndex].facilityType == 0)
+                        queuedFoodFarmsAfterSecondHour++;
+            }
+            Check(foodFarmQueued && queuedFoodFarms == 1 && queuedFoodFarmsAfterSecondHour == 1 &&
+                foodSecuritySite != null && foodSecuritySite.constructionQueue.Count == 1,
+                "Territory-backed AI food crisis queues exactly one farm and does not duplicate it on the next hourly decision");
+
             var settlementBuilder = new PrototypeTerritoryWorld();
             Check(settlementBuilder.Generate(60, 60, 271828, factionIds, land, terrain),
                 "Settlement construction uses the current configurable territory grid");
