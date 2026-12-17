@@ -1724,3 +1724,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The region system now exposes region identity/bounds, occupation state, population/prosperity, hourly production, garrison strength, ownership distribution, settlement IDs, and faction control summaries as query foundations for later UI and administration work.
 - This completes the requested Foundation 650 milestone. Dedicated visual region panels, region governor appointments, regional tax policy, rebellion and vassal diplomacy integration remain subsequent gameplay work.
 - Static source checks only; Unity compilation and All Campaign Check remain pending.
+
+## Foundation 651–655 — faction diplomatic relationship records
+
+- Added per-faction bilateral-target relationship records with opinion (-100 to 100), trust (0 to 100), and grievance (0 to 100).
+- Added bounded relationship read/write APIs. Relationships are directional records: changing A's view of B does not silently overwrite B's view of A.
+- Added deep-copy handling to faction save snapshots and restore clones; older saves with no relationship list are treated as empty.
+- Added integrity and restore validation for invalid targets, self-relations, duplicate target IDs, and out-of-range values.
+- These values are data foundations only. No automatic war, alliance, rebellion, or vassal acceptance modifiers have been introduced.
+- Static source inspection only; Unity compilation and All Campaign Check remain pending.
