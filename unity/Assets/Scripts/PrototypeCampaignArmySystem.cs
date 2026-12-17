@@ -440,9 +440,10 @@ namespace Eldoria
                     war.attackerId, war.defenderId, currentTurn, territory.seed, out attackerDispatches);
                 PrototypeForce defenderSupport = PrepareVassalStrike(hierarchy, nations, wars,
                     war.defenderId, war.attackerId, currentTurn, territory.seed, out defenderDispatches);
-                int attackingPower = attacker.MilitaryStrength + GetForceStrength(attackerSupport);
-                int defendingPower = defender.MilitaryStrength + GetForceStrength(defenderSupport) +
-                    battleTile.garrisonSpearmen + battleTile.garrisonArchers;
+                int attackingPower = SaturatingAdd(attacker.MilitaryStrength, GetForceStrength(attackerSupport));
+                int defendingPower = SaturatingAdd(
+                    SaturatingAdd(defender.MilitaryStrength, GetForceStrength(defenderSupport)),
+                    GetGarrisonStrength(battleTile));
                 bool hasAttackingSiege = attacker.rams + attacker.catapults +
                     attackerSupport.ram + attackerSupport.catapult > 0;
                 bool severelyOutmatched = attackingPower < 40 &&
@@ -479,7 +480,7 @@ namespace Eldoria
                     hierarchy, combat.attackerLoss);
                 int defenderVassalCasualties = ApplyVassalStrikeLosses(defenderDispatches, nations,
                     hierarchy, combat.defenderLoss);
-                int garrisonBefore = battleTile.garrisonSpearmen + battleTile.garrisonArchers;
+                int garrisonBefore = GetGarrisonStrength(battleTile);
                 battleTile.garrisonSpearmen = PrototypeMathf.FloorToInt(
                     battleTile.garrisonSpearmen * (1f - combat.defenderLoss));
                 battleTile.garrisonArchers = PrototypeMathf.FloorToInt(
@@ -491,11 +492,12 @@ namespace Eldoria
                 battleTile.buildingLevel = PrototypeMathf.Max(0, battleTile.buildingLevel -
                     combat.buildingDamage - siegeBuildingDamage);
                 battleTile.loyalty = PrototypeMathf.Clamp(battleTile.loyalty + combat.loyaltyDelta, 0, 100);
-                int attackerSurvivors = attacker.MilitaryStrength +
-                    GetDispatchSurvivorStrength(attackerDispatches, combat.attackerLoss);
-                int defenderSurvivors = defender.MilitaryStrength +
-                    GetDispatchSurvivorStrength(defenderDispatches, combat.defenderLoss) +
-                    battleTile.garrisonSpearmen + battleTile.garrisonArchers;
+                int attackerSurvivors = SaturatingAdd(attacker.MilitaryStrength,
+                    GetDispatchSurvivorStrength(attackerDispatches, combat.attackerLoss));
+                int defenderSurvivors = SaturatingAdd(
+                    SaturatingAdd(defender.MilitaryStrength,
+                        GetDispatchSurvivorStrength(defenderDispatches, combat.defenderLoss)),
+                    GetGarrisonStrength(battleTile));
 
                 var result = new PrototypeCampaignBattleResult {
                     attackerId=war.attackerId, defenderId=war.defenderId, winner=combat.winner,
@@ -508,7 +510,7 @@ namespace Eldoria
                         GetDispatchFactionIds(defenderDispatches),
                     garrisonCasualties=PrototypeMathf.Max(0, garrisonBefore -
                         battleTile.garrisonSpearmen - battleTile.garrisonArchers),
-                    garrisonSurvivors=battleTile.garrisonSpearmen + battleTile.garrisonArchers,
+                    garrisonSurvivors=GetGarrisonStrength(battleTile),
                     siegeWallDamage=siegeWallDamage, siegeBuildingDamage=siegeBuildingDamage,
                     capturedX=-1, capturedZ=-1
                 };
@@ -1281,15 +1283,21 @@ namespace Eldoria
         private static int GetForceStrength(PrototypeForce force)
         {
             if (force == null) return 0;
-            return force.spearman + force.archer + force.cavalry * 2 +
-                force.ram * 2 + force.catapult * 3;
+            long total = (long)Math.Max(0, force.spearman) + Math.Max(0, force.archer) +
+                (long)Math.Max(0, force.cavalry) * 2L +
+                (long)Math.Max(0, force.ram) * 2L +
+                (long)Math.Max(0, force.catapult) * 3L;
+            return total > int.MaxValue ? int.MaxValue : (int)total;
         }
 
         private static void AddForce(PrototypeForce target, PrototypeForce extra)
         {
             if (target == null || extra == null) return;
-            target.spearman += extra.spearman; target.archer += extra.archer;
-            target.cavalry += extra.cavalry; target.ram += extra.ram; target.catapult += extra.catapult;
+            target.spearman = SaturatingAdd(Math.Max(0, target.spearman), Math.Max(0, extra.spearman));
+            target.archer = SaturatingAdd(Math.Max(0, target.archer), Math.Max(0, extra.archer));
+            target.cavalry = SaturatingAdd(Math.Max(0, target.cavalry), Math.Max(0, extra.cavalry));
+            target.ram = SaturatingAdd(Math.Max(0, target.ram), Math.Max(0, extra.ram));
+            target.catapult = SaturatingAdd(Math.Max(0, target.catapult), Math.Max(0, extra.catapult));
         }
 
         private static int GetDispatchFoodCost(List<PrototypeVassalDispatchRecord> dispatches)
@@ -1297,7 +1305,8 @@ namespace Eldoria
             int total = 0;
             if (dispatches == null) return total;
             for (int i = 0; i < dispatches.Count; i++)
-                if (dispatches[i] != null) total += PrototypeMathf.Max(0, dispatches[i].foodCost);
+                if (dispatches[i] != null)
+                    total = SaturatingAdd(total, PrototypeMathf.Max(0, dispatches[i].foodCost));
             return total;
         }
 
@@ -1364,11 +1373,14 @@ namespace Eldoria
                 PrototypeVassalDispatchRecord d = dispatches[i];
                 if (d == null) continue;
                 int[] losses = CalculateVassalDispatchLosses(d, lossRatio);
-                total += PrototypeMathf.Max(0, d.spearmen - losses[0]);
-                total += PrototypeMathf.Max(0, d.archers - losses[1]);
-                total += PrototypeMathf.Max(0, d.cavalry - losses[2]) * 2;
-                total += PrototypeMathf.Max(0, d.rams - losses[3]) * 2;
-                total += PrototypeMathf.Max(0, d.catapults - losses[4]) * 3;
+                total = SaturatingAdd(total, PrototypeMathf.Max(0, d.spearmen - losses[0]));
+                total = SaturatingAdd(total, PrototypeMathf.Max(0, d.archers - losses[1]));
+                total = SaturatingAdd(total, SaturatingMultiply(
+                    PrototypeMathf.Max(0, d.cavalry - losses[2]), 2));
+                total = SaturatingAdd(total, SaturatingMultiply(
+                    PrototypeMathf.Max(0, d.rams - losses[3]), 2));
+                total = SaturatingAdd(total, SaturatingMultiply(
+                    PrototypeMathf.Max(0, d.catapults - losses[4]), 3));
             }
             return total;
         }
@@ -1386,6 +1398,28 @@ namespace Eldoria
                 spearman=state.spearmen, archer=state.archers, cavalry=state.cavalry,
                 ram=state.rams, catapult=state.catapults
             };
+        }
+
+        private static int GetGarrisonStrength(PrototypeTerritoryTile tile)
+        {
+            if (tile == null) return 0;
+            return SaturatingAdd(Math.Max(0, tile.garrisonSpearmen),
+                Math.Max(0, tile.garrisonArchers));
+        }
+
+        private static int SaturatingAdd(int left, int right)
+        {
+            long total = (long)left + right;
+            if (total > int.MaxValue) return int.MaxValue;
+            if (total < int.MinValue) return int.MinValue;
+            return (int)total;
+        }
+
+        private static int SaturatingMultiply(int value, int multiplier)
+        {
+            long total = (long)value * multiplier;
+            return total > int.MaxValue ? int.MaxValue :
+                total < int.MinValue ? int.MinValue : (int)total;
         }
 
         private static void ApplyLoss(PrototypeAiNationState state, float ratio)
