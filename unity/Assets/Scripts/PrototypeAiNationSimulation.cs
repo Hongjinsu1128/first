@@ -781,7 +781,7 @@ n.farms = SaturatingResourceAdd(n.farms, 1);
                     }
                     PrototypeTerritoryTile defenseSite;
                     int defenseWood, defenseStone, defenseIron, defenseGold;
-                    if (territoryWorld != null && n.wood >= 30 && n.stone >= 25 && n.iron >= 4 && n.gold >= 20 &&
+                    if (territoryWorld != null &&
                         territoryWorld.TryUpgradeSettlementDefense(n.factionId, true,
                             n.wood, n.stone, n.iron, n.gold, out defenseSite,
                             out defenseWood, out defenseStone, out defenseIron, out defenseGold))
@@ -791,7 +791,7 @@ n.farms = SaturatingResourceAdd(n.farms, 1);
                         return "Fortified " + (defenseSite.isCapital ? "the capital" : "a settlement") +
                             " at " + defenseSite.x + ", " + defenseSite.z + ".";
                     }
-                    if (territoryWorld != null && n.wood >= 40 && n.stone >= 20 && n.iron >= 8 && n.gold >= 20 &&
+                    if (territoryWorld != null &&
                         territoryWorld.TryUpgradeSettlementDefense(n.factionId, false,
                             n.wood, n.stone, n.iron, n.gold, out defenseSite,
                             out defenseWood, out defenseStone, out defenseIron, out defenseGold))
