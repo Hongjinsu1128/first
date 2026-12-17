@@ -237,11 +237,19 @@ namespace Eldoria.WorldPrototype
                 "GARRISON  S " + Mathf.Max(0, spearmen) + "  A " + Mathf.Max(0, archers) +
                 " / " + capacity + "  |  upkeep " + (Mathf.Max(0, spearmen) + Mathf.Max(0, archers)) + "/h", bodyStyle);
             GUI.enabled = spearmen >= 0 && world.CanRecruitSelectedGarrison(false);
-            if (GUI.Button(new Rect(left + 270f, garrisonTop, 180f, 34f), "Recruit Spearmen +4", buttonStyle))
-                feedback = world.TryRecruitSelectedGarrison(false) ? "Four spearmen recruited." : "Recruitment unavailable.";
+            if (GUI.Button(new Rect(left + 270f, garrisonTop, 180f, 34f), "Recruit Spearmen +" + world.GetSelectedGarrisonRecruitmentAmount(false), buttonStyle))
+            {
+                int recruited;
+                feedback = world.TryRecruitSelectedGarrison(false, out recruited)
+                    ? recruited + " spearmen recruited." : "Recruitment unavailable.";
+            }
             GUI.enabled = archers >= 0 && world.CanRecruitSelectedGarrison(true);
-            if (GUI.Button(new Rect(left + 458f, garrisonTop, 180f, 34f), "Recruit Archers +3", buttonStyle))
-                feedback = world.TryRecruitSelectedGarrison(true) ? "Three archers recruited." : "Recruitment unavailable.";
+            if (GUI.Button(new Rect(left + 458f, garrisonTop, 180f, 34f), "Recruit Archers +" + world.GetSelectedGarrisonRecruitmentAmount(true), buttonStyle))
+            {
+                int recruited;
+                feedback = world.TryRecruitSelectedGarrison(true, out recruited)
+                    ? recruited + " archers recruited." : "Recruitment unavailable.";
+            }
             GUI.enabled = true;
             GUI.Label(new Rect(left + 14f, garrisonTop + 34f, panelWidth - 28f, 22f),
                 feedback + "  " + stateHint, bodyStyle);
