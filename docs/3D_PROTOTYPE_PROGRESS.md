@@ -1952,14 +1952,6 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The new region and faction directory APIs are read-only and preserve existing ownership, economy, construction, diplomacy, save, and player/AI rules.
 - Static source inspection is required before editor verification; Unity compilation and the full All Campaign Check remain pending in Unity 6000.6.12f1.
 
-## Foundation 951–960 — Settlement aggregate and directory consistency
-
-- Unified faction settlement summary eligibility with the same owned-settlement predicate used by settlement directory snapshots.
-- Strengthened the editor validation with an independent scan of authoritative territory tiles, requiring both the directory and faction summary counts to reconcile to that count.
-- Corrected the diagnostic payload to report faction-wide summary count separately from the region-scoped summary count; the prior message mislabeled the region count as the faction count.
-- No settlement ownership, growth, production, construction, diplomacy, or save rules were changed.
-- Static source inspection only. Unity compilation and the full All Campaign Check must be rerun in Unity 6000.6.12f1.
-
 ## Foundation 901–950 — Regional expansion frontier intelligence
 
 ### 901–910 — Reachable unclaimed region query
@@ -1985,4 +1977,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 ### 941–950 — Milestone closeout
 - Re-fetched exact development-branch files before each update; changes are committed only to `feat/fantasy-manhwa-3d-foundation`.
 - Static source inspection only. Unity compilation and the full All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## Foundation 951–960 — Settlement aggregate and directory consistency
+
+- Unified faction settlement summary eligibility with the same owned-settlement predicate used by settlement directory snapshots.
+- Strengthened the editor validation with an independent scan of authoritative territory tiles, requiring both the directory and faction summary counts to reconcile to that count.
+- Corrected the diagnostic payload to report faction-wide summary count separately from the region-scoped summary count; the prior message mislabeled the region count as the faction count.
+- No settlement ownership, growth, production, construction, diplomacy, or save rules were changed.
+- Static source inspection only. Unity compilation and the full All Campaign Check must be rerun in Unity 6000.6.12f1.
 
