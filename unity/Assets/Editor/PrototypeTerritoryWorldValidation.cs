@@ -466,6 +466,25 @@ namespace Eldoria.Editor
                 regionProbe.GetRegionHourlyProduction("PLAYER", -1).wood == 0 &&
                 regionProbe.GetRegionGarrisonStrength("PLAYER", 9).Total == 0,
                 "Regional production and garrison summaries partition faction totals without changing campaign rates");
+            PrototypeTerritoryTile playerCapitalForEconomy = FindCapital(regionProbe, "PLAYER");
+            PrototypeResourceBundle capitalHourlyProduction = playerCapitalForEconomy == null
+                ? new PrototypeResourceBundle()
+                : regionProbe.GetSettlementHourlyProduction("PLAYER",
+                    playerCapitalForEconomy.x, playerCapitalForEconomy.z);
+            PrototypeResourceBundle unauthorizedSettlementProduction = playerCapitalForEconomy == null
+                ? new PrototypeResourceBundle()
+                : regionProbe.GetSettlementHourlyProduction("AI_001",
+                    playerCapitalForEconomy.x, playerCapitalForEconomy.z);
+            Check(playerCapitalForEconomy != null && capitalHourlyProduction != null &&
+                capitalHourlyProduction.food > 0 && capitalHourlyProduction.gold > 0 &&
+                capitalHourlyProduction.food >= playerCapitalForEconomy.farmLevel * 2 +
+                    playerCapitalForEconomy.pastureLevel &&
+                capitalHourlyProduction.wood >= playerCapitalForEconomy.lumberyardLevel * 2 &&
+                capitalHourlyProduction.stone >= playerCapitalForEconomy.quarryLevel &&
+                capitalHourlyProduction.iron >= playerCapitalForEconomy.mineLevel &&
+                capitalHourlyProduction.gold >= playerCapitalForEconomy.marketLevel * 2 &&
+                unauthorizedSettlementProduction.food == 0 && unauthorizedSettlementProduction.gold == 0,
+                "Settlement-level production query exposes local facility yields only to its owning faction");
             if (firstRegionTile != null) firstRegionTile.ownerFactionId = "AI_001";
             PrototypeTerritoryRegionStatus dividedRegion = regionProbeRestored
                 ? regionProbe.GetRegionStatus(0) : null;
