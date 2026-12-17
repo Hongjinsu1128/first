@@ -458,18 +458,26 @@ namespace Eldoria.Editor
             if (firstRegionTile != null) firstRegionTile.ownerFactionId = "AI_001";
             PrototypeTerritoryRegionStatus dividedRegion = regionProbeRestored
                 ? regionProbe.GetRegionStatus(0) : null;
-            Check(dividedRegion != null && dividedRegion.isContested &&
-                string.IsNullOrEmpty(dividedRegion.controllerFactionId) &&
-                dividedRegion.occupationPercent == 100 &&
-                regionProbe.GetFactionRegionOccupationPercent("AI_001", 0) > 0 &&
-                !regionProbe.IsRegionGovernedBy("PLAYER", 0) &&
-                regionProbe.CountContestedRegions() >= 1 && dividedRegion.distinctOwnerCount == 2 &&
-                dividedRegion.controlState == PrototypeRegionControlState.Contested &&
-                dividedRegion.minimumLoyalty >= 0 && dividedRegion.maximumLoyalty <= 100 &&
-                dividedRegion.minimumLoyalty <= dividedRegion.averageLoyalty &&
-                dividedRegion.averageLoyalty <= dividedRegion.maximumLoyalty &&
+            Check(dividedRegion != null && dividedRegion.isContested,
+                "Contested region status is true when two owners hold land in the same region");
+            Check(dividedRegion != null && string.IsNullOrEmpty(dividedRegion.controllerFactionId),
+                "Contested region has no single controller faction");
+            Check(dividedRegion != null && dividedRegion.occupationPercent == 100,
+                "Contested region occupation includes land held by all owners");
+            Check(regionProbe.GetFactionRegionOccupationPercent("AI_001", 0) > 0 &&
                 regionProbe.CountFactionOwnedLandTilesInRegion("AI_001", 0) == 1,
-                "A region with multiple sovereign owners is contested and exposes ownership and loyalty distribution");
+                "Secondary faction ownership is included in regional occupation queries");
+            Check(!regionProbe.IsRegionGovernedBy("PLAYER", 0),
+                "A contested region is not considered governed by one faction");
+            Check(regionProbe.CountContestedRegions() >= 1 && dividedRegion != null &&
+                dividedRegion.distinctOwnerCount == 2 &&
+                dividedRegion.controlState == PrototypeRegionControlState.Contested,
+                "Contested region count and distinct owner state agree");
+            Check(dividedRegion != null && dividedRegion.minimumLoyalty >= 0 &&
+                dividedRegion.maximumLoyalty <= 100 &&
+                dividedRegion.minimumLoyalty <= dividedRegion.averageLoyalty &&
+                dividedRegion.averageLoyalty <= dividedRegion.maximumLoyalty,
+                "Contested region exposes a valid loyalty distribution");
             List<PrototypeTerritoryRegionStatus> allRegionStatuses = regionProbe.GetAllRegionStatuses();
             List<PrototypeRegionFactionControl> regionFactionControls = regionProbe.GetRegionFactionControls(0);
             List<string> playerRegionSettlementIds = regionProbe.GetFactionSettlementIdsInRegion("PLAYER", 0);
