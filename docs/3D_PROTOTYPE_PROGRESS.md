@@ -1640,3 +1640,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Territory restore validates queue size, settlement ownership context, facility range, target level progression, and positive remaining work.
 - This foundation adds the persistent data contract only. Enqueue commands, resource reservation, campaign-hour advancement, completion effects, AI use, and player UI are not yet implemented.
 - Static source inspection only; Unity compilation, save migration round-trip, and gameplay validation remain pending.
+
+## Foundation 612 — campaign-hour construction progression
+
+- Added settlement facility construction enqueue validation for owned settlements, supported facility types, positive work duration, and queue capacity.
+- Orders target the next facility level in sequence, including multiple queued levels of the same facility.
+- Added deterministic hourly work progression. Only the first order at each settlement advances; completed work updates the facility level, settlement development, and prosperity.
+- Integrated one work-hour per campaign-hour into the existing fixed campaign tick and records a completion event. The completed facility is available to the subsequent hourly production calculation.
+- Resource reservation/cost payment and player/AI command adapters are not yet connected; orders currently enter through the domain API. Those are the next implementation tasks.
+- Static source inspection only; Unity compilation and in-game clock/save/load verification remain pending.
