@@ -51,8 +51,10 @@ namespace Eldoria.WorldPrototype
         private int selectedTerritoryX = -1;
         private int selectedTerritoryZ = -1;
         private string selectedTerritorySummary = "Click any land tile to inspect its realm and holdings.";
-        private readonly string[] prototypeRegionOwners = new string[9];
-        private readonly PrototypeRegionEconomy[] regionEconomies = new PrototypeRegionEconomy[9];
+        // Legacy settlement/economy overlay remains a fixed 3x3 save schema; campaign territory is stored separately.
+        private const int LegacyPrototypeRegionCount = 9;
+        private readonly string[] prototypeRegionOwners = new string[LegacyPrototypeRegionCount];
+        private readonly PrototypeRegionEconomy[] regionEconomies = new PrototypeRegionEconomy[LegacyPrototypeRegionCount];
         private readonly float[] fractionalProduction = new float[5];
         private const string PrototypeSaveKey = "ELDORIA_PROTOTYPE_SAVE_V1";
         private float economyHourTimer;
@@ -1664,8 +1666,8 @@ namespace Eldoria.WorldPrototype
             if (territoryWorld == null || factionHierarchy == null ||
                 aiNationSimulation == null || warSystem == null || diplomacySystem == null ||
                 campaignArmySystem == null || campaignEndgame == null ||
-                army == null || regionEconomies == null || regionEconomies.Length != 9 ||
-                prototypeRegionOwners == null || prototypeRegionOwners.Length != 9 ||
+                army == null || regionEconomies == null || regionEconomies.Length != LegacyPrototypeRegionCount ||
+                prototypeRegionOwners == null || prototypeRegionOwners.Length != LegacyPrototypeRegionCount ||
                 fractionalProduction == null || fractionalProduction.Length != 5 ||
                 campaignChronicle == null || !TerritoryRosterMatchesHierarchy() ||
                 !IsValidCampaignEndgameState(campaignEndgame, territoryWorld == null ? 0 : territoryWorld.turn))
@@ -1696,11 +1698,11 @@ namespace Eldoria.WorldPrototype
                 iron = ironStock,
                 food = foodStock,
                 gold = goldStock,
-                farmLevels = new int[9],
-                lumberLevels = new int[9],
-                quarryLevels = new int[9],
-                mineLevels = new int[9],
-                marketLevels = new int[9],
+                farmLevels = new int[LegacyPrototypeRegionCount],
+                lumberLevels = new int[LegacyPrototypeRegionCount],
+                quarryLevels = new int[LegacyPrototypeRegionCount],
+                mineLevels = new int[LegacyPrototypeRegionCount],
+                marketLevels = new int[LegacyPrototypeRegionCount],
                 factions = factionHierarchy == null ? null : factionHierarchy.CreateSaveCopy(),
                 aiNations = aiNationSimulation == null ? null : aiNationSimulation.CreateSaveCopy(),
                 worldMapSize = mapSize, worldCellSize = cellSize, worldHeightScale = heightScale,
@@ -1786,12 +1788,8 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
 
-            if (save == null || save.saveVersion > 5 || save.owners == null || save.owners.Length != 9 ||
-                save.farmLevels == null || save.farmLevels.Length != 9 ||
-                save.lumberLevels == null || save.lumberLevels.Length != 9 ||
-                save.quarryLevels == null || save.quarryLevels.Length != 9 ||
-                save.mineLevels == null || save.mineLevels.Length != 9 ||
-                save.marketLevels == null || save.marketLevels.Length != 9 ||
+            if (save == null || save.saveVersion > 5 ||
+                !HasValidLegacyPrototypeRegionData(save) ||
                 !ValidatePrototypeSaveBeforeRestore(save))
             {
                 save = null;
@@ -1999,7 +1997,7 @@ namespace Eldoria.WorldPrototype
                 fractionalFoodUpkeep = save.fractionalFoodUpkeep;
             }
 
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < LegacyPrototypeRegionCount; i++)
             {
                 string owner = save.owners[i];
                 prototypeRegionOwners[i] = owner == "Player" || owner == "Hostile" ? owner : "Unclaimed";
@@ -2050,6 +2048,17 @@ namespace Eldoria.WorldPrototype
                 state.endTurn <= state.lastEvaluatedTurn;
         }
 
+        private static bool HasValidLegacyPrototypeRegionData(PrototypeWorldSaveData save)
+        {
+            return save != null &&
+                save.owners != null && save.owners.Length == LegacyPrototypeRegionCount &&
+                save.farmLevels != null && save.farmLevels.Length == LegacyPrototypeRegionCount &&
+                save.lumberLevels != null && save.lumberLevels.Length == LegacyPrototypeRegionCount &&
+                save.quarryLevels != null && save.quarryLevels.Length == LegacyPrototypeRegionCount &&
+                save.mineLevels != null && save.mineLevels.Length == LegacyPrototypeRegionCount &&
+                save.marketLevels != null && save.marketLevels.Length == LegacyPrototypeRegionCount;
+        }
+
         private bool ValidatePrototypeSaveBeforeRestore(PrototypeWorldSaveData save)
         {
             if (save == null || save.saveVersion < 0 || save.saveVersion > 5) return false;
@@ -2065,14 +2074,8 @@ namespace Eldoria.WorldPrototype
                  save.worldSeed < 0 || save.worldSeed > 99999 || save.worldTreeCount < 0 ||
                  save.startingFactionCount < 45 || save.startingFactionCount > 54))
                 return false;
-            if (save.owners == null || save.owners.Length != 9 ||
-                save.farmLevels == null || save.farmLevels.Length != 9 ||
-                save.lumberLevels == null || save.lumberLevels.Length != 9 ||
-                save.quarryLevels == null || save.quarryLevels.Length != 9 ||
-                save.mineLevels == null || save.mineLevels.Length != 9 ||
-                save.marketLevels == null || save.marketLevels.Length != 9)
-                return false;
-            for (int i = 0; i < 9; i++)
+            if (!HasValidLegacyPrototypeRegionData(save)) return false;
+            for (int i = 0; i < LegacyPrototypeRegionCount; i++)
                 if ((save.owners[i] != "Player" && save.owners[i] != "Hostile" &&
                      save.owners[i] != "Unclaimed") || save.farmLevels[i] < 0 ||
                     save.lumberLevels[i] < 0 || save.quarryLevels[i] < 0 ||
