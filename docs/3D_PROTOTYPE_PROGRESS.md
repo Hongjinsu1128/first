@@ -1614,3 +1614,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Centralized AI battle casualty application through a safe remaining-unit calculation; invalid ratios are neutralized and negative rosters cannot become negative survivors.
 - Added an extreme-input campaign validation using maximum unit rosters and maximum siege levels; casualty ratios must remain finite and within the valid 0–1 range.
 - Existing valid combat balance weights and casualty rules are unchanged. Static source checks only; Unity compilation and the full campaign validation still require Editor confirmation.
+
+
+## Foundations 601–605 — saturated campaign battle result accounting
+
+- Prevented garrison unit counts from overflowing when they are merged into the defending campaign force; malformed negative garrison values contribute zero.
+- Reused the normalized garrison-strength calculation when deciding whether a tile has active defenders, avoiding an unchecked two-unit sum.
+- Saturated combined supporting-vassal counts, dispatched food totals, and casualty totals before storing them in the battle result.
+- Exposed the deterministic saturated integer-add helper for direct boundary validation without changing combat balance values.
+- Added campaign army assertions for ordinary sums, positive overflow saturation, and negative underflow saturation. Unity compilation and execution remain pending Editor confirmation.
