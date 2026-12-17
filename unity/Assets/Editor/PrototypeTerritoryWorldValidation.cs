@@ -152,6 +152,17 @@ namespace Eldoria.Editor
             Check(startingYield.food >= 4 && startingYield.gold >= 2 &&
                 startingYield.wood + startingYield.stone + startingYield.iron > 0,
                 "Capital, town, and owned terrain provide recurring food, gold, and material income");
+            PrototypeTerritoryTile productionProbe = FindCapital(world, "AI_001");
+            int savedProductionSpecialization = productionProbe == null ? -1 : productionProbe.settlementSpecialization;
+            if (productionProbe != null) productionProbe.settlementSpecialization = -1;
+            PrototypeResourceBundle inferredSpecializationYield = world.GetHourlyProduction("AI_001");
+            Check(productionProbe != null && inferredSpecializationYield != null &&
+                productionProbe.settlementSpecialization == -1 &&
+                inferredSpecializationYield.food + inferredSpecializationYield.wood +
+                inferredSpecializationYield.stone + inferredSpecializationYield.iron +
+                inferredSpecializationYield.gold > 0,
+                "Hourly production infers missing settlement specialization without mutating saved world state");
+            if (productionProbe != null) productionProbe.settlementSpecialization = savedProductionSpecialization;
             PrototypeTerritoryTile overflowProbe = FindCapital(world, "AI_001");
             int savedSpearmen = overflowProbe.garrisonSpearmen, savedArchers = overflowProbe.garrisonArchers;
             int savedWalls = overflowProbe.wallLevel, savedWorks = overflowProbe.buildingLevel;
