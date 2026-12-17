@@ -36,6 +36,7 @@ namespace Eldoria
         {
             nations.Clear();
             if (hierarchy == null) return;
+            int aiIndex = 0;
             for (int i = 0; i < hierarchy.Factions.Count; i++)
             {
                 PrototypeFaction faction = hierarchy.Factions[i];
@@ -48,9 +49,10 @@ namespace Eldoria
                     iron = startingResources.iron,
                     food = startingResources.food,
                     gold = startingResources.gold,
-                    spearmen = 6,
-                    archers = 4
+                    spearmen = 6 + (aiIndex % 4) * 2,
+                    archers = 4 + (aiIndex % 3) * 2
                 });
+                aiIndex++;
             }
         }
 
