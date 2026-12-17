@@ -10,6 +10,8 @@ namespace Eldoria.Editor
         [MenuItem("Eldoria/Validation/Run AI Nation Administration Checks")]
         public static void Run()
         {
+            Check(Shader.Find("Eldoria/Manhwa Vertex Terrain") != null,
+                "Manhwa terrain shader is discoverable and compiled by the active Unity project");
             var commandTreasury = new PrototypeResourceBundle {
                 wood = 20, iron = 10, food = 60, gold = 30
             };
