@@ -46,6 +46,19 @@ namespace Eldoria
         public string imperialHeirloomOwnerFactionId;
     }
 
+    [Serializable]
+    public sealed class PrototypeTerritoryRegionStatus
+    {
+        public int regionIndex;
+        public int totalLandTiles;
+        public int controlledLandTiles;
+        public int settlementCount;
+        public int averageLoyalty;
+        public string controllerFactionId;
+        public bool isContested;
+        public int occupationPercent;
+    }
+
     /// <summary>
     /// Configurable-resolution ownership grid sampled from the actual Unity continent.
     /// It is the authoritative territory layer; visual meshes remain projections.
@@ -1599,6 +1612,78 @@ namespace Eldoria
             return tile != null && tile.isLand && tile.ownerFactionId == ownerFactionId &&
                 !string.IsNullOrEmpty(adjacentFactionId) &&
                 CountOwnedCardinalNeighbors(x, z, adjacentFactionId) > 0;
+        }
+
+        public const int StrategicRegionCount = 9;
+
+        public int GetRegionIndex(int x, int z)
+        {
+            if (x < 0 || z < 0 || x >= width || z >= height || width <= 0 || height <= 0) return -1;
+            int regionX = PrototypeMathf.Min(2, x * 3 / width);
+            int regionZ = PrototypeMathf.Min(2, z * 3 / height);
+            return regionZ * 3 + regionX;
+        }
+
+        public PrototypeTerritoryRegionStatus GetRegionStatus(int regionIndex)
+        {
+            if (regionIndex < 0 || regionIndex >= StrategicRegionCount || tiles == null) return null;
+            var status = new PrototypeTerritoryRegionStatus { regionIndex = regionIndex };
+            var ownerCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+            int loyaltyTotal = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || !tile.isLand || GetRegionIndex(tile.x, tile.z) != regionIndex) continue;
+                status.totalLandTiles++;
+                if (!string.IsNullOrEmpty(tile.settlementId)) status.settlementCount++;
+                loyaltyTotal += PrototypeMathf.Clamp(tile.loyalty, 0, 100);
+                if (string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                int count;
+                ownerCounts.TryGetValue(tile.ownerFactionId, out count);
+                ownerCounts[tile.ownerFactionId] = count + 1;
+            }
+            status.averageLoyalty = status.totalLandTiles == 0 ? 0 : loyaltyTotal / status.totalLandTiles;
+            status.isContested = ownerCounts.Count > 1;
+            if (ownerCounts.Count == 1)
+            {
+                foreach (KeyValuePair<string, int> pair in ownerCounts)
+                {
+                    status.controllerFactionId = pair.Key;
+                    status.controlledLandTiles = pair.Value;
+                    break;
+                }
+            }
+            else if (ownerCounts.Count > 1)
+            {
+                foreach (KeyValuePair<string, int> pair in ownerCounts)
+                    status.controlledLandTiles += pair.Value;
+            }
+            status.occupationPercent = status.totalLandTiles == 0 ? 0 :
+                status.controlledLandTiles * 100 / status.totalLandTiles;
+            return status;
+        }
+
+        public int GetFactionRegionOccupationPercent(string factionId, int regionIndex)
+        {
+            if (string.IsNullOrEmpty(factionId) || regionIndex < 0 ||
+                regionIndex >= StrategicRegionCount || tiles == null) return 0;
+            int total = 0, controlled = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || !tile.isLand || GetRegionIndex(tile.x, tile.z) != regionIndex) continue;
+                total++;
+                if (tile.ownerFactionId == factionId) controlled++;
+            }
+            return total == 0 ? 0 : controlled * 100 / total;
+        }
+
+        public bool IsRegionGovernedBy(string factionId, int regionIndex)
+        {
+            if (string.IsNullOrEmpty(factionId)) return false;
+            PrototypeTerritoryRegionStatus status = GetRegionStatus(regionIndex);
+            return status != null && status.totalLandTiles > 0 &&
+                status.controllerFactionId == factionId && status.occupationPercent == 100;
         }
 
         public int CountOwnedTilesInRegion(string factionId, int regionIndex)
