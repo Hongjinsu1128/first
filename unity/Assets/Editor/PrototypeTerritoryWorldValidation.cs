@@ -444,8 +444,6 @@ namespace Eldoria.Editor
             {
                 PrototypeTerritoryTile ownedTile = regionProbe.tiles[tileIndex];
                 if (ownedTile == null || ownedTile.ownerFactionId != "PLAYER") continue;
-                regionalSpearmen -= 0;
-                regionalArchers -= 0;
                 fullFactionGarrison.spearmen += PrototypeMathf.Max(0, ownedTile.garrisonSpearmen);
                 fullFactionGarrison.archers += PrototypeMathf.Max(0, ownedTile.garrisonArchers);
             }
