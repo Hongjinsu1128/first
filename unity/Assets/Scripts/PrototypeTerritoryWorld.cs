@@ -1927,22 +1927,26 @@ namespace Eldoria
                     ownedTile.ownerFactionId != factionId) continue;
 
                 int x = ownedTile.x, z = ownedTile.z;
-                int[] neighborX = { x - 1, x + 1, x, x };
-                int[] neighborZ = { z, z, z - 1, z + 1 };
-                for (int n = 0; n < neighborX.Length; n++)
-                {
-                    PrototypeTerritoryTile neighbor = GetTile(neighborX[n], neighborZ[n]);
-                    if (neighbor == null || !neighbor.isLand ||
-                        !string.IsNullOrEmpty(neighbor.ownerFactionId)) continue;
-                    int regionIndex = GetRegionIndex(neighbor.x, neighbor.z);
-                    if (regionIndex >= 0 && regionIndex < StrategicRegionCount)
-                        reachableRegions[regionIndex] = true;
-                }
+                MarkUnclaimedFrontierRegion(factionId, x - 1, z, reachableRegions);
+                MarkUnclaimedFrontierRegion(factionId, x + 1, z, reachableRegions);
+                MarkUnclaimedFrontierRegion(factionId, x, z - 1, reachableRegions);
+                MarkUnclaimedFrontierRegion(factionId, x, z + 1, reachableRegions);
             }
 
             for (int regionIndex = 0; regionIndex < StrategicRegionCount; regionIndex++)
                 if (reachableRegions[regionIndex]) frontierRegions.Add(regionIndex);
             return frontierRegions;
+        }
+
+        private void MarkUnclaimedFrontierRegion(string factionId, int x, int z,
+            bool[] reachableRegions)
+        {
+            PrototypeTerritoryTile neighbor = GetTile(x, z);
+            if (neighbor == null || !neighbor.isLand ||
+                !string.IsNullOrEmpty(neighbor.ownerFactionId)) return;
+            int regionIndex = GetRegionIndex(neighbor.x, neighbor.z);
+            if (regionIndex >= 0 && regionIndex < StrategicRegionCount)
+                reachableRegions[regionIndex] = true;
         }
 
         private static readonly string[] StrategicRegionNames = {
