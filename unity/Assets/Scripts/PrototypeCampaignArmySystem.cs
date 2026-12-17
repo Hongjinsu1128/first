@@ -638,7 +638,7 @@ namespace Eldoria
                         PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * 2 +
                         (tile.isCapital ? 12 : 0);
                     int score = distance * 20 - strategicValue;
-                    if (score > bestScore ||
+                    if (score < bestScore ||
                         (score == bestScore && (z > targetZ ||
                          (z == targetZ && x >= targetX)))) continue;
                     bestScore = score;
