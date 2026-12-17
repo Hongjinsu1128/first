@@ -99,6 +99,14 @@ namespace Eldoria.Editor
             Check(overflowing.Total == int.MaxValue,
                 "Force totals saturate safely instead of overflowing into negative strength");
 
+            PrototypeAiNationState strategicState = new PrototypeAiNationState
+            {
+                spearmen = int.MaxValue, archers = int.MaxValue,
+                cavalry = int.MaxValue, rams = int.MaxValue, catapults = int.MaxValue
+            };
+            Check(strategicState.MilitaryStrength == int.MaxValue,
+                "AI strategic military strength also saturates at the integer boundary");
+
             PrototypeForce negative = new PrototypeForce
             {
                 spearman = -10, archer = -20, cavalry = -30, ram = -40, catapult = -50
