@@ -2476,16 +2476,27 @@ namespace Eldoria.WorldPrototype
             PrototypeRegionEconomy economy = regionEconomies[index];
             if (economy == null) { message = "Regional economy is not initialized."; return false; }
 
-            int woodCost = 0, stoneCost = 0, goldCost = 0;
+            int facilityType;
             switch (industry)
             {
-                case "farm": woodCost = 40; stoneCost = 10; goldCost = 25; break;
-                case "lumber": woodCost = 30; stoneCost = 10; goldCost = 20; break;
-                case "quarry": woodCost = 20; stoneCost = 30; goldCost = 20; break;
-                case "mine": woodCost = 40; stoneCost = 30; goldCost = 50; break;
-                case "market": woodCost = 50; stoneCost = 30; goldCost = 50; break;
+                case "farm": facilityType = 0; break;
+                case "lumber": facilityType = 1; break;
+                case "quarry": facilityType = 2; break;
+                case "mine": facilityType = 3; break;
+                case "market": facilityType = 4; break;
                 default: message = "Unknown regional industry."; return false;
             }
+            PrototypeResourceBundle facilityCost;
+            int constructionHours;
+            if (!PrototypeCampaignFacilityRules.TryGetTerms(facilityType,
+                out facilityCost, out constructionHours))
+            {
+                message = "Regional industry terms are unavailable.";
+                return false;
+            }
+            int woodCost = facilityCost.wood;
+            int stoneCost = facilityCost.stone;
+            int goldCost = facilityCost.gold;
             if (woodStock < woodCost || stoneStock < stoneCost || goldStock < goldCost)
             {
                 message = "Not enough resources. Need W" + woodCost + " S" + stoneCost + " G" + goldCost + ".";
