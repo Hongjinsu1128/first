@@ -378,6 +378,53 @@ namespace Eldoria.Editor
                 reconstructedHierarchySave.GetIntegrityIssues().Count == 0,
                 "Reconstructed sovereign identity, new ruler and connected capital survive coordinated save/restore");
 
+            Check(world.GetRegionIndex(0, 0) == 0 && world.GetRegionIndex(width - 1, height - 1) == 8 &&
+                world.GetRegionIndex(-1, 0) == -1 && world.GetRegionIndex(width, 0) == -1,
+                "Strategic region indexing maps the nine canonical map sectors and rejects out-of-bounds tiles");
+            var regionProbe = new PrototypeTerritoryWorld();
+            bool regionProbeRestored = regionProbe.Restore(world.width, world.height, world.seed,
+                world.turn, new List<string>(world.factionIds), world.CreateSaveCopy(),
+                world.CreateEliminatedFactionSaveCopy());
+            int regionLandTiles = 0;
+            PrototypeTerritoryTile firstRegionTile = null;
+            if (regionProbeRestored)
+            {
+                for (int i = 0; i < regionProbe.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile tile = regionProbe.tiles[i];
+                    if (tile == null || !tile.isLand || regionProbe.GetRegionIndex(tile.x, tile.z) != 0) continue;
+                    regionLandTiles++;
+                    if (firstRegionTile == null) firstRegionTile = tile;
+                    tile.ownerFactionId = "PLAYER";
+                    tile.loyalty = 80;
+                }
+            }
+            PrototypeTerritoryRegionStatus fullyGovernedRegion = regionProbeRestored
+                ? regionProbe.GetRegionStatus(0) : null;
+            Check(regionLandTiles > 0 && fullyGovernedRegion != null &&
+                fullyGovernedRegion.controllerFactionId == "PLAYER" &&
+                fullyGovernedRegion.occupationPercent == 100 &&
+                regionProbe.IsRegionGovernedBy("PLAYER", 0) &&
+                regionProbe.GetFactionRegionOccupationPercent("PLAYER", 0) == 100,
+                "A region becomes governed only when one faction controls every land tile in its sector");
+            if (firstRegionTile != null) firstRegionTile.ownerFactionId = "AI_001";
+            PrototypeTerritoryRegionStatus dividedRegion = regionProbeRestored
+                ? regionProbe.GetRegionStatus(0) : null;
+            Check(dividedRegion != null && dividedRegion.isContested &&
+                string.IsNullOrEmpty(dividedRegion.controllerFactionId) &&
+                dividedRegion.occupationPercent == 100 &&
+                regionProbe.GetFactionRegionOccupationPercent("AI_001", 0) > 0 &&
+                !regionProbe.IsRegionGovernedBy("PLAYER", 0),
+                "A region with multiple sovereign owners is contested and has no single regional governor");
+            if (firstRegionTile != null) firstRegionTile.ownerFactionId = null;
+            PrototypeTerritoryRegionStatus partiallyOccupiedRegion = regionProbeRestored
+                ? regionProbe.GetRegionStatus(0) : null;
+            Check(partiallyOccupiedRegion != null && !partiallyOccupiedRegion.isContested &&
+                string.IsNullOrEmpty(partiallyOccupiedRegion.controllerFactionId) &&
+                partiallyOccupiedRegion.occupationPercent < 100 &&
+                !regionProbe.IsRegionGovernedBy("PLAYER", 0),
+                "Unoccupied land prevents a faction from claiming full regional governance");
+
             var constructionWorld = new PrototypeTerritoryWorld();
             bool constructionWorldRestored = constructionWorld.Restore(world.width, world.height,
                 world.seed, world.turn, new List<string>(world.factionIds), world.CreateSaveCopy(),
