@@ -116,6 +116,33 @@ namespace Eldoria.Editor
                 poorClaimTreasury.gold == 5,
                 "Insufficient frontier command resources reject without territory or treasury mutation");
 
+            var facilityTreasury = new PrototypeResourceBundle { wood = 20, gold = 15 };
+            var facilityCommand = new PrototypeCampaignCommand {
+                actorFactionId = "AI_001",
+                type = PrototypeCampaignCommandType.UpgradeSpecialistFacility,
+                facilityType = 0,
+                woodCost = 20,
+                goldCost = 15
+            };
+            PrototypeTerritoryTile upgradedFacilityTile;
+            bool facilityUpgraded = PrototypeCampaignCommandExecutor.TryExecute(
+                facilityCommand, facilityTreasury, null, commandTerritory, 9,
+                out claimedCommandTile, out upgradedFacilityTile, out claimReason);
+            Check(facilityUpgraded && upgradedFacilityTile != null &&
+                upgradedFacilityTile.farmLevel > 0 &&
+                facilityTreasury.wood == 0 && facilityTreasury.gold == 0,
+                "Shared specialist facility command upgrades a farm and charges its exact costs once");
+
+            var poorFacilityTreasury = new PrototypeResourceBundle { wood = 19, gold = 15 };
+            int farmLevelBeforeRejectedUpgrade = upgradedFacilityTile == null ? 0 : upgradedFacilityTile.farmLevel;
+            bool poorFacilityUpgrade = PrototypeCampaignCommandExecutor.TryExecute(
+                facilityCommand, poorFacilityTreasury, null, commandTerritory, 10,
+                out claimedCommandTile, out upgradedFacilityTile, out claimReason);
+            Check(!poorFacilityUpgrade && upgradedFacilityTile == null &&
+                poorFacilityTreasury.wood == 19 && poorFacilityTreasury.gold == 15 &&
+                commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim + 1,
+                "Insufficient specialist facility command resources reject without treasury or territory mutation");
+
             territory.turn = 1;
             var first = ai.AdvanceHour(territory);
             int claimed = 0;
