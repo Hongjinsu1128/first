@@ -5,17 +5,53 @@ namespace Eldoria
 {
     public static class PrototypeRecruitmentRules
     {
-        public static string GetCostSummary(string unitType)
+        public static bool TryGetTerms(string unitType, out PrototypeResourceBundle cost, out int amount)
         {
+            cost = new PrototypeResourceBundle();
+            amount = 0;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             switch ((unitType ?? string.Empty).Trim().ToLowerInvariant())
             {
-                case "spearmen": return "5 Spearmen  •  W10 I5 F30 G15";
-                case "archers": return "5 Archers  •  W15 I3 F30 G15";
-                case "cavalry": return "2 Cavalry  •  W10 I15 F50 G35";
-                case "ram": return "1 Ram  •  W30 I10 F30 G25";
-                case "catapult": return "1 Catapult  •  W40 I15 F40 G35";
-                default: return "Unknown unit";
+                case "spearmen":
+                    cost.wood=NonNegative(balance.spearmenWood); cost.iron=NonNegative(balance.spearmenIron);
+                    cost.food=NonNegative(balance.spearmenFood); cost.gold=NonNegative(balance.spearmenGold);
+                    amount=Positive(balance.spearmenAmount); return true;
+                case "archers":
+                    cost.wood=NonNegative(balance.archersWood); cost.iron=NonNegative(balance.archersIron);
+                    cost.food=NonNegative(balance.archersFood); cost.gold=NonNegative(balance.archersGold);
+                    amount=Positive(balance.archersAmount); return true;
+                case "cavalry":
+                    cost.wood=NonNegative(balance.cavalryWood); cost.iron=NonNegative(balance.cavalryIron);
+                    cost.food=NonNegative(balance.cavalryFood); cost.gold=NonNegative(balance.cavalryGold);
+                    amount=Positive(balance.cavalryAmount); return true;
+                case "ram":
+                    cost.wood=NonNegative(balance.ramWood); cost.iron=NonNegative(balance.ramIron);
+                    cost.food=NonNegative(balance.ramFood); cost.gold=NonNegative(balance.ramGold);
+                    amount=Positive(balance.ramAmount); return true;
+                case "catapult":
+                    cost.wood=NonNegative(balance.catapultWood); cost.iron=NonNegative(balance.catapultIron);
+                    cost.food=NonNegative(balance.catapultFood); cost.gold=NonNegative(balance.catapultGold);
+                    amount=Positive(balance.catapultAmount); return true;
+                default: cost=null; return false;
             }
+        }
+
+        public static string GetCostSummary(string unitType)
+        {
+            PrototypeResourceBundle cost;
+            int amount;
+            if (!TryGetTerms(unitType, out cost, out amount)) return "Unknown unit";
+            string name;
+            switch ((unitType ?? string.Empty).Trim().ToLowerInvariant())
+            {
+                case "spearmen": name="Spearmen"; break;
+                case "archers": name="Archers"; break;
+                case "cavalry": name="Cavalry"; break;
+                case "ram": name="Ram"; break;
+                default: name="Catapult"; break;
+            }
+            return amount + " " + name + "  •  W" + cost.wood + " I" + cost.iron +
+                " F" + cost.food + " G" + cost.gold;
         }
 
         public static bool TryRecruit(PrototypeResourceBundle treasury, PrototypeForce force,
@@ -28,31 +64,25 @@ namespace Eldoria
                 return false;
             }
 
-            int wood, iron, food, gold, amount;
-            switch ((unitType ?? string.Empty).Trim().ToLowerInvariant())
+            PrototypeResourceBundle cost;
+            int amount;
+            if (!TryGetTerms(unitType, out cost, out amount))
             {
-                case "spearmen": wood=10; iron=5; food=30; gold=15; amount=5; break;
-                case "archers": wood=15; iron=3; food=30; gold=15; amount=5; break;
-                case "cavalry": wood=10; iron=15; food=50; gold=35; amount=2; break;
-                case "ram": wood=30; iron=10; food=30; gold=25; amount=1; break;
-                case "catapult": wood=40; iron=15; food=40; gold=35; amount=1; break;
-                default:
-                    reason = "Unknown unit type.";
-                    return false;
+                reason = "Unknown unit type.";
+                return false;
             }
-
-            if (treasury.wood < wood || treasury.iron < iron ||
-                treasury.food < food || treasury.gold < gold)
+            if (treasury.wood < cost.wood || treasury.iron < cost.iron ||
+                treasury.food < cost.food || treasury.gold < cost.gold)
             {
                 reason = "Insufficient resources for " + unitType + ".";
                 return false;
             }
 
-            treasury.wood -= wood;
-            treasury.iron -= iron;
-            treasury.food -= food;
-            treasury.gold -= gold;
-            switch (unitType.Trim().ToLowerInvariant())
+            treasury.wood -= cost.wood;
+            treasury.iron -= cost.iron;
+            treasury.food -= cost.food;
+            treasury.gold -= cost.gold;
+            switch ((unitType ?? string.Empty).Trim().ToLowerInvariant())
             {
                 case "spearmen": force.spearman += amount; break;
                 case "archers": force.archer += amount; break;
@@ -63,5 +93,8 @@ namespace Eldoria
             reason = "Recruited " + amount + " " + unitType + ".";
             return true;
         }
+
+        private static int NonNegative(int value) { return Math.Max(0, value); }
+        private static int Positive(int value) { return Math.Max(1, value); }
     }
 }
