@@ -1160,7 +1160,11 @@ namespace Eldoria.Editor
                 constructionSite.constructionQueue.Count == originalQueueCount + 1,
                 "Facility remains unchanged and emits no completion event before its full construction duration elapses");
             int completedConstructionCount = constructionWorld.AdvanceSettlementConstruction(1, constructionCompletionEvents);
-            Check(completedConstructionCount == 1 && constructionCompletionEvents.Count == 1 &&
+            PrototypeSettlementOverview completedFarmOverview =
+                constructionWorld.GetFactionSettlementOverview("PLAYER", constructionSite.settlementId);
+            Check(completedFarmOverview != null &&
+                completedFarmOverview.farmLevel == facilityLevelBeforeWork + 1 &&
+                completedConstructionCount == 1 && constructionCompletionEvents.Count == 1 &&
                 constructionCompletionEvents[0].factionId == "PLAYER" &&
                 constructionCompletionEvents[0].facilityType == 0 &&
                 constructionCompletionEvents[0].completedLevel == facilityLevelBeforeWork + 1 &&
