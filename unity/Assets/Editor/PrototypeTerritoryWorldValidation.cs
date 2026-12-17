@@ -639,6 +639,64 @@ namespace Eldoria.Editor
                 regionProbe.GetRegionOverview(PrototypeTerritoryWorld.StrategicRegionCount) == null;
             Check(regionOverviewMatches,
                 "Strategic region overview reconciles faction economy, garrisons, construction, and settlement directories");
+            List<PrototypeRegionFactionOverview> playerRegionOverviews =
+                regionProbe.GetFactionRegionOverviews("PLAYER");
+            PrototypeFactionSettlementSummary fullPlayerOverviewSummary =
+                regionProbe.GetFactionSettlementSummary("PLAYER");
+            PrototypeResourceBundle fullPlayerOverviewProduction =
+                regionProbe.GetHourlyProduction("PLAYER");
+            int regionalOverviewSettlements = 0, regionalOverviewPopulation = 0;
+            int regionalOverviewFood = 0, regionalOverviewWood = 0, regionalOverviewStone = 0;
+            int regionalOverviewIron = 0, regionalOverviewGold = 0;
+            int regionalOverviewSpearmen = 0, regionalOverviewArchers = 0;
+            int regionalOverviewQueueCount = 0, regionalOverviewWorkHours = 0;
+            bool playerRegionOverviewOrder = playerRegionOverviews.Count ==
+                PrototypeTerritoryWorld.StrategicRegionCount;
+            for (int playerRegionIndex = 0; playerRegionIndex < playerRegionOverviews.Count;
+                playerRegionIndex++)
+            {
+                PrototypeRegionFactionOverview regional = playerRegionOverviews[playerRegionIndex];
+                playerRegionOverviewOrder = playerRegionOverviewOrder &&
+                    regional.regionIndex == playerRegionIndex &&
+                    regional.factionId == "PLAYER" &&
+                    regional.landTiles == regionProbe.CountFactionOwnedLandTilesInRegion(
+                        "PLAYER", playerRegionIndex);
+                regionalOverviewSettlements += regional.settlementCount;
+                regionalOverviewPopulation += regional.totalPopulation;
+                regionalOverviewFood += regional.hourlyFood;
+                regionalOverviewWood += regional.hourlyWood;
+                regionalOverviewStone += regional.hourlyStone;
+                regionalOverviewIron += regional.hourlyIron;
+                regionalOverviewGold += regional.hourlyGold;
+                regionalOverviewSpearmen += regional.spearmen;
+                regionalOverviewArchers += regional.archers;
+                regionalOverviewQueueCount += regional.constructionQueueCount;
+                regionalOverviewWorkHours += regional.constructionWorkHoursRemaining;
+            }
+            PrototypeRegionGarrisonSummary fullPlayerOverviewGarrison =
+                new PrototypeRegionGarrisonSummary();
+            for (int playerTileIndex = 0; playerTileIndex < regionProbe.tiles.Count; playerTileIndex++)
+            {
+                PrototypeTerritoryTile playerTile = regionProbe.tiles[playerTileIndex];
+                if (playerTile == null || playerTile.ownerFactionId != "PLAYER") continue;
+                fullPlayerOverviewGarrison.spearmen += PrototypeMathf.Max(0, playerTile.garrisonSpearmen);
+                fullPlayerOverviewGarrison.archers += PrototypeMathf.Max(0, playerTile.garrisonArchers);
+            }
+            playerRegionOverviewOrder = playerRegionOverviewOrder &&
+                regionalOverviewSettlements == fullPlayerOverviewSummary.settlementCount &&
+                regionalOverviewPopulation == fullPlayerOverviewSummary.totalPopulation &&
+                regionalOverviewFood == fullPlayerOverviewProduction.food &&
+                regionalOverviewWood == fullPlayerOverviewProduction.wood &&
+                regionalOverviewStone == fullPlayerOverviewProduction.stone &&
+                regionalOverviewIron == fullPlayerOverviewProduction.iron &&
+                regionalOverviewGold == fullPlayerOverviewProduction.gold &&
+                regionalOverviewSpearmen == fullPlayerOverviewGarrison.spearmen &&
+                regionalOverviewArchers == fullPlayerOverviewGarrison.archers &&
+                regionalOverviewQueueCount == regionProbe.GetFactionConstructionQueueCount("PLAYER") &&
+                regionalOverviewWorkHours == regionProbe.GetFactionConstructionWorkHoursRemaining("PLAYER") &&
+                regionProbe.GetFactionRegionOverviews("UNKNOWN").Count == 0;
+            Check(playerRegionOverviewOrder,
+                "Faction regional management rows reconcile all nine regions to faction-wide economy and holdings");
             PrototypeSettlementOverview regionOverviewFirstSettlement =
                 regionOverview == null || regionOverview.settlements.Count == 0
                     ? null : regionOverview.settlements[0];
