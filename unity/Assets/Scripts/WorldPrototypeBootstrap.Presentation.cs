@@ -240,8 +240,11 @@ namespace Eldoria.WorldPrototype
         private Material CreateVertexMaterial()
         {
             Shader shader = Shader.Find("Eldoria/Manhwa Vertex Terrain");
-            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null)
+            {
+                Debug.LogError("ELDORIA TERRAIN SHADER ERROR: Eldoria/Manhwa Vertex Terrain is unavailable. Check shader compilation and render-pipeline package setup.");
+                return null;
+            }
             var material = new Material(shader) { name = "Manhwa Terrain - Vertex Color" };
             material.enableInstancing = true;
             material.SetFloat("_Smoothness", 0.18f);
@@ -2656,6 +2659,11 @@ namespace Eldoria.WorldPrototype
 
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null)
+            {
+                Debug.LogError("ELDORIA MATERIAL ERROR: Neither URP/Lit nor Standard shader is available.");
+                return null;
+            }
             var material = new Material(shader);
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
             if (material.HasProperty("_Color")) material.SetColor("_Color", color);
