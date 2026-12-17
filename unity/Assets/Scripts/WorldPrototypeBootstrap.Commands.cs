@@ -53,7 +53,7 @@ namespace Eldoria.WorldPrototype
                         reason = "The player realm is not available for recruitment.";
                         return false;
                     }
-                    PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+                    PrototypeArmyController army = FindFirstObjectByType<PrototypeArmyController>();
                     if (army == null)
                     {
                         reason = "The field army is unavailable.";
