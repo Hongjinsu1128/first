@@ -477,6 +477,11 @@ namespace Eldoria.Editor
                 regionFactionControls[0].occupationPercent + regionFactionControls[1].occupationPercent <= 100 &&
                 playerRegionSettlementIds != null,
                 "Region overview returns nine snapshots and deterministic faction control and settlement data");
+            List<PrototypeRegionFactionControl> invalidRegionControls = regionProbe.GetRegionFactionControls(9);
+            Check(invalidRegionControls != null && invalidRegionControls.Count == 0 &&
+                regionProbe.GetRegionFactionLandCounts(-1).Count == 0 &&
+                regionProbe.GetFactionSettlementIdsInRegion("PLAYER", 9).Count == 0,
+                "Regional overview APIs safely return empty results for invalid region identifiers");
             if (firstRegionTile != null) firstRegionTile.ownerFactionId = null;
             PrototypeTerritoryRegionStatus partiallyOccupiedRegion = regionProbeRestored
                 ? regionProbe.GetRegionStatus(0) : null;
