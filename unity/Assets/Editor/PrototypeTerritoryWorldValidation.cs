@@ -1050,8 +1050,10 @@ namespace Eldoria.Editor
                     out constructionReason);
             Check(constructionQueued && constructionTreasury.wood == 0 && constructionTreasury.gold == 0 &&
                 constructionSite.constructionQueue.Count == originalQueueCount + 1 &&
+                constructionWorld.HasQueuedFacilityConstruction("PLAYER", 0) &&
+                !constructionWorld.HasQueuedFacilityConstruction("PLAYER", 4) &&
                 constructionSite.constructionQueue[constructionSite.constructionQueue.Count - 1].remainingWorkHours == 24,
-                "Shared construction command charges resources exactly once and appends a timed order");
+                "Shared construction command charges resources exactly once, appends a timed order, and exposes queued facility state");
             int facilityLevelBeforeWork = constructionSite.farmLevel;
             var constructionCompletionEvents = new List<PrototypeCompletedSettlementConstruction>();
             int incompleteConstructionCount = constructionWorld.AdvanceSettlementConstruction(23, constructionCompletionEvents);
@@ -1065,8 +1067,9 @@ namespace Eldoria.Editor
                 constructionCompletionEvents[0].facilityType == 0 &&
                 constructionCompletionEvents[0].completedLevel == facilityLevelBeforeWork + 1 &&
                 constructionSite.farmLevel == facilityLevelBeforeWork + 1 &&
-                constructionSite.constructionQueue.Count == originalQueueCount,
-                "Completed construction upgrades the facility, removes its queue order, and emits one ownership-scoped completion event");
+                constructionSite.constructionQueue.Count == originalQueueCount &&
+                !constructionWorld.HasQueuedFacilityConstruction("PLAYER", 0),
+                "Completed construction upgrades the facility, removes its queue order, clears queued state, and emits one ownership-scoped completion event");
             int facilityLevelBeforeBatch = constructionSite.farmLevel;
             bool firstBatchOrderQueued = constructionWorld.TryEnqueueFacilityConstruction(
                 "PLAYER", constructionSite.x, constructionSite.z, 0, 24, out constructionReason);
