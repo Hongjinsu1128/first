@@ -19,6 +19,9 @@ namespace Eldoria.WorldPrototype
         [Range(0, 99999)] public int seed = 271828;
         [Min(0)] public int treeCount = 720;
 
+        [Header("Campaign balance settings — provisional values")]
+        [SerializeField] private PrototypeCampaignBalanceSettings campaignBalanceSettings = PrototypeCampaignBalanceSettings.CreateDefaults();
+
         [Header("Campaign faction setup")]
         [Range(45, 54)] public int startingFactionCount = 50;
         private PrototypeFactionHierarchy factionHierarchy = new PrototypeFactionHierarchy();
@@ -85,15 +88,24 @@ namespace Eldoria.WorldPrototype
 
         private void Start()
         {
+            ApplyCampaignBalanceSettings();
             Generate();
             LoadPrototypeWorld();
             if (GetComponent<PrototypeSettlementHud>() == null)
                 gameObject.AddComponent<PrototypeSettlementHud>();
         }
 
+        private void ApplyCampaignBalanceSettings()
+        {
+            if (campaignBalanceSettings == null)
+                campaignBalanceSettings = PrototypeCampaignBalanceSettings.CreateDefaults();
+            PrototypeCampaignBalanceSettings.Current = campaignBalanceSettings;
+        }
+
         [ContextMenu("Generate Prototype World")]
         public void Generate()
         {
+            ApplyCampaignBalanceSettings();
             mapSize = Mathf.Max(45, mapSize);
             ClearGenerated();
             ApplyCanonicalStartingResources();
