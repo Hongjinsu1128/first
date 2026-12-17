@@ -300,6 +300,9 @@ namespace Eldoria.Editor
             foodSecurityNation.food = 0;
             foodSecurityNation.wood = 100;
             foodSecurityNation.gold = 100;
+            int foodCrisisSpearmenBefore = foodSecurityNation.spearmen;
+            int foodCrisisArchersBefore = foodSecurityNation.archers;
+            int foodCrisisCavalryBefore = foodSecurityNation.cavalry;
             var foodSecurityTerritory = new PrototypeTerritoryWorld();
             var foodSecurityFactionIds = new List<string>();
             for (int factionIndex = 0; factionIndex < foodSecurityHierarchy.Factions.Count; factionIndex++)
@@ -342,6 +345,11 @@ namespace Eldoria.Editor
             Check(foodFarmQueued && queuedFoodFarms == 1 && queuedFoodFarmsAfterSecondHour == 1 &&
                 foodSecuritySite != null && foodSecuritySite.constructionQueue.Count == 1,
                 "Territory-backed AI food crisis queues exactly one farm and does not duplicate it on the next hourly decision");
+
+            Check(foodSecurityNation.spearmen == foodCrisisSpearmenBefore &&
+                foodSecurityNation.archers == foodCrisisArchersBefore &&
+                foodSecurityNation.cavalry == foodCrisisCavalryBefore,
+                "AI food-security priority preserves field-army strength instead of spending crisis reserves on recruitment");
 
             var settlementBuilder = new PrototypeTerritoryWorld();
             Check(settlementBuilder.Generate(60, 60, 271828, factionIds, land, terrain),
