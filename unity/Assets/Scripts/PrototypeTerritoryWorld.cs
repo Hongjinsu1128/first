@@ -63,6 +63,30 @@ namespace Eldoria
     }
 
     [Serializable]
+    public sealed class PrototypeRegionFactionOverview
+    {
+        public string factionId;
+        public int landTiles;
+        public int occupationPercent;
+        public int settlementCount;
+        public int totalPopulation;
+        public int hourlyFood, hourlyWood, hourlyStone, hourlyIron, hourlyGold;
+        public int spearmen, archers;
+        public int constructionQueueCount;
+        public int constructionWorkHoursRemaining;
+    }
+
+    [Serializable]
+    public sealed class PrototypeTerritoryRegionOverview
+    {
+        public PrototypeTerritoryRegionStatus status;
+        public List<PrototypeRegionFactionOverview> factions =
+            new List<PrototypeRegionFactionOverview>();
+        public List<PrototypeSettlementOverview> settlements =
+            new List<PrototypeSettlementOverview>();
+    }
+
+    [Serializable]
     public sealed class PrototypeSettlementOverview
     {
         public string factionId;
@@ -2209,6 +2233,69 @@ namespace Eldoria
             for (int regionIndex = 0; regionIndex < StrategicRegionCount; regionIndex++)
                 statuses.Add(GetRegionStatus(regionIndex));
             return statuses;
+        }
+
+        /// <summary>
+        /// Builds a detached strategic overview for one region, including every current
+        /// land owner and the settlements currently located inside the region.
+        /// </summary>
+        public PrototypeTerritoryRegionOverview GetRegionOverview(int regionIndex)
+        {
+            if (regionIndex < 0 || regionIndex >= StrategicRegionCount || tiles == null)
+                return null;
+
+            var overview = new PrototypeTerritoryRegionOverview {
+                status = GetRegionStatus(regionIndex)
+            };
+            List<PrototypeRegionFactionControl> controls = GetRegionFactionControls(regionIndex);
+            for (int i = 0; i < controls.Count; i++)
+            {
+                PrototypeRegionFactionControl control = controls[i];
+                if (control == null || string.IsNullOrEmpty(control.factionId)) continue;
+                string factionId = control.factionId;
+                PrototypeFactionSettlementSummary settlements =
+                    GetFactionSettlementSummary(factionId, regionIndex);
+                PrototypeResourceBundle production =
+                    GetRegionHourlyProduction(factionId, regionIndex);
+                PrototypeRegionGarrisonSummary garrison =
+                    GetRegionGarrisonStrength(factionId, regionIndex);
+                overview.factions.Add(new PrototypeRegionFactionOverview {
+                    factionId = factionId,
+                    landTiles = control.landTiles,
+                    occupationPercent = control.occupationPercent,
+                    settlementCount = settlements.settlementCount,
+                    totalPopulation = settlements.totalPopulation,
+                    hourlyFood = production.food,
+                    hourlyWood = production.wood,
+                    hourlyStone = production.stone,
+                    hourlyIron = production.iron,
+                    hourlyGold = production.gold,
+                    spearmen = garrison.spearmen,
+                    archers = garrison.archers,
+                    constructionQueueCount = GetRegionConstructionQueueCount(factionId, regionIndex),
+                    constructionWorkHoursRemaining =
+                        GetRegionConstructionWorkHoursRemaining(factionId, regionIndex)
+                });
+            }
+
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || GetRegionIndex(tile.x, tile.z) != regionIndex ||
+                    !IsValidOwnedSettlement(tile, tile.ownerFactionId)) continue;
+                PrototypeSettlementOverview settlement =
+                    CreateSettlementOverview(tile.ownerFactionId, tile);
+                if (settlement != null) overview.settlements.Add(settlement);
+            }
+            overview.settlements.Sort((a, b) => {
+                int byFaction = string.CompareOrdinal(a.factionId, b.factionId);
+                if (byFaction != 0) return byFaction;
+                int byId = string.CompareOrdinal(a.settlementId, b.settlementId);
+                if (byId != 0) return byId;
+                int byZ = a.z.CompareTo(b.z);
+                return byZ != 0 ? byZ : a.x.CompareTo(b.x);
+            });
+            return overview;
         }
 
         public Dictionary<string, int> GetRegionFactionLandCounts(int regionIndex)
