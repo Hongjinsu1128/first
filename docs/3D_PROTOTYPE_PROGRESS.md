@@ -1428,3 +1428,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Corrected the earlier dependency assessment: `PrototypeCampaignArmySystem` did not directly reference `PrototypeArmyController`; the actual shared-boundary issue was the combat rules living inside the Unity controller and the AI nation state living inside the AI simulation file.
 - Source-level checks confirmed balanced braces, no Unity API references in the extracted combat/state files, and retained references from the controller and campaign army system.
 - Unity compilation, EditMode tests, play-mode behavior, and combat parity remain unverified in the Unity Editor.
+
+
+## Core assembly — first Unity-independent boundary
+
+- Created `Assets/Scripts/Core/Eldoria.Core.asmdef` with `noEngineReferences: true` and no assembly references.
+- Moved `PrototypeForce`, `PrototypeMathf`, `PrototypeCombatRules`, and `PrototypeAiNationState` into the Core assembly folder without changing their namespaces or source contents.
+- The four moved source files depend only on the .NET base libraries and one another; the Core boundary therefore has no dependency on the predefined Unity game assembly.
+- The move and assembly-definition creation were committed atomically to preserve source availability during the transition.
+- Unity Editor compilation, serialization compatibility, EditMode tests, and runtime behavior remain unverified.
