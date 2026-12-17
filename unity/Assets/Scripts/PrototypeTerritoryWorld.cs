@@ -1600,6 +1600,55 @@ namespace Eldoria
             return GetSettlementOnlyHourlyProduction(factionId, regionIndex);
         }
 
+        public int GetSettlementConstructionQueueCount(string factionId, int x, int z)
+        {
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (!IsValidOwnedSettlement(tile, factionId) || tile.constructionQueue == null) return 0;
+            int count = 0;
+            for (int i = 0; i < tile.constructionQueue.Count; i++)
+                if (tile.constructionQueue[i] != null) count++;
+            return count;
+        }
+
+        public int GetSettlementConstructionWorkHoursRemaining(string factionId, int x, int z)
+        {
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (!IsValidOwnedSettlement(tile, factionId) || tile.constructionQueue == null) return 0;
+            long remaining = 0;
+            for (int i = 0; i < tile.constructionQueue.Count; i++)
+                if (tile.constructionQueue[i] != null)
+                    remaining += Math.Max(0, tile.constructionQueue[i].remainingWorkHours);
+            return ClampLongToInt(remaining);
+        }
+
+        public int GetFactionConstructionWorkHoursRemaining(string factionId)
+        {
+            return GetConstructionWorkHoursRemaining(factionId, -1);
+        }
+
+        public int GetRegionConstructionWorkHoursRemaining(string factionId, int regionIndex)
+        {
+            if (regionIndex < 0 || regionIndex >= StrategicRegionCount) return 0;
+            return GetConstructionWorkHoursRemaining(factionId, regionIndex);
+        }
+
+        private int GetConstructionWorkHoursRemaining(string factionId, int regionIndex)
+        {
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) || tiles == null) return 0;
+            long remaining = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (!IsValidOwnedSettlement(tile, factionId) ||
+                    (regionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != regionIndex) ||
+                    tile.constructionQueue == null) continue;
+                for (int q = 0; q < tile.constructionQueue.Count; q++)
+                    if (tile.constructionQueue[q] != null)
+                        remaining += Math.Max(0, tile.constructionQueue[q].remainingWorkHours);
+            }
+            return ClampLongToInt(remaining);
+        }
+
         private static bool IsValidOwnedSettlement(PrototypeTerritoryTile tile, string factionId)
         {
             return !string.IsNullOrEmpty(factionId) && tile != null &&
