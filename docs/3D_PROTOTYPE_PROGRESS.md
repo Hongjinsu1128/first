@@ -1437,3 +1437,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The four moved source files depend only on the .NET base libraries and one another; the Core boundary therefore has no dependency on the predefined Unity game assembly.
 - The move and assembly-definition creation were committed atomically to preserve source availability during the transition.
 - Unity Editor compilation, serialization compatibility, EditMode tests, and runtime behavior remain unverified.
+
+
+## Foundations 501–505 — mutual sovereign war-front ownership
+
+- 501. Reproduced the queued-war inconsistency in the shared rule path: a queued war could be considered the opposing AI sovereign's active war even while the player was committed to an earlier front.
+- 502. Split earliest-valid-war selection into a deterministic helper keyed by sovereign root.
+- 503. `GetActiveWarForFaction` now returns a war only when it is the earliest valid active war for both sovereign signatories.
+- 504. Queued wars remain in the diplomatic war ledger and summary, but neither side may mobilize them until the opponent's earlier front concludes.
+- 505. Expanded Campaign Army validation to assert that the queued opponent has no active front while the primary opponent retains the primary war. Static review only; Unity Editor compilation and execution remain pending.
