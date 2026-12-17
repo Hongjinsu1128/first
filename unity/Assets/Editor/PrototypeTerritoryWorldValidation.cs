@@ -526,12 +526,34 @@ namespace Eldoria.Editor
                 firstOverviewTile.settlementPopulation >= 0 &&
                 regionProbe.GetFactionSettlementOverviews("PLAYER")[0].population ==
                     firstOverviewTile.settlementPopulation;
-            Check(playerSettlementOverviews.Count == playerRegionSettlementSummary.settlementCount &&
-                regionalOverviewCount == playerSettlementOverviews.Count && regionalOverviewsMatch &&
-                overviewOrderingStable && overviewDetached &&
-                regionProbe.GetFactionSettlementOverviews("UNKNOWN").Count == 0 &&
-                regionProbe.GetFactionSettlementOverviews("PLAYER", -2).Count == 0 &&
-                regionProbe.GetFactionSettlementOverviews("PLAYER", 9).Count == 0,
+            bool overviewUnknownFactionSafe =
+                regionProbe.GetFactionSettlementOverviews("UNKNOWN").Count == 0;
+            bool overviewInvalidNegativeRegionSafe =
+                regionProbe.GetFactionSettlementOverviews("PLAYER", -2).Count == 0;
+            bool overviewInvalidHighRegionSafe =
+                regionProbe.GetFactionSettlementOverviews("PLAYER", 9).Count == 0;
+            bool overviewFactionCountMatches =
+                playerSettlementOverviews.Count == playerRegionSettlementSummary.settlementCount;
+            bool overviewRegionPartitionMatches =
+                regionalOverviewCount == playerSettlementOverviews.Count && regionalOverviewsMatch;
+            bool overviewContractPassed = overviewFactionCountMatches &&
+                overviewRegionPartitionMatches && overviewOrderingStable && overviewDetached &&
+                overviewUnknownFactionSafe && overviewInvalidNegativeRegionSafe &&
+                overviewInvalidHighRegionSafe;
+            if (!overviewContractPassed)
+                Debug.LogError("Settlement overview diagnostic: factionCount=" +
+                    playerSettlementOverviews.Count + ", summaryCount=" +
+                    playerRegionSettlementSummary.settlementCount + ", regionalCount=" +
+                    regionalOverviewCount + ", regionScopesMatch=" + regionalOverviewsMatch +
+                    ", ordering=" + overviewOrderingStable + ", detached=" + overviewDetached +
+                    ", firstOverviewExists=" + (firstSettlementOverview != null) +
+                    ", firstTileExists=" + (firstOverviewTile != null) +
+                    ", firstTilePopulation=" + (firstOverviewTile == null ? -1 :
+                        firstOverviewTile.settlementPopulation) +
+                    ", unknownFactionSafe=" + overviewUnknownFactionSafe +
+                    ", negativeRegionSafe=" + overviewInvalidNegativeRegionSafe +
+                    ", highRegionSafe=" + overviewInvalidHighRegionSafe);
+            Check(overviewContractPassed,
                 "Settlement overview snapshots are ordered, region-scoped, detached, and ownership-safe");
             PrototypeSettlementOverview lookedUpSettlement = firstSettlementOverview == null
                 ? null : regionProbe.GetFactionSettlementOverview("PLAYER", firstSettlementOverview.settlementId);
