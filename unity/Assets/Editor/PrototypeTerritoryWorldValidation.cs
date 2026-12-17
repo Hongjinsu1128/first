@@ -471,9 +471,11 @@ namespace Eldoria.Editor
             bool secondaryOwnerListed = !string.IsNullOrEmpty(secondaryOwnerId) &&
                 contestedOwnerCounts.ContainsKey(secondaryOwnerId);
             int listedSecondaryTiles = secondaryOwnerListed ? contestedOwnerCounts[secondaryOwnerId] : 0;
+            int expectedSecondaryOccupation = regionLandTiles <= 0 ? 0 :
+                (int)((long)listedSecondaryTiles * 100L / regionLandTiles);
             Check(firstRegionTile != null && firstRegionTile.isLand && secondaryOwnerId == "AI_001" &&
                 secondaryOwnerListed && listedSecondaryTiles > 0 && secondaryFactionTiles == listedSecondaryTiles &&
-                secondaryOccupation > 0,
+                secondaryOccupation == expectedSecondaryOccupation,
                 "Secondary faction ownership is included consistently in regional occupation queries");
             Check(!regionProbe.IsRegionGovernedBy("PLAYER", 0),
                 "A contested region is not considered governed by one faction");
