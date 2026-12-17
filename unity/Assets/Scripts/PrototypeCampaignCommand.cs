@@ -43,11 +43,12 @@ namespace Eldoria
             workHours = ConstructionWorkHours;
             switch (facilityType)
             {
-                case 0: cost.wood=40; cost.stone=10; cost.gold=25; return true;
-                case 1: cost.wood=30; cost.stone=10; cost.gold=20; return true;
-                case 2: cost.wood=20; cost.stone=30; cost.gold=20; return true;
-                case 3: cost.wood=40; cost.stone=30; cost.gold=50; return true;
-                case 4: cost.wood=50; cost.stone=30; cost.gold=50; return true;
+                // Preserve the established AI economy costs as the shared campaign rules.
+                case 0: cost.wood=20; cost.gold=15; return true;
+                case 1: cost.wood=30; cost.gold=25; return true;
+                case 2: cost.wood=25; cost.gold=25; return true;
+                case 3: cost.wood=35; cost.stone=15; cost.gold=30; return true;
+                case 4: cost.wood=25; cost.stone=25; cost.gold=35; return true;
                 case 5: cost.wood=30; cost.stone=15; cost.gold=25; return true;
                 default: cost=null; workHours=0; return false;
             }
