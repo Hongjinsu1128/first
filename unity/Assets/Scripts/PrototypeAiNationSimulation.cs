@@ -519,6 +519,51 @@ namespace Eldoria
             return true;
         }
 
+        private static bool TryFundSettlementProjectThroughSharedRules(
+            PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld)
+        {
+            if (nation == null || territoryWorld == null) return false;
+            var treasury = new PrototypeResourceBundle {
+                wood=nation.wood, stone=nation.stone, iron=nation.iron,
+                food=nation.food, gold=nation.gold
+            };
+            var command = new PrototypeCampaignCommand {
+                actorFactionId=nation.factionId,
+                type=PrototypeCampaignCommandType.FundSettlementProject,
+                settlementProjectCount=nation.settlementProjects,
+                woodCost=30, stoneCost=15, goldCost=20
+            };
+            string reason;
+            if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, null,
+                territoryWorld, 0, out _, out _, out reason))
+                return false;
+            nation.wood=treasury.wood; nation.stone=treasury.stone;
+            nation.iron=treasury.iron; nation.food=treasury.food; nation.gold=treasury.gold;
+            nation.settlementProjects++;
+            return true;
+        }
+
+        private static bool TryEstablishSettlementThroughSharedRules(
+            PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld,
+            int campaignTurn, out PrototypeTerritoryTile established)
+        {
+            established = null;
+            if (nation == null || territoryWorld == null) return false;
+            var command = new PrototypeCampaignCommand {
+                actorFactionId=nation.factionId,
+                type=PrototypeCampaignCommandType.EstablishSettlement,
+                settlementProjectCount=nation.settlementProjects
+            };
+            string reason;
+            if (!PrototypeCampaignCommandExecutor.TryExecute(command, null, null,
+                territoryWorld, campaignTurn, out established, out _, out reason))
+                return false;
+            nation.settlementProjects = 0;
+            nation.settlements = territoryWorld.CountOwnedSettlements(nation.factionId);
+            nation.prestige = SaturatingResourceAdd(nation.prestige, 12);
+            return true;
+        }
+
         private static bool TryUpgradeSpecialistFacility(
             PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld,
             int facilityType, int woodCost, int stoneCost, int ironCost,
@@ -576,22 +621,14 @@ n.farms = SaturatingResourceAdd(n.farms, 1);
                 case PrototypeAiStrategicGoal.ExpandHoldings:
                     if (territoryWorld != null && n.ownedTiles >= n.settlements + 2)
                     {
-                        if (n.settlementProjects < 2 && n.wood >= 30 && n.stone >= 15 && n.gold >= 20)
-                        {
-                            n.wood -= 30; n.stone -= 15; n.gold -= 20;
-                            n.settlementProjects++;
+                        if (n.settlementProjects < 2 &&
+                            TryFundSettlementProjectThroughSharedRules(n, territoryWorld))
                             return "Funded settlement works (" + n.settlementProjects + "/2).";
-                        }
                         if (n.settlementProjects >= 2)
                         {
                             PrototypeTerritoryTile founded;
-                            if (territoryWorld.TryEstablishSettlement(n.factionId, currentTurn, out founded))
-                            {
-                                n.settlementProjects = 0;
-                                n.settlements = territoryWorld.CountOwnedSettlements(n.factionId);
-                                n.prestige = SaturatingResourceAdd(n.prestige, 12);
+                            if (TryEstablishSettlementThroughSharedRules(n, territoryWorld, currentTurn, out founded))
                                 return "Founded a new settlement at " + founded.x + ", " + founded.z + ".";
-                            }
                         }
                     }
                     return "Accumulating materials and securing a suitable settlement site.";
