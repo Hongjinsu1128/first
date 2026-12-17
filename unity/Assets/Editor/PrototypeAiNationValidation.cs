@@ -128,6 +128,25 @@ namespace Eldoria.Editor
                     "No reachable unclaimed frontier; consolidating holdings.",
                 "AI skips empty-frontier cooldown and continues its settlement development decision");
 
+            var reserveFrontierTerritory = new PrototypeTerritoryWorld();
+            Check(reserveFrontierTerritory.Generate(60, 60, 271828, factionIds, land, terrain) &&
+                reserveFrontierTerritory.GetFactionUnclaimedFrontierRegions("AI_001").Count > 0,
+                "AI upkeep-reserve scenario has a reachable unclaimed frontier");
+            var reserveFrontierAi = new PrototypeAiNationSimulation();
+            reserveFrontierAi.Initialize(hierarchy);
+            reserveFrontierAi.Nations[0].spearmen = 100;
+            reserveFrontierAi.Nations[0].archers = 0;
+            reserveFrontierAi.Nations[0].food = 180;
+            reserveFrontierTerritory.turn = 1;
+            List<PrototypeAiTurnResult> reserveFrontierTurns =
+                reserveFrontierAi.AdvanceHour(reserveFrontierTerritory, hierarchy, 1, 271828);
+            Check(reserveFrontierTurns.Count > 0 &&
+                !reserveFrontierTurns[0].territoryClaimed &&
+                reserveFrontierAi.Nations[0].food >= 90 &&
+                reserveFrontierAi.Nations[0].nextExpansionTurn == 0 &&
+                reserveFrontierAi.Nations[0].currentGoal == PrototypeAiStrategicGoal.ExpandHoldings,
+                "AI delays frontier spending when it would consume the next hourly field-army food reserve");
+
             var commandTerritory = new PrototypeTerritoryWorld();
             Check(commandTerritory.Generate(60, 60, 271828, factionIds, land, terrain),
                 "Shared frontier command receives a deterministic territory fixture");
