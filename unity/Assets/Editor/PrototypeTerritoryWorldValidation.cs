@@ -424,6 +424,7 @@ namespace Eldoria.Editor
                 fullyGovernedRegion.settlementCount == expectedRegionSettlements &&
                 fullyGovernedRegion.totalSettlementPopulation == expectedRegionSettlements * 100 &&
                 fullyGovernedRegion.averageSettlementProsperity == (expectedRegionSettlements > 0 ? 70 : 0) &&
+                fullyGovernedRegion.controlState == PrototypeRegionControlState.Governed &&
                 regionProbe.CountFactionSettlementsInRegion("PLAYER", 0) == expectedRegionSettlements &&
                 regionProbe.GetFactionRegionPopulation("PLAYER", 0) == expectedRegionSettlements * 100,
                 "A region becomes governed only when one faction controls every land tile in its sector");
@@ -463,6 +464,7 @@ namespace Eldoria.Editor
                 regionProbe.GetFactionRegionOccupationPercent("AI_001", 0) > 0 &&
                 !regionProbe.IsRegionGovernedBy("PLAYER", 0) &&
                 regionProbe.CountContestedRegions() == 1 && dividedRegion.distinctOwnerCount == 2 &&
+                dividedRegion.controlState == PrototypeRegionControlState.Contested &&
                 dividedRegion.minimumLoyalty == 80 && dividedRegion.maximumLoyalty == 80 &&
                 regionProbe.CountFactionOwnedLandTilesInRegion("AI_001", 0) == 1,
                 "A region with multiple sovereign owners is contested and exposes ownership and loyalty distribution");
@@ -472,6 +474,7 @@ namespace Eldoria.Editor
             Check(partiallyOccupiedRegion != null && !partiallyOccupiedRegion.isContested &&
                 string.IsNullOrEmpty(partiallyOccupiedRegion.controllerFactionId) &&
                 partiallyOccupiedRegion.occupationPercent < 100 &&
+                partiallyOccupiedRegion.controlState == PrototypeRegionControlState.Partial &&
                 partiallyOccupiedRegion.unownedLandTiles == 1 &&
                 partiallyOccupiedRegion.distinctOwnerCount == 1 &&
                 !regionProbe.IsRegionGovernedBy("PLAYER", 0),
