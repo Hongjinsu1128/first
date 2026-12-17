@@ -30,30 +30,6 @@ namespace Eldoria
         public float warPressure;
     }
 
-    [Serializable]
-    public class PrototypeResourceBundle
-    {
-        public int wood, stone, iron, food, gold;
-
-        public static PrototypeResourceBundle FromFloats(float wood, float stone, float iron, float food, float gold)
-        {
-            return new PrototypeResourceBundle {
-                wood = Math.Max(0, (int)Math.Floor(wood)),
-                stone = Math.Max(0, (int)Math.Floor(stone)),
-                iron = Math.Max(0, (int)Math.Floor(iron)),
-                food = Math.Max(0, (int)Math.Floor(food)),
-                gold = Math.Max(0, (int)Math.Floor(gold))
-            };
-        }
-
-        public void Add(PrototypeResourceBundle other)
-        {
-            if (other == null) return;
-            wood += other.wood; stone += other.stone; iron += other.iron;
-            food += other.food; gold += other.gold;
-        }
-    }
-
     public struct PrototypeVassalTickResult
     {
         public int nextDiscontent;
