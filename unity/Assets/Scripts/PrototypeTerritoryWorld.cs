@@ -57,6 +57,9 @@ namespace Eldoria
         public string controllerFactionId;
         public bool isContested;
         public int occupationPercent;
+        public int totalSettlementPopulation;
+        public int averageSettlementProsperity;
+        public int minTileX, minTileZ, maxTileX, maxTileZ;
     }
 
     /// <summary>
@@ -1624,18 +1627,87 @@ namespace Eldoria
             return regionZ * 3 + regionX;
         }
 
+        private static readonly string[] StrategicRegionNames = {
+            "Crownlands", "Northreach", "Eastwatch", "Westmarch", "Heartlands",
+            "Suncoast", "Highlands", "Greenvale", "Southreach"
+        };
+
+        public string GetRegionName(int regionIndex)
+        {
+            return regionIndex < 0 || regionIndex >= StrategicRegionCount
+                ? string.Empty : StrategicRegionNames[regionIndex];
+        }
+
+        public bool TryGetRegionBounds(int regionIndex, out int minX, out int minZ,
+            out int maxX, out int maxZ)
+        {
+            minX = minZ = maxX = maxZ = -1;
+            if (regionIndex < 0 || regionIndex >= StrategicRegionCount || width <= 0 || height <= 0)
+                return false;
+            int regionX = regionIndex % 3, regionZ = regionIndex / 3;
+            minX = regionX * width / 3;
+            minZ = regionZ * height / 3;
+            maxX = ((regionX + 1) * width / 3) - 1;
+            maxZ = ((regionZ + 1) * height / 3) - 1;
+            return maxX >= minX && maxZ >= minZ;
+        }
+
+        public int CountFactionSettlementsInRegion(string factionId, int regionIndex)
+        {
+            if (string.IsNullOrEmpty(factionId) || regionIndex < 0 ||
+                regionIndex >= StrategicRegionCount || tiles == null) return 0;
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile != null && tile.ownerFactionId == factionId &&
+                    !string.IsNullOrEmpty(tile.settlementId) && GetRegionIndex(tile.x, tile.z) == regionIndex)
+                    count++;
+            }
+            return count;
+        }
+
+        public int GetFactionRegionPopulation(string factionId, int regionIndex)
+        {
+            if (string.IsNullOrEmpty(factionId) || regionIndex < 0 ||
+                regionIndex >= StrategicRegionCount || tiles == null) return 0;
+            long population = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId ||
+                    string.IsNullOrEmpty(tile.settlementId) || GetRegionIndex(tile.x, tile.z) != regionIndex) continue;
+                population += PrototypeMathf.Max(0, tile.settlementPopulation);
+            }
+            return population > int.MaxValue ? int.MaxValue : (int)population;
+        }
+
         public PrototypeTerritoryRegionStatus GetRegionStatus(int regionIndex)
         {
             if (regionIndex < 0 || regionIndex >= StrategicRegionCount || tiles == null) return null;
             var status = new PrototypeTerritoryRegionStatus { regionIndex = regionIndex };
             var ownerCounts = new Dictionary<string, int>(StringComparer.Ordinal);
-            int loyaltyTotal = 0;
+            int loyaltyTotal = 0, settlementProsperityTotal = 0;
+            int settlementProsperityCount = 0;
+            status.minTileX = width; status.minTileZ = height;
+            status.maxTileX = status.maxTileZ = -1;
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || !tile.isLand || GetRegionIndex(tile.x, tile.z) != regionIndex) continue;
                 status.totalLandTiles++;
-                if (!string.IsNullOrEmpty(tile.settlementId)) status.settlementCount++;
+                status.minTileX = PrototypeMathf.Min(status.minTileX, tile.x);
+                status.minTileZ = PrototypeMathf.Min(status.minTileZ, tile.z);
+                status.maxTileX = PrototypeMathf.Max(status.maxTileX, tile.x);
+                status.maxTileZ = PrototypeMathf.Max(status.maxTileZ, tile.z);
+                if (!string.IsNullOrEmpty(tile.settlementId))
+                {
+                    status.settlementCount++;
+                    status.totalSettlementPopulation = (int)PrototypeMathf.Min(int.MaxValue,
+                        (long)status.totalSettlementPopulation + PrototypeMathf.Max(0, tile.settlementPopulation));
+                    settlementProsperityTotal += PrototypeMathf.Clamp(tile.settlementProsperity, 0, 100);
+                    settlementProsperityCount++;
+                }
                 loyaltyTotal += PrototypeMathf.Clamp(tile.loyalty, 0, 100);
                 if (string.IsNullOrEmpty(tile.ownerFactionId)) continue;
                 int count;
@@ -1643,6 +1715,9 @@ namespace Eldoria
                 ownerCounts[tile.ownerFactionId] = count + 1;
             }
             status.averageLoyalty = status.totalLandTiles == 0 ? 0 : loyaltyTotal / status.totalLandTiles;
+            status.averageSettlementProsperity = settlementProsperityCount == 0 ? 0 :
+                settlementProsperityTotal / settlementProsperityCount;
+            if (status.totalLandTiles == 0) status.minTileX = status.minTileZ = -1;
             status.isContested = ownerCounts.Count > 1;
             if (ownerCounts.Count == 1)
             {
