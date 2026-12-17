@@ -145,6 +145,62 @@ namespace Eldoria.Editor
                 commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim,
                 "Insufficient specialist facility command resources reject without treasury or territory mutation");
 
+            var poorSettlementTreasury = new PrototypeResourceBundle { wood = 29, stone = 15, gold = 20 };
+            var settlementFundingCommand = new PrototypeCampaignCommand {
+                actorFactionId = "AI_001",
+                type = PrototypeCampaignCommandType.FundSettlementProject,
+                settlementProjectCount = 0,
+                woodCost = 30,
+                stoneCost = 15,
+                goldCost = 20
+            };
+            int settlementTilesBeforeFunding = commandTerritory.CountOwnedTiles("AI_001");
+            bool poorSettlementFunding = PrototypeCampaignCommandExecutor.TryExecute(
+                settlementFundingCommand, poorSettlementTreasury, null, commandTerritory, 11,
+                out claimedCommandTile, out upgradedFacilityTile, out claimReason);
+            Check(!poorSettlementFunding && claimedCommandTile == null &&
+                poorSettlementTreasury.wood == 29 && poorSettlementTreasury.stone == 15 &&
+                poorSettlementTreasury.gold == 20 &&
+                commandTerritory.CountOwnedTiles("AI_001") == settlementTilesBeforeFunding,
+                "Insufficient settlement project resources reject without treasury or territory mutation");
+
+            var settlementTreasury = new PrototypeResourceBundle { wood = 60, stone = 30, gold = 40 };
+            bool firstSettlementStage = PrototypeCampaignCommandExecutor.TryExecute(
+                settlementFundingCommand, settlementTreasury, null, commandTerritory, 12,
+                out claimedCommandTile, out upgradedFacilityTile, out claimReason);
+            var secondSettlementStageCommand = settlementFundingCommand;
+            secondSettlementStageCommand.settlementProjectCount = 1;
+            bool secondSettlementStage = PrototypeCampaignCommandExecutor.TryExecute(
+                secondSettlementStageCommand, settlementTreasury, null, commandTerritory, 13,
+                out claimedCommandTile, out upgradedFacilityTile, out claimReason);
+            Check(firstSettlementStage && secondSettlementStage &&
+                settlementTreasury.wood == 0 && settlementTreasury.stone == 0 &&
+                settlementTreasury.gold == 0,
+                "Shared settlement project command funds both stages and charges exact costs");
+
+            var prematureSettlementCommand = new PrototypeCampaignCommand {
+                actorFactionId = "AI_001",
+                type = PrototypeCampaignCommandType.EstablishSettlement,
+                settlementProjectCount = 1
+            };
+            int settlementsBeforePremature = commandTerritory.CountOwnedSettlements("AI_001");
+            bool prematureSettlement = PrototypeCampaignCommandExecutor.TryExecute(
+                prematureSettlementCommand, null, null, commandTerritory, 14,
+                out claimedCommandTile, out upgradedFacilityTile, out claimReason);
+            Check(!prematureSettlement && claimedCommandTile == null &&
+                commandTerritory.CountOwnedSettlements("AI_001") == settlementsBeforePremature,
+                "Settlement establishment rejects before two project stages without territory mutation");
+
+            var establishSettlementCommand = prematureSettlementCommand;
+            establishSettlementCommand.settlementProjectCount = 2;
+            bool settlementEstablished = PrototypeCampaignCommandExecutor.TryExecute(
+                establishSettlementCommand, null, null, commandTerritory, 15,
+                out claimedCommandTile, out upgradedFacilityTile, out claimReason);
+            Check(settlementEstablished && claimedCommandTile != null &&
+                !string.IsNullOrEmpty(claimedCommandTile.settlementId) &&
+                commandTerritory.CountOwnedSettlements("AI_001") == settlementsBeforePremature + 1,
+                "Shared settlement establishment command creates one owned settlement");
+
             territory.turn = 1;
             var first = ai.AdvanceHour(territory);
             int claimed = 0;
