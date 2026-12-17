@@ -1566,6 +1566,17 @@ namespace Eldoria
             return GetHourlyProduction(factionId, regionIndex);
         }
 
+        public PrototypeResourceBundle GetSettlementHourlyProduction(string factionId, int x, int z)
+        {
+            var production = new PrototypeResourceBundle();
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
+                tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId))
+                return production;
+            AddTileHourlyProduction(tile, production);
+            return production;
+        }
+
         private PrototypeResourceBundle GetHourlyProduction(string factionId, int regionIndex)
         {
             var production = new PrototypeResourceBundle();
@@ -1576,38 +1587,42 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId ||
                     (regionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != regionIndex)) continue;
-                switch (tile.terrainClass)
-                {
-                    case 0: production.food += 1; break;
-                    case 1: production.wood += 2; production.food += 1; break;
-                    case 2: production.stone += 2; production.iron += 1; break;
-                    default: production.stone += 1; production.iron += 2; break;
-                }
-                if (!string.IsNullOrEmpty(tile.settlementId))
-                {
-                    production.food += 2;
-                    production.gold += 1;
-                    int specialization = tile.settlementSpecialization;
-                    if (specialization < 0 || specialization > 4)
-                        specialization = DetermineSettlementSpecialization(tile);
-                    int scale = PrototypeMathf.Clamp(tile.settlementTier, 1, 4);
-                    int development = PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 1, 5);
-                    switch (specialization)
-                    {
-                        case 0: production.food += scale * 2 + development; break;
-                        case 1: production.wood += scale * 2 + development; break;
-                        case 2: production.stone += scale + development / 2; production.iron += scale + development / 2; break;
-                        case 3: production.gold += scale * 2 + development; production.food += scale; break;
-                        case 4: production.food += scale + development; production.gold += PrototypeMathf.Max(1, scale / 2); break;
-                    }
-                    production.food += tile.farmLevel * 2 + tile.pastureLevel;
-                    production.wood += tile.lumberyardLevel * 2;
-                    production.stone += tile.quarryLevel;
-                    production.iron += tile.mineLevel;
-                    production.gold += tile.marketLevel * 2;
-                }
+                AddTileHourlyProduction(tile, production);
             }
             return production;
+        }
+
+        private static void AddTileHourlyProduction(PrototypeTerritoryTile tile, PrototypeResourceBundle production)
+        {
+            if (tile == null || production == null) return;
+            switch (tile.terrainClass)
+            {
+                case 0: production.food += 1; break;
+                case 1: production.wood += 2; production.food += 1; break;
+                case 2: production.stone += 2; production.iron += 1; break;
+                default: production.stone += 1; production.iron += 2; break;
+            }
+            if (string.IsNullOrEmpty(tile.settlementId)) return;
+            production.food += 2;
+            production.gold += 1;
+            int specialization = tile.settlementSpecialization;
+            if (specialization < 0 || specialization > 4)
+                specialization = DetermineSettlementSpecialization(tile);
+            int scale = PrototypeMathf.Clamp(tile.settlementTier, 1, 4);
+            int development = PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 1, 5);
+            switch (specialization)
+            {
+                case 0: production.food += scale * 2 + development; break;
+                case 1: production.wood += scale * 2 + development; break;
+                case 2: production.stone += scale + development / 2; production.iron += scale + development / 2; break;
+                case 3: production.gold += scale * 2 + development; production.food += scale; break;
+                case 4: production.food += scale + development; production.gold += PrototypeMathf.Max(1, scale / 2); break;
+            }
+            production.food += tile.farmLevel * 2 + tile.pastureLevel;
+            production.wood += tile.lumberyardLevel * 2;
+            production.stone += tile.quarryLevel;
+            production.iron += tile.mineLevel;
+            production.gold += tile.marketLevel * 2;
         }
 
         public PrototypeRegionGarrisonSummary GetRegionGarrisonStrength(string factionId, int regionIndex)
