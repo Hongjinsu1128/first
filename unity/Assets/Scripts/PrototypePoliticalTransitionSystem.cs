@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Eldoria
 {
@@ -171,8 +170,8 @@ namespace Eldoria
                 reason = "Defeat terms do not meet sovereign submission conditions.";
                 return false;
             }
-            float powerRatio = Mathf.Max(1, overlord.controlledSettlements) /
-                (float)Mathf.Max(1, defeated.controlledSettlements);
+            float powerRatio = Math.Max(1, overlord.controlledSettlements) /
+                (float)Math.Max(1, defeated.controlledSettlements);
             var terms = new PrototypeVassalRecord {
                 vassalId = defeatedId, policy = PrototypeTributePolicy.Generous,
                 discontent = warScore >= 75 ? 10 : warScore >= 55 ? 18 : 28,
