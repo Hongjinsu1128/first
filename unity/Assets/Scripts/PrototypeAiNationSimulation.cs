@@ -434,9 +434,7 @@ namespace Eldoria
 
         private static void PayUpkeep(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld)
         {
-            long upkeep = (long)Math.Max(0, n.spearmen) + Math.Max(0, n.archers) +
-                (long)Math.Max(0, n.cavalry) * 2L + (long)Math.Max(0, n.rams) * 2L +
-                (long)Math.Max(0, n.catapults) * 3L;
+            long upkeep = GetFieldArmyHourlyFoodUpkeep(n);
             if (territoryWorld != null) upkeep += territoryWorld.GetFactionGarrisonUpkeep(n.factionId);
             n.food = (int)Math.Max(0L, (long)Math.Max(0, n.food) - upkeep);
             if (n.food == 0) n.foodShortageHours = AddCampaignTurns(n.foodShortageHours, 1);
@@ -508,14 +506,45 @@ namespace Eldoria
             return total > int.MaxValue ? int.MaxValue : (int)total;
         }
 
+        private static long GetFieldArmyHourlyFoodUpkeep(PrototypeAiNationState nation)
+        {
+            if (nation == null) return 0L;
+            return (long)Math.Max(0, nation.spearmen) + Math.Max(0, nation.archers) +
+                (long)Math.Max(0, nation.cavalry) * 2L + (long)Math.Max(0, nation.rams) * 2L +
+                (long)Math.Max(0, nation.catapults) * 3L;
+        }
+
+        private static int GetUnitHourlyFoodUpkeep(string unitType)
+        {
+            switch (unitType)
+            {
+                case "cavalry":
+                case "ram":
+                    return 2;
+                case "catapult":
+                    return 3;
+                case "spearmen":
+                case "archers":
+                    return 1;
+                default:
+                    return 0;
+            }
+        }
+
         private static bool CanAffordRecruitment(PrototypeAiNationState nation, string unitType)
         {
             if (nation == null) return false;
             PrototypeResourceBundle cost;
             int amount;
             if (!PrototypeRecruitmentRules.TryGetTerms(unitType, out cost, out amount)) return false;
+            // Recruitment must leave enough food for one full hourly upkeep cycle
+            // after the new company joins the field army. This is an AI spending
+            // safeguard only; the shared recruitment price remains unchanged.
+            long foodReserve = GetFieldArmyHourlyFoodUpkeep(nation) +
+                (long)Math.Max(0, amount) * GetUnitHourlyFoodUpkeep(unitType);
+            long requiredFood = (long)Math.Max(0, cost.food) + foodReserve;
             return nation.wood >= cost.wood && nation.stone >= cost.stone &&
-                nation.iron >= cost.iron && nation.food >= cost.food && nation.gold >= cost.gold;
+                nation.iron >= cost.iron && nation.food >= requiredFood && nation.gold >= cost.gold;
         }
 
         private static bool CanAffordGarrison(PrototypeAiNationState nation, bool archers)
