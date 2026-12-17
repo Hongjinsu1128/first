@@ -1632,6 +1632,33 @@ namespace Eldoria
             return GetConstructionWorkHoursRemaining(factionId, regionIndex);
         }
 
+        public int GetFactionConstructionQueueCount(string factionId)
+        {
+            return GetConstructionQueueCount(factionId, -1);
+        }
+
+        public int GetRegionConstructionQueueCount(string factionId, int regionIndex)
+        {
+            if (regionIndex < 0 || regionIndex >= StrategicRegionCount) return 0;
+            return GetConstructionQueueCount(factionId, regionIndex);
+        }
+
+        private int GetConstructionQueueCount(string factionId, int regionIndex)
+        {
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) || tiles == null) return 0;
+            int count = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (!IsValidOwnedSettlement(tile, factionId) ||
+                    (regionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != regionIndex) ||
+                    tile.constructionQueue == null) continue;
+                for (int q = 0; q < tile.constructionQueue.Count; q++)
+                    if (tile.constructionQueue[q] != null && count < int.MaxValue) count++;
+            }
+            return count;
+        }
+
         private int GetConstructionWorkHoursRemaining(string factionId, int regionIndex)
         {
             if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) || tiles == null) return 0;
