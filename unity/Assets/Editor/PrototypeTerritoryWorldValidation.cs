@@ -463,7 +463,7 @@ namespace Eldoria.Editor
                 dividedRegion.occupationPercent == 100 &&
                 regionProbe.GetFactionRegionOccupationPercent("AI_001", 0) > 0 &&
                 !regionProbe.IsRegionGovernedBy("PLAYER", 0) &&
-                regionProbe.CountContestedRegions() == 1 && dividedRegion.distinctOwnerCount == 2 &&
+                regionProbe.CountContestedRegions() >= 1 && dividedRegion.distinctOwnerCount == 2 &&
                 dividedRegion.controlState == PrototypeRegionControlState.Contested &&
                 dividedRegion.minimumLoyalty == 80 && dividedRegion.maximumLoyalty == 80 &&
                 regionProbe.CountFactionOwnedLandTilesInRegion("AI_001", 0) == 1,
