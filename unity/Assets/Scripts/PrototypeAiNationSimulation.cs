@@ -482,8 +482,13 @@ namespace Eldoria
                 spearman=nation.spearmen, archer=nation.archers,
                 cavalry=nation.cavalry, ram=nation.rams, catapult=nation.catapults
             };
+            var command = new PrototypeCampaignCommand {
+                actorFactionId = nation.factionId,
+                type = PrototypeCampaignCommandType.Recruit,
+                unitType = unitType
+            };
             string reason;
-            if (!PrototypeRecruitmentRules.TryRecruit(treasury, force, unitType, out reason))
+            if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, force, out reason))
                 return false;
             nation.wood=treasury.wood; nation.stone=treasury.stone;
             nation.iron=treasury.iron; nation.food=treasury.food; nation.gold=treasury.gold;

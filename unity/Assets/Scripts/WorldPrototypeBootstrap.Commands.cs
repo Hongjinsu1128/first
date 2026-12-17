@@ -77,7 +77,12 @@ namespace Eldoria.WorldPrototype
                     PrototypeForce force = army.GetForceSnapshot();
                     int oldSpearmen=force.spearman, oldArchers=force.archer, oldCavalry=force.cavalry;
                     int oldRams=force.ram, oldCatapults=force.catapult;
-                    if (!PrototypeRecruitmentRules.TryRecruit(treasury, force, unitType, out reason)) return false;
+                    var command = new PrototypeCampaignCommand {
+                        actorFactionId = "PLAYER",
+                        type = PrototypeCampaignCommandType.Recruit,
+                        unitType = unitType
+                    };
+                    if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, force, out reason)) return false;
         
                     woodStock=treasury.wood; stoneStock=treasury.stone; ironStock=treasury.iron;
                     foodStock=treasury.food; goldStock=treasury.gold;

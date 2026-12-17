@@ -1455,3 +1455,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 508. Re-audited the campaign-hour integration and confirmed the existing phase order remains economy, settlement growth, player vassal processing, AI administration, diplomacy, war decisions, campaign armies, player defense, peace, elimination, endgame, and persistence.
 - 509. Identified the next architectural seam: `PrototypeAiNationSimulation.AdvanceHour` still performs strategic choice and state mutation in the same routine, while `WorldPrototypeBootstrap.CampaignLoop` consumes its results and applies cross-system effects. This is the next candidate for separating AI intent generation from shared command execution.
 - 510. No campaign balance, war/vassal rules, phase ordering, or save format was changed in this audit. The next implementation should introduce a narrow command slice with deterministic validation before migrating additional AI actions.
+
+
+## Foundations 511–515 — shared recruitment command vertical slice
+
+- 511. Added a typed campaign command envelope for recruitment, carrying the acting faction ID and unit type.
+- 512. Added one shared executor that validates the actor and command type before delegating to the existing canonical recruitment rules.
+- 513. AI recruitment now emits the same recruitment command and uses the shared executor rather than calling recruitment rules directly.
+- 514. Player recruitment now submits the same command type through the same executor; player-only settlement/rally eligibility and UI feedback remain in the bootstrap adapter.
+- 515. Added editor validation for successful shared recruitment execution and rejection of an empty actor without force mutation. This is a narrow first command slice; Unity execution is pending, and other AI decisions remain on the legacy path until migrated individually.

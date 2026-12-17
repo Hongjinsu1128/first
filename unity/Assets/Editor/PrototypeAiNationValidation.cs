@@ -10,6 +10,33 @@ namespace Eldoria.Editor
         [MenuItem("Eldoria/Validation/Run AI Nation Administration Checks")]
         public static void Run()
         {
+            var commandTreasury = new PrototypeResourceBundle {
+                wood = 20, iron = 10, food = 60, gold = 30
+            };
+            var commandForce = new PrototypeForce();
+            var recruitCommand = new PrototypeCampaignCommand {
+                actorFactionId = "AI_001",
+                type = PrototypeCampaignCommandType.Recruit,
+                unitType = "spearmen"
+            };
+            string commandReason;
+            bool commandExecuted = PrototypeCampaignCommandExecutor.TryExecute(
+                recruitCommand, commandTreasury, commandForce, out commandReason);
+            Check(commandExecuted && commandForce.spearman == 5 &&
+                commandTreasury.wood == 10 && commandTreasury.iron == 5 &&
+                commandTreasury.food == 30 && commandTreasury.gold == 15,
+                "Player and AI recruitment commands share one validated execution path");
+            var invalidCommand = new PrototypeCampaignCommand {
+                actorFactionId = string.Empty,
+                type = PrototypeCampaignCommandType.Recruit,
+                unitType = "spearmen"
+            };
+            int unchangedSpearmen = commandForce.spearman;
+            bool invalidCommandExecuted = PrototypeCampaignCommandExecutor.TryExecute(
+                invalidCommand, commandTreasury, commandForce, out commandReason);
+            Check(!invalidCommandExecuted && commandForce.spearman == unchangedSpearmen,
+                "Invalid campaign command actors are rejected without mutating force state");
+
             var lootHierarchy = new PrototypeFactionHierarchy();
             lootHierarchy.CreateStartingFactions(45);
             var lootSimulation = new PrototypeAiNationSimulation();
