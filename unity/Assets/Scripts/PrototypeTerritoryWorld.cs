@@ -1134,6 +1134,39 @@ namespace Eldoria
             }
         }
 
+        public bool TryFindFacilityConstructionSite(string factionId, int facilityType,
+            out PrototypeTerritoryTile selectedTile)
+        {
+            selectedTile = null;
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
+                facilityType < 0 || facilityType > 5 || tiles == null) return false;
+            int bestScore = int.MinValue;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId ||
+                    string.IsNullOrEmpty(tile.settlementId)) continue;
+                int queuedLevel = GetFacilityLevel(tile, facilityType);
+                if (tile.constructionQueue != null)
+                {
+                    for (int q = 0; q < tile.constructionQueue.Count; q++)
+                    {
+                        PrototypeSettlementConstructionOrder order = tile.constructionQueue[q];
+                        if (order != null && order.facilityType == facilityType)
+                            queuedLevel = order.targetLevel;
+                    }
+                }
+                if (queuedLevel >= 5 || (tile.constructionQueue != null && tile.constructionQueue.Count >= 32))
+                    continue;
+                int matchingSpecialization = facilityType == 0 ? 0 : facilityType == 1 ? 1 :
+                    (facilityType == 2 || facilityType == 3) ? 2 : facilityType == 4 ? 3 : 4;
+                int affinity = tile.settlementSpecialization == matchingSpecialization ? 100 : 0;
+                int score = affinity + tile.settlementTier * 5 + tile.settlementProsperity - queuedLevel * 12;
+                if (score > bestScore) { bestScore = score; selectedTile = tile; }
+            }
+            return selectedTile != null;
+        }
+
         public bool TryEnqueueFacilityConstruction(string factionId, int x, int z,
             int facilityType, int workHours, out string reason)
         {
