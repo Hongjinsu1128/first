@@ -326,6 +326,7 @@ namespace Eldoria.Editor
             }
             bool foodFarmQueued = foodSecurityTerritory.HasQueuedFacilityConstruction(
                 foodSecurityNation.factionId, 0);
+            foodSecurityNation.food = 0;
             foodSecurityAi.AdvanceHour(foodSecurityTerritory, foodSecurityHierarchy, 2, 314159);
             int queuedFoodFarmsAfterSecondHour = 0;
             for (int tileIndex = 0; tileIndex < foodSecurityTerritory.tiles.Count; tileIndex++)
