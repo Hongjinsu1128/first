@@ -2026,9 +2026,9 @@ This is presentation-only blockout work. It does not change campaign map size, d
 
 ## 2026-12-17 — Mutable campaign balance settings
 
-- Added one shared mutable PrototypeCampaignBalanceSettings.Current object for facility construction costs, construction duration, field-army recruitment costs/company sizes, and settlement-garrison recruitment costs/company sizes.
+- Added one shared mutable PrototypeCampaignBalanceSettings.Current object for facility construction costs, construction duration, specialist facility upgrades, settlement project funding, wall/defense upgrades, field-army recruitment costs/company sizes, and settlement-garrison recruitment costs/company sizes.
 - Player construction and recruitment rules now resolve costs from the shared settings at execution time. Recruitment HUD cost summaries use the same resolved terms rather than a separate display-only price table.
-- AI facility investment, field recruitment affordability, and garrison affordability now read the same settings. Mapless AI facility investments also deduct the canonical facility terms rather than a second set of literal costs.
-- Existing default values are preserved as provisional tuning values; no save schema or serialized campaign state was changed. The settings object is runtime balance configuration and is not yet exposed as a dedicated Unity asset/Inspector panel.
-- Added editor validation that temporarily changes farm cost, construction duration, spearmen cost, and company size, then verifies the construction rules, recruitment charging, and displayed cost summary all respond to the modified values before restoring defaults.
+- AI facility investment, field recruitment affordability, fortification investment, and garrison affordability now read the same settings. Mapless AI facility investments also deduct the canonical facility terms rather than a second set of literal costs.
+- Existing default values are preserved as provisional tuning values; no save schema or serialized campaign state was changed. WorldPrototypeBootstrap exposes the serializable settings fields in the Unity Inspector so designers can tune values on the scene component.
+- Updated field-army and settlement-garrison recruitment buttons/feedback to display configured company sizes instead of fixed labels. Added editor validation that temporarily changes farm cost, construction duration, fortification cost, settlement project cost, spearmen/garrison costs, and company sizes, then verifies rules and displayed recruitment terms respond before restoring defaults.
 - Static source review only. Unity compilation and All Campaign Check must be run in Unity 6000.6.12f1.
