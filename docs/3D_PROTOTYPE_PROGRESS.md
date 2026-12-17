@@ -1491,3 +1491,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 528. Migrated the player frontier-claim adapter to submit the same command and executor; player campaign eligibility, prestige presentation, hierarchy synchronization, borders, and event logging remain adapter responsibilities.
 - 529. Added editor validation for successful claim/cost application and insufficient-resource rejection without territory or treasury mutation.
 - 530. This is a narrow shared-command slice only. Settlement-project funding/founding and specialist-facility upgrades remain legacy AI actions; Unity compilation and the full validation suite are pending user execution.
+
+
+## Foundations 531–535 — shared specialist facility upgrade command
+
+- 531. Extended the typed campaign command envelope with specialist facility type and explicit five-resource cost fields.
+- 532. Added shared facility execution that validates world/treasury inputs, rejects negative or unaffordable costs, and charges resources only after the territory upgrade succeeds.
+- 533. Migrated AI specialist-facility upgrade decisions to submit the shared command and synchronize the resulting treasury only after success.
+- 534. Preserved the existing facility-specific costs, doctrine priorities, and mapless legacy economy fallback; removed the duplicate territory-mode deductions from the AI call sites.
+- 535. Static source review only. Unity compilation and the user's full campaign validation run are still required; facility success/rejection editor fixtures remain to be added before this slice is considered fully verified.
