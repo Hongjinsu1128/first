@@ -59,8 +59,9 @@ Use original ELDORIA visual designs. References are for broad visual language on
 
 ### Units
 - No generic identical tokens as the final presentation.
-- Distinct silhouettes and equipment for each canonical unit role.
-- Formation scale and banner communicate army strength at strategic zoom.
+- Distinct silhouettes and equipment for each canonical unit role (spearmen, archers, cavalry, rams, and catapults).
+- Armies are represented as player-directed formations, standards, and unit types; there is no individual general/commander character progression system in the current game scope.
+- Formation scale and faction banners communicate army strength and ownership at strategic zoom.
 - Close zoom may show individual animated soldiers; far zoom uses optimized formations/representations.
 - Unit visual identity must map to simulation unit IDs, not become a second source of gameplay truth.
 
@@ -96,3 +97,7 @@ The first visual slice is accepted only if:
 - Final UI redesign.
 - Multiplayer.
 - Rewriting combat, economy, diplomacy, vassal, or save rules.
+
+## 9. Current scope clarification
+
+ELDORIA does not require a Three Kingdoms-style individual general roster or general character progression. The strategic fantasy identity comes from faction banners, medieval settlements and castles, unit formations, territorial expansion, diplomacy, and vassal politics. Visual work should prioritize the world, settlement architecture, armies as formations, and readable political geography rather than introducing general characters as a new gameplay system.
