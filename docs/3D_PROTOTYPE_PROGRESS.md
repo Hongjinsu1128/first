@@ -2012,3 +2012,4 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Preserved the isolated mapless AI simulation's legacy immediate behavior because it has no territory queue or construction-completion clock.
 - Added editor validation for zero completion events before the final work hour and exactly one ownership-scoped event when a facility completes.
 - Static source review only; Unity compilation and All Campaign Check must be run in the editor.
+- Prevented AI market over-queueing while a market order is already pending; the AI waits for that order's completion reward before deciding whether another market is needed.
