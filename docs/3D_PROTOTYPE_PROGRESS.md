@@ -1852,3 +1852,36 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - No starting resources, player/AI command permissions, campaign tick duration, construction costs, vassal rules, or save schema were changed.
 - Existing validation checks were retained and extended; no validation suite was removed.
 - Source-level review only. Unity compilation, the Territory Expansion Checks menu, and the full All Campaign Check still require execution in Unity 6000.6.12f1.
+
+## Foundation 751–800 — Settlement development intelligence
+
+### 751–760 — Regional settlement composition
+- Expanded derived regional snapshots with settlement tier counts (hamlet, town, city, capital).
+- Added average settlement development level and total specialist facility levels to regional summaries.
+- Tier counts intentionally include only recognized tier values; unknown legacy/future values do not fabricate a tier.
+- Facility totals and population aggregates use widened accumulation and clamp to the existing integer result contract.
+- Existing region ownership, occupation, loyalty, prosperity, and save data remain authoritative and unchanged.
+
+### 761–770 — Faction and region settlement summaries
+- Added PrototypeFactionSettlementSummary as a read-only aggregate for one faction, optionally scoped to one strategic region.
+- Reports settlement count, population, average prosperity/development, tier distribution, and total specialist facility levels.
+- Faction-wide results can be reconciled against the sum of all nine region-scoped results.
+- Invalid region IDs, unknown factions, and eliminated factions return empty summaries; no hidden state is mutated.
+
+### 771–780 — Aggregation integrity and defensive bounds
+- Added editor checks that regional tier counts, population, development, and facility levels match the underlying owned settlement tiles.
+- Added extreme-value coverage for negative development, out-of-range prosperity, unknown tier values, and large population/facility totals.
+- Aggregation clamps prosperity to 0–100, ignores negative development/facility values, and saturates totals at int.MaxValue.
+- No new growth rates, building costs, tax rules, or population growth behavior were introduced.
+
+### 781–790 — Save/restore consistency
+- Added a save-copy/restore validation for the new derived settlement summary.
+- Confirms faction-wide settlement counts, population, prosperity, development, and facility totals are identical after restore.
+- Confirms regional facility aggregation also remains consistent after restore.
+- Summary values remain derived from existing territory tile data; no additional persisted fields or save migration are required.
+
+### 791–800 — Integration review and milestone closeout
+- Re-fetched the exact development-branch source before each update and committed only to feat/fantasy-manhwa-3d-foundation.
+- Retained existing regional ownership and diplomatic/vassal rules; no player/AI rule divergence or starting-resource changes were made.
+- Existing validation checks were retained and extended.
+- Static source inspection only. Unity compilation, Territory Expansion Checks, and the full All Campaign Check must be run in Unity 6000.6.12f1 before treating this milestone as editor-validated.
