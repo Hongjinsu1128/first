@@ -318,9 +318,9 @@ namespace Eldoria.Editor
                 queuedIds.Add(queuedHierarchy.Factions[i].factionId);
             var queuedTerritory = new PrototypeTerritoryWorld();
             bool queuedWorldReady = false;
-            // Both wars must share the same real map. Rebuilding the territory twice
-            // would erase the first defender realm, so find a deterministic seed whose
-            // generated borders already support both queued declarations.
+            // Both wars share one real map. Prepare the primary capital frontier once,
+            // then extend AI_002 through connected neutral land to a second legal frontier.
+            // This keeps both sovereign territories connected without requiring a peace transfer.
             for (int seedOffset = 0; seedOffset < 128 && !queuedWorldReady; seedOffset++)
             {
                 queuedWorldReady = queuedTerritory.Generate(width, height, 77394 + seedOffset,
