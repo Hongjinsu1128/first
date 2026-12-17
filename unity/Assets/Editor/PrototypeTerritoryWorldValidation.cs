@@ -521,11 +521,17 @@ namespace Eldoria.Editor
                 firstSettlementOverview.population == PrototypeMathf.Max(0, firstOverviewTile.settlementPopulation) &&
                 firstSettlementOverview.hourlyFood ==
                     regionProbe.GetSettlementHourlyProduction("PLAYER", firstOverviewTile.x, firstOverviewTile.z).food;
+            int originalOverviewTilePopulation = firstOverviewTile == null
+                ? 0 : firstOverviewTile.settlementPopulation;
             if (firstSettlementOverview != null) firstSettlementOverview.population = -123;
+            List<PrototypeSettlementOverview> refreshedSettlementOverviews =
+                regionProbe.GetFactionSettlementOverviews("PLAYER");
             overviewDetached = overviewDetached && firstOverviewTile != null &&
-                firstOverviewTile.settlementPopulation >= 0 &&
-                regionProbe.GetFactionSettlementOverviews("PLAYER")[0].population ==
-                    firstOverviewTile.settlementPopulation;
+                firstOverviewTile.settlementPopulation == originalOverviewTilePopulation &&
+                refreshedSettlementOverviews.Count == playerSettlementOverviews.Count &&
+                refreshedSettlementOverviews.Count > 0 &&
+                refreshedSettlementOverviews[0].population ==
+                    PrototypeMathf.Max(0, originalOverviewTilePopulation);
             bool overviewUnknownFactionSafe =
                 regionProbe.GetFactionSettlementOverviews("UNKNOWN").Count == 0;
             bool overviewInvalidNegativeRegionSafe =
