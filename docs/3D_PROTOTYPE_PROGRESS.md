@@ -1500,3 +1500,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 533. Migrated AI specialist-facility upgrade decisions to submit the shared command and synchronize the resulting treasury only after success.
 - 534. Preserved the existing facility-specific costs, doctrine priorities, and mapless legacy economy fallback; removed the duplicate territory-mode deductions from the AI call sites.
 - 535. Added editor validation for a successful farm upgrade with exact cost deduction and an insufficient-resource rejection that preserves treasury and tile state. Unity compilation and the user's full campaign validation run are still required.
+
+
+## Foundations 536–540 — specialist facility rejection assertion correction
+
+- 536. Investigated the user's Unity failure in the insufficient-resource specialist facility command validation.
+- 537. Confirmed the command correctly rejects unaffordable costs before calling the territory upgrade or deducting treasury resources.
+- 538. Found the validation fixture's territory-count expectation was off by one: its baseline was captured after the preceding successful frontier claim had already increased ownership.
+- 539. Corrected the rejection assertion to compare against that post-claim baseline; the treasury and upgraded-tile preservation assertions remain intact.
+- 540. The source correction is committed, but Unity compilation and the full campaign validation suite must be rerun by the user before this check can be marked passed.
