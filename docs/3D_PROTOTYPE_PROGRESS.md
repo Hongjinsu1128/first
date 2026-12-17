@@ -1922,6 +1922,32 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Static source inspection reports balanced braces in both modified C# files and confirms the lookup, shared projection, and duplicate-ID validation are present.
 - Unity compilation and the full All Campaign Check have not been run by this workflow; they remain required in Unity 6000.6.12f1.
 
+## Foundation 901–950 — Regional expansion frontier intelligence
+
+### 901–910 — Reachable unclaimed region query
+- Added `GetFactionUnclaimedFrontierRegions(factionId)` to identify strategic regions containing unowned land directly adjacent to a faction's current territory.
+- Adjacency uses the same four cardinal directions as territorial claiming; diagonal contact does not create a reachable frontier.
+- Only valid land tiles with no owner are reported, and region IDs are returned once in ascending order.
+
+### 911–920 — Ownership and scope safety
+- Unknown, blank, and eliminated faction IDs return an empty list.
+- Invalid map dimensions or unavailable tile data are handled without mutating campaign state.
+- Results are derived from current tile ownership and are not persisted as duplicate frontier state.
+
+### 921–930 — Editor validation
+- Added an independent tile-neighbor scan to compare the query result against every immediately reachable unowned land region.
+- Validates uniqueness, ascending region order, exact region membership, and safe empty results for unknown and blank faction IDs.
+- Existing territorial claim rules remain authoritative; the query only exposes planning information.
+
+### 931–940 — Integration review
+- The query can support regional expansion planning and future AI/UI decision-making without changing player or AI command execution.
+- It does not claim tiles, spend resources, alter diplomacy, or change regional governance rules.
+- Existing four-direction adjacency and ownership semantics are reused.
+
+### 941–950 — Milestone closeout
+- Re-fetched exact development-branch files before each update; changes are committed only to `feat/fantasy-manhwa-3d-foundation`.
+- Static source inspection only. Unity compilation and the full All Campaign Check remain pending in Unity 6000.6.12f1.
+
 ## Foundation 851–900 — Strategic region management snapshots
 
 ### 851–860 — Consolidated region overview contract
