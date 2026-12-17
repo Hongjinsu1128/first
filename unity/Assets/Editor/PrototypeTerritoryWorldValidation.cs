@@ -246,6 +246,47 @@ namespace Eldoria.Editor
                 startingYield.iron + startingYield.gold,
                 "Claimed terrain increases the faction's hourly resource yield");
 
+            var claimCommandWorldA = new PrototypeTerritoryWorld();
+            var claimCommandWorldB = new PrototypeTerritoryWorld();
+            bool claimCommandWorldsRestored =
+                claimCommandWorldA.Restore(world.width, world.height, world.seed, world.turn,
+                    new List<string>(world.factionIds), world.CreateSaveCopy(),
+                    world.CreateEliminatedFactionSaveCopy()) &&
+                claimCommandWorldB.Restore(world.width, world.height, world.seed, world.turn,
+                    new List<string>(world.factionIds), world.CreateSaveCopy(),
+                    world.CreateEliminatedFactionSaveCopy());
+            var claimTreasuryA = new PrototypeResourceBundle { wood=10, food=5, gold=5 };
+            var claimTreasuryB = new PrototypeResourceBundle { wood=10, food=5, gold=5 };
+            var claimCommand = new PrototypeCampaignCommand {
+                actorFactionId="PLAYER", type=PrototypeCampaignCommandType.ClaimAdjacent
+            };
+            PrototypeTerritoryTile commandClaimA, commandClaimB;
+            string claimCommandReasonA, claimCommandReasonB;
+            int playerTilesBeforeCommandClaim = claimCommandWorldA.CountOwnedTiles("PLAYER");
+            bool commandClaimAExecuted = claimCommandWorldsRestored &&
+                PrototypeCampaignCommandExecutor.TryExecute(claimCommand, claimTreasuryA, null,
+                    claimCommandWorldA, world.turn + 1, out commandClaimA, out claimCommandReasonA);
+            bool commandClaimBExecuted = claimCommandWorldsRestored &&
+                PrototypeCampaignCommandExecutor.TryExecute(claimCommand, claimTreasuryB, null,
+                    claimCommandWorldB, world.turn + 1, out commandClaimB, out claimCommandReasonB);
+            Check(commandClaimAExecuted && commandClaimBExecuted && commandClaimA != null &&
+                commandClaimB != null && commandClaimA.x == commandClaimB.x &&
+                commandClaimA.z == commandClaimB.z && commandClaimA.ownerFactionId == "PLAYER" &&
+                claimCommandWorldA.CountOwnedTiles("PLAYER") == playerTilesBeforeCommandClaim + 1 &&
+                claimTreasuryA.wood == 0 && claimTreasuryA.food == 0 && claimTreasuryA.gold == 0 &&
+                claimTreasuryB.wood == 0 && claimTreasuryB.food == 0 && claimTreasuryB.gold == 0,
+                "Shared player and AI frontier claim command applies canonical costs once and selects the same tile deterministically");
+            var insufficientClaimTreasury = new PrototypeResourceBundle { wood=9, food=5, gold=5 };
+            int ownershipBeforeRejectedCommand = claimCommandWorldA.CountOwnedTiles("PLAYER");
+            bool rejectedInsufficientClaim = !PrototypeCampaignCommandExecutor.TryExecute(
+                claimCommand, insufficientClaimTreasury, null, claimCommandWorldA, world.turn + 2,
+                out commandClaimA, out claimCommandReasonA);
+            Check(rejectedInsufficientClaim && commandClaimA == null &&
+                claimCommandWorldA.CountOwnedTiles("PLAYER") == ownershipBeforeRejectedCommand &&
+                insufficientClaimTreasury.wood == 9 && insufficientClaimTreasury.food == 5 &&
+                insufficientClaimTreasury.gold == 5,
+                "Shared frontier claim rejects insufficient funds without changing ownership or treasury");
+
             bool nonAdjacentRejected = false;
             for (int z = 0; z < world.height && !nonAdjacentRejected; z++)
             for (int x = 0; x < world.width && !nonAdjacentRejected; x++)
