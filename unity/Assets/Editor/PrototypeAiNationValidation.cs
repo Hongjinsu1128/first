@@ -412,14 +412,14 @@ namespace Eldoria.Editor
             var reserveAi = new PrototypeAiNationSimulation();
             reserveAi.Initialize(hierarchy);
             PrototypeAiNationState reserveNation = reserveAi.Nations[0];
-            reserveNation.spearmen = 30;
+            reserveNation.spearmen = 80;
             reserveNation.archers = 0;
             reserveNation.cavalry = 0;
-            reserveNation.settlements = 5;
-            reserveNation.ownedTiles = 5;
+            reserveNation.settlements = 1;
+            reserveNation.ownedTiles = 0;
             reserveNation.prestige = 300;
             reserveNation.familyHeirlooms = 2;
-            reserveNation.food = 100;
+            reserveNation.food = 172;
             reserveNation.iron = 100;
             reserveNation.gold = 500;
             reserveAi.AdvanceHour();
