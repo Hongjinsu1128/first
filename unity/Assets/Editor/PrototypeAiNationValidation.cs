@@ -409,6 +409,24 @@ namespace Eldoria.Editor
             Check(recruitNation.archers >= 6,
                 "AI army composition recruits ranged support instead of only spearmen");
 
+            var reserveAi = new PrototypeAiNationSimulation();
+            reserveAi.Initialize(hierarchy);
+            PrototypeAiNationState reserveNation = reserveAi.Nations[0];
+            reserveNation.spearmen = 30;
+            reserveNation.archers = 0;
+            reserveNation.cavalry = 0;
+            reserveNation.settlements = 5;
+            reserveNation.ownedTiles = 5;
+            reserveNation.prestige = 300;
+            reserveNation.familyHeirlooms = 2;
+            reserveNation.food = 100;
+            reserveNation.iron = 100;
+            reserveNation.gold = 500;
+            reserveAi.AdvanceHour();
+            Check(reserveNation.food > 0 && reserveNation.archers == 0 &&
+                reserveNation.spearmen == 30,
+                "AI delays recruitment when paying for a new company would consume its next hourly field-army food upkeep reserve");
+
             ai.Nations[0].rams = 2;
             ai.Nations[0].catapults = 1;
             var copy = ai.CreateSaveCopy();
