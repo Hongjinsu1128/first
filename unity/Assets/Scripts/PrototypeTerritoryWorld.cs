@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Eldoria
 {
@@ -273,7 +272,7 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile capital = tiles[i];
                 if (capital == null || !capital.isCapital) continue;
-                int distance = Mathf.Abs(tile.x - capital.x) + Mathf.Abs(tile.z - capital.z);
+                int distance = PrototypeMathf.Abs(tile.x - capital.x) + PrototypeMathf.Abs(tile.z - capital.z);
                 if (distance <= 2) return true;
             }
             return false;
@@ -362,13 +361,13 @@ namespace Eldoria
 
                 int terrainBonus = tile.terrainClass == 0 ? 3 : tile.terrainClass == 1 ? 2 :
                     tile.terrainClass == 2 ? 1 : 0;
-                int growth = Mathf.Max(1, tile.settlementTier * 2 + support * 3 + terrainBonus);
-                if (tile.settlementProsperity < 25) growth = Mathf.Max(1, growth / 2);
+                int growth = PrototypeMathf.Max(1, tile.settlementTier * 2 + support * 3 + terrainBonus);
+                if (tile.settlementProsperity < 25) growth = PrototypeMathf.Max(1, growth / 2);
                 tile.settlementPopulation += growth;
-                tile.settlementProsperity = Mathf.Clamp(tile.settlementProsperity +
+                tile.settlementProsperity = PrototypeMathf.Clamp(tile.settlementProsperity +
                     (support >= 2 ? 1 : support == 0 ? -1 : 0), 0, 100);
 
-                int nextDevelopment = Mathf.Clamp(1 + tile.settlementTier + tile.settlementProsperity / 35, 1, 5);
+                int nextDevelopment = PrototypeMathf.Clamp(1 + tile.settlementTier + tile.settlementProsperity / 35, 1, 5);
                 if (tile.settlementDevelopmentLevel != nextDevelopment)
                 {
                     tile.settlementDevelopmentLevel = nextDevelopment;
@@ -660,12 +659,12 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile tile = tiles[bestCluster[i]];
                 tile.ownerFactionId = factionId;
-                tile.claimedTurn = Mathf.Max(0, claimTurn);
+                tile.claimedTurn = PrototypeMathf.Max(0, claimTurn);
                 tile.isCapital = tile == capital;
                 tile.garrisonSpearmen = tile == capital ? 12 : 1;
                 tile.garrisonArchers = tile == capital ? 6 : 0;
-                tile.wallLevel = tile == capital ? Mathf.Max(2, tile.wallLevel) : tile.wallLevel;
-                tile.buildingLevel = tile == capital ? Mathf.Max(2, tile.buildingLevel) : tile.buildingLevel;
+                tile.wallLevel = tile == capital ? PrototypeMathf.Max(2, tile.wallLevel) : tile.wallLevel;
+                tile.buildingLevel = tile == capital ? PrototypeMathf.Max(2, tile.buildingLevel) : tile.buildingLevel;
                 tile.loyalty = 100;
                 if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = factionId;
                 if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = factionId;
@@ -674,9 +673,9 @@ namespace Eldoria
             if (string.IsNullOrEmpty(capital.settlementId))
                 capital.settlementId = "RECONSTRUCTED_CAPITAL_" + factionId + "_" + capital.x + "_" + capital.z;
             capital.settlementTier = 4;
-            capital.settlementPopulation = Mathf.Max(15000, capital.settlementPopulation);
-            capital.settlementProsperity = Mathf.Max(60, capital.settlementProsperity);
-            capital.settlementDevelopmentLevel = Mathf.Max(3, capital.settlementDevelopmentLevel);
+            capital.settlementPopulation = PrototypeMathf.Max(15000, capital.settlementPopulation);
+            capital.settlementProsperity = PrototypeMathf.Max(60, capital.settlementProsperity);
+            capital.settlementDevelopmentLevel = PrototypeMathf.Max(3, capital.settlementDevelopmentLevel);
             capital.settlementSpecialization = DetermineSettlementSpecialization(capital);
             if (eliminatedFactionIds != null) eliminatedFactionIds.Remove(factionId);
             if (!HasValidFactionTerritory(factionId))
@@ -733,7 +732,7 @@ namespace Eldoria
             if (bestIndex < 0) return false;
             claimed = tiles[bestIndex];
             claimed.ownerFactionId = factionId;
-            claimed.claimedTurn = Mathf.Max(0, claimTurn);
+            claimed.claimedTurn = PrototypeMathf.Max(0, claimTurn);
             claimed.garrisonSpearmen = 1;
             claimed.garrisonArchers = 0;
             if (!string.IsNullOrEmpty(claimed.familyHeirloomId)) claimed.heirloomOwnerFactionId = factionId;
@@ -748,7 +747,7 @@ namespace Eldoria
                 IsFactionEliminated(factionId) || factionIds == null || !factionIds.Contains(factionId) ||
                 CountOwnedCardinalNeighbors(x, z, factionId) == 0) return false;
             tile.ownerFactionId = factionId;
-            tile.claimedTurn = Mathf.Max(0, claimTurn);
+            tile.claimedTurn = PrototypeMathf.Max(0, claimTurn);
             tile.garrisonSpearmen = 1;
             tile.garrisonArchers = 0;
             if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = factionId;
@@ -957,7 +956,7 @@ namespace Eldoria
                     if (candidate == null || candidate.ownerFactionId != fromFactionId ||
                         candidate == capital) continue;
                     int settlementBonus = string.IsNullOrEmpty(candidate.settlementId) ? 0 : 10000;
-                    int distancePenalty = Mathf.Abs(candidate.x - x) + Mathf.Abs(candidate.z - z);
+                    int distancePenalty = PrototypeMathf.Abs(candidate.x - x) + PrototypeMathf.Abs(candidate.z - z);
                     int score = settlementBonus - distancePenalty;
                     if (score > bestScore) { bestScore = score; replacement = candidate; }
                 }
@@ -1000,7 +999,7 @@ namespace Eldoria
                 return false;
             }
 
-            capital.claimedTurn = Mathf.Max(0, turn);
+            capital.claimedTurn = PrototypeMathf.Max(0, turn);
             capital.garrisonSpearmen = 0;
             capital.garrisonArchers = 0;
             capital.loyalty = 100;
@@ -1012,15 +1011,15 @@ namespace Eldoria
                 if (string.IsNullOrEmpty(replacement.settlementId))
                     replacement.settlementId = "CAPITAL_" + fromFactionId;
                 replacement.settlementTier = 4;
-                replacement.settlementPopulation = Mathf.Max(replacement.settlementPopulation, 15000);
-                replacement.settlementProsperity = Mathf.Max(replacement.settlementProsperity, 72);
-                replacement.settlementDevelopmentLevel = Mathf.Max(replacement.settlementDevelopmentLevel, 4);
+                replacement.settlementPopulation = PrototypeMathf.Max(replacement.settlementPopulation, 15000);
+                replacement.settlementProsperity = PrototypeMathf.Max(replacement.settlementProsperity, 72);
+                replacement.settlementDevelopmentLevel = PrototypeMathf.Max(replacement.settlementDevelopmentLevel, 4);
                 if (replacement.settlementSpecialization < 0 || replacement.settlementSpecialization > 4)
                     replacement.settlementSpecialization = DetermineSettlementSpecialization(replacement);
-                replacement.garrisonSpearmen = Mathf.Max(replacement.garrisonSpearmen, 12);
-                replacement.garrisonArchers = Mathf.Max(replacement.garrisonArchers, 6);
-                replacement.wallLevel = Mathf.Max(replacement.wallLevel, 2);
-                replacement.buildingLevel = Mathf.Max(replacement.buildingLevel, 2);
+                replacement.garrisonSpearmen = PrototypeMathf.Max(replacement.garrisonSpearmen, 12);
+                replacement.garrisonArchers = PrototypeMathf.Max(replacement.garrisonArchers, 6);
+                replacement.wallLevel = PrototypeMathf.Max(replacement.wallLevel, 2);
+                replacement.buildingLevel = PrototypeMathf.Max(replacement.buildingLevel, 2);
                 replacement.loyalty = 100;
             }
             if (replacement == null)
@@ -1070,11 +1069,11 @@ namespace Eldoria
             established = tiles[bestIndex];
             established.settlementId = "SETTLEMENT_" + factionId + "_" +
                 established.x + "_" + established.z;
-            established.claimedTurn = Mathf.Max(0, buildTurn);
-            established.garrisonSpearmen = Mathf.Max(established.garrisonSpearmen, 6);
-            established.garrisonArchers = Mathf.Max(established.garrisonArchers, 3);
-            established.wallLevel = Mathf.Max(established.wallLevel, 1);
-            established.buildingLevel = Mathf.Max(established.buildingLevel, 1);
+            established.claimedTurn = PrototypeMathf.Max(0, buildTurn);
+            established.garrisonSpearmen = PrototypeMathf.Max(established.garrisonSpearmen, 6);
+            established.garrisonArchers = PrototypeMathf.Max(established.garrisonArchers, 3);
+            established.wallLevel = PrototypeMathf.Max(established.wallLevel, 1);
+            established.buildingLevel = PrototypeMathf.Max(established.buildingLevel, 1);
             established.loyalty = 100;
             established.settlementTier = 1;
             established.settlementPopulation = 420;
@@ -1111,12 +1110,12 @@ namespace Eldoria
         private static void SetInitialSpecialistFacility(PrototypeTerritoryTile tile, int level)
         {
             if (tile == null) return;
-            int value = Mathf.Clamp(level, 1, 5);
+            int value = PrototypeMathf.Clamp(level, 1, 5);
             switch (tile.settlementSpecialization)
             {
                 case 0: tile.farmLevel = value; break;
                 case 1: tile.lumberyardLevel = value; break;
-                case 2: tile.quarryLevel = value; tile.mineLevel = Mathf.Max(1, value - 1); break;
+                case 2: tile.quarryLevel = value; tile.mineLevel = PrototypeMathf.Max(1, value - 1); break;
                 case 3: tile.marketLevel = value; break;
                 case 4: tile.pastureLevel = value; break;
             }
@@ -1146,8 +1145,8 @@ namespace Eldoria
             }
             if (upgraded == null) return false;
             SetFacilityLevel(upgraded, preferredFacility, GetFacilityLevel(upgraded, preferredFacility) + 1);
-            upgraded.settlementDevelopmentLevel = Mathf.Clamp(upgraded.settlementDevelopmentLevel + 1, 1, 5);
-            upgraded.settlementProsperity = Mathf.Clamp(upgraded.settlementProsperity + 1, 0, 100);
+            upgraded.settlementDevelopmentLevel = PrototypeMathf.Clamp(upgraded.settlementDevelopmentLevel + 1, 1, 5);
+            upgraded.settlementProsperity = PrototypeMathf.Clamp(upgraded.settlementProsperity + 1, 0, 100);
             return true;
         }
 
@@ -1224,14 +1223,14 @@ namespace Eldoria
         public int GetSettlementGarrisonCapacity(PrototypeTerritoryTile tile)
         {
             if (tile == null || string.IsNullOrEmpty(tile.settlementId)) return 0;
-            int tier = Mathf.Clamp(tile.settlementTier, 1, 4);
+            int tier = PrototypeMathf.Clamp(tile.settlementTier, 1, 4);
             int baseCapacity = tier == 1 ? 12 : tier == 2 ? 30 : tier == 3 ? 60 : 100;
-            int populationBonus = Mathf.Clamp(tile.settlementPopulation / 1500, 0, tier == 4 ? 20 : 12);
-            int prosperityBonus = Mathf.Clamp(tile.settlementProsperity / 25, 0, 4);
-            int developmentBonus = Mathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * 2;
-            int militaryWorksBonus = Mathf.Clamp(tile.buildingLevel, 0, 10);
+            int populationBonus = PrototypeMathf.Clamp(tile.settlementPopulation / 1500, 0, tier == 4 ? 20 : 12);
+            int prosperityBonus = PrototypeMathf.Clamp(tile.settlementProsperity / 25, 0, 4);
+            int developmentBonus = PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * 2;
+            int militaryWorksBonus = PrototypeMathf.Clamp(tile.buildingLevel, 0, 10);
             int hardCap = tier == 1 ? 24 : tier == 2 ? 48 : tier == 3 ? 90 : 140;
-            return Mathf.Min(hardCap, baseCapacity + populationBonus + prosperityBonus +
+            return PrototypeMathf.Min(hardCap, baseCapacity + populationBonus + prosperityBonus +
                 developmentBonus + militaryWorksBonus);
         }
 
@@ -1302,7 +1301,7 @@ namespace Eldoria
                 if (total + company > capacity) continue;
                 int exposedEdges = CountHostileAdjacentEdges(tile, factionId);
                 long priority = exposedEdges * 100L - total * 4L +
-                    (tile.isCapital ? 12 : 0) + Mathf.Clamp(tile.settlementTier, 1, 4) * 2;
+                    (tile.isCapital ? 12 : 0) + PrototypeMathf.Clamp(tile.settlementTier, 1, 4) * 2;
                 if (priority <= bestPriority) continue;
                 recruitedAt = tile;
                 bestPriority = priority;
@@ -1351,8 +1350,8 @@ namespace Eldoria
             int level = GetFacilityLevel(tile, facility);
             if (level >= 5) return false;
             SetFacilityLevel(tile, facility, level + 1);
-            tile.settlementDevelopmentLevel = Mathf.Clamp(tile.settlementDevelopmentLevel + 1, 1, 5);
-            tile.settlementProsperity = Mathf.Clamp(tile.settlementProsperity + 1, 0, 100);
+            tile.settlementDevelopmentLevel = PrototypeMathf.Clamp(tile.settlementDevelopmentLevel + 1, 1, 5);
+            tile.settlementProsperity = PrototypeMathf.Clamp(tile.settlementProsperity + 1, 0, 100);
             return true;
         }
 
@@ -1371,7 +1370,7 @@ namespace Eldoria
 
         private static void SetFacilityLevel(PrototypeTerritoryTile tile, int facility, int level)
         {
-            int value = Mathf.Clamp(level, 0, 5);
+            int value = PrototypeMathf.Clamp(level, 0, 5);
             switch (facility)
             {
                 case 0: tile.farmLevel = value; break;
@@ -1404,15 +1403,15 @@ namespace Eldoria
                     production.gold += 1;
                     if (tile.settlementSpecialization < 0 || tile.settlementSpecialization > 4)
                         tile.settlementSpecialization = DetermineSettlementSpecialization(tile);
-                    int scale = Mathf.Clamp(tile.settlementTier, 1, 4);
-                    int development = Mathf.Clamp(tile.settlementDevelopmentLevel, 1, 5);
+                    int scale = PrototypeMathf.Clamp(tile.settlementTier, 1, 4);
+                    int development = PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 1, 5);
                     switch (tile.settlementSpecialization)
                     {
                         case 0: production.food += scale * 2 + development; break;
                         case 1: production.wood += scale * 2 + development; break;
                         case 2: production.stone += scale + development / 2; production.iron += scale + development / 2; break;
                         case 3: production.gold += scale * 2 + development; production.food += scale; break;
-                        case 4: production.food += scale + development; production.gold += Mathf.Max(1, scale / 2); break;
+                        case 4: production.food += scale + development; production.gold += PrototypeMathf.Max(1, scale / 2); break;
                     }
                     production.food += tile.farmLevel * 2 + tile.pastureLevel;
                     production.wood += tile.lumberyardLevel * 2;
@@ -1491,8 +1490,8 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
-                int regionX = Mathf.Min(2, tile.x * 3 / Mathf.Max(1, width));
-                int regionZ = Mathf.Min(2, tile.z * 3 / Mathf.Max(1, height));
+                int regionX = PrototypeMathf.Min(2, tile.x * 3 / PrototypeMathf.Max(1, width));
+                int regionZ = PrototypeMathf.Min(2, tile.z * 3 / PrototypeMathf.Max(1, height));
                 if (regionZ * 3 + regionX == regionIndex) count++;
             }
             return count;
@@ -1505,8 +1504,8 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
-                int regionX = Mathf.Min(2, tile.x * 3 / Mathf.Max(1, width));
-                int regionZ = Mathf.Min(2, tile.z * 3 / Mathf.Max(1, height));
+                int regionX = PrototypeMathf.Min(2, tile.x * 3 / PrototypeMathf.Max(1, width));
+                int regionZ = PrototypeMathf.Min(2, tile.z * 3 / PrototypeMathf.Max(1, height));
                 regions.Add(regionZ * 3 + regionX);
             }
             return regions.Count;
@@ -1663,7 +1662,7 @@ namespace Eldoria
                 (heirlooms.Count != 0 && heirlooms.Count != 20) ||
                 (imperialHeirlooms.Count != 0 && imperialHeirlooms.Count != 6)) return false;
             var candidateWorld = new PrototypeTerritoryWorld {
-                width=savedWidth, height=savedHeight, seed=savedSeed, turn=Mathf.Max(0, savedTurn),
+                width=savedWidth, height=savedHeight, seed=savedSeed, turn=PrototypeMathf.Max(0, savedTurn),
                 factionIds=new List<string>(savedFactionIds),
                 eliminatedFactionIds=new List<string>(eliminated), tiles=copy
             };
