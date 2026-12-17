@@ -427,6 +427,35 @@ namespace Eldoria.Editor
                 regionProbe.CountFactionSettlementsInRegion("PLAYER", 0) == expectedRegionSettlements &&
                 regionProbe.GetFactionRegionPopulation("PLAYER", 0) == expectedRegionSettlements * 100,
                 "A region becomes governed only when one faction controls every land tile in its sector");
+            PrototypeResourceBundle fullFactionProduction = regionProbe.GetHourlyProduction("PLAYER");
+            int regionalWood = 0, regionalStone = 0, regionalIron = 0, regionalFood = 0, regionalGold = 0;
+            int regionalSpearmen = 0, regionalArchers = 0;
+            for (int regionIndex = 0; regionIndex < PrototypeTerritoryWorld.StrategicRegionCount; regionIndex++)
+            {
+                PrototypeResourceBundle regionalProduction = regionProbe.GetRegionHourlyProduction("PLAYER", regionIndex);
+                regionalWood += regionalProduction.wood; regionalStone += regionalProduction.stone;
+                regionalIron += regionalProduction.iron; regionalFood += regionalProduction.food;
+                regionalGold += regionalProduction.gold;
+                PrototypeForce regionalGarrison = regionProbe.GetRegionGarrisonStrength("PLAYER", regionIndex);
+                regionalSpearmen += regionalGarrison.spearmen; regionalArchers += regionalGarrison.archers;
+            }
+            PrototypeForce fullFactionGarrison = new PrototypeForce();
+            for (int tileIndex = 0; tileIndex < regionProbe.tiles.Count; tileIndex++)
+            {
+                PrototypeTerritoryTile ownedTile = regionProbe.tiles[tileIndex];
+                if (ownedTile == null || ownedTile.ownerFactionId != "PLAYER") continue;
+                regionalSpearmen -= 0;
+                regionalArchers -= 0;
+                fullFactionGarrison.spearmen += PrototypeMathf.Max(0, ownedTile.garrisonSpearmen);
+                fullFactionGarrison.archers += PrototypeMathf.Max(0, ownedTile.garrisonArchers);
+            }
+            Check(fullFactionProduction.wood == regionalWood && fullFactionProduction.stone == regionalStone &&
+                fullFactionProduction.iron == regionalIron && fullFactionProduction.food == regionalFood &&
+                fullFactionProduction.gold == regionalGold &&
+                fullFactionGarrison.spearmen == regionalSpearmen && fullFactionGarrison.archers == regionalArchers &&
+                regionProbe.GetRegionHourlyProduction("PLAYER", -1).wood == 0 &&
+                regionProbe.GetRegionGarrisonStrength("PLAYER", 9).Total == 0,
+                "Regional production and garrison summaries partition faction totals without changing campaign rates");
             if (firstRegionTile != null) firstRegionTile.ownerFactionId = "AI_001";
             PrototypeTerritoryRegionStatus dividedRegion = regionProbeRestored
                 ? regionProbe.GetRegionStatus(0) : null;
