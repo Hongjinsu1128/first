@@ -1605,3 +1605,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Widened loyalty transition arithmetic before evaluating capture, preventing signed integer wraparound from turning extreme loyalty values into false captures.
 - Added campaign army assertions comparing malformed rosters against equivalent sanitized rosters, verifying caller data remains untouched, and checking loyalty arithmetic at the integer boundary.
 - Static source review only. Unity compilation, campaign validation, and live battle behavior remain pending editor confirmation.
+
+## Foundations 596–600 — overflow-safe campaign battle accounting
+
+- Hardened campaign army power aggregation so weighted troop strength, combined allied forces, and combined garrison strength saturate instead of wrapping to negative values.
+- Hardened vassal support food-cost and surviving-support strength aggregation.
+- Replaced siege-readiness and outmatched-force integer multiplications with widened comparisons.
+- Centralized AI battle casualty application through a safe remaining-unit calculation; invalid ratios are neutralized and negative rosters cannot become negative survivors.
+- Added an extreme-input campaign validation using maximum unit rosters and maximum siege levels; casualty ratios must remain finite and within the valid 0–1 range.
+- Existing valid combat balance weights and casualty rules are unchanged. Static source checks only; Unity compilation and the full campaign validation still require Editor confirmation.
