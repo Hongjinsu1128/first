@@ -1648,8 +1648,8 @@ namespace Eldoria
             {
                 foreach (KeyValuePair<string, int> pair in ownerCounts)
                 {
-                    status.controllerFactionId = pair.Key;
                     status.controlledLandTiles = pair.Value;
+                    if (pair.Value == status.totalLandTiles) status.controllerFactionId = pair.Key;
                     break;
                 }
             }
@@ -1659,7 +1659,7 @@ namespace Eldoria
                     status.controlledLandTiles += pair.Value;
             }
             status.occupationPercent = status.totalLandTiles == 0 ? 0 :
-                status.controlledLandTiles * 100 / status.totalLandTiles;
+                (int)((long)status.controlledLandTiles * 100L / status.totalLandTiles);
             return status;
         }
 
@@ -1675,7 +1675,7 @@ namespace Eldoria
                 total++;
                 if (tile.ownerFactionId == factionId) controlled++;
             }
-            return total == 0 ? 0 : controlled * 100 / total;
+            return total == 0 ? 0 : (int)((long)controlled * 100L / total);
         }
 
         public bool IsRegionGovernedBy(string factionId, int regionIndex)
