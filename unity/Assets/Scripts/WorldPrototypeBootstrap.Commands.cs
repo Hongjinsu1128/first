@@ -45,6 +45,17 @@ namespace Eldoria.WorldPrototype
                     return true;
                 }
 
+                public bool TryQueuePlayerFacilityAtSelectedSettlement(int facilityType, out string reason)
+                {
+                    if (selectedTerritoryX < 0 || selectedTerritoryZ < 0)
+                    {
+                        reason = "Select one of your settlements on the map before ordering construction.";
+                        return false;
+                    }
+                    return TryQueuePlayerFacilityConstruction(selectedTerritoryX, selectedTerritoryZ,
+                        facilityType, 0, 0, 0, 0, 0, 1, out reason);
+                }
+
                 public bool TryQueuePlayerFacilityConstruction(int settlementX, int settlementZ,
                     int facilityType, int woodCost, int stoneCost, int ironCost,
                     int foodCost, int goldCost, int workHours, out string reason)
