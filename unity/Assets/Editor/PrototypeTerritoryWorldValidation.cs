@@ -437,10 +437,10 @@ namespace Eldoria.Editor
                 regionalWood += regionalProduction.wood; regionalStone += regionalProduction.stone;
                 regionalIron += regionalProduction.iron; regionalFood += regionalProduction.food;
                 regionalGold += regionalProduction.gold;
-                PrototypeForce regionalGarrison = regionProbe.GetRegionGarrisonStrength("PLAYER", regionIndex);
+                PrototypeRegionGarrisonSummary regionalGarrison = regionProbe.GetRegionGarrisonStrength("PLAYER", regionIndex);
                 regionalSpearmen += regionalGarrison.spearmen; regionalArchers += regionalGarrison.archers;
             }
-            PrototypeForce fullFactionGarrison = new PrototypeForce();
+            PrototypeRegionGarrisonSummary fullFactionGarrison = new PrototypeRegionGarrisonSummary();
             for (int tileIndex = 0; tileIndex < regionProbe.tiles.Count; tileIndex++)
             {
                 PrototypeTerritoryTile ownedTile = regionProbe.tiles[tileIndex];
