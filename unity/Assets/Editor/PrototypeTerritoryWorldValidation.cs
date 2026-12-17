@@ -643,6 +643,23 @@ namespace Eldoria.Editor
                 constructionSite.farmLevel == facilityLevelBeforeBatch + 2 &&
                 constructionSite.constructionQueue.Count == 0,
                 "Unused campaign hours carry forward to complete consecutive settlement construction orders");
+            bool workloadFirstQueued = constructionWorld.TryEnqueueFacilityConstruction(
+                "PLAYER", constructionSite.x, constructionSite.z, 1, 17, out constructionReason);
+            bool workloadSecondQueued = constructionWorld.TryEnqueueFacilityConstruction(
+                "PLAYER", constructionSite.x, constructionSite.z, 2, 29, out constructionReason);
+            int settlementQueueCount = constructionWorld.GetSettlementConstructionQueueCount(
+                "PLAYER", constructionSite.x, constructionSite.z);
+            int settlementWorkHours = constructionWorld.GetSettlementConstructionWorkHoursRemaining(
+                "PLAYER", constructionSite.x, constructionSite.z);
+            int factionWorkHours = constructionWorld.GetFactionConstructionWorkHoursRemaining("PLAYER");
+            int regionWorkHours = constructionWorld.GetRegionConstructionWorkHoursRemaining("PLAYER",
+                constructionWorld.GetRegionIndex(constructionSite.x, constructionSite.z));
+            Check(workloadFirstQueued && workloadSecondQueued && settlementQueueCount == 2 &&
+                settlementWorkHours == 46 && factionWorkHours == 46 && regionWorkHours == 46 &&
+                constructionWorld.GetSettlementConstructionWorkHoursRemaining(
+                    "AI_001", constructionSite.x, constructionSite.z) == 0 &&
+                constructionWorld.GetRegionConstructionWorkHoursRemaining("PLAYER", -1) == 0,
+                "Settlement, faction, and regional construction workload summaries reconcile without leaking ownership");
         }
 
         private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
