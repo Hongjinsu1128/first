@@ -105,6 +105,16 @@ namespace Eldoria.Editor
             };
             Check(negative.Total == 0,
                 "Invalid negative unit counts do not contribute to strategic force totals");
+
+            PrototypeForce casualties = new PrototypeForce { spearman = 9, archer = 7 };
+            casualties.ApplyLoss(0.5f);
+            Check(casualties.spearman == 4 && casualties.archer == 4,
+                "Casualty application keeps deterministic midpoint-to-even rounding");
+
+            PrototypeForce invalidLoss = new PrototypeForce { spearman = 9, archer = 7 };
+            invalidLoss.ApplyLoss(float.NaN);
+            Check(invalidLoss.spearman == 9 && invalidLoss.archer == 7,
+                "Non-finite casualty ratios cannot erase or corrupt a force");
         }
 
         private static int SimulateCampaignClock(
