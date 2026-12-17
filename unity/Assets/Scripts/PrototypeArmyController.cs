@@ -1125,9 +1125,9 @@ namespace Eldoria.WorldPrototype
             {
                 GUILayout.Label("RECRUITMENT  /  RESOURCES", campaignSectionStyle);
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Spearmen +10", campaignButtonStyle))
+                if (GUILayout.Button("Spearmen +5", campaignButtonStyle))
                 { string reason; worldBootstrap.TryRecruitPlayerUnit("spearmen", out reason); status = reason; }
-                if (GUILayout.Button("Archers +8", campaignButtonStyle))
+                if (GUILayout.Button("Archers +5", campaignButtonStyle))
                 { string reason; worldBootstrap.TryRecruitPlayerUnit("archers", out reason); status = reason; }
                 if (GUILayout.Button("Cavalry +4", campaignButtonStyle))
                 { string reason; worldBootstrap.TryRecruitPlayerUnit("cavalry", out reason); status = reason; }
