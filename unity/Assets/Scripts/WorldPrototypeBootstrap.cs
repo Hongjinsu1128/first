@@ -94,6 +94,7 @@ namespace Eldoria.WorldPrototype
         {
             mapSize = Mathf.Max(45, mapSize);
             ClearGenerated();
+            ApplyCanonicalStartingResources();
             if (factionHierarchy == null) factionHierarchy = new PrototypeFactionHierarchy();
             factionHierarchy.CreateStartingFactions(startingFactionCount);
             if (aiNationSimulation == null) aiNationSimulation = new PrototypeAiNationSimulation();
@@ -136,6 +137,16 @@ namespace Eldoria.WorldPrototype
             campaignChronicle.Clear();
             RecordCampaignEvent("A new campaign begins with " + factionHierarchy.Factions.Count +
                 " independent sovereign realms.");
+        }
+
+        private void ApplyCanonicalStartingResources()
+        {
+            PrototypeResourceBundle startingResources = PrototypeStartingKit.CreateResources();
+            woodStock = startingResources.wood;
+            stoneStock = startingResources.stone;
+            ironStock = startingResources.iron;
+            foodStock = startingResources.food;
+            goldStock = startingResources.gold;
         }
 
         private void Update()
