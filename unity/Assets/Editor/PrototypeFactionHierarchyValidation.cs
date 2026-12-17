@@ -163,6 +163,10 @@ namespace Eldoria.Editor
             realmRoot.controlledSettlements = 4;
             realmRoot.controlledRegions = 2;
             realmRoot.prestige = 500;
+            realmRoot.profile.settlements = 4;
+            realmRoot.profile.regionsControlled = 2;
+            realmRoot.profile.prestige = 500;
+            realmProbe.RefreshRank("PLAYER");
             string[] realmIds = { "AI_001", "AI_002", "AI_003", "AI_004" };
             int[] realmDiscontent = { 10, 45, 75, 90 };
             for (int i = 0; i < realmIds.Length; i++)
@@ -175,6 +179,10 @@ namespace Eldoria.Editor
                 member.controlledSettlements = i + 1;
                 member.controlledRegions = 1;
                 member.prestige = (i + 1) * 100;
+                member.profile.settlements = i + 1;
+                member.profile.regionsControlled = 1;
+                member.profile.prestige = (i + 1) * 100;
+                realmProbe.RefreshRank(member.factionId);
             }
             PrototypeRealmPoliticalSummary realmSummary = realmProbe.GetRealmPoliticalSummary("AI_003");
             Check(realmSummary.sovereignFactionId == "PLAYER" && realmSummary.realmMemberCount == 5 &&
