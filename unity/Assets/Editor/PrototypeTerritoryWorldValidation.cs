@@ -582,8 +582,17 @@ namespace Eldoria.Editor
                 regionProbe.GetFactionSettlementOverviews("PLAYER", -2).Count == 0;
             bool overviewInvalidHighRegionSafe =
                 regionProbe.GetFactionSettlementOverviews("PLAYER", 9).Count == 0;
+            int independentlyCountedFactionSettlements = 0;
+            for (int tileIndex = 0; tileIndex < regionProbe.tiles.Count; tileIndex++)
+            {
+                PrototypeTerritoryTile tile = regionProbe.tiles[tileIndex];
+                if (tile != null && tile.ownerFactionId == "PLAYER" &&
+                    !string.IsNullOrEmpty(tile.settlementId))
+                    independentlyCountedFactionSettlements++;
+            }
             bool overviewFactionCountMatches =
-                playerSettlementOverviews.Count == playerFactionSettlementSummary.settlementCount;
+                playerSettlementOverviews.Count == independentlyCountedFactionSettlements &&
+                playerFactionSettlementSummary.settlementCount == independentlyCountedFactionSettlements;
             bool overviewRegionPartitionMatches =
                 regionalOverviewCount == playerSettlementOverviews.Count && regionalOverviewsMatch;
             bool overviewContractPassed = overviewFactionCountMatches &&
@@ -592,10 +601,14 @@ namespace Eldoria.Editor
                 overviewInvalidHighRegionSafe;
             if (!overviewContractPassed)
                 Debug.LogError("Settlement overview diagnostic: factionCount=" +
-                    playerSettlementOverviews.Count + ", summaryCount=" +
-                    playerRegionSettlementSummary.settlementCount + ", regionalCount=" +
-                    regionalOverviewCount + ", regionScopesMatch=" + regionalOverviewsMatch +
-                    ", ordering=" + overviewOrderingStable + ", detached=" + overviewDetached +
+                    playerSettlementOverviews.Count + ", factionSummaryCount=" +
+                    playerFactionSettlementSummary.settlementCount + ", regionSummaryCount=" +
+                    playerRegionSettlementSummary.settlementCount +
+                    ", independentTileCount=" + independentlyCountedFactionSettlements +
+                    ", factionCountMatches=" + overviewFactionCountMatches +
+                    ", regionalCount=" + regionalOverviewCount + ", regionScopesMatch=" +
+                    regionalOverviewsMatch + ", ordering=" + overviewOrderingStable +
+                    ", detached=" + overviewDetached +
                     ", firstOverviewExists=" + (firstSettlementOverview != null) +
                     ", firstTileExists=" + (firstOverviewTile != null) +
                     ", firstTilePopulation=" + (firstOverviewTile == null ? -1 :
