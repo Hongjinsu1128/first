@@ -1549,11 +1549,12 @@ namespace Eldoria
             if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) return false;
             long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
             int capacity = GetSettlementGarrisonCapacity(tile);
-            int company = archers ? 3 : 4;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            int company = Math.Max(1, archers ? balance.garrisonArchersAmount : balance.garrisonSpearmenAmount);
             if (total + company > capacity) return false;
-            foodCost = archers ? 24 : 20;
-            ironCost = archers ? 9 : 6;
-            goldCost = archers ? 18 : 14;
+            foodCost = Math.Max(0, archers ? balance.garrisonArchersFood : balance.garrisonSpearmenFood);
+            ironCost = Math.Max(0, archers ? balance.garrisonArchersIron : balance.garrisonSpearmenIron);
+            goldCost = Math.Max(0, archers ? balance.garrisonArchersGold : balance.garrisonSpearmenGold);
             if (availableFood < foodCost || availableIron < ironCost || availableGold < goldCost) return false;
             if (archers) tile.garrisonArchers += company;
             else tile.garrisonSpearmen += company;
@@ -1569,7 +1570,8 @@ namespace Eldoria
             recruitedAt = null;
             recruited = foodCost = ironCost = goldCost = 0;
             if (string.IsNullOrEmpty(factionId) || tiles == null || IsFactionEliminated(factionId)) return false;
-            int company = archers ? 3 : 4;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            int company = Math.Max(1, archers ? balance.garrisonArchersAmount : balance.garrisonSpearmenAmount);
             long bestPriority = long.MinValue;
             for (int i = 0; i < tiles.Count; i++)
             {
@@ -1586,9 +1588,9 @@ namespace Eldoria
                 bestPriority = priority;
             }
             if (recruitedAt == null) return false;
-            foodCost = archers ? 24 : 20;
-            ironCost = archers ? 9 : 6;
-            goldCost = archers ? 18 : 14;
+            foodCost = Math.Max(0, archers ? balance.garrisonArchersFood : balance.garrisonSpearmenFood);
+            ironCost = Math.Max(0, archers ? balance.garrisonArchersIron : balance.garrisonSpearmenIron);
+            goldCost = Math.Max(0, archers ? balance.garrisonArchersGold : balance.garrisonSpearmenGold);
             if (availableFood < foodCost || availableIron < ironCost || availableGold < goldCost)
             {
                 recruitedAt = null;
