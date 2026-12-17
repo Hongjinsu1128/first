@@ -203,7 +203,8 @@ namespace Eldoria
                 bool territoryClaimed = false;
                 int claimedX = -1, claimedZ = -1;
                 if (territoryWorld != null && n.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings &&
-                    currentTurn >= n.nextExpansionTurn)
+                    currentTurn >= n.nextExpansionTurn &&
+                    territoryWorld.GetFactionUnclaimedFrontierRegions(n.factionId).Count > 0)
                 {
                     PrototypeTerritoryTile tile;
                     if (TryClaimAdjacentThroughSharedRules(n, territoryWorld, currentTurn, out tile))
