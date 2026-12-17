@@ -125,9 +125,9 @@ namespace Eldoria
     /// </summary>
     public static class PrototypeCampaignCommandExecutor
     {
-        public const int SettlementProjectWoodCost = 30;
-        public const int SettlementProjectStoneCost = 15;
-        public const int SettlementProjectGoldCost = 20;
+        public static int SettlementProjectWoodCost => System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.settlementProjectWood);
+        public static int SettlementProjectStoneCost => System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.settlementProjectStone);
+        public static int SettlementProjectGoldCost => System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.settlementProjectGold);
         public static bool TryExecute(PrototypeCampaignCommand command,
             PrototypeResourceBundle treasury, PrototypeForce force, out string reason)
         {
