@@ -1137,17 +1137,17 @@ namespace Eldoria.WorldPrototype
             {
                 GUILayout.Label("RECRUITMENT  /  RESOURCES", campaignSectionStyle);
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Spearmen +5", campaignButtonStyle))
+                if (GUILayout.Button("Spearmen +" + PrototypeRecruitmentRules.GetRecruitmentAmount("spearmen"), campaignButtonStyle))
                 { string reason; worldBootstrap.TryRecruitPlayerUnit("spearmen", out reason); status = reason; }
-                if (GUILayout.Button("Archers +5", campaignButtonStyle))
+                if (GUILayout.Button("Archers +" + PrototypeRecruitmentRules.GetRecruitmentAmount("archers"), campaignButtonStyle))
                 { string reason; worldBootstrap.TryRecruitPlayerUnit("archers", out reason); status = reason; }
-                if (GUILayout.Button("Cavalry +4", campaignButtonStyle))
+                if (GUILayout.Button("Cavalry +" + PrototypeRecruitmentRules.GetRecruitmentAmount("cavalry"), campaignButtonStyle))
                 { string reason; worldBootstrap.TryRecruitPlayerUnit("cavalry", out reason); status = reason; }
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Battering Ram", campaignButtonStyle))
+                if (GUILayout.Button("Battering Ram +" + PrototypeRecruitmentRules.GetRecruitmentAmount("ram"), campaignButtonStyle))
                 { string reason; worldBootstrap.TryRecruitPlayerUnit("ram", out reason); status = reason; }
-                if (GUILayout.Button("Trebuchet", campaignButtonStyle))
+                if (GUILayout.Button("Trebuchet +" + PrototypeRecruitmentRules.GetRecruitmentAmount("catapult"), campaignButtonStyle))
                 { string reason; worldBootstrap.TryRecruitPlayerUnit("catapult", out reason); status = reason; }
                 GUILayout.EndHorizontal();
                 GUILayout.Label("Recruitment consumes food and materials; food upkeep is charged each campaign hour.", campaignMutedStyle);
