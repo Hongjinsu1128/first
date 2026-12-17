@@ -656,6 +656,11 @@ namespace Eldoria.Editor
                 constructionWorld.GetRegionIndex(constructionSite.x, constructionSite.z));
             Check(workloadFirstQueued && workloadSecondQueued && settlementQueueCount == 2 &&
                 settlementWorkHours == 46 && factionWorkHours == 46 && regionWorkHours == 46 &&
+                constructionWorld.GetFactionConstructionQueueCount("PLAYER") == 2 &&
+                constructionWorld.GetRegionConstructionQueueCount("PLAYER",
+                    constructionWorld.GetRegionIndex(constructionSite.x, constructionSite.z)) == 2 &&
+                constructionWorld.GetFactionConstructionQueueCount("AI_001") == 0 &&
+                constructionWorld.GetRegionConstructionQueueCount("PLAYER", -1) == 0 &&
                 constructionWorld.GetSettlementConstructionWorkHoursRemaining(
                     "AI_001", constructionSite.x, constructionSite.z) == 0 &&
                 constructionWorld.GetRegionConstructionWorkHoursRemaining("PLAYER", -1) == 0,
