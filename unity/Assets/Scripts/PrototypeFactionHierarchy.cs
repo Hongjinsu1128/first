@@ -798,6 +798,14 @@ namespace Eldoria
                     playerCount++;
                     if (faction.factionId != "PLAYER") return false;
                 }
+                if (faction.relations != null)
+                {
+                    for (int relationIndex = 0; relationIndex < faction.relations.Count; relationIndex++)
+                    {
+                        PrototypeFactionRelation relation = faction.relations[relationIndex];
+                        if (relation != null && !ids.Contains(relation.factionId)) return false;
+                    }
+                }
                 string parent = faction.overlordId;
                 if (faction.isEliminated && (!string.IsNullOrEmpty(parent) || faction.vassalTerms != null ||
                     faction.controlledSettlements != 0 || faction.controlledRegions != 0)) return false;
