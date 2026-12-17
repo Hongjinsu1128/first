@@ -634,8 +634,46 @@ namespace Eldoria.Editor
             bool overviewFactionCountMatches =
                 playerSettlementOverviews.Count == independentlyCountedFactionSettlements &&
                 playerFactionSettlementSummary.settlementCount == independentlyCountedFactionSettlements;
+            long overviewFarmLevels = 0, overviewLumberyardLevels = 0;
+            long overviewQuarryLevels = 0, overviewMineLevels = 0;
+            long overviewMarketLevels = 0, overviewPastureLevels = 0;
+            for (int overviewIndex = 0; overviewIndex < playerSettlementOverviews.Count; overviewIndex++)
+            {
+                PrototypeSettlementOverview overview = playerSettlementOverviews[overviewIndex];
+                if (overview == null) continue;
+                overviewFarmLevels += Math.Max(0, overview.farmLevel);
+                overviewLumberyardLevels += Math.Max(0, overview.lumberyardLevel);
+                overviewQuarryLevels += Math.Max(0, overview.quarryLevel);
+                overviewMineLevels += Math.Max(0, overview.mineLevel);
+                overviewMarketLevels += Math.Max(0, overview.marketLevel);
+                overviewPastureLevels += Math.Max(0, overview.pastureLevel);
+            }
+            long tileFarmLevels = 0, tileLumberyardLevels = 0;
+            long tileQuarryLevels = 0, tileMineLevels = 0;
+            long tileMarketLevels = 0, tilePastureLevels = 0;
+            for (int tileIndex = 0; tileIndex < regionProbe.tiles.Count; tileIndex++)
+            {
+                PrototypeTerritoryTile tile = regionProbe.tiles[tileIndex];
+                if (tile == null || tile.ownerFactionId != "PLAYER" ||
+                    string.IsNullOrEmpty(tile.settlementId)) continue;
+                tileFarmLevels += Math.Max(0, tile.farmLevel);
+                tileLumberyardLevels += Math.Max(0, tile.lumberyardLevel);
+                tileQuarryLevels += Math.Max(0, tile.quarryLevel);
+                tileMineLevels += Math.Max(0, tile.mineLevel);
+                tileMarketLevels += Math.Max(0, tile.marketLevel);
+                tilePastureLevels += Math.Max(0, tile.pastureLevel);
+            }
+            bool overviewFacilityTotalsMatch =
+                overviewFarmLevels == tileFarmLevels &&
+                overviewLumberyardLevels == tileLumberyardLevels &&
+                overviewQuarryLevels == tileQuarryLevels &&
+                overviewMineLevels == tileMineLevels &&
+                overviewMarketLevels == tileMarketLevels &&
+                overviewPastureLevels == tilePastureLevels;
             bool overviewRegionPartitionMatches =
                 regionalOverviewCount == playerSettlementOverviews.Count && regionalOverviewsMatch;
+            Check(overviewFacilityTotalsMatch,
+                "Settlement overview facility levels aggregate exactly to owned territory facilities for AI economy planning");
             bool overviewContractPassed = overviewFactionCountMatches &&
                 overviewRegionPartitionMatches && overviewOrderingStable && overviewDetached &&
                 overviewUnknownFactionSafe && overviewInvalidNegativeRegionSafe &&
