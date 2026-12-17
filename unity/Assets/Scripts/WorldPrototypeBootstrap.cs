@@ -277,7 +277,7 @@ namespace Eldoria.WorldPrototype
             if (player == null || string.IsNullOrEmpty(player.overlordId)) return;
             string overlordId = player.overlordId;
             PrototypeFaction overlordFaction = factionHierarchy.Find(overlordId);
-            PrototypeArmyController playerArmy = FindObjectOfType<PrototypeArmyController>();
+            PrototypeArmyController playerArmy = FindFirstObjectByType<PrototypeArmyController>();
             int playerPower = playerArmy == null ? 1 : Mathf.Max(1, playerArmy.GetStrategicMilitaryStrength());
             int overlordPower = overlordFaction != null && overlordFaction.isPlayer ? playerPower :
                 aiNationSimulation == null ? 1 : Mathf.Max(1, aiNationSimulation.GetMilitaryStrength(overlordId));
@@ -691,7 +691,7 @@ namespace Eldoria.WorldPrototype
                 reason = "Field armies can use this command only for your realm's land. Select an enemy frontier to attack.";
                 return false;
             }
-            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+            PrototypeArmyController army = FindFirstObjectByType<PrototypeArmyController>();
             if (army == null)
             {
                 reason = "The player field army is unavailable.";
@@ -1171,7 +1171,7 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
             factionHierarchy.RefreshRank("PLAYER");
-            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+            PrototypeArmyController army = FindFirstObjectByType<PrototypeArmyController>();
             int playerPower = army == null ? 0 : army.GetStrategicMilitaryStrength();
             int candidatePower = 1;
             if (aiNationSimulation != null)
@@ -1660,7 +1660,7 @@ namespace Eldoria.WorldPrototype
 
         public bool SavePrototypeWorld()
         {
-            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+            PrototypeArmyController army = FindFirstObjectByType<PrototypeArmyController>();
             if (territoryWorld == null || factionHierarchy == null ||
                 aiNationSimulation == null || warSystem == null || diplomacySystem == null ||
                 campaignArmySystem == null || campaignEndgame == null ||
@@ -1729,7 +1729,7 @@ namespace Eldoria.WorldPrototype
                 save.marketLevels[i] = economy.marketLevel;
             }
             army.WriteSaveData(save);
-            PrototypeEnemyGarrison garrison = FindObjectOfType<PrototypeEnemyGarrison>();
+            PrototypeEnemyGarrison garrison = FindFirstObjectByType<PrototypeEnemyGarrison>();
             if (garrison != null) garrison.WriteSaveData(save);
             string json = JsonUtility.ToJson(save);
             string savePath = GetPrototypeSavePath();
@@ -2023,9 +2023,9 @@ namespace Eldoria.WorldPrototype
             foodStock = Mathf.Max(0, save.food);
             goldStock = Mathf.Max(0, save.gold);
             RefreshRegionBorders();
-            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+            PrototypeArmyController army = FindFirstObjectByType<PrototypeArmyController>();
             if (army != null) army.ReadSaveData(save);
-            PrototypeEnemyGarrison garrison = FindObjectOfType<PrototypeEnemyGarrison>();
+            PrototypeEnemyGarrison garrison = FindFirstObjectByType<PrototypeEnemyGarrison>();
             if (garrison != null) garrison.ReadSaveData(save);
             BuildTerritoryBorders();
             UpdateCampaignArmyMarkers();
@@ -2547,7 +2547,7 @@ namespace Eldoria.WorldPrototype
 
         public int GetPlayerTotalMilitaryStrength()
         {
-            PrototypeArmyController army = FindObjectOfType<PrototypeArmyController>();
+            PrototypeArmyController army = FindFirstObjectByType<PrototypeArmyController>();
             int fieldStrength = army == null ? 0 : army.GetStrategicMilitaryStrength();
             return fieldStrength + GetPlayerGarrisonMilitaryStrength();
         }
@@ -2566,7 +2566,7 @@ namespace Eldoria.WorldPrototype
                 int fieldPower = 0;
                 if (faction.isPlayer)
                 {
-                    PrototypeArmyController playerArmy = FindObjectOfType<PrototypeArmyController>();
+                    PrototypeArmyController playerArmy = FindFirstObjectByType<PrototypeArmyController>();
                     fieldPower = playerArmy == null ? 0 : playerArmy.GetStrategicMilitaryStrength();
                 }
                 else if (aiNationSimulation != null)
@@ -2616,7 +2616,7 @@ namespace Eldoria.WorldPrototype
                 foodStock, ironStock, goldStock, out recruited, out food, out iron, out gold)) return false;
             foodStock -= food; ironStock -= iron; goldStock -= gold;
             BuildCampaignSettlementMarkers();
-            PrototypeArmyController playerArmy = FindObjectOfType<PrototypeArmyController>();
+            PrototypeArmyController playerArmy = FindFirstObjectByType<PrototypeArmyController>();
             PrototypeForce fieldForce = playerArmy == null ? new PrototypeForce() : playerArmy.GetForceSnapshot();
             int fieldUpkeep = fieldForce.spearman + fieldForce.archer + fieldForce.cavalry * 2 +
                 fieldForce.ram * 2 + fieldForce.catapult * 3;
