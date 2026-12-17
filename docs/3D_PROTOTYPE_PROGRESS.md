@@ -1689,3 +1689,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added editor validation comparing the sum of all regional production and garrison results against faction-wide values, plus invalid-region handling.
 - These APIs provide the data foundation for a future region detail panel and regional administration UI; they do not yet alter treasury income or move troops.
 - Static source inspection only; Unity compilation and All Campaign Check remain pending.
+
+## Foundation 631–635 — regional ownership and loyalty intelligence
+
+- Expanded each region summary with unowned land count, distinct owner count, and minimum/maximum tile loyalty alongside the existing average.
+- Added a faction-specific count of owned land tiles in a region, separate from settlement count and occupation percentage.
+- Kept all values derived from current tile ownership and loyalty, so border transfers and capital captures are reflected immediately without maintaining duplicated region state.
+- Added validation for split ownership, owner counts, faction tile counts, loyalty ranges, and unowned land accounting.
+- No loyalty thresholds, rebellion triggers, regional governors, or diplomatic outcomes were invented; these remain policy decisions for the later vassal/politics milestone.
+- Static source inspection only; Unity compilation and All Campaign Check remain pending.
