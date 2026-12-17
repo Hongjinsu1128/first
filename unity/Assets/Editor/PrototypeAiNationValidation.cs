@@ -134,9 +134,9 @@ namespace Eldoria.Editor
                 "AI upkeep-reserve scenario has a reachable unclaimed frontier");
             var reserveFrontierAi = new PrototypeAiNationSimulation();
             reserveFrontierAi.Initialize(hierarchy);
-            reserveFrontierAi.Nations[0].spearmen = 100;
+            reserveFrontierAi.Nations[0].spearmen = 200;
             reserveFrontierAi.Nations[0].archers = 0;
-            reserveFrontierAi.Nations[0].food = 180;
+            reserveFrontierAi.Nations[0].food = 310;
             reserveFrontierTerritory.turn = 1;
             List<PrototypeAiTurnResult> reserveFrontierTurns =
                 reserveFrontierAi.AdvanceHour(reserveFrontierTerritory, hierarchy, 1, 271828);
