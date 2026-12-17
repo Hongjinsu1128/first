@@ -563,9 +563,23 @@ namespace Eldoria.Editor
                 regionProbe.GetFactionSettlementOverview("PLAYER", string.Empty) == null,
                 "Settlement ID lookup returns one owned snapshot and rejects missing or ambiguous identities");
             PrototypeTerritoryRegionOverview regionOverview = regionProbe.GetRegionOverview(0);
+            List<PrototypeRegionFactionControl> expectedRegionControls =
+                regionProbe.GetRegionFactionControls(0);
             bool regionOverviewMatches = regionOverview != null &&
                 regionOverview.status != null && regionOverview.status.regionIndex == 0 &&
-                regionOverview.factions.Count == regionProbe.GetRegionFactionControls(0).Count;
+                regionOverview.factions.Count == expectedRegionControls.Count;
+            for (int controlIndex = 0;
+                regionOverview != null && controlIndex < regionOverview.factions.Count &&
+                    controlIndex < expectedRegionControls.Count; controlIndex++)
+            {
+                PrototypeRegionFactionOverview actualFaction =
+                    regionOverview.factions[controlIndex];
+                PrototypeRegionFactionControl expectedFaction = expectedRegionControls[controlIndex];
+                regionOverviewMatches = regionOverviewMatches &&
+                    actualFaction.factionId == expectedFaction.factionId &&
+                    actualFaction.landTiles == expectedFaction.landTiles &&
+                    actualFaction.occupationPercent == expectedFaction.occupationPercent;
+            }
             int regionOverviewSettlementCount = 0;
             int previousRegionSettlementIndex = -1;
             for (int regionFactionIndex = 0;
@@ -625,6 +639,18 @@ namespace Eldoria.Editor
                 regionProbe.GetRegionOverview(PrototypeTerritoryWorld.StrategicRegionCount) == null;
             Check(regionOverviewMatches,
                 "Strategic region overview reconciles faction economy, garrisons, construction, and settlement directories");
+            PrototypeSettlementOverview regionOverviewFirstSettlement =
+                regionOverview == null || regionOverview.settlements.Count == 0
+                    ? null : regionOverview.settlements[0];
+            PrototypeTerritoryTile regionOverviewSourceTile = regionOverviewFirstSettlement == null
+                ? null : regionProbe.GetTile(regionOverviewFirstSettlement.x, regionOverviewFirstSettlement.z);
+            if (regionOverviewFirstSettlement != null) regionOverviewFirstSettlement.population = -456;
+            bool regionOverviewDetached = regionOverviewFirstSettlement != null &&
+                regionOverviewSourceTile != null && regionOverviewSourceTile.settlementPopulation >= 0 &&
+                regionProbe.GetFactionSettlementOverview(regionOverviewSourceTile.ownerFactionId,
+                    regionOverviewSourceTile.settlementId).population ==
+                    regionOverviewSourceTile.settlementPopulation;
+            regionOverviewMatches = regionOverviewMatches && regionOverviewDetached;
             var settlementSummaryEdgeWorld = new PrototypeTerritoryWorld();
             bool settlementSummaryEdgeRestored = settlementSummaryEdgeWorld.Restore(
                 world.width, world.height, world.seed, world.turn,
