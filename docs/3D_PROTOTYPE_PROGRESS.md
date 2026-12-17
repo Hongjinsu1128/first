@@ -2002,3 +2002,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Updated AI mercantile market affordability and order terms to match the shared market rule.
 - Kept the original validation assertions unchanged. Static source checks confirm the fixture now affords the farm order, enqueue occurs before resource charging, and the existing 24-hour completion logic is intact.
 - Unity compilation and All Campaign Check still require confirmation in the Unity editor.
+
+
+## 2026-12-17 — Market prestige completion timing
+
+- Added detached completion-event records to the shared territory construction advancement path. Each completed order reports its current owning faction, settlement ID, facility type, and completed level; incomplete work emits no event.
+- Preserved the original integer-returning construction API as a compatibility wrapper, so existing callers and save data remain compatible.
+- Removed the AI campaign's immediate market-count and +20 prestige award when an order is merely queued. Campaign-world AI rewards now occur only when the shared construction system reports a completed market, once per completed market order.
+- Preserved the isolated mapless AI simulation's legacy immediate behavior because it has no territory queue or construction-completion clock.
+- Added editor validation for zero completion events before the final work hour and exactly one ownership-scoped event when a facility completes.
+- Static source review only; Unity compilation and All Campaign Check must be run in the editor.
