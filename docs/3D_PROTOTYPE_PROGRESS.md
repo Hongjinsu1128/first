@@ -1527,3 +1527,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 548. Settlement funding now requires the acting faction to own territory; rejected attempts preserve the treasury.
 - 549. Settlement establishment now requires exactly two completed project stages, rejecting both premature and out-of-range stage values.
 - 550. Updated the AI adapter to reference canonical costs and added editor assertions for discounted-cost rejection, no-territory rejection, and invalid completion stages. Static source checks remain distinct from Unity compilation and runtime validation, which still require the user's Unity Editor run.
+
+
+## Foundations 551–555 — player settlement founding command parity
+
+- 551. Replaced the player's direct PrototypeTerritoryWorld.TryEstablishSettlement call with the same FundSettlementProject and EstablishSettlement commands used by AI.
+- 552. Player funding now executes against a local treasury snapshot; the live resource stocks are synchronized only after both funding stages and settlement establishment succeed.
+- 553. Preserved the player's existing aggregate founding cost exactly: 60 wood, 30 stone, and 40 gold across the two canonical project stages.
+- 554. Preserved player-only campaign eligibility, prestige reward, faction progress synchronization, territory borders, and chronicle presentation in the bootstrap adapter.
+- 555. Static source checks confirm the player adapter no longer mutates settlement territory directly, uses the shared canonical costs, and commits resource stocks after successful founding. Unity compilation and full Campaign Check remain to be verified in the Editor.
