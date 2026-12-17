@@ -467,6 +467,32 @@ namespace Eldoria.Editor
                 regionProbe.CountFactionSettlementsInRegion("PLAYER", 0) == expectedRegionSettlements &&
                 regionProbe.GetFactionRegionPopulation("PLAYER", 0) == expectedRegionSettlements * 100,
                 "A region becomes governed only when one faction controls every land tile in its sector");
+            PrototypeFactionSettlementSummary playerRegionSettlementSummary =
+                regionProbe.GetFactionSettlementSummary("PLAYER", 0);
+            PrototypeFactionSettlementSummary playerFactionSettlementSummary =
+                regionProbe.GetFactionSettlementSummary("PLAYER");
+            int summedRegionalSettlementCount = 0;
+            int summedRegionalPopulation = 0;
+            for (int summaryRegion = 0;
+                summaryRegion < PrototypeTerritoryWorld.StrategicRegionCount; summaryRegion++)
+            {
+                PrototypeFactionSettlementSummary regionalSummary =
+                    regionProbe.GetFactionSettlementSummary("PLAYER", summaryRegion);
+                summedRegionalSettlementCount += regionalSummary.settlementCount;
+                summedRegionalPopulation += regionalSummary.totalPopulation;
+            }
+            Check(playerRegionSettlementSummary.settlementCount == expectedRegionSettlements &&
+                playerRegionSettlementSummary.totalPopulation == expectedRegionSettlements * 100 &&
+                playerRegionSettlementSummary.hamletCount == expectedHamlets &&
+                playerRegionSettlementSummary.townCount == expectedTowns &&
+                playerRegionSettlementSummary.cityCount == expectedCities &&
+                playerRegionSettlementSummary.capitalCount == expectedCapitals &&
+                playerFactionSettlementSummary.settlementCount == summedRegionalSettlementCount &&
+                playerFactionSettlementSummary.totalPopulation == summedRegionalPopulation &&
+                regionProbe.GetFactionSettlementSummary("PLAYER", -2).settlementCount == 0 &&
+                regionProbe.GetFactionSettlementSummary("PLAYER", 9).settlementCount == 0 &&
+                regionProbe.GetFactionSettlementSummary("UNKNOWN").settlementCount == 0,
+                "Faction and regional settlement development summaries reconcile and reject invalid scopes");
             PrototypeResourceBundle fullFactionProduction = regionProbe.GetHourlyProduction("PLAYER");
             int regionalWood = 0, regionalStone = 0, regionalIron = 0, regionalFood = 0, regionalGold = 0;
             int regionalSpearmen = 0, regionalArchers = 0;
