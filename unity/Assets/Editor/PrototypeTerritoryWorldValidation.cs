@@ -493,6 +493,46 @@ namespace Eldoria.Editor
                 regionProbe.GetFactionSettlementSummary("PLAYER", 9).settlementCount == 0 &&
                 regionProbe.GetFactionSettlementSummary("UNKNOWN").settlementCount == 0,
                 "Faction and regional settlement development summaries reconcile and reject invalid scopes");
+            List<PrototypeSettlementOverview> playerSettlementOverviews =
+                regionProbe.GetFactionSettlementOverviews("PLAYER");
+            int regionalOverviewCount = 0;
+            bool regionalOverviewsMatch = true;
+            for (int overviewRegion = 0;
+                overviewRegion < PrototypeTerritoryWorld.StrategicRegionCount; overviewRegion++)
+            {
+                List<PrototypeSettlementOverview> regionalOverviews =
+                    regionProbe.GetFactionSettlementOverviews("PLAYER", overviewRegion);
+                regionalOverviewCount += regionalOverviews.Count;
+                for (int overviewIndex = 0; overviewIndex < regionalOverviews.Count; overviewIndex++)
+                    if (regionProbe.GetRegionIndex(regionalOverviews[overviewIndex].x,
+                        regionalOverviews[overviewIndex].z) != overviewRegion)
+                        regionalOverviewsMatch = false;
+            }
+            bool overviewOrderingStable = true;
+            for (int overviewIndex = 1; overviewIndex < playerSettlementOverviews.Count; overviewIndex++)
+                if (string.CompareOrdinal(playerSettlementOverviews[overviewIndex - 1].settlementId,
+                    playerSettlementOverviews[overviewIndex].settlementId) > 0)
+                    overviewOrderingStable = false;
+            PrototypeSettlementOverview firstSettlementOverview = playerSettlementOverviews.Count == 0
+                ? null : playerSettlementOverviews[0];
+            PrototypeTerritoryTile firstOverviewTile = firstSettlementOverview == null ? null :
+                regionProbe.GetTile(firstSettlementOverview.x, firstSettlementOverview.z);
+            bool overviewDetached = firstSettlementOverview != null && firstOverviewTile != null &&
+                firstSettlementOverview.population == PrototypeMathf.Max(0, firstOverviewTile.settlementPopulation) &&
+                firstSettlementOverview.hourlyFood ==
+                    regionProbe.GetSettlementHourlyProduction("PLAYER", firstOverviewTile.x, firstOverviewTile.z).food;
+            if (firstSettlementOverview != null) firstSettlementOverview.population = -123;
+            overviewDetached = overviewDetached && firstOverviewTile != null &&
+                firstOverviewTile.settlementPopulation >= 0 &&
+                regionProbe.GetFactionSettlementOverviews("PLAYER")[0].population ==
+                    firstOverviewTile.settlementPopulation;
+            Check(playerSettlementOverviews.Count == playerRegionSettlementSummary.settlementCount &&
+                regionalOverviewCount == playerSettlementOverviews.Count && regionalOverviewsMatch &&
+                overviewOrderingStable && overviewDetached &&
+                regionProbe.GetFactionSettlementOverviews("UNKNOWN").Count == 0 &&
+                regionProbe.GetFactionSettlementOverviews("PLAYER", -2).Count == 0 &&
+                regionProbe.GetFactionSettlementOverviews("PLAYER", 9).Count == 0,
+                "Settlement overview snapshots are ordered, region-scoped, detached, and ownership-safe");
             var settlementSummaryEdgeWorld = new PrototypeTerritoryWorld();
             bool settlementSummaryEdgeRestored = settlementSummaryEdgeWorld.Restore(
                 world.width, world.height, world.seed, world.turn,
