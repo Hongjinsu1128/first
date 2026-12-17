@@ -119,6 +119,21 @@ namespace Eldoria.Editor
             Check(!extremeLoyalty.captured && extremeLoyalty.loyaltyDelta <= 0,
                 "Combat loyalty arithmetic cannot wrap at the signed integer boundary");
 
+            var maximumCombatForce = new PrototypeForce {
+                spearman = int.MaxValue, archer = int.MaxValue,
+                cavalry = int.MaxValue, ram = int.MaxValue, catapult = int.MaxValue
+            };
+            PrototypeCombatResult maximumBattle = PrototypeCombatRules.Resolve(
+                "assault", maximumCombatForce, maximumCombatForce,
+                int.MaxValue, int.MaxValue, 100, "highland", true);
+            Check(!float.IsNaN(maximumBattle.attackerLoss) &&
+                !float.IsInfinity(maximumBattle.attackerLoss) &&
+                !float.IsNaN(maximumBattle.defenderLoss) &&
+                !float.IsInfinity(maximumBattle.defenderLoss) &&
+                maximumBattle.attackerLoss >= 0f && maximumBattle.attackerLoss <= 1f &&
+                maximumBattle.defenderLoss >= 0f && maximumBattle.defenderLoss <= 1f,
+                "Maximum saved rosters and siege levels produce bounded finite casualty ratios");
+
             var maxRosterHierarchy = new PrototypeFactionHierarchy();
             maxRosterHierarchy.CreateStartingFactions(54);
             var maxRosterAi = new PrototypeAiNationSimulation();
