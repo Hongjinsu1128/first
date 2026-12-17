@@ -671,7 +671,6 @@ namespace Eldoria
                     if (CanAffordFacility(n, 0) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 0, out _))
                     {
-if (territoryWorld == null)
                     if (territoryWorld == null)
                         n.farms = SaturatingResourceAdd(n.farms, 1);
                         return territoryWorld == null ? "Expanded farm capacity to stabilize food supply." : "Queued farm construction to stabilize food supply.";
