@@ -142,7 +142,7 @@ namespace Eldoria.Editor
             Check(!poorFacilityUpgrade && upgradedFacilityTile == null &&
                 poorFacilityTreasury.wood == 19 && poorFacilityTreasury.gold == 15 &&
                 facilitySiteAfterSuccess != null && facilitySiteAfterSuccess.farmLevel == farmLevelBeforeRejectedUpgrade &&
-                commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim + 1,
+                commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim,
                 "Insufficient specialist facility command resources reject without treasury or territory mutation");
 
             territory.turn = 1;
