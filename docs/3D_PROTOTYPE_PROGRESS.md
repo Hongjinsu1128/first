@@ -1536,3 +1536,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 553. Preserved the player's existing aggregate founding cost exactly: 60 wood, 30 stone, and 40 gold across the two canonical project stages.
 - 554. Preserved player-only campaign eligibility, prestige reward, faction progress synchronization, territory borders, and chronicle presentation in the bootstrap adapter.
 - 555. Static source checks confirm the player adapter no longer mutates settlement territory directly, uses the shared canonical costs, and commits resource stocks after successful founding. Unity compilation and full Campaign Check remain to be verified in the Editor.
+
+## Foundations 556–560 — canonical player and AI starting resources
+
+- 556. Added a Unity-independent `PrototypeStartingKit` as the single source of truth for new-campaign resource stocks.
+- 557. Preserved the existing player baseline as the canonical kit: 100 wood, 80 stone, 50 iron, 1000 food, and 100 gold.
+- 558. Replaced AI faction-index-based resource variation with the same canonical kit for every AI sovereign; AI force composition was not changed by this resource-only slice.
+- 559. New player campaign generation now applies the same kit before world initialization; loading a saved campaign still restores its serialized treasury after generation.
+- 560. Added editor validation that every initialized AI sovereign receives the exact canonical resource bundle. Static source review is separate from Unity compilation and execution; the user must run All Campaign Check to confirm it in the Editor.
