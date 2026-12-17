@@ -1,5 +1,4 @@
 using System;
-using UnityEngine;
 
 namespace Eldoria
 {
@@ -22,13 +21,13 @@ namespace Eldoria
     {
         public string vassalId;
         public PrototypeTributePolicy policy = PrototypeTributePolicy.Standard;
-        [Range(0, 100)] public int discontent;
+        public int discontent;
         public float powerRatio = 1f;
         public bool hasExistingOverlord;
         public bool overlordPrestigeHigher;
         public bool isAdjacent;
         public bool sharesEnemy;
-        [Range(0, 50)] public float warPressure;
+        public float warPressure;
     }
 
     [Serializable]
@@ -39,11 +38,11 @@ namespace Eldoria
         public static PrototypeResourceBundle FromFloats(float wood, float stone, float iron, float food, float gold)
         {
             return new PrototypeResourceBundle {
-                wood = Mathf.Max(0, Mathf.FloorToInt(wood)),
-                stone = Mathf.Max(0, Mathf.FloorToInt(stone)),
-                iron = Mathf.Max(0, Mathf.FloorToInt(iron)),
-                food = Mathf.Max(0, Mathf.FloorToInt(food)),
-                gold = Mathf.Max(0, Mathf.FloorToInt(gold))
+                wood = Math.Max(0, (int)Math.Floor(wood)),
+                stone = Math.Max(0, (int)Math.Floor(stone)),
+                iron = Math.Max(0, (int)Math.Floor(iron)),
+                food = Math.Max(0, (int)Math.Floor(food)),
+                gold = Math.Max(0, (int)Math.Floor(gold))
             };
         }
 
@@ -95,14 +94,14 @@ namespace Eldoria
         public static int CalculateAcceptanceScore(PrototypeRulerRank rank, PrototypeVassalRecord v)
         {
             if (v == null) return 0;
-            float power = Mathf.Min(75f, Mathf.Max(0f, v.powerRatio * 25f));
+            float power = Math.Min(75f, Math.Max(0f, v.powerRatio * 25f));
             int rankBonus = rank == PrototypeRulerRank.King ? 45 :
                 rank == PrototypeRulerRank.GrandLord ? 15 : 0;
-            float war = Mathf.Min(50f, Mathf.Max(0f, v.warPressure));
+            float war = Math.Min(50f, Math.Max(0f, v.warPressure));
             int geo = (v.isAdjacent ? 15 : 0) + (v.sharesEnemy ? 15 : 0);
             int overlordPenalty = v.hasExistingOverlord
                 ? (v.overlordPrestigeHigher ? -20 : -40) : 0;
-            return Mathf.RoundToInt(power + rankBonus + war + geo + overlordPenalty);
+            return (int)Math.Round(power + rankBonus + war + geo + overlordPenalty, MidpointRounding.AwayFromZero);
         }
 
         public static PrototypeVassalState GetVassalState(int discontent)
@@ -131,8 +130,8 @@ namespace Eldoria
                     policyRate = 20; discontentDelta = 0; dispatchRate = 0.25f; break;
             }
 
-            int next = Mathf.Clamp(v.discontent + discontentDelta, 0, 100);
-            if (v.powerRatio < 1.5f) next = Mathf.Min(100, next + 4);
+            int next = Math.Max(0, Math.Min(100, v.discontent + discontentDelta));
+            if (v.powerRatio < 1.5f) next = Math.Min(100, next + 4);
             PrototypeVassalState state = GetVassalState(next);
             int stateMultiplierPercent = state == PrototypeVassalState.Loyal ? 100 :
                 state == PrototypeVassalState.Restless ? 75 : 0;
