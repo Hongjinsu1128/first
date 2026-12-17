@@ -58,6 +58,12 @@ namespace Eldoria
         public int catapultWood = 40, catapultIron = 15, catapultFood = 40, catapultGold = 35, catapultAmount = 1;
         public int garrisonSpearmenFood = 20, garrisonSpearmenIron = 6, garrisonSpearmenGold = 14, garrisonSpearmenAmount = 4;
         public int garrisonArchersFood = 24, garrisonArchersIron = 9, garrisonArchersGold = 18, garrisonArchersAmount = 3;
+        public int settlementProjectWood = 30, settlementProjectStone = 15, settlementProjectGold = 20;
+        public int wallWoodBase = 18, wallWoodPerLevel = 12, wallStoneBase = 22, wallStonePerLevel = 14;
+        public int wallIronBase = 2, wallIronPerLevel = 2;
+        public int defenseWoodBase = 24, defenseWoodPerLevel = 15, defenseStoneBase = 14, defenseStonePerLevel = 10;
+        public int defenseIronBase = 5, defenseIronPerLevel = 4;
+        public int fortificationGoldBase = 12, fortificationGoldPerLevel = 10;
 
         public static PrototypeCampaignBalanceSettings CreateDefaults()
         {
@@ -89,6 +95,25 @@ namespace Eldoria
                 case 5: cost.wood=NonNegative(balance.pastureWood); cost.stone=NonNegative(balance.pastureStone); cost.gold=NonNegative(balance.pastureGold); return true;
                 default: cost=null; workHours=0; return false;
             }
+        }
+
+        public static bool TryGetDefenseUpgradeTerms(bool upgradeWalls, int currentLevel,
+            out PrototypeResourceBundle cost)
+        {
+            cost = null;
+            if (currentLevel < 0 || currentLevel >= 10) return false;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            int level = currentLevel;
+            cost = new PrototypeResourceBundle {
+                wood=NonNegative((upgradeWalls ? balance.wallWoodBase : balance.defenseWoodBase) +
+                    (upgradeWalls ? balance.wallWoodPerLevel : balance.defenseWoodPerLevel) * level),
+                stone=NonNegative((upgradeWalls ? balance.wallStoneBase : balance.defenseStoneBase) +
+                    (upgradeWalls ? balance.wallStonePerLevel : balance.defenseStonePerLevel) * level),
+                iron=NonNegative((upgradeWalls ? balance.wallIronBase : balance.defenseIronBase) +
+                    (upgradeWalls ? balance.wallIronPerLevel : balance.defenseIronPerLevel) * level),
+                gold=NonNegative(balance.fortificationGoldBase + balance.fortificationGoldPerLevel * level)
+            };
+            return true;
         }
 
         private static int NonNegative(int value) { return System.Math.Max(0, value); }
