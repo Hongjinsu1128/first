@@ -829,8 +829,8 @@ n.quarries = SaturatingResourceAdd(n.quarries, 1);
 n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Developed an iron mine for military industry.";
                     }
-                    if (n.gold < 150 && n.wood >= 30 && n.stone >= 15 && n.gold >= 35 &&
-                        TryUpgradeSpecialistFacility(n, territoryWorld, 4, 30, 15, 0, 0, 35, out facilitySite))
+                    if (n.gold < 150 && n.wood >= 25 && n.stone >= 25 && n.gold >= 35 &&
+                        TryUpgradeSpecialistFacility(n, territoryWorld, 4, 25, 25, 0, 0, 35, out facilitySite))
                     {
 n.markets = SaturatingResourceAdd(n.markets, 1);
                         return "Expanded market infrastructure and tax income.";
