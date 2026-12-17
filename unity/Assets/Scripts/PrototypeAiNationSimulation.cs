@@ -672,8 +672,8 @@ namespace Eldoria
                         TryUpgradeSpecialistFacility(n, territoryWorld, 0, out _))
                     {
 if (territoryWorld == null)
-                            if (territoryWorld == null)
-                                n.farms = SaturatingResourceAdd(n.farms, 1);
+                    if (territoryWorld == null)
+                        n.farms = SaturatingResourceAdd(n.farms, 1);
                         return territoryWorld == null ? "Expanded farm capacity to stabilize food supply." : "Queued farm construction to stabilize food supply.";
                     }
                     return "Farm unavailable; preserving the treasury for food security.";
@@ -708,8 +708,8 @@ if (territoryWorld == null)
                         {
                             // Keep the isolated legacy simulation immediate; campaign-world
                             // rewards are applied by the shared construction completion event.
-                            if (territoryWorld == null)
-                                n.markets = SaturatingResourceAdd(n.markets, 1);
+                    if (territoryWorld == null)
+                        n.markets = SaturatingResourceAdd(n.markets, 1);
                             n.prestige = SaturatingResourceAdd(n.prestige, 20);
                             return "Improved the market quarter and ruler prestige.";
                         }
@@ -842,81 +842,81 @@ if (territoryWorld == null)
                     if (doctrine == 0 && n.food < 260 && CanAffordFacility(n, 0) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 0, out doctrineSite))
                     {
-if (territoryWorld == null)
-    n.farms = SaturatingResourceAdd(n.farms, 1);
+                    if (territoryWorld == null)
+                        n.farms = SaturatingResourceAdd(n.farms, 1);
                         return "Agrarian doctrine invested in expanded farmland.";
                     }
                     if (doctrine == 1 && n.gold < 190 && CanAffordFacility(n, 4) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 4, out doctrineSite))
                     {
-if (territoryWorld == null)
-    n.markets = SaturatingResourceAdd(n.markets, 1);
+                    if (territoryWorld == null)
+                        n.markets = SaturatingResourceAdd(n.markets, 1);
                         return "Mercantile doctrine expanded market infrastructure.";
                     }
                     if (doctrine == 2 && n.iron < 120 && CanAffordFacility(n, 3) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 3, out doctrineSite))
                     {
-if (territoryWorld == null)
-    n.mines = SaturatingResourceAdd(n.mines, 1);
+                    if (territoryWorld == null)
+                        n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Industrial doctrine developed an iron mine.";
                     }
                     if (doctrine == 3 && n.iron < 100 && CanAffordFacility(n, 3) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 3, out doctrineSite))
                     {
-if (territoryWorld == null)
-    n.mines = SaturatingResourceAdd(n.mines, 1);
+                    if (territoryWorld == null)
+                        n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Martial doctrine invested in military industry.";
                     }
                     PrototypeTerritoryTile facilitySite;
                     if (n.food < 220 && CanAffordFacility(n, 0) && TryUpgradeSpecialistFacility(n, territoryWorld, 0, out facilitySite))
                     {
-if (territoryWorld == null)
-    n.farms = SaturatingResourceAdd(n.farms, 1);
+                    if (territoryWorld == null)
+                        n.farms = SaturatingResourceAdd(n.farms, 1);
                         return "Expanded farms to protect the food reserve.";
                     }
                     if (n.wood < 150 && CanAffordFacility(n, 1) && TryUpgradeSpecialistFacility(n, territoryWorld, 1, out facilitySite))
                     {
-if (territoryWorld == null)
-    n.lumberyards = SaturatingResourceAdd(n.lumberyards, 1);
+                    if (territoryWorld == null)
+                        n.lumberyards = SaturatingResourceAdd(n.lumberyards, 1);
                         return "Expanded timber production.";
                     }
                     if (n.stone < 120 && CanAffordFacility(n, 2) && TryUpgradeSpecialistFacility(n, territoryWorld, 2, out facilitySite))
                     {
-if (territoryWorld == null)
-    n.quarries = SaturatingResourceAdd(n.quarries, 1);
+                    if (territoryWorld == null)
+                        n.quarries = SaturatingResourceAdd(n.quarries, 1);
                         return "Opened a quarry to strengthen stone income.";
                     }
                     if (n.iron < 90 && CanAffordFacility(n, 3) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 3, out facilitySite))
                     {
-if (territoryWorld == null)
-    n.mines = SaturatingResourceAdd(n.mines, 1);
+                    if (territoryWorld == null)
+                        n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Developed an iron mine for military industry.";
                     }
                     if (n.gold < 150 && CanAffordFacility(n, 4) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 4, out facilitySite))
                     {
-if (territoryWorld == null)
-    n.markets = SaturatingResourceAdd(n.markets, 1);
+                    if (territoryWorld == null)
+                        n.markets = SaturatingResourceAdd(n.markets, 1);
                         return "Expanded market infrastructure and tax income.";
                     }
                     if (n.lumberyards < 2 && CanAffordFacility(n, 1) && TryUpgradeSpecialistFacility(n, territoryWorld, 1, out facilitySite))
                     {
-if (territoryWorld == null)
-    n.lumberyards = SaturatingResourceAdd(n.lumberyards, 1);
+                    if (territoryWorld == null)
+                        n.lumberyards = SaturatingResourceAdd(n.lumberyards, 1);
                         return "Expanded timber production.";
                     }
                     if (n.quarries < 2 && CanAffordFacility(n, 2) && TryUpgradeSpecialistFacility(n, territoryWorld, 2, out facilitySite))
                     {
-if (territoryWorld == null)
-    n.quarries = SaturatingResourceAdd(n.quarries, 1);
+                    if (territoryWorld == null)
+                        n.quarries = SaturatingResourceAdd(n.quarries, 1);
                         return "Expanded stone production.";
                     }
                     if (n.mines < 2 && CanAffordFacility(n, 3) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 3, out facilitySite))
                     {
-if (territoryWorld == null)
-    n.mines = SaturatingResourceAdd(n.mines, 1);
+                    if (territoryWorld == null)
+                        n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Expanded iron production.";
                     }
                     return "Balanced treasury and monitored neighboring powers.";
