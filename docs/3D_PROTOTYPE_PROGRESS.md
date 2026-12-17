@@ -1417,3 +1417,14 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 498. Confirmed territory generation and restore both guard dimension multiplication.
 - 499. Confirmed the 45/54 roster boundary checks and extreme-value validation cases are present in the editor scripts.
 - 500. Completed Foundations 401–500 as a source and validation expansion pass. Unity compilation, menu-driven validation execution, play-mode behavior, save/load round trips, and Windows builds remain unverified.
+
+
+## Core extraction — shared combat and AI state models
+
+- Extracted `PrototypeCombatResult` and `PrototypeCombatRules` from the Unity `PrototypeArmyController` into the Unity-independent `PrototypeCombatRules.cs` file.
+- Replaced the extracted combat implementation's Unity math calls with the existing pure-C# `PrototypeMathf` helpers and `System.Math.Sqrt`; combat coefficients and decision branches were retained.
+- Extracted `PrototypeAiStrategicGoal` and `PrototypeAiNationState` from the AI simulation into the shared `PrototypeAiNationState.cs` model file.
+- `PrototypeCampaignArmySystem` now consumes the shared AI state model rather than requiring AI simulation behavior in its assembly.
+- Corrected the earlier dependency assessment: `PrototypeCampaignArmySystem` did not directly reference `PrototypeArmyController`; the actual shared-boundary issue was the combat rules living inside the Unity controller and the AI nation state living inside the AI simulation file.
+- Source-level checks confirmed balanced braces, no Unity API references in the extracted combat/state files, and retained references from the controller and campaign army system.
+- Unity compilation, EditMode tests, play-mode behavior, and combat parity remain unverified in the Unity Editor.
