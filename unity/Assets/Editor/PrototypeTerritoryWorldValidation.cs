@@ -404,6 +404,9 @@ namespace Eldoria.Editor
                 world.turn, new List<string>(world.factionIds), world.CreateSaveCopy(),
                 world.CreateEliminatedFactionSaveCopy());
             int regionLandTiles = 0, expectedRegionSettlements = 0;
+            int expectedHamlets = 0, expectedTowns = 0, expectedCities = 0, expectedCapitals = 0;
+            int expectedDevelopmentTotal = 0;
+            long expectedFacilityLevels = 0;
             PrototypeTerritoryTile firstRegionTile = null;
             if (regionProbeRestored)
             {
@@ -419,6 +422,20 @@ namespace Eldoria.Editor
                     {
                         tile.settlementPopulation = 100;
                         tile.settlementProsperity = 70;
+                        expectedDevelopmentTotal += PrototypeMathf.Max(0, tile.settlementDevelopmentLevel);
+                        switch (tile.settlementTier)
+                        {
+                            case 1: expectedHamlets++; break;
+                            case 2: expectedTowns++; break;
+                            case 3: expectedCities++; break;
+                            case 4: expectedCapitals++; break;
+                        }
+                        expectedFacilityLevels += (long)PrototypeMathf.Max(0, tile.farmLevel) +
+                            PrototypeMathf.Max(0, tile.lumberyardLevel) +
+                            PrototypeMathf.Max(0, tile.quarryLevel) +
+                            PrototypeMathf.Max(0, tile.mineLevel) +
+                            PrototypeMathf.Max(0, tile.marketLevel) +
+                            PrototypeMathf.Max(0, tile.pastureLevel);
                         expectedRegionSettlements++;
                     }
                 }
@@ -435,6 +452,17 @@ namespace Eldoria.Editor
                 fullyGovernedRegion.settlementCount == expectedRegionSettlements &&
                 fullyGovernedRegion.totalSettlementPopulation == expectedRegionSettlements * 100 &&
                 fullyGovernedRegion.averageSettlementProsperity == (expectedRegionSettlements > 0 ? 70 : 0) &&
+                fullyGovernedRegion.hamletCount == expectedHamlets &&
+                fullyGovernedRegion.townCount == expectedTowns &&
+                fullyGovernedRegion.cityCount == expectedCities &&
+                fullyGovernedRegion.capitalCount == expectedCapitals &&
+                fullyGovernedRegion.hamletCount + fullyGovernedRegion.townCount +
+                    fullyGovernedRegion.cityCount + fullyGovernedRegion.capitalCount <=
+                    fullyGovernedRegion.settlementCount &&
+                fullyGovernedRegion.averageSettlementDevelopmentLevel ==
+                    (expectedRegionSettlements > 0 ? expectedDevelopmentTotal / expectedRegionSettlements : 0) &&
+                fullyGovernedRegion.totalSpecialistFacilityLevels ==
+                    (expectedFacilityLevels > int.MaxValue ? int.MaxValue : (int)expectedFacilityLevels) &&
                 fullyGovernedRegion.controlState == PrototypeRegionControlState.Governed &&
                 regionProbe.CountFactionSettlementsInRegion("PLAYER", 0) == expectedRegionSettlements &&
                 regionProbe.GetFactionRegionPopulation("PLAYER", 0) == expectedRegionSettlements * 100,
