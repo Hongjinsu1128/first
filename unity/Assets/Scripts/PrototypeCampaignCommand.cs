@@ -29,6 +29,32 @@ namespace Eldoria
     }
 
     /// <summary>
+    /// Canonical construction economy shared by player and AI commands.
+    /// Facility ids: 0 farm, 1 lumberyard, 2 quarry, 3 mine, 4 market, 5 pasture.
+    /// </summary>
+    public static class PrototypeCampaignFacilityRules
+    {
+        public const int ConstructionWorkHours = 24;
+
+        public static bool TryGetTerms(int facilityType, out PrototypeResourceBundle cost,
+            out int workHours)
+        {
+            cost = new PrototypeResourceBundle();
+            workHours = ConstructionWorkHours;
+            switch (facilityType)
+            {
+                case 0: cost.wood=40; cost.stone=10; cost.gold=25; return true;
+                case 1: cost.wood=30; cost.stone=10; cost.gold=20; return true;
+                case 2: cost.wood=20; cost.stone=30; cost.gold=20; return true;
+                case 3: cost.wood=40; cost.stone=30; cost.gold=50; return true;
+                case 4: cost.wood=50; cost.stone=30; cost.gold=50; return true;
+                case 5: cost.wood=30; cost.stone=15; cost.gold=25; return true;
+                default: cost=null; workHours=0; return false;
+            }
+        }
+    }
+
+    /// <summary>
     /// Shared execution boundary for campaign commands. Eligibility and presentation
     /// remain in the caller; canonical resource and force mutations happen here.
     /// </summary>
@@ -111,28 +137,29 @@ namespace Eldoria
                         reason = "Facility construction requires a treasury and territory world.";
                         return false;
                     }
-                    if (command.woodCost < 0 || command.stoneCost < 0 ||
-                        command.ironCost < 0 || command.foodCost < 0 || command.goldCost < 0 ||
-                        command.constructionWorkHours <= 0)
+                    PrototypeResourceBundle constructionCost;
+                    int constructionHours;
+                    if (!PrototypeCampaignFacilityRules.TryGetTerms(command.facilityType,
+                        out constructionCost, out constructionHours))
                     {
-                        reason = "Facility construction costs and work duration must be valid.";
+                        reason = "Facility construction type is invalid.";
                         return false;
                     }
-                    if (treasury.wood < command.woodCost || treasury.stone < command.stoneCost ||
-                        treasury.iron < command.ironCost || treasury.food < command.foodCost ||
-                        treasury.gold < command.goldCost)
+                    if (treasury.wood < constructionCost.wood || treasury.stone < constructionCost.stone ||
+                        treasury.iron < constructionCost.iron || treasury.food < constructionCost.food ||
+                        treasury.gold < constructionCost.gold)
                     {
-                        reason = "Insufficient resources for facility construction.";
+                        reason = "Insufficient resources for canonical facility construction.";
                         return false;
                     }
                     if (!territoryWorld.TryEnqueueFacilityConstruction(command.actorFactionId,
                         command.settlementX, command.settlementZ, command.facilityType,
-                        command.constructionWorkHours, out reason)) return false;
-                    treasury.wood -= command.woodCost;
-                    treasury.stone -= command.stoneCost;
-                    treasury.iron -= command.ironCost;
-                    treasury.food -= command.foodCost;
-                    treasury.gold -= command.goldCost;
+                        constructionHours, out reason)) return false;
+                    treasury.wood -= constructionCost.wood;
+                    treasury.stone -= constructionCost.stone;
+                    treasury.iron -= constructionCost.iron;
+                    treasury.food -= constructionCost.food;
+                    treasury.gold -= constructionCost.gold;
                     return true;
                 case PrototypeCampaignCommandType.FundSettlementProject:
                     if (treasury == null || territoryWorld == null ||
