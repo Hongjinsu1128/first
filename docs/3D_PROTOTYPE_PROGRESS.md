@@ -1797,3 +1797,14 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Existing vassal acceptance, tribute tick, rebellion state, faction elimination, reconstruction, and diplomacy transition rules were preserved.
 - Static source checks are not a substitute for Unity compilation or running the Editor validation menu. Those checks remain pending user-side verification.
 
+
+
+## Foundation 701–705 — continuous settlement construction work
+
+- Changed settlement construction advancement to consume elapsed campaign hours in queue order.
+- Remaining hours after one completed order now carry into the next queued order at the same settlement during the same campaign tick.
+- Construction still completes sequentially; later orders cannot bypass an invalid or incomplete head order.
+- Completed facilities continue to become productive only after their own work duration finishes, and development/prosperity gains are applied once per completed order.
+- Added an editor validation fixture that queues two consecutive farm upgrades and advances exactly 48 work hours, checking both levels complete and the queue empties.
+- No construction costs, facility production rates, campaign tick duration, or player/AI command rules were changed.
+- Static source review only; Unity compilation and All Campaign Check remain pending.
