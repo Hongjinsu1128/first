@@ -503,7 +503,8 @@ namespace Eldoria.Editor
                 ? new PrototypeResourceBundle()
                 : regionProbe.GetSettlementFacilityHourlyProduction("PLAYER",
                     playerCapitalForEconomy.x, playerCapitalForEconomy.z);
-            Check(factionSettlementProduction.food == regionSettlementFood &&
+            Check(playerCapitalForEconomy != null && capitalFacilityProduction != null &&
+                factionSettlementProduction.food == regionSettlementFood &&
                 factionSettlementProduction.wood == regionSettlementWood &&
                 factionSettlementProduction.stone == regionSettlementStone &&
                 factionSettlementProduction.iron == regionSettlementIron &&
