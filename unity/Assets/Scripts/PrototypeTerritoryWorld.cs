@@ -46,6 +46,14 @@ namespace Eldoria
         public string imperialHeirloomOwnerFactionId;
     }
 
+    public enum PrototypeRegionControlState
+    {
+        Unclaimed = 0,
+        Partial = 1,
+        Contested = 2,
+        Governed = 3
+    }
+
     [Serializable]
     public sealed class PrototypeTerritoryRegionStatus
     {
@@ -1765,6 +1773,10 @@ namespace Eldoria
                 settlementProsperityTotal / settlementProsperityCount;
             if (status.totalLandTiles == 0) status.minTileX = status.minTileZ = -1;
             status.isContested = ownerCounts.Count > 1;
+            status.controlState = ownerCounts.Count == 0 ? PrototypeRegionControlState.Unclaimed :
+                ownerCounts.Count > 1 ? PrototypeRegionControlState.Contested :
+                status.unownedLandTiles > 0 ? PrototypeRegionControlState.Partial :
+                PrototypeRegionControlState.Governed;
             if (ownerCounts.Count == 1)
             {
                 foreach (KeyValuePair<string, int> pair in ownerCounts)
