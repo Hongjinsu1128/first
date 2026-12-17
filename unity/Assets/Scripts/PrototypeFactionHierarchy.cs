@@ -179,6 +179,45 @@ namespace Eldoria
             return result;
         }
 
+        public int GetAverageOpinion(string factionId)
+        {
+            List<PrototypeFactionRelation> relations = GetRelations(factionId);
+            if (relations.Count == 0) return 0;
+            long total = 0;
+            for (int i = 0; i < relations.Count; i++) total += relations[i].opinion;
+            return (int)(total / relations.Count);
+        }
+
+        public string GetMostFriendlyFactionId(string factionId)
+        {
+            List<PrototypeFactionRelation> relations = GetRelations(factionId);
+            PrototypeFactionRelation best = null;
+            for (int i = 0; i < relations.Count; i++)
+            {
+                PrototypeFactionRelation current = relations[i];
+                if (best == null || current.opinion > best.opinion ||
+                    (current.opinion == best.opinion && current.trust > best.trust) ||
+                    (current.opinion == best.opinion && current.trust == best.trust &&
+                     string.CompareOrdinal(current.factionId, best.factionId) < 0)) best = current;
+            }
+            return best == null ? string.Empty : best.factionId;
+        }
+
+        public string GetMostHostileFactionId(string factionId)
+        {
+            List<PrototypeFactionRelation> relations = GetRelations(factionId);
+            PrototypeFactionRelation worst = null;
+            for (int i = 0; i < relations.Count; i++)
+            {
+                PrototypeFactionRelation current = relations[i];
+                if (worst == null || current.opinion < worst.opinion ||
+                    (current.opinion == worst.opinion && current.grievance > worst.grievance) ||
+                    (current.opinion == worst.opinion && current.grievance == worst.grievance &&
+                     string.CompareOrdinal(current.factionId, worst.factionId) < 0)) worst = current;
+            }
+            return worst == null ? string.Empty : worst.factionId;
+        }
+
         public int CountRelationsAtOrAboveOpinion(string factionId, int threshold)
         {
             List<PrototypeFactionRelation> relations = GetRelations(factionId);
