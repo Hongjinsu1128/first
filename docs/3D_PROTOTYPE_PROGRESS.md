@@ -1698,3 +1698,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added validation for split ownership, owner counts, faction tile counts, loyalty ranges, and unowned land accounting.
 - No loyalty thresholds, rebellion triggers, regional governors, or diplomatic outcomes were invented; these remain policy decisions for the later vassal/politics milestone.
 - Static source inspection only; Unity compilation and All Campaign Check remain pending.
+
+## Foundation 636–640 — explicit regional control states
+
+- Added a derived region control-state enum: Unclaimed, Partial, Contested, and Governed.
+- State resolution is based on land ownership distribution: no owner is Unclaimed; multiple owners are Contested; one owner with any unowned land is Partial; one owner holding every land tile is Governed.
+- Kept the earlier `isContested`, `controllerFactionId`, and `occupationPercent` fields for compatibility with existing callers.
+- Added editor validation for all four states, including the fully unclaimed region case.
+- State remains computed from tiles and is not serialized separately, preventing stale regional governance after ownership transfers.
+- Static source inspection only; Unity compilation and All Campaign Check remain pending.
