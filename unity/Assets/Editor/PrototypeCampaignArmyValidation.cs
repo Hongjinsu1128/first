@@ -325,8 +325,10 @@ namespace Eldoria.Editor
             {
                 queuedWorldReady = queuedTerritory.Generate(width, height, 77394 + seedOffset,
                     queuedIds, land, terrain) &&
-                    HasLegalSharedFrontier(queuedTerritory, "PLAYER", "AI_001") &&
-                    HasLegalSharedFrontier(queuedTerritory, "PLAYER", "AI_002");
+                    PrepareBorder(queuedTerritory, "PLAYER", "AI_001") &&
+                    PrepareConnectedFrontier(queuedTerritory, "AI_002", "PLAYER") &&
+                    HasSharedNonCapitalFrontier(queuedTerritory, "PLAYER", "AI_001") &&
+                    HasSharedNonCapitalFrontier(queuedTerritory, "PLAYER", "AI_002");
             }
             var queuedWars = new PrototypeWarSystem();
             string queuedReason;
@@ -373,7 +375,7 @@ namespace Eldoria.Editor
                         queuedWars.GetActiveWarForFaction(queuedHierarchy, "PLAYER") == promotedWar &&
                         queuedWars.GetActiveWarForFaction(queuedHierarchy, "AI_002") == promotedWar &&
                         queuedDefender.targetFactionId == "PLAYER" &&
-                        HasLegalSharedFrontier(queuedTerritory, "PLAYER", "AI_002");
+                        HasSharedNonCapitalFrontier(queuedTerritory, "PLAYER", "AI_002");
                 }
             }
             Check(queuedFrontPromoted,
@@ -937,8 +939,9 @@ namespace Eldoria.Editor
             {
                 playerDefenseFrontPrepared = playerDefenseTerritory.Generate(
                     width, height, 99175 + seedOffset, ids, land, terrain) &&
-                    PrepareCapitalFrontier(playerDefenseTerritory, "AI_002", "AI_001") &&
-                    PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER");
+                    PrepareCapitalFrontier(playerDefenseTerritory, "AI_001", "PLAYER") &&
+                    PrepareConnectedFrontier(playerDefenseTerritory, "AI_002", "AI_001") &&
+                    HasSharedNonCapitalFrontier(playerDefenseTerritory, "AI_002", "AI_001");
             }
             Check(playerDefenseFrontPrepared, "AI invasion frontier is prepared against the player's capital");
             if (!playerDefenseFrontPrepared) return;
@@ -1132,7 +1135,7 @@ namespace Eldoria.Editor
             {
                 PrototypeTerritoryTile tile = world.tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId || tile.isCapital ||
-                    !world.CanTransferBorderTile(factionId, enemyId, tile.x, tile.z)) continue;
+                    !tile.isLand) continue;
                 bool bordersEnemy =
                     (world.GetTile(tile.x - 1, tile.z) != null &&
                         world.GetTile(tile.x - 1, tile.z).ownerFactionId == enemyId) ||
@@ -1175,14 +1178,15 @@ namespace Eldoria.Editor
             return false;
         }
 
-        private static bool HasLegalSharedFrontier(PrototypeTerritoryWorld world,
+        private static bool HasSharedNonCapitalFrontier(PrototypeTerritoryWorld world,
             string factionA, string factionB)
         {
-            if (world == null) return false;
+            if (world == null || world.tiles == null) return false;
             for (int i = 0; i < world.tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = world.tiles[i];
-                if (tile == null || tile.ownerFactionId != factionA || tile.isCapital) continue;
+                if (tile == null || !tile.isLand || tile.isCapital ||
+                    tile.ownerFactionId != factionA) continue;
                 PrototypeTerritoryTile[] neighbors = {
                     world.GetTile(tile.x - 1, tile.z),
                     world.GetTile(tile.x + 1, tile.z),
@@ -1192,14 +1196,96 @@ namespace Eldoria.Editor
                 for (int n = 0; n < neighbors.Length; n++)
                 {
                     PrototypeTerritoryTile neighbor = neighbors[n];
-                    if (neighbor == null || neighbor.ownerFactionId != factionB || neighbor.isCapital)
-                        continue;
-                    if (world.CanTransferBorderTile(factionA, factionB, tile.x, tile.z) &&
-                        world.CanTransferBorderTile(factionB, factionA, neighbor.x, neighbor.z))
-                        return true;
+                    if (neighbor != null && neighbor.isLand && !neighbor.isCapital &&
+                        neighbor.ownerFactionId == factionB) return true;
                 }
             }
             return false;
+        }
+
+        // Adds a connected neutral-land corridor from a faction's existing realm
+        // to a non-capital tile bordering the opposing realm. Military frontiers
+        // are not required to be immediately transferable as peace concessions.
+        private static bool PrepareConnectedFrontier(PrototypeTerritoryWorld world,
+            string factionId, string enemyId)
+        {
+            if (world == null || world.tiles == null ||
+                string.IsNullOrEmpty(factionId) || string.IsNullOrEmpty(enemyId) ||
+                factionId == enemyId) return false;
+
+            int count = world.tiles.Count;
+            var visited = new bool[count];
+            var previous = new int[count];
+            for (int i = 0; i < count; i++) previous[i] = -2;
+            var queue = new Queue<int>();
+
+            for (int i = 0; i < count; i++)
+            {
+                PrototypeTerritoryTile tile = world.tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                visited[i] = true;
+                previous[i] = -1;
+                queue.Enqueue(i);
+            }
+            if (queue.Count == 0) return false;
+
+            int goal = -1;
+            while (queue.Count > 0 && goal < 0)
+            {
+                int index = queue.Dequeue();
+                PrototypeTerritoryTile current = world.tiles[index];
+                int[] neighbors = {
+                    current.z * world.width + current.x - 1,
+                    current.z * world.width + current.x + 1,
+                    (current.z - 1) * world.width + current.x,
+                    (current.z + 1) * world.width + current.x
+                };
+                for (int n = 0; n < neighbors.Length; n++)
+                {
+                    int next = neighbors[n];
+                    if (next < 0 || next >= count || visited[next]) continue;
+                    PrototypeTerritoryTile candidate = world.tiles[next];
+                    if (candidate == null || !candidate.isLand ||
+                        !string.IsNullOrEmpty(candidate.ownerFactionId) ||
+                        candidate.isCapital) continue;
+
+                    visited[next] = true;
+                    previous[next] = index;
+                    if (BordersFaction(world, candidate, enemyId))
+                    {
+                        goal = next;
+                        break;
+                    }
+                    queue.Enqueue(next);
+                }
+            }
+            if (goal < 0) return false;
+
+            int cursor = goal;
+            while (cursor >= 0 && previous[cursor] != -1)
+            {
+                PrototypeTerritoryTile tile = world.tiles[cursor];
+                tile.ownerFactionId = factionId;
+                tile.claimedTurn = world.turn;
+                tile.loyalty = 100;
+                cursor = previous[cursor];
+            }
+            return HasSharedNonCapitalFrontier(world, factionId, enemyId);
+        }
+
+        private static bool BordersFaction(PrototypeTerritoryWorld world,
+            PrototypeTerritoryTile tile, string factionId)
+        {
+            if (world == null || tile == null) return false;
+            PrototypeTerritoryTile neighbor;
+            neighbor = world.GetTile(tile.x - 1, tile.z);
+            if (neighbor != null && neighbor.ownerFactionId == factionId) return true;
+            neighbor = world.GetTile(tile.x + 1, tile.z);
+            if (neighbor != null && neighbor.ownerFactionId == factionId) return true;
+            neighbor = world.GetTile(tile.x, tile.z - 1);
+            if (neighbor != null && neighbor.ownerFactionId == factionId) return true;
+            neighbor = world.GetTile(tile.x, tile.z + 1);
+            return neighbor != null && neighbor.ownerFactionId == factionId;
         }
 
         private static bool PrepareCapitalFrontier(PrototypeTerritoryWorld world,
