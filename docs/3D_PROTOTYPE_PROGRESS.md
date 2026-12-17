@@ -1818,3 +1818,37 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added an editor validation that sets a capital's specialization to the legacy unset value, queries hourly production, and verifies the saved tile remains unchanged while production is still returned.
 - Existing facility levels continue to contribute to their corresponding resource yields; no AI/player economy rules or starting resources were changed.
 - Static source review only; Unity compilation and All Campaign Check remain pending.
+
+
+## Foundation 711–750 — settlement and regional economy intelligence
+
+### 711–720 — Settlement-level production queries
+- Added a settlement production query that returns the hourly output for one owned settlement.
+- Extracted the shared tile-production calculation so faction totals, regional totals, and settlement-level queries use the same production formula.
+- Ownership, eliminated-faction, invalid-coordinate, and non-settlement checks return an empty resource bundle rather than exposing another faction's output.
+- Added validation for local output, facility contributions, and unauthorized queries.
+
+### 721–730 — Facility-only and settlement aggregation
+- Added a facility-only hourly production query for farms/pastures, lumberyards, quarries, mines, and markets.
+- Added faction-wide settlement-only production and region-scoped settlement-only production queries.
+- Separated terrain-tile yields from settlement yields while retaining the same combined faction and regional production totals.
+- Added validation that all nine regional settlement-only totals reconcile to the faction settlement-only total.
+
+### 731–740 — Construction workload reporting
+- Added per-settlement queued order count and remaining work-hour queries.
+- Added faction-wide and region-scoped remaining construction work-hour summaries.
+- Remaining work uses non-negative per-order values and widened accumulation before clamping to the existing integer result contract.
+- Invalid region IDs, eliminated factions, unknown ownership, and missing queues return safe zero values.
+
+### 741–745 — Construction queue overview
+- Added faction-wide and region-scoped construction queue order counts.
+- Queue counts include only non-null orders belonging to valid settlements owned by the requested faction.
+- Added validation that settlement, faction, and region queue counts and work-hour totals agree for a multi-order fixture.
+- Unauthorized faction queries and invalid region IDs are checked for zero results.
+
+### 746–750 — Integration review and milestone closeout
+- Re-fetched the exact development-branch file before every source, validation, and progress-document update.
+- Shared production formulas are centralized in one tile/settlement calculation path; existing terrain, specialization, development, and facility yields are unchanged.
+- No starting resources, player/AI command permissions, campaign tick duration, construction costs, vassal rules, or save schema were changed.
+- Existing validation checks were retained and extended; no validation suite was removed.
+- Source-level review only. Unity compilation, the Territory Expansion Checks menu, and the full All Campaign Check still require execution in Unity 6000.6.12f1.
