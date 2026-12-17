@@ -493,6 +493,43 @@ namespace Eldoria.Editor
                 regionProbe.GetFactionSettlementSummary("PLAYER", 9).settlementCount == 0 &&
                 regionProbe.GetFactionSettlementSummary("UNKNOWN").settlementCount == 0,
                 "Faction and regional settlement development summaries reconcile and reject invalid scopes");
+            var settlementSummaryEdgeWorld = new PrototypeTerritoryWorld();
+            bool settlementSummaryEdgeRestored = settlementSummaryEdgeWorld.Restore(
+                regionProbe.width, regionProbe.height, regionProbe.seed, regionProbe.turn,
+                new List<string>(regionProbe.factionIds), regionProbe.CreateSaveCopy(),
+                regionProbe.CreateEliminatedFactionSaveCopy());
+            PrototypeTerritoryTile settlementSummaryEdgeTile = null;
+            if (settlementSummaryEdgeRestored)
+            {
+                for (int edgeIndex = 0; edgeIndex < settlementSummaryEdgeWorld.tiles.Count; edgeIndex++)
+                {
+                    PrototypeTerritoryTile candidate = settlementSummaryEdgeWorld.tiles[edgeIndex];
+                    if (candidate != null && candidate.ownerFactionId == "PLAYER" &&
+                        !string.IsNullOrEmpty(candidate.settlementId))
+                    {
+                        candidate.settlementPopulation = int.MaxValue;
+                        candidate.settlementProsperity = 150;
+                        candidate.settlementDevelopmentLevel = -5;
+                        candidate.settlementTier = 99;
+                        candidate.farmLevel = int.MaxValue;
+                        candidate.lumberyardLevel = int.MaxValue;
+                        settlementSummaryEdgeTile = candidate;
+                        break;
+                    }
+                }
+            }
+            PrototypeFactionSettlementSummary edgeSettlementSummary =
+                settlementSummaryEdgeWorld.GetFactionSettlementSummary("PLAYER");
+            Check(settlementSummaryEdgeTile != null &&
+                edgeSettlementSummary.totalPopulation == int.MaxValue &&
+                edgeSettlementSummary.averageProsperity >= 0 &&
+                edgeSettlementSummary.averageProsperity <= 100 &&
+                edgeSettlementSummary.averageDevelopmentLevel >= 0 &&
+                edgeSettlementSummary.totalSpecialistFacilityLevels == int.MaxValue &&
+                edgeSettlementSummary.hamletCount + edgeSettlementSummary.townCount +
+                    edgeSettlementSummary.cityCount + edgeSettlementSummary.capitalCount <
+                    edgeSettlementSummary.settlementCount,
+                "Settlement summaries clamp extreme values and ignore unknown settlement tiers safely");
             PrototypeResourceBundle fullFactionProduction = regionProbe.GetHourlyProduction("PLAYER");
             int regionalWood = 0, regionalStone = 0, regionalIron = 0, regionalFood = 0, regionalGold = 0;
             int regionalSpearmen = 0, regionalArchers = 0;
