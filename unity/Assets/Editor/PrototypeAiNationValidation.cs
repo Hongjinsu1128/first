@@ -36,6 +36,17 @@ namespace Eldoria.Editor
                 invalidCommand, commandTreasury, commandForce, out commandReason);
             Check(!invalidCommandExecuted && commandForce.spearman == unchangedSpearmen,
                 "Invalid campaign command actors are rejected without mutating force state");
+            invalidCommand.actorFactionId = "   ";
+            bool whitespaceActorExecuted = PrototypeCampaignCommandExecutor.TryExecute(
+                invalidCommand, commandTreasury, commandForce, out commandReason);
+            Check(!whitespaceActorExecuted && commandForce.spearman == unchangedSpearmen,
+                "Whitespace-only campaign command actors are rejected without mutation");
+            invalidCommand.actorFactionId = "AI_001";
+            invalidCommand.type = (PrototypeCampaignCommandType)999;
+            bool unsupportedCommandExecuted = PrototypeCampaignCommandExecutor.TryExecute(
+                invalidCommand, commandTreasury, commandForce, out commandReason);
+            Check(!unsupportedCommandExecuted && commandForce.spearman == unchangedSpearmen,
+                "Unsupported campaign command types are rejected without mutation");
 
             var lootHierarchy = new PrototypeFactionHierarchy();
             lootHierarchy.CreateStartingFactions(45);

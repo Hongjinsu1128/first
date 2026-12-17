@@ -28,7 +28,7 @@ namespace Eldoria
             PrototypeResourceBundle treasury, PrototypeForce force, out string reason)
         {
             reason = string.Empty;
-            if (string.IsNullOrEmpty(command.actorFactionId))
+            if (string.IsNullOrWhiteSpace(command.actorFactionId))
             {
                 reason = "Campaign command actor is invalid.";
                 return false;

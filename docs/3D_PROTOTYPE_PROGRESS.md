@@ -1464,3 +1464,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - 513. AI recruitment now emits the same recruitment command and uses the shared executor rather than calling recruitment rules directly.
 - 514. Player recruitment now submits the same command type through the same executor; player-only settlement/rally eligibility and UI feedback remain in the bootstrap adapter.
 - 515. Added editor validation for successful shared recruitment execution and rejection of an empty actor without force mutation. This is a narrow first command slice; Unity execution is pending, and other AI decisions remain on the legacy path until migrated individually.
+
+
+## Foundations 516–518 — recruitment command rejection hardening
+
+- 516. Tightened command actor validation to reject whitespace-only identities as well as null/empty IDs.
+- 517. Extended AI administration validation to prove whitespace-only actors and unsupported command enum values are rejected without changing treasury/force state.
+- 518. Confirmed the AI recruitment adapter synchronizes the executor's treasury and force snapshots back only after successful execution; player-side settlement eligibility and rally selection remain outside the shared rules boundary.
