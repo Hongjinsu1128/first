@@ -5,7 +5,8 @@ namespace Eldoria
     public enum PrototypeCampaignCommandType
     {
         Recruit = 0,
-        ClaimAdjacent = 1
+        ClaimAdjacent = 1,
+        UpgradeSpecialistFacility = 2
     }
 
     /// <summary>
@@ -17,6 +18,8 @@ namespace Eldoria
         public string actorFactionId;
         public PrototypeCampaignCommandType type;
         public string unitType;
+        public int facilityType;
+        public int woodCost, stoneCost, ironCost, foodCost, goldCost;
     }
 
     /// <summary>
@@ -37,7 +40,19 @@ namespace Eldoria
             PrototypeTerritoryWorld territoryWorld, int campaignTurn,
             out PrototypeTerritoryTile claimedTile, out string reason)
         {
+            PrototypeTerritoryTile ignoredUpgrade;
+            return TryExecute(command, treasury, force, territoryWorld, campaignTurn,
+                out claimedTile, out ignoredUpgrade, out reason);
+        }
+
+        public static bool TryExecute(PrototypeCampaignCommand command,
+            PrototypeResourceBundle treasury, PrototypeForce force,
+            PrototypeTerritoryWorld territoryWorld, int campaignTurn,
+            out PrototypeTerritoryTile claimedTile, out PrototypeTerritoryTile upgradedTile,
+            out string reason)
+        {
             claimedTile = null;
+            upgradedTile = null;
             reason = string.Empty;
             if (string.IsNullOrWhiteSpace(command.actorFactionId))
             {
@@ -50,6 +65,37 @@ namespace Eldoria
                 case PrototypeCampaignCommandType.Recruit:
                     return PrototypeRecruitmentRules.TryRecruit(
                         treasury, force, command.unitType, out reason);
+                case PrototypeCampaignCommandType.UpgradeSpecialistFacility:
+                    if (treasury == null || territoryWorld == null)
+                    {
+                        reason = "Facility upgrade requires a treasury and territory world.";
+                        return false;
+                    }
+                    if (command.woodCost < 0 || command.stoneCost < 0 ||
+                        command.ironCost < 0 || command.foodCost < 0 || command.goldCost < 0)
+                    {
+                        reason = "Facility upgrade costs cannot be negative.";
+                        return false;
+                    }
+                    if (treasury.wood < command.woodCost || treasury.stone < command.stoneCost ||
+                        treasury.iron < command.ironCost || treasury.food < command.foodCost ||
+                        treasury.gold < command.goldCost)
+                    {
+                        reason = "Insufficient resources for a specialist facility upgrade.";
+                        return false;
+                    }
+                    if (!territoryWorld.TryUpgradeSpecialistFacility(
+                        command.actorFactionId, command.facilityType, out upgradedTile))
+                    {
+                        reason = "No eligible specialist facility site is available.";
+                        return false;
+                    }
+                    treasury.wood -= command.woodCost;
+                    treasury.stone -= command.stoneCost;
+                    treasury.iron -= command.ironCost;
+                    treasury.food -= command.foodCost;
+                    treasury.gold -= command.goldCost;
+                    return true;
                 case PrototypeCampaignCommandType.ClaimAdjacent:
                     if (treasury == null || territoryWorld == null)
                     {
