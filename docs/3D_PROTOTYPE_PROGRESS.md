@@ -2474,3 +2474,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The remaining War System failure was a false-negative validation condition: treaty formation and the preceding positive relation recovery can leave the post-break absolute relation score above zero even when the standard -30 penalty is applied correctly.
 - Updated the regression to capture relation score immediately before and after the break and assert an exact 30-point decrease, while still checking that the treaty no longer blocks war. Runtime diplomacy rules and penalty magnitude are unchanged.
 - Static checks only; rerun War System Checks and All Campaign Check in Unity.
+
+
+## 2026-12-18 — Validate facility production activation for players and AI
+
+- Extended the shared six-facility construction regression for both PLAYER and AI_001 to capture faction-wide hourly production before work, one hour before completion, and after the final work hour.
+- The regression requires zero production change while construction is incomplete, then checks the exact canonical hourly yield on completion: farm +2 food, lumberyard +2 wood, quarry +1 stone, mine +1 iron, market +2 gold, pasture +1 food. These are asserted as deltas against the existing territory production authority rather than copied into gameplay code.
+- Campaign-loop review confirms completed facilities are advanced before the player's hourly production is collected, while AI production reads the same PrototypeTerritoryWorld.GetHourlyProduction(factionId) path before upkeep. Player stockpiles are credited by TickPrototypeEconomy; AI nation stockpiles are credited by Produce. Completion itself only changes the facility level and market prestige reward; it does not separately grant production resources.
+- No economy balance, upkeep, AI priorities, save schema, or production formulas changed. Static source checks only; Unity compilation, AI Nation Administration Checks, Territory Expansion Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
