@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Text;
 using UnityEngine;
 
@@ -169,6 +170,10 @@ namespace Eldoria.WorldPrototype
             { "settlement", "정착지" },
             { "realm", "왕국" },
             { "Unknown", "알 수 없음" },
+            { "GrandLord", "대영주" },
+            { "King", "왕" },
+            { "Lord", "영주" },
+            { "PLAYER", "우리 왕국" },
             { "Your realm has fallen.", "우리 왕국이 멸망했습니다." },
             { "Campaign state is unavailable.", "캠페인 정보를 불러올 수 없습니다." },
             { "Complete the KING rank requirements shown above.", "위 왕 승급 조건을 모두 달성하세요." },
@@ -359,6 +364,7 @@ namespace Eldoria.WorldPrototype
             for (int i = 0; i < KoreanTextPairs.GetLength(0); i++)
                 localized = localized.Replace(KoreanTextPairs[i, 0], KoreanTextPairs[i, 1]);
 
+            localized = Regex.Replace(localized, @"\\bAI_(\\d+)\\b", "세력 $1");
             localized = localized.Replace("Farm", "농장")
                 .Replace("Lumberyard", "벌목장").Replace("Quarry", "채석장")
                 .Replace("Mine", "광산").Replace("Market", "시장")
