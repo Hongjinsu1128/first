@@ -1030,6 +1030,12 @@ namespace Eldoria.Editor
                 collapseHierarchy, collapseTerritory, "AI_002", "AI_001", 5, out collapseWarReason);
             Check(collapseWarDeclared, "Final-capital war is declared along the connected frontier");
             if (!collapseWarDeclared) return;
+            var collapseArmies = new PrototypeCampaignArmySystem();
+            collapseArmies.Initialize(collapseHierarchy, collapseTerritory);
+            bool defeatedArmyExistedBeforeCapture = collapseArmies.FindArmy("AI_001") != null;
+            Check(defeatedArmyExistedBeforeCapture,
+                "The final-capital collapse fixture begins with the defeated sovereign's live campaign army");
+            if (!defeatedArmyExistedBeforeCapture) return;
             bool eliminatedByCapture = false;
             bool capitalCaptured = false;
             capitalCaptured = collapseTerritory.TryCaptureCapital(
@@ -1039,8 +1045,6 @@ namespace Eldoria.Editor
                 collapseTerritory.CountOwnedTiles("AI_001") == 0,
                 "Capturing the last capital eliminates the sovereign without deleting its identity");
             if (!capitalCaptured || !eliminatedByCapture) return;
-            var collapseArmies = new PrototypeCampaignArmySystem();
-            collapseArmies.Initialize(collapseHierarchy, collapseTerritory);
             var collapseDiplomacy = new PrototypeDiplomacySystem();
             List<string> collapseEvents;
             string collapseReason;
@@ -1056,8 +1060,10 @@ namespace Eldoria.Editor
                 collapseWar.Wars[0].outcome == PrototypeWarOutcome.AttackerVictory,
                 "Faction collapse automatically concludes its active wars");
             Check(collapseArmies.FindArmy("AI_001") == null &&
-                collapseHierarchy.Find("AI_001").overlordId == string.Empty,
-                "Faction collapse removes its field army and releases its political subordination");
+                collapseHierarchy.Find("AI_001").overlordId == string.Empty &&
+                collapseTerritory.HasValidTerritoryOwnership() &&
+                collapseArmies.GetArmyIntegrityIssues(collapseHierarchy, collapseTerritory).Count == 0,
+                "Faction collapse removes the pre-existing field army, releases political subordination, and leaves territory and army records valid");
 
             var siegeHierarchy = new PrototypeFactionHierarchy();
             siegeHierarchy.CreateStartingFactions(45);
