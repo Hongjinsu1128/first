@@ -932,8 +932,24 @@ namespace Eldoria
         internal static int GetSiegeWallDamage(PrototypeAiNationState attacker,
             List<PrototypeVassalDispatchRecord> supportingDispatches, float attackerLoss)
         {
-            int rams = attacker == null ? 0 : PrototypeMathf.Max(0, attacker.rams);
-            int catapults = attacker == null ? 0 : PrototypeMathf.Max(0, attacker.catapults);
+            return GetSiegeWallDamage(attacker == null ? 0 : attacker.rams,
+                attacker == null ? 0 : attacker.catapults, supportingDispatches, attackerLoss);
+        }
+
+        internal static int GetSiegeBuildingDamage(PrototypeAiNationState attacker,
+            List<PrototypeVassalDispatchRecord> supportingDispatches, float attackerLoss)
+        {
+            return GetSiegeBuildingDamage(attacker == null ? 0 : attacker.catapults,
+                supportingDispatches, attackerLoss);
+        }
+
+        // Own engines are supplied as post-battle survivors; dispatched engines
+        // are reduced here from the same casualty ratio used for vassal levies.
+        internal static int GetSiegeWallDamage(int survivingOwnRams, int survivingOwnCatapults,
+            List<PrototypeVassalDispatchRecord> supportingDispatches, float attackerLoss)
+        {
+            int rams = PrototypeMathf.Max(0, survivingOwnRams);
+            int catapults = PrototypeMathf.Max(0, survivingOwnCatapults);
             if (supportingDispatches != null)
             {
                 for (int i = 0; i < supportingDispatches.Count; i++)
@@ -941,8 +957,7 @@ namespace Eldoria
                     PrototypeVassalDispatchRecord dispatch = supportingDispatches[i];
                     if (dispatch == null) continue;
                     int[] losses = CalculateVassalDispatchLosses(dispatch, attackerLoss);
-                    rams = SaturatingAdd(rams,
-                        PrototypeMathf.Max(0, dispatch.rams - losses[3]));
+                    rams = SaturatingAdd(rams, PrototypeMathf.Max(0, dispatch.rams - losses[3]));
                     catapults = SaturatingAdd(catapults,
                         PrototypeMathf.Max(0, dispatch.catapults - losses[4]));
                 }
@@ -951,10 +966,10 @@ namespace Eldoria
                 PrototypeMathf.Min(2, catapults), 0, 3);
         }
 
-        internal static int GetSiegeBuildingDamage(PrototypeAiNationState attacker,
+        internal static int GetSiegeBuildingDamage(int survivingOwnCatapults,
             List<PrototypeVassalDispatchRecord> supportingDispatches, float attackerLoss)
         {
-            int catapults = attacker == null ? 0 : PrototypeMathf.Max(0, attacker.catapults);
+            int catapults = PrototypeMathf.Max(0, survivingOwnCatapults);
             if (supportingDispatches != null)
             {
                 for (int i = 0; i < supportingDispatches.Count; i++)
