@@ -847,23 +847,17 @@ namespace Eldoria
             // strategic material falls below two facility investments and its
             // current output cannot rebuild that reserve, pause optional growth
             // and let the normal economy planner restore that production chain.
-            return HasWeakMaterialReserve(nation.wood, hourlyProduction.wood, 1) ||
-                HasWeakMaterialReserve(nation.stone, hourlyProduction.stone, 2) ||
-                HasWeakMaterialReserve(nation.iron, hourlyProduction.iron, 3) ||
-                HasWeakMaterialReserve(nation.gold, hourlyProduction.gold, 4);
+            return HasWeakMaterialReserve(nation.wood, hourlyProduction.wood, 120, 3) ||
+                HasWeakMaterialReserve(nation.stone, hourlyProduction.stone, 90, 2) ||
+                HasWeakMaterialReserve(nation.iron, hourlyProduction.iron, 60, 2) ||
+                HasWeakMaterialReserve(nation.gold, hourlyProduction.gold, 100, 2);
         }
 
-        private static bool HasWeakMaterialReserve(int stock, int hourlyOutput, int facilityType)
+        private static bool HasWeakMaterialReserve(int stock, int hourlyOutput,
+            int reserveTarget, int recoveryOutput)
         {
-            PrototypeResourceBundle investmentCost;
-            if (!PrototypeCampaignFacilityRules.TryGetTerms(facilityType, out investmentCost, out _))
-                return false;
-            int resourceCost = facilityType == 1 ? investmentCost.wood :
-                facilityType == 2 ? investmentCost.stone :
-                facilityType == 3 ? investmentCost.iron : investmentCost.gold;
-            int reserveTarget = (int)Math.Min(int.MaxValue, Math.Max(40L, (long)Math.Max(0, resourceCost) * 2L));
-            int recoveryOutput = Math.Max(1, Math.Max(0, resourceCost) / 24);
-            return stock < reserveTarget && Math.Max(0, hourlyOutput) < recoveryOutput;
+            return Math.Max(0, stock) < reserveTarget &&
+                Math.Max(0, hourlyOutput) < recoveryOutput;
         }
 
         /// <summary>
