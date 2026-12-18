@@ -28,9 +28,9 @@ namespace Eldoria.WorldPrototype
         public const float RightColumnWidth = 350f;
         public const float LeftColumnMaxWidth = 420f;
         public const float LeftColumnMinWidth = 340f;
-        public const float SettlementPanelHeight = 356f;
-        public const float SettlementPanelMinWidth = 690f;
-        public const float SettlementPanelMaxWidth = 1040f;
+        public const float SettlementPanelHeight = 430f;
+        public const float SettlementPanelMinWidth = 740f;
+        public const float SettlementPanelMaxWidth = 1160f;
         public const float CommandPanelHeight = 580f;
         public const float ChronicleMinHeight = 120f;
         public const float ChronicleMaxHeight = 180f;
