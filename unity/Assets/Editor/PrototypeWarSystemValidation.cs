@@ -281,12 +281,16 @@ namespace Eldoria.Editor
             Check(independenceDiplomacy.BlocksWar("PLAYER", "AI_001", 85) &&
                 independenceWars.GetActiveWar("PLAYER", "AI_001") == null,
                 "The new sovereign treaty blocks the campaign war command path before any war record is created");
+            int formerVassalRelationBeforeBreak =
+                independenceDiplomacy.GetRelationScore("PLAYER", "AI_001");
             bool formerVassalTreatyBroken = independenceDiplomacy.BreakTreaty(
                 "PLAYER", "AI_001", 85, out reason);
+            int formerVassalRelationAfterBreak =
+                independenceDiplomacy.GetRelationScore("PLAYER", "AI_001");
             Check(formerVassalTreatyBroken &&
                 !independenceDiplomacy.BlocksWar("PLAYER", "AI_001", 85) &&
-                independenceDiplomacy.GetRelationScore("PLAYER", "AI_001") < 0,
-                "A former vassal can independently break its treaty and incur the normal diplomatic penalty");
+                formerVassalRelationAfterBreak == formerVassalRelationBeforeBreak - 30,
+                "A former vassal can independently break its treaty and incur the normal -30 diplomatic penalty");
             bool independentWarDeclared = independenceWars.DeclareWar(
                 independenceHierarchy, independenceTerritory, "PLAYER", "AI_001", 86, out reason);
             Check(independentWarDeclared,
