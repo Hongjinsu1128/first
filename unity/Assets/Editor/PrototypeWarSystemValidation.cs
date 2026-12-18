@@ -259,9 +259,33 @@ namespace Eldoria.Editor
             Check(independenceHierarchy.ReleaseVassal("AI_001", "PLAYER") &&
                 independenceHierarchy.Find("PLAYER").IsIndependent,
                 "Independence dissolves the political relationship without deleting the player");
+            var independenceDiplomacy = new PrototypeDiplomacySystem();
+            for (int turn = 8; turn <= 85; turn++)
+                independenceDiplomacy.AdvanceHour(turn, independenceTerritory,
+                    independenceWars, independenceHierarchy);
+            int formerVassalTreatyScore;
+            bool formerVassalTreaty = independenceDiplomacy.TryOfferTreaty(
+                independenceHierarchy, independenceTerritory, independenceWars,
+                "PLAYER", "AI_001", PrototypeTreatyType.NonAggression, 85,
+                out formerVassalTreatyScore, out reason);
+            Check(formerVassalTreaty &&
+                independenceDiplomacy.GetTreaty("PLAYER", "AI_001", 85) ==
+                    PrototypeTreatyType.NonAggression &&
+                independenceDiplomacy.GetRelationScore("PLAYER", "AI_001") > 0,
+                "A newly independent former vassal can rebuild relations and negotiate a sovereign non-aggression pact with its former overlord");
+            Check(independenceDiplomacy.BlocksWar("PLAYER", "AI_001", 85) &&
+                !independenceWars.DeclareWar(independenceHierarchy, independenceTerritory,
+                    "PLAYER", "AI_001", 85, out reason),
+                "The new sovereign treaty correctly prevents an immediate declaration of war");
+            bool formerVassalTreatyBroken = independenceDiplomacy.BreakTreaty(
+                "PLAYER", "AI_001", 85, out reason);
+            Check(formerVassalTreatyBroken &&
+                !independenceDiplomacy.BlocksWar("PLAYER", "AI_001", 85) &&
+                independenceDiplomacy.GetRelationScore("PLAYER", "AI_001") < 0,
+                "A former vassal can independently break its treaty and incur the normal diplomatic penalty");
             Check(independenceWars.DeclareWar(independenceHierarchy, independenceTerritory,
-                "PLAYER", "AI_001", 7, out reason),
-                "An independent former vassal can declare war along the shared border");
+                "PLAYER", "AI_001", 86, out reason),
+                "An independent former vassal can declare war after ending its own treaty");
         }
 
         private static bool PrepareTransferFront(PrototypeTerritoryWorld world, string attacker, string defender)
