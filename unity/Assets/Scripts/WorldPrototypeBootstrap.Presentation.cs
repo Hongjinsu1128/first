@@ -1168,6 +1168,19 @@ namespace Eldoria.WorldPrototype
                 var detailsRoot = new GameObject("Zoom Detail").transform;
                 detailsRoot.SetParent(settlement, false);
                 campaignSettlementDetailRoots.Add(detailsRoot);
+                // A compact faction standard gives every realm settlement a readable
+                // political identity at close zoom without cluttering the far map.
+                float standardX = footprint * 0.43f;
+                float standardZ = -footprint * 0.24f;
+                CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Heraldic Standard Pole",
+                    new Vector3(standardX, hallSize.y + 0.34f, standardZ),
+                    new Vector3(0.035f, 0.40f, 0.035f), new Color(0.72f, 0.66f, 0.48f));
+                CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Heraldic Standard",
+                    new Vector3(standardX + footprint * 0.16f, hallSize.y + 0.43f, standardZ),
+                    new Vector3(footprint * 0.30f, 0.28f, 0.035f), factionColor);
+                CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Standard Hem",
+                    new Vector3(standardX + footprint * 0.16f, hallSize.y + 0.285f, standardZ),
+                    new Vector3(footprint * 0.30f, 0.035f, 0.04f), new Color(0.82f, 0.70f, 0.40f));
                 if (capital)
                 {
                     // Paired keep towers make sovereign capitals recognizable at a glance.
