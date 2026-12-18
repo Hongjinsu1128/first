@@ -534,12 +534,17 @@ namespace Eldoria.WorldPrototype
             float x1 = left + 12f;
             float x2 = x1 + buttonWidth + gap;
             float y = top + 184f;
-            GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar;
-            if (GUI.Button(new Rect(x1, y, buttonWidth, 32f), "DECLARE WAR", campaignControlStyle))
+            GUI.enabled = world.IsCampaignRunning() && targetIsForeign;
+            if (GUI.Button(new Rect(x1, y, buttonWidth, 32f),
+                atWar ? "BORDER PEACE" : "DECLARE WAR", campaignControlStyle))
             {
                 string reason;
-                bool ok = world.TryPlayerDeclareWar(targetId, out reason);
-                feedback = ok ? "War declared against " + targetId + "." : reason;
+                bool ok = atWar
+                    ? world.TryPlayerMakePeaceWithBorderTransfer(targetId, out reason)
+                    : world.TryPlayerDeclareWar(targetId, out reason);
+                feedback = ok
+                    ? (atWar ? "Border peace concluded with " : "War declared against ") + targetId + "."
+                    : reason;
             }
             GUI.enabled = world.IsCampaignRunning() && atWar;
             if (GUI.Button(new Rect(x2, y, buttonWidth, 32f), "OFFER PEACE", campaignControlStyle))
