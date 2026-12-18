@@ -25,18 +25,14 @@ namespace Eldoria.WorldPrototype
                     if (!IsCampaignRunning() || territoryWorld == null ||
                         factionHierarchy == null || factionHierarchy.Find("PLAYER") == null ||
                         factionHierarchy.Find("PLAYER").isEliminated) return false;
-                    var treasury = new PrototypeResourceBundle {
-                        wood = woodStock, food = foodStock, gold = goldStock
-                    };
                     var command = new PrototypeCampaignCommand {
                         actorFactionId = "PLAYER",
                         type = PrototypeCampaignCommandType.ClaimAdjacent
                     };
                     PrototypeTerritoryTile tile;
                     string reason;
-                    if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, null,
-                        territoryWorld, territoryWorld.turn, out tile, out reason)) return false;
-                    woodStock = treasury.wood; foodStock = treasury.food; goldStock = treasury.gold;
+                    if (!gameSession.TryExecutePlayerCommand(command, null, territoryWorld,
+                        territoryWorld.turn, out tile, out _, out reason)) return false;
                     PrototypeFaction player = factionHierarchy == null ? null : factionHierarchy.Find("PLAYER");
                     if (player != null && !string.IsNullOrEmpty(tile.settlementId)) player.prestige += 12;
                     SyncPlayerFactionProgress();
@@ -66,9 +62,6 @@ namespace Eldoria.WorldPrototype
                         reason = "The player realm is not available for construction.";
                         return false;
                     }
-                    var treasury = new PrototypeResourceBundle {
-                        wood=woodStock, stone=stoneStock, iron=ironStock, food=foodStock, gold=goldStock
-                    };
                     var command = new PrototypeCampaignCommand {
                         actorFactionId="PLAYER",
                         type=PrototypeCampaignCommandType.EnqueueFacilityConstruction,
@@ -79,10 +72,8 @@ namespace Eldoria.WorldPrototype
                         foodCost=foodCost, goldCost=goldCost
                     };
                     PrototypeTerritoryTile ignoredTile;
-                    if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, null,
-                        territoryWorld, territoryWorld.turn, out ignoredTile, out reason)) return false;
-                    woodStock=treasury.wood; stoneStock=treasury.stone; ironStock=treasury.iron;
-                    foodStock=treasury.food; goldStock=treasury.gold;
+                    if (!gameSession.TryExecutePlayerCommand(command, null, territoryWorld,
+                        territoryWorld.turn, out ignoredTile, out _, out reason)) return false;
                     RecordCampaignEvent("PLAYER queued facility " + facilityType + " construction at (" +
                         (settlementX + 1) + "," + (settlementZ + 1) + ").");
                     return true;
@@ -122,9 +113,6 @@ namespace Eldoria.WorldPrototype
                         return false;
                     }
         
-                    var treasury = new PrototypeResourceBundle {
-                        wood=woodStock, stone=stoneStock, iron=ironStock, food=foodStock, gold=goldStock
-                    };
                     bool reconstitutingDefeatedArmy = army.IsDefeated;
                     PrototypeForce force = army.GetForceSnapshot();
                     int oldSpearmen=force.spearman, oldArchers=force.archer, oldCavalry=force.cavalry;
@@ -134,10 +122,10 @@ namespace Eldoria.WorldPrototype
                         type = PrototypeCampaignCommandType.Recruit,
                         unitType = unitType
                     };
-                    if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, force, out reason)) return false;
-        
-                    woodStock=treasury.wood; stoneStock=treasury.stone; ironStock=treasury.iron;
-                    foodStock=treasury.food; goldStock=treasury.gold;
+                    PrototypeTerritoryTile ignoredClaim;
+                    PrototypeTerritoryTile ignoredUpgrade;
+                    if (!gameSession.TryExecutePlayerCommand(command, force, null, 0,
+                        out ignoredClaim, out ignoredUpgrade, out reason)) return false;
                     army.AddPlayerUnits(force.spearman-oldSpearmen, force.archer-oldArchers,
                         force.cavalry-oldCavalry, force.ram-oldRams, force.catapult-oldCatapults);
                     if (reconstitutingDefeatedArmy)
