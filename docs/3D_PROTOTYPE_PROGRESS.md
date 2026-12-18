@@ -2318,3 +2318,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The selected speed is retained when pausing and resuming; selecting a speed also resumes the simulation at that rate.
 - Campaign time remains driven by the existing fixed-hour accumulator and scaled frame time, so the controls change playback speed without changing campaign-hour phase ordering or deterministic hourly rules.
 - Unity compilation, HUD layout inspection at target resolutions, and All Campaign Check remain pending in the Unity editor.
+
+## 2026-12-18 — Campaign speed and pause hotkeys
+
+- Added keyboard shortcuts to complement the campaign HUD controls: 1 / 2 / 3 (including numpad) select 1x / 2x / 3x simulation speed; Space toggles pause and resume.
+- Selecting a speed while paused resumes at that speed. Space resumes at the last selected speed.
+- Shortcuts are ignored when the campaign is concluded; campaign simulation still uses the existing fixed-hour clock.
+- Unity compilation, in-game keyboard verification, and All Campaign Check remain pending in the Unity editor.
