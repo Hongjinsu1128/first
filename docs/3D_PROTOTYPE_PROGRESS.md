@@ -2153,3 +2153,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - When the selected field army targets a hostile border holding during an active war, the march order now includes a pre-battle intelligence summary: friendly field power, known enemy field-army power at the target tile, local garrison strength, wall and defensive-works levels, loyalty, available siege engines, and the selected battle order.
 - The preview reads the current territory tile and existing campaign-army force snapshot; it does not reserve resources, change battle calculations, reveal unrelated faction data, or guarantee an outcome. The encounter still revalidates ownership, war status, and border eligibility on arrival before resolving combat.
 - No combat coefficients, casualties, siege damage, war score, territory ownership, or save schema changed. Static source inspection only; Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-18 — Drawn battles count toward war exhaustion
+
+- Corrected campaign battle accounting so a resolved draw still increments the active war's battle count while contributing zero war score. This is important to the existing AI stalemate/war-exhaustion peace thresholds, which use battle count as well as elapsed campaign hours.
+- Applied the same zero-score recording path to player-initiated field battles, player-frontier encounters, AI-vs-AI battles, and AI attacks against the player realm. Retreats that occur before combat remain excluded.
+- Extended war-system editor validation to verify that a zero-score battle increments the battle count without changing the accumulated war score. No peace thresholds, combat outcomes, territory rules, balance values, or save schema changed.
+- Static source checks only. Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
