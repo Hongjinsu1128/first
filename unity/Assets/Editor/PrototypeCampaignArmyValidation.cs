@@ -68,7 +68,7 @@ namespace Eldoria.Editor
                 FieldInfo terrainField = typeof(PrototypeArmyController).GetField(
                     "terrainCollider", BindingFlags.Instance | BindingFlags.NonPublic);
                 if (terrainField != null)
-                    terrainField.SetValue(routeRestoreController, routeTerrain.GetComponent<Collider>());
+                    terrainField.SetValue(routeRestoreController, null);
                 routeRestoreController.pathGridResolution = 24;
                 routeRestoreController.worldBootstrap = null;
                 var inFlightSave = new PrototypeWorldSaveData
@@ -85,33 +85,49 @@ namespace Eldoria.Editor
                 };
                 routeRestoreController.worldBootstrap = null;
                 routeRestoreController.ReadSaveData(inFlightSave);
-                var resumedMarchSave = new PrototypeWorldSaveData();
                 FieldInfo destinationField = typeof(PrototypeArmyController).GetField(
                     "hasDestination", BindingFlags.Instance | BindingFlags.NonPublic);
                 FieldInfo pendingField = typeof(PrototypeArmyController).GetField(
                     "hasPendingCampaignAttack", BindingFlags.Instance | BindingFlags.NonPublic);
+                FieldInfo pendingRestoreField = typeof(PrototypeArmyController).GetField(
+                    "pendingSavedRouteRestore", BindingFlags.Instance | BindingFlags.NonPublic);
                 FieldInfo routeField = typeof(PrototypeArmyController).GetField(
                     "route", BindingFlags.Instance | BindingFlags.NonPublic);
                 FieldInfo routeIndexField = typeof(PrototypeArmyController).GetField(
                     "routeIndex", BindingFlags.Instance | BindingFlags.NonPublic);
-                Debug.Log("ELDORIA ARMY ROUTE RESTORE DIAGNOSTIC: terrain=" +
-                    (terrainField != null && terrainField.GetValue(routeRestoreController) != null) +
-                    ", destination=" + (destinationField != null && (bool)destinationField.GetValue(routeRestoreController)) +
+                var deferredRestoreSave = new PrototypeWorldSaveData();
+                routeRestoreController.WriteSaveData(deferredRestoreSave);
+                bool deferredOrderPreserved = pendingRestoreField != null &&
+                    (bool)pendingRestoreField.GetValue(routeRestoreController) &&
+                    deferredRestoreSave.hasArmyDestination && deferredRestoreSave.hasPendingCampaignAttack &&
+                    deferredRestoreSave.pendingCampaignAttackX == 7 &&
+                    deferredRestoreSave.pendingCampaignAttackZ == 9;
+                if (terrainField != null)
+                    terrainField.SetValue(routeRestoreController, routeTerrain.GetComponent<Collider>());
+                MethodInfo resumeMethod = typeof(PrototypeArmyController).GetMethod(
+                    "TryResumePendingSavedRouteRestore", BindingFlags.Instance | BindingFlags.NonPublic);
+                bool resumedAfterTerrainReady = resumeMethod != null &&
+                    (bool)resumeMethod.Invoke(routeRestoreController, null);
+                bool routeRebuilt = destinationField != null &&
+                    (bool)destinationField.GetValue(routeRestoreController) &&
+                    routeField != null && routeField.GetValue(routeRestoreController) is List<Vector3> &&
+                    ((List<Vector3>)routeField.GetValue(routeRestoreController)).Count > 0;
+                Debug.Log("ELDORIA ARMY ROUTE RESTORE DIAGNOSTIC: deferred=" + deferredOrderPreserved +
+                    ", terrain=" + (terrainField != null && terrainField.GetValue(routeRestoreController) != null) +
+                    ", resumed=" + resumedAfterTerrainReady + ", destination=" + routeRebuilt +
                     ", pending=" + (pendingField != null && (bool)pendingField.GetValue(routeRestoreController)) +
                     ", routeCount=" + (routeField != null && routeField.GetValue(routeRestoreController) is List<Vector3>
                         ? ((List<Vector3>)routeField.GetValue(routeRestoreController)).Count : -1) +
                     ", routeIndex=" + (routeIndexField != null ? routeIndexField.GetValue(routeRestoreController) : null) +
                     ", status=" + typeof(PrototypeArmyController).GetField(
                         "status", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(routeRestoreController));
+                var resumedMarchSave = new PrototypeWorldSaveData();
                 routeRestoreController.WriteSaveData(resumedMarchSave);
-                bool routeRebuilt = destinationField != null &&
-                    (bool)destinationField.GetValue(routeRestoreController) &&
-                    routeField != null && routeField.GetValue(routeRestoreController) is List<Vector3> &&
-                    ((List<Vector3>)routeField.GetValue(routeRestoreController)).Count > 0;
                 routeRestoreController.ReadSaveData(resumedMarchSave);
                 var secondRoundTripSave = new PrototypeWorldSaveData();
                 routeRestoreController.WriteSaveData(secondRoundTripSave);
-                Check(terrainField != null && routeRebuilt && resumedMarchSave.hasArmyDestination &&
+                Check(deferredOrderPreserved && resumedAfterTerrainReady && terrainField != null &&
+                    routeRebuilt && resumedMarchSave.hasArmyDestination &&
                     resumedMarchSave.hasPendingCampaignAttack &&
                     resumedMarchSave.pendingCampaignAttackX == 7 &&
                     resumedMarchSave.pendingCampaignAttackZ == 9 &&
