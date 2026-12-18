@@ -2749,3 +2749,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Replaced the zero-thickness plane in the Edit Mode route test with a solid box collider and a smaller deterministic path grid. The fixture now checks that a route is actually rebuilt, the pending attack target remains attached, and a second save/load round trip does not raise the destination.
 - The campaign integration fixture now runs the same post-AI political-order and army-position reconciliation used by the campaign runtime before saving. Restore checks are split by subsystem so a future failure identifies whether hierarchy, territory, AI, war/diplomacy, armies, endgame, economy, or player roster is responsible.
 - Unity execution remains required to confirm compilation and the updated Edit Mode fixtures; source-level review alone is not reported as a Unity pass.
+
+## 2026-12-19 — AI economic stability, expansion pacing, and terminal campaign checks
+
+- AI peacetime stability now protects timber, stone, iron, and gold reserves as well as food. When a material reserve is below its strategic floor and hourly output cannot recover it, the existing economy planner takes priority over optional growth; construction and recruitment prices remain sourced from the canonical rules.
+- AI frontier cooldowns are now granted only after a successful shared-rules claim. A rejected or unsuccessful expansion attempt no longer consumes the next expansion window.
+- Endgame validation now serializes and restores both victory and defeat outcomes, verifies their end-turn/evaluation metadata, and confirms later campaign ticks cannot overwrite an already terminal result.
+- Existing war rules remain authoritative: AI-vs-AI decisive settlements, exhaustion white peace, player-negotiated peace, eliminated-signatory cleanup, and postwar AI recovery are covered by the existing war/diplomacy validations.
+- Unity compilation and the full Editor validation suite still require execution in the Unity project; no Unity pass is claimed here.
