@@ -168,7 +168,44 @@ namespace Eldoria.WorldPrototype
             { "Field army", "야전군" },
             { "settlement", "정착지" },
             { "realm", "왕국" },
-            { "Unknown", "알 수 없음" }
+            { "Unknown", "알 수 없음" },
+            { "Choose a building to inspect its 3D model.", "건물을 선택하면 마을의 3D 모습과 개선 정보를 확인할 수 있습니다." },
+            { "Unclaimed", "미점령" },
+            { "Open land", "미개발 영토" },
+            { "Snow / Alpine", "설원 / 고산" },
+            { "Highland", "고지대" },
+            { "Forest", "숲" },
+            { "Lowland", "평야" },
+            { "Agriculture", "농업" },
+            { "Forestry", "임업" },
+            { "Mining", "광업" },
+            { "Trade", "교역" },
+            { "Pastoral", "목축업" },
+            { "Unassigned", "미지정" },
+            { "Settlement tier", "정착지 등급" },
+            { "Population", "인구" },
+            { "Development", "개발도" },
+            { "Prosperity", "번영도" },
+            { "ECONOMY FACILITIES (level)", "경제 시설 (레벨)" },
+            { "Imperial relic", "제국 유물" },
+            { "Family relic", "가문 유물" },
+            { "Claimed turn", "점령 턴" },
+            { "Garrison", "주둔군" },
+            { "Walls", "성벽" },
+            { "Defensive works", "방어 시설" },
+            { "Loyalty", "충성도" },
+            { "YOUR OVERLORD", "우리 종주국" },
+            { "UNKNOWN", "알 수 없음" },
+            { "STANDARD 20%", "표준 20%" },
+            { "GENEROUS 10%", "관대 10%" },
+            { "HARSH 35%", "가혹 35%" },
+            { "CANCEL", "취소" },
+            { "CLOSE", "닫기" },
+            { "Unknown faction", "알 수 없는 세력" },
+            { "W", "목" },
+            { "S", "석" },
+            { "I", "철" },
+            { "G", "금" }
         };
 
         private WorldPrototypeBootstrap world;
@@ -516,9 +553,9 @@ namespace Eldoria.WorldPrototype
                     false, worksLevel, out worksCost);
                 GUI.enabled = canWall;
                 if (DrawButton(new Rect(left + 14f, defenseTop, 220f, 48f),
-                    "Fortify Walls  Lv." + Mathf.Max(0, wallLevel) + "\nW" +
-                    (hasWallTerms ? wallCost.wood : 0) + " S" + (hasWallTerms ? wallCost.stone : 0) +
-                    " I" + (hasWallTerms ? wallCost.iron : 0) + " G" + (hasWallTerms ? wallCost.gold : 0),
+                    "성벽 강화  레벨 " + Mathf.Max(0, wallLevel) + "\n목" +
+                    (hasWallTerms ? wallCost.wood : 0) + " 석" + (hasWallTerms ? wallCost.stone : 0) +
+                    " 철" + (hasWallTerms ? wallCost.iron : 0) + " 금" + (hasWallTerms ? wallCost.gold : 0),
                     buttonStyle))
                 {
                     bool upgraded = world.TryUpgradeSelectedDefense(true);
@@ -526,9 +563,9 @@ namespace Eldoria.WorldPrototype
                 }
                 GUI.enabled = canWorks;
                 if (DrawButton(new Rect(left + 242f, defenseTop, 220f, 48f),
-                    "Defensive Works  Lv." + Mathf.Max(0, worksLevel) + "\nW" +
-                    (hasWorksTerms ? worksCost.wood : 0) + " S" + (hasWorksTerms ? worksCost.stone : 0) +
-                    " I" + (hasWorksTerms ? worksCost.iron : 0) + " G" + (hasWorksTerms ? worksCost.gold : 0),
+                    "방어 시설  레벨 " + Mathf.Max(0, worksLevel) + "\n목" +
+                    (hasWorksTerms ? worksCost.wood : 0) + " 석" + (hasWorksTerms ? worksCost.stone : 0) +
+                    " 철" + (hasWorksTerms ? worksCost.iron : 0) + " 금" + (hasWorksTerms ? worksCost.gold : 0),
                     buttonStyle))
                 {
                     bool upgraded = world.TryUpgradeSelectedDefense(false);
@@ -543,8 +580,8 @@ namespace Eldoria.WorldPrototype
                 int archers = world.GetSelectedSettlementGarrisonArchers();
                 int capacity = world.GetSelectedSettlementGarrisonCapacity();
                 DrawLabel(new Rect(left + 14f, garrisonTop, 250f, 30f),
-                    "GARRISON  S " + Mathf.Max(0, spearmen) + "  A " + Mathf.Max(0, archers) +
-                    " / " + capacity + "  |  upkeep " + (Mathf.Max(0, spearmen) + Mathf.Max(0, archers)) + "/h", bodyStyle);
+                    "주둔군  창병 " + Mathf.Max(0, spearmen) + "  궁병 " + Mathf.Max(0, archers) +
+                    " / " + capacity + "  |  유지비 " + (Mathf.Max(0, spearmen) + Mathf.Max(0, archers)) + "/시간", bodyStyle);
                 GUI.enabled = spearmen >= 0 && world.CanRecruitSelectedGarrison(false);
                 if (DrawButton(new Rect(left + 270f, garrisonTop, 180f, 34f), "Recruit Spearmen +" + world.GetSelectedGarrisonRecruitmentAmount(false), buttonStyle))
                 {
