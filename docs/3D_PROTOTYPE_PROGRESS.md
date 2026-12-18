@@ -1,3 +1,9 @@
+## 2026-12-18 — Move live player resource stocks into the shared session
+
+- `PrototypePlayerEconomyState` now owns the five live whole-resource balances (wood, stone, iron, food, gold), alongside the previously migrated fractional production/upkeep carry.
+- `WorldPrototypeBootstrap` keeps the established lowercase accessors for existing campaign code, but they now proxy the session-owned balances. The old serialized scene field names are preserved with `FormerlySerializedAs` on private serialized migration fields; initial values are copied into the session exactly once.
+- Save payload field names, resource costs, production, upkeep, treasury transfer, recruitment, construction, and HUD call sites are unchanged. Added regression coverage for five-stock initialization, one-time initialization, and live mutation. Static checks only; Unity serialization migration, compilation, and All Campaign Check must be confirmed in Unity.
+
 ## 2026-12-18 — Move transient player-economy carry into the shared session
 
 - Added session-owned `PrototypePlayerEconomyState` for five fractional production remainders, fractional food-upkeep carry, and the current hourly player food-upkeep rate.
