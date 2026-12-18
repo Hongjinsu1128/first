@@ -314,9 +314,36 @@ namespace Eldoria.Editor
                         parityTreasury.wood == 7 && parityTreasury.stone == 7 &&
                         parityTreasury.iron == 7 && parityTreasury.food == 7 &&
                         parityTreasury.gold == 7;
+                    PrototypeResourceBundle productionBefore = parityQueued
+                        ? commandTerritory.GetHourlyProduction(facilityActor) : new PrototypeResourceBundle();
                     var completionEvents = new List<PrototypeCompletedSettlementConstruction>();
-                    int parityCompleted = parityQueued
-                        ? commandTerritory.AdvanceSettlementConstruction(canonicalWorkHours, completionEvents) : 0;
+                    int incompleteHours = parityQueued
+                        ? commandTerritory.AdvanceSettlementConstruction(canonicalWorkHours - 1, completionEvents) : 0;
+                    PrototypeResourceBundle productionBeforeCompletion = parityQueued
+                        ? commandTerritory.GetHourlyProduction(facilityActor) : new PrototypeResourceBundle();
+                    bool productionWaitedForCompletion = parityQueued && incompleteHours == 0 &&
+                        completionEvents.Count == 0 &&
+                        productionBeforeCompletion.food == productionBefore.food &&
+                        productionBeforeCompletion.wood == productionBefore.wood &&
+                        productionBeforeCompletion.stone == productionBefore.stone &&
+                        productionBeforeCompletion.iron == productionBefore.iron &&
+                        productionBeforeCompletion.gold == productionBefore.gold;
+                    int finalWorkHour = parityQueued
+                        ? commandTerritory.AdvanceSettlementConstruction(1, completionEvents) : 0;
+                    int parityCompleted = incompleteHours + finalWorkHour;
+                    PrototypeResourceBundle productionAfter = parityQueued
+                        ? commandTerritory.GetHourlyProduction(facilityActor) : new PrototypeResourceBundle();
+                    int expectedFoodDelta = facilityType == 0 ? 2 : facilityType == 5 ? 1 : 0;
+                    int expectedWoodDelta = facilityType == 1 ? 2 : 0;
+                    int expectedStoneDelta = facilityType == 2 ? 1 : 0;
+                    int expectedIronDelta = facilityType == 3 ? 1 : 0;
+                    int expectedGoldDelta = facilityType == 4 ? 2 : 0;
+                    bool productionDeltaMatches =
+                        productionAfter.food - productionBefore.food == expectedFoodDelta &&
+                        productionAfter.wood - productionBefore.wood == expectedWoodDelta &&
+                        productionAfter.stone - productionBefore.stone == expectedStoneDelta &&
+                        productionAfter.iron - productionBefore.iron == expectedIronDelta &&
+                        productionAfter.gold - productionBefore.gold == expectedGoldDelta;
                     PrototypeSettlementOverview facilityAfter = facilitySite == null ? null :
                         commandTerritory.GetFactionSettlementOverview(facilityActor, facilitySite.settlementId);
                     int beforeLevel = 0, afterLevel = 0;
@@ -332,12 +359,14 @@ namespace Eldoria.Editor
                             case 5: beforeLevel = facilityBefore.pastureLevel; afterLevel = facilityAfter.pastureLevel; break;
                         }
                     }
-                    Check(parityQueued && exactCostCharged && parityCompleted == 1 &&
-                        completionEvents.Count == 1 && completionEvents[0].factionId == facilityActor &&
+                    Check(parityQueued && exactCostCharged && productionWaitedForCompletion &&
+                        parityCompleted == 1 && completionEvents.Count == 1 &&
+                        completionEvents[0].factionId == facilityActor &&
                         completionEvents[0].facilityType == facilityType &&
-                        afterLevel == beforeLevel + 1,
-                        "Shared timed construction parity for " + facilityActor + " facility " + facilityType +
-                        " (canonical cost, queue completion and ownership event)");
+                        afterLevel == beforeLevel + 1 && productionDeltaMatches,
+                        "Shared construction and hourly production parity for " + facilityActor +
+                        " facility " + facilityType +
+                        " (canonical cost, no pre-completion yield, exact post-completion yield and ownership event)");
                 }
             }
 
