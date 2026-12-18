@@ -228,7 +228,17 @@ namespace Eldoria
                         Math.Max(0, territoryWorld.GetFactionGarrisonUpkeep(n.factionId)));
                 int safeFoodUpkeep = totalFoodUpkeep > int.MaxValue
                     ? int.MaxValue : (int)totalFoodUpkeep;
+                // A food emergency must remain a food emergency: replacing SecureFood
+                // with the broader economy goal can prevent the recovery farm from being
+                // ordered. Likewise, the initial four-tile core keeps its first expansion
+                // opportunity; CanAffordFrontierClaim separately protects the next upkeep
+                // reserve and blocks the spend when food is not actually available.
+                bool protectsFoodRecovery = n.currentGoal == PrototypeAiStrategicGoal.SecureFood;
+                bool protectsInitialCoreExpansion =
+                    n.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings &&
+                    n.ownedTiles > 0 && n.ownedTiles <= 4;
                 bool prioritizeEconomicStability = !currentlyAtWar && !recentlyConcludedWar &&
+                    !protectsFoodRecovery && !protectsInitialCoreExpansion &&
                     ShouldPrioritizeEconomicStability(n, production, safeFoodUpkeep);
                 if (prioritizeEconomicStability)
                     n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
