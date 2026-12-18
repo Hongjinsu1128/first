@@ -2283,3 +2283,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Territory frontier rendering now treats the player and its vassals as one political realm for map readability: internal player-realm borders are hidden, while the external realm boundary receives a thicker gold highlight. Other faction borders retain their existing faction-color treatment.
 - Added a compact map key to the settlement management HUD: gold border = player realm, city marker = settlement, click a tile to inspect.
 - No ownership, diplomacy, vassal, war, economy, or save rules changed. Static source review only; Unity compilation, visual map inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Clarify player-realm map identity
+
+- Completed the player-realm frontier implementation by adding the political-root resolver used by the map renderer. A faction is treated as part of the player's realm only when PrototypeFactionHierarchy.AreInSameRealm("PLAYER", factionId) confirms it; this preserves separate ownership while grouping vassal territory visually.
+- Added a restrained gold ground marker to player-realm settlement models so friendly settlements remain identifiable without relying on small roof banners or extra decorative buildings.
+- This is a visual-only change. Territory ownership, vassal hierarchy, diplomacy, campaign commands, and save data are unchanged. Static source checks are recorded below; Unity compile, visual review, and All Campaign Check remain required in the Editor.
