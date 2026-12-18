@@ -27,6 +27,13 @@ namespace Eldoria.WorldPrototype
         private bool hasPendingCampaignAttack;
         private int pendingCampaignAttackX;
         private int pendingCampaignAttackZ;
+        // A save can be loaded before the generated terrain collider exists.
+        // Keep the complete order until route reconstruction can safely run.
+        private bool pendingSavedRouteRestore;
+        private Vector3 pendingSavedRouteDestination;
+        private bool pendingSavedRouteAttack;
+        private int pendingSavedRouteTargetX;
+        private int pendingSavedRouteTargetZ;
         private string status = "Select the army to begin.";
         private readonly List<Vector3> route = new List<Vector3>();
         private int routeIndex;
@@ -146,11 +153,16 @@ namespace Eldoria.WorldPrototype
             if (save == null || playerForce == null) return;
             save.hasArmyState = true;
             save.armyPosition = transform.position;
-            save.hasArmyDestination = hasDestination && route.Count > 0 && routeIndex < route.Count;
-            save.armyDestination = save.hasArmyDestination ? route[route.Count - 1] : transform.position;
-            save.hasPendingCampaignAttack = save.hasArmyDestination && hasPendingCampaignAttack;
-            save.pendingCampaignAttackX = pendingCampaignAttackX;
-            save.pendingCampaignAttackZ = pendingCampaignAttackZ;
+            bool activeRoute = hasDestination && route.Count > 0 && routeIndex < route.Count;
+            save.hasArmyDestination = activeRoute || pendingSavedRouteRestore;
+            save.armyDestination = pendingSavedRouteRestore ? pendingSavedRouteDestination :
+                activeRoute ? route[route.Count - 1] : transform.position;
+            save.hasPendingCampaignAttack = save.hasArmyDestination &&
+                (pendingSavedRouteRestore ? pendingSavedRouteAttack : hasPendingCampaignAttack);
+            save.pendingCampaignAttackX = pendingSavedRouteRestore
+                ? pendingSavedRouteTargetX : pendingCampaignAttackX;
+            save.pendingCampaignAttackZ = pendingSavedRouteRestore
+                ? pendingSavedRouteTargetZ : pendingCampaignAttackZ;
             save.playerSpearman = playerForce.spearman;
             save.playerArcher = playerForce.archer;
             save.playerCavalry = playerForce.cavalry;
@@ -185,23 +197,50 @@ namespace Eldoria.WorldPrototype
             }
             hasDestination = false;
             hasPendingCampaignAttack = false;
+            pendingSavedRouteRestore = false;
             route.Clear();
             routeIndex = 0;
             if (save.hasArmyDestination)
             {
+                pendingSavedRouteRestore = true;
+                pendingSavedRouteDestination = save.armyDestination;
+                pendingSavedRouteAttack = save.hasPendingCampaignAttack;
+                pendingSavedRouteTargetX = save.pendingCampaignAttackX;
+                pendingSavedRouteTargetZ = save.pendingCampaignAttackZ;
                 if (terrainCollider == null) FindTerrain();
-                if (BuildRoute(save.armyDestination, save.hasPendingCampaignAttack))
-                {
-                    hasPendingCampaignAttack = save.hasPendingCampaignAttack;
-                    pendingCampaignAttackX = save.pendingCampaignAttackX;
-                    pendingCampaignAttackZ = save.pendingCampaignAttackZ;
-                    status = hasPendingCampaignAttack
-                        ? "Saved frontier attack restored. Resuming march."
-                        : "Saved army order restored. Resuming march.";
-                }
-                else
-                    status = "Saved army destination is no longer reachable; issue a new order.";
+                if (!TryResumePendingSavedRouteRestore())
+                    status = pendingSavedRouteRestore
+                        ? "Saved army order is waiting for the world terrain to finish loading."
+                        : "Saved army destination is no longer reachable; issue a new order.";
             }
+        }
+
+        private bool TryResumePendingSavedRouteRestore()
+        {
+            if (!pendingSavedRouteRestore) return false;
+            if (terrainCollider == null) FindTerrain();
+            if (terrainCollider == null) return false;
+
+            Vector3 destination = pendingSavedRouteDestination;
+            bool isAttack = pendingSavedRouteAttack;
+            int targetX = pendingSavedRouteTargetX;
+            int targetZ = pendingSavedRouteTargetZ;
+            pendingSavedRouteRestore = false;
+            if (!BuildRoute(destination, isAttack))
+            {
+                hasDestination = false;
+                hasPendingCampaignAttack = false;
+                status = "Saved army destination is no longer reachable; issue a new order.";
+                return false;
+            }
+
+            hasPendingCampaignAttack = isAttack;
+            pendingCampaignAttackX = targetX;
+            pendingCampaignAttackZ = targetZ;
+            status = hasPendingCampaignAttack
+                ? "Saved frontier attack restored. Resuming march."
+                : "Saved army order restored. Resuming march.";
+            return true;
         }
 
         private void FindTerrain()
@@ -241,6 +280,7 @@ namespace Eldoria.WorldPrototype
             }
             if (worldCamera == null) worldCamera = Camera.main;
             if (terrainCollider == null) FindTerrain();
+            if (pendingSavedRouteRestore) TryResumePendingSavedRouteRestore();
             if (worldBootstrap != null && !worldBootstrap.IsCampaignRunning()) return;
             bool worldMapActive = screenRouter == null || screenRouter.IsWorldMap;
             if (worldMapActive && !armyDefeated)
