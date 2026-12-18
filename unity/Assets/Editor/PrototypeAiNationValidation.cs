@@ -276,6 +276,72 @@ namespace Eldoria.Editor
                 commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim,
                 "Insufficient specialist facility command resources reject without treasury or territory mutation");
 
+            string[] facilityActors = { "PLAYER", "AI_001" };
+            for (int actorIndex = 0; actorIndex < facilityActors.Length; actorIndex++)
+            {
+                string facilityActor = facilityActors[actorIndex];
+                for (int facilityType = 0; facilityType <= 5; facilityType++)
+                {
+                    PrototypeResourceBundle canonicalCost;
+                    int canonicalWorkHours;
+                    bool termsAvailable = PrototypeCampaignFacilityRules.TryGetTerms(
+                        facilityType, out canonicalCost, out canonicalWorkHours);
+                    PrototypeTerritoryTile facilitySite;
+                    bool siteAvailable = commandTerritory.TryFindFacilityConstructionSite(
+                        facilityActor, facilityType, out facilitySite);
+                    var parityTreasury = new PrototypeResourceBundle {
+                        wood = (canonicalCost == null ? 0 : canonicalCost.wood) + 7,
+                        stone = (canonicalCost == null ? 0 : canonicalCost.stone) + 7,
+                        iron = (canonicalCost == null ? 0 : canonicalCost.iron) + 7,
+                        food = (canonicalCost == null ? 0 : canonicalCost.food) + 7,
+                        gold = (canonicalCost == null ? 0 : canonicalCost.gold) + 7
+                    };
+                    PrototypeSettlementOverview facilityBefore = facilitySite == null ? null :
+                        commandTerritory.GetFactionSettlementOverview(facilityActor, facilitySite.settlementId);
+                    var parityCommand = new PrototypeCampaignCommand {
+                        actorFactionId = facilityActor,
+                        type = PrototypeCampaignCommandType.EnqueueFacilityConstruction,
+                        facilityType = facilityType,
+                        settlementX = facilitySite == null ? -1 : facilitySite.x,
+                        settlementZ = facilitySite == null ? -1 : facilitySite.z
+                    };
+                    PrototypeTerritoryTile ignoredClaim;
+                    PrototypeTerritoryTile ignoredUpgrade;
+                    bool parityQueued = termsAvailable && siteAvailable && facilityBefore != null &&
+                        PrototypeCampaignCommandExecutor.TryExecute(parityCommand, parityTreasury,
+                            null, commandTerritory, 11, out ignoredClaim, out ignoredUpgrade, out claimReason);
+                    bool exactCostCharged = parityQueued &&
+                        parityTreasury.wood == 7 && parityTreasury.stone == 7 &&
+                        parityTreasury.iron == 7 && parityTreasury.food == 7 &&
+                        parityTreasury.gold == 7;
+                    var completionEvents = new List<PrototypeCompletedSettlementConstruction>();
+                    int parityCompleted = parityQueued
+                        ? commandTerritory.AdvanceSettlementConstruction(canonicalWorkHours, completionEvents) : 0;
+                    PrototypeSettlementOverview facilityAfter = facilitySite == null ? null :
+                        commandTerritory.GetFactionSettlementOverview(facilityActor, facilitySite.settlementId);
+                    int beforeLevel = 0, afterLevel = 0;
+                    if (facilityBefore != null && facilityAfter != null)
+                    {
+                        switch (facilityType)
+                        {
+                            case 0: beforeLevel = facilityBefore.farmLevel; afterLevel = facilityAfter.farmLevel; break;
+                            case 1: beforeLevel = facilityBefore.lumberyardLevel; afterLevel = facilityAfter.lumberyardLevel; break;
+                            case 2: beforeLevel = facilityBefore.quarryLevel; afterLevel = facilityAfter.quarryLevel; break;
+                            case 3: beforeLevel = facilityBefore.mineLevel; afterLevel = facilityAfter.mineLevel; break;
+                            case 4: beforeLevel = facilityBefore.marketLevel; afterLevel = facilityAfter.marketLevel; break;
+                            case 5: beforeLevel = facilityBefore.pastureLevel; afterLevel = facilityAfter.pastureLevel; break;
+                        }
+                    }
+                    Check(parityQueued && exactCostCharged && parityCompleted == 1 &&
+                        completionEvents.Count == 1 && completionEvents[0].factionId == facilityActor &&
+                        completionEvents[0].facilityType == facilityType &&
+                        afterLevel == beforeLevel + 1,
+                        "Shared timed construction parity for " + facilityActor + " facility " + facilityType +
+                        " (canonical cost, queue completion and ownership event)");
+                }
+            }
+
+
             var poorSettlementTreasury = new PrototypeResourceBundle { wood = 29, stone = 15, gold = 20 };
             var settlementFundingCommand = new PrototypeCampaignCommand {
                 actorFactionId = "AI_001",
