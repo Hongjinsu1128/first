@@ -545,7 +545,18 @@ namespace Eldoria.WorldPrototype
             { "plains", "평야" },
             { "forest", "숲" },
             { "highland", "고지대" },
-            { "snow", "설원" }
+            { "snow", "설원" },
+            { "PLAINS", "평야" },
+            { "FOREST", "숲" },
+            { "HIGHLAND", "고지대" },
+            { "SNOW", "설원" },
+            { "MOUNTAIN", "산악" },
+            { "attacker", "공격군" },
+            { "defender", "방어군" },
+            { "DAMAGE", "피해" },
+            { "SURVIVORS", "생존 병력" },
+            { "none", "없음" },
+            { "None", "없음" }
         };
 
         private WorldPrototypeBootstrap world;
