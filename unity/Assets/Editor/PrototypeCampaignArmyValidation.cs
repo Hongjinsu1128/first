@@ -1000,6 +1000,20 @@ namespace Eldoria.Editor
 
             var collapseHierarchy = new PrototypeFactionHierarchy();
             collapseHierarchy.CreateStartingFactions(45);
+            collapseHierarchy.SetFactionProgress("AI_001", 3, 1, 300, 2, 0);
+            collapseHierarchy.SetFactionProgress("AI_003", 3, 1, 300, 2, 0);
+            PrototypeFaction directSuccessor = collapseHierarchy.Find("AI_003");
+            directSuccessor.overlordId = "AI_001";
+            directSuccessor.vassalTerms = new PrototypeVassalRecord {
+                vassalId = "AI_003", policy = PrototypeTributePolicy.Standard,
+                discontent = 12, powerRatio = 1.8f, warPressure = 10f
+            };
+            PrototypeFaction nestedSuccessor = collapseHierarchy.Find("AI_004");
+            nestedSuccessor.overlordId = "AI_003";
+            nestedSuccessor.vassalTerms = new PrototypeVassalRecord {
+                vassalId = "AI_004", policy = PrototypeTributePolicy.Generous,
+                discontent = 8, powerRatio = 2f, warPressure = 5f
+            };
             var collapseTerritory = new PrototypeTerritoryWorld();
             bool collapseWorldReady = collapseTerritory.Generate(width, height, 99173, ids, land, terrain) &&
                 PrototypeValidationTerritoryFactory.PrepareAdjacentRealm(
@@ -1032,9 +1046,14 @@ namespace Eldoria.Editor
             if (!collapseWarDeclared) return;
             var collapseArmies = new PrototypeCampaignArmySystem();
             collapseArmies.Initialize(collapseHierarchy, collapseTerritory);
+            int directVassalTilesBeforeCollapse = collapseTerritory.CountOwnedTiles("AI_003");
+            int nestedVassalTilesBeforeCollapse = collapseTerritory.CountOwnedTiles("AI_004");
             bool defeatedArmyExistedBeforeCapture = collapseArmies.FindArmy("AI_001") != null;
-            Check(defeatedArmyExistedBeforeCapture,
-                "The final-capital collapse fixture begins with the defeated sovereign's live campaign army");
+            bool successorArmiesExistedBeforeCapture =
+                collapseArmies.FindArmy("AI_003") != null &&
+                collapseArmies.FindArmy("AI_004") != null;
+            Check(defeatedArmyExistedBeforeCapture && successorArmiesExistedBeforeCapture,
+                "The final-capital collapse fixture begins with the defeated sovereign and both vassal successor armies");
             if (!defeatedArmyExistedBeforeCapture) return;
             bool eliminatedByCapture = false;
             bool capitalCaptured = false;
@@ -1068,6 +1087,23 @@ namespace Eldoria.Editor
                 collapseTerritory.HasValidTerritoryOwnership() &&
                 collapseArmies.GetArmyIntegrityIssues(collapseHierarchy, collapseTerritory).Count == 0,
                 "Faction collapse removes the pre-existing field army, releases political subordination, and leaves territory and army records valid");
+            bool directVassalSucceeded = directSuccessor.IsIndependent &&
+                collapseHierarchy.IsSovereign("AI_003") &&
+                directSuccessor.vassalTerms == null &&
+                collapseHierarchy.CountVassals("AI_003") == 1 &&
+                nestedSuccessor.overlordId == "AI_003" &&
+                nestedSuccessor.vassalTerms != null;
+            bool successorTerritoryPreserved =
+                collapseTerritory.CountOwnedTiles("AI_003") == directVassalTilesBeforeCollapse &&
+                collapseTerritory.CountOwnedTiles("AI_004") == nestedVassalTilesBeforeCollapse &&
+                collapseTerritory.HasValidFactionTerritory("AI_003") &&
+                collapseTerritory.HasValidFactionTerritory("AI_004");
+            bool successorArmiesPreserved =
+                collapseArmies.FindArmy("AI_003") != null &&
+                collapseArmies.FindArmy("AI_004") != null &&
+                collapseArmies.GetArmyIntegrityIssues(collapseHierarchy, collapseTerritory).Count == 0;
+            Check(directVassalSucceeded && successorTerritoryPreserved && successorArmiesPreserved,
+                "Overlord elimination releases direct vassals as sovereigns while preserving nested vassalage, each successor realm's territory, and both campaign armies");
 
             var siegeHierarchy = new PrototypeFactionHierarchy();
             siegeHierarchy.CreateStartingFactions(45);
