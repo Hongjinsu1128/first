@@ -256,10 +256,15 @@ namespace Eldoria.Editor
             Check(!independenceWars.DeclareWar(independenceHierarchy, independenceTerritory,
                 "PLAYER", "AI_001", 7, out reason),
                 "A vassal cannot attack its own overlord before independence");
-            Check(independenceHierarchy.ReleaseVassal("AI_001", "PLAYER") &&
-                independenceHierarchy.Find("PLAYER").IsIndependent,
-                "Independence dissolves the political relationship without deleting the player");
             var independenceDiplomacy = new PrototypeDiplomacySystem();
+            List<string> independenceEvents;
+            bool peacefulIndependence = PrototypePoliticalTransitionSystem.TryReleaseVassal(
+                independenceHierarchy, null, independenceDiplomacy, "AI_001", "PLAYER",
+                7, out independenceEvents, out reason);
+            Check(peacefulIndependence && independenceHierarchy.Find("PLAYER").IsIndependent &&
+                independenceDiplomacy.GetRelationScore("PLAYER", "AI_001") == 10 &&
+                independenceEvents.Count >= 2,
+                "Independence dissolves vassalage and seeds a recoverable diplomatic relationship");
             for (int turn = 8; turn <= 85; turn++)
                 independenceDiplomacy.AdvanceHour(turn, independenceTerritory,
                     independenceWars, independenceHierarchy);
