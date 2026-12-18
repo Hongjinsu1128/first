@@ -2400,3 +2400,9 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added an AI Nation regression that creates a defeated sovereign as a player vassal through the canonical postwar submission API, then advances the actual AI hourly simulation. It checks the generous 10% tribute against each resource's hourly production, confirms the vassal's discontent falls and loyalty rises, and verifies the campaign tick releases the vassal as sovereign when harsh terms push discontent to the rebellion threshold.
 - The production path remains unchanged: AI tribute is deducted through the existing resource-removal path and returned in the hourly result; the campaign loop credits that result to the player overlord. Rebellion continues to use the existing shared vassal rules and release transition. No balance values, save fields, or diplomacy/war rules changed.
 - Static source checks only. Unity compilation, AI Nation Administration Checks, Vassal Rule Golden Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-18 — Surface vassal loyalty and tribute policy in the campaign HUD
+
+- Added a compact political status readout to the Realm Command panel. Sovereign players now see direct vassal count, realm-average loyalty, and Loyal/Restless/Disloyal/Rebellion counts; selecting a direct vassal adds its current loyalty, state, and tribute policy/rate. If the player is a vassal, the same area instead shows the overlord, player loyalty/state, and the player's tribute policy/rate.
+- Values are read from the canonical faction hierarchy and vassal rules; this is display-only and does not advance simulation, change tribute, or alter diplomacy. The existing frontline intelligence and command controls retain their layout positions.
+- Static source checks only. Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
