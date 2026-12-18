@@ -65,8 +65,11 @@ namespace Eldoria
                     hostileRealmsDefeated = false;
                     break;
                 }
+                // A realm with no holdings is not fully defeated while its
+                // sovereign field army still exists, even if it is regrouping,
+                // defending, occupying, or supporting rather than marching.
                 PrototypeCampaignArmyState army = armies == null ? null : armies.FindArmy(faction.factionId);
-                if (army != null && army.order == PrototypeCampaignArmyOrder.March)
+                if (army != null)
                 {
                     hostileRealmsDefeated = false;
                     break;
