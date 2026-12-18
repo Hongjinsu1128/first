@@ -47,6 +47,19 @@ namespace Eldoria.Editor
                     "Unsubscribed screen listeners receive no further events");
 
                 PrototypeGameSession session = host.AddComponent<PrototypeGameSession>();
+                Check(Mathf.Approximately(session.CampaignHourAccumulator, 0f),
+                    "A new game session starts with an empty campaign-hour accumulator");
+                Check(!session.TryConsumeCampaignHour(29f, 60f) &&
+                    Mathf.Approximately(session.CampaignHourAccumulator, 29f),
+                    "The shared session retains elapsed time until a full campaign hour is due");
+                Check(session.TryConsumeCampaignHour(31f, 60f) &&
+                    Mathf.Approximately(session.CampaignHourAccumulator, 0f),
+                    "The shared session consumes exactly one fixed campaign hour");
+                session.TryConsumeCampaignHour(17f, 60f);
+                session.ResetCampaignClock();
+                Check(Mathf.Approximately(session.CampaignHourAccumulator, 0f),
+                    "New campaigns and restored saves can reset the session-owned clock backlog");
+
                 session.Selection.SelectTile(12, 8, "Shared selected settlement");
                 router.ShowDomestic();
                 router.ShowWorldMap();
