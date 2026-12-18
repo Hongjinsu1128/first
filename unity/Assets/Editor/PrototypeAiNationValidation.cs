@@ -735,6 +735,30 @@ namespace Eldoria.Editor
                     null, chokeDefenseWorld, 1, out _, out defenseCommandResult, out defenseCommandReason);
             Check(chokeDefenseUpgraded && defenseCommandResult == chokeDefenseSite,
                 "Strategic defense selection recognizes a narrow settlement approach facing multiple hostile edges");
+            if (defenseCommandSite != null)
+            {
+                defenseCommandSite.wallLevel = 0;
+                defenseCommandSite.buildingLevel = 0;
+            }
+            var defensePriorityNation = new PrototypeAiNationState {
+                factionId = "AI_001", spearmen = 500, archers = 200,
+                wood = 500, stone = 500, iron = 500, gold = 500, food = 5000
+            };
+            bool exposedRealmPrioritizesDefense = defenseCommandSite != null &&
+                PrototypeAiNationSimulation.ShouldPrioritizeFrontierDefense(
+                    defensePriorityNation, defenseCommandWorld, 100);
+            Check(exposedRealmPrioritizesDefense,
+                "An exposed realm with adequate field strength and affordable defenses prioritizes frontier security");
+            var insufficientDefenseNation = new PrototypeAiNationState {
+                factionId = "AI_001", spearmen = 500, archers = 200,
+                wood = 0, stone = 0, iron = 0, gold = 0, food = 5000
+            };
+            Check(!PrototypeAiNationSimulation.ShouldPrioritizeFrontierDefense(
+                insufficientDefenseNation, defenseCommandWorld, 100),
+                "An exposed realm does not divert expansion into an unaffordable defense upgrade");
+            Check(!PrototypeAiNationSimulation.ShouldPrioritizeFrontierDefense(
+                defensePriorityNation, unthreatenedDefenseWorld, 100),
+                "A well-defended or unexposed resource-rich realm remains eligible for expansion");
             var economyAi = new PrototypeAiNationSimulation();
             economyAi.Initialize(hierarchy);
             var economyNation = economyAi.Nations[0];
