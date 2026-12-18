@@ -1208,6 +1208,7 @@ namespace Eldoria.WorldPrototype
             GUILayout.Label("REALM STATUS", campaignSectionStyle);
             if (worldBootstrap == null) { GUILayout.Label("Campaign world is unavailable.", campaignBodyStyle); return; }
             GUILayout.Label(worldBootstrap.GetCampaignEndgameSummary(), campaignStatusStyle);
+            GUILayout.Label(worldBootstrap.GetPlayerCampaignObjectiveSummary(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetPlayerClimateCoverage(), campaignBodyStyle);
             GUILayout.Label(worldBootstrap.GetTerritoryWorldSummary(), campaignBodyStyle);
             GUILayout.Label("SELECTED LAND  /  " + worldBootstrap.GetSelectedTerritorySummary(), campaignBodyStyle);
