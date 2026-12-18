@@ -18,6 +18,7 @@ namespace Eldoria.WorldPrototype
         private Vector3 lastMousePosition;
         private Vector3 homePosition;
         private bool hasHomePosition;
+        private PrototypeScreenRouter screenRouter;
 
         public void SetHomePosition(Vector3 worldPosition)
         {
@@ -50,8 +51,8 @@ namespace Eldoria.WorldPrototype
         private void LateUpdate()
         {
             if (target == null) return;
-            PrototypeScreenRouter router = FindFirstObjectByType<PrototypeScreenRouter>();
-            if (router != null && !router.IsWorldMap) return;
+            if (screenRouter == null) screenRouter = FindFirstObjectByType<PrototypeScreenRouter>();
+            if (screenRouter != null && !screenRouter.IsWorldMap) return;
             if (Input.GetKeyDown(KeyCode.H)) FocusHome();
 
             float dt = Time.unscaledDeltaTime;
