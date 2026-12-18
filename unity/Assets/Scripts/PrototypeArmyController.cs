@@ -413,7 +413,7 @@ namespace Eldoria.WorldPrototype
             if (worldBootstrap != null && !string.IsNullOrEmpty(enemy.factionId))
             {
                 int warScore = result.winner == "attacker" ? 10 : result.winner == "defender" ? -10 : 0;
-                if (warScore != 0) worldBootstrap.AddFactionWarScore("PLAYER", enemy.factionId, warScore);
+                worldBootstrap.AddFactionWarScore("PLAYER", enemy.factionId, warScore);
             }
             enemy.wallLevel = Mathf.Max(0, enemy.wallLevel - result.wallReduction);
             enemy.buildingLevel = Mathf.Max(0, enemy.buildingLevel - result.buildingDamage);
@@ -781,8 +781,7 @@ namespace Eldoria.WorldPrototype
 
             int campaignWarScore = result.winner == "attacker" ? 10 :
                 result.winner == "defender" ? -10 : 0;
-            if (campaignWarScore != 0)
-                worldBootstrap.AddFactionWarScore("PLAYER", targetFaction, campaignWarScore);
+            worldBootstrap.AddFactionWarScore("PLAYER", targetFaction, campaignWarScore);
 
             string lootText = string.Empty;
             if (selectedCommand == "raid" && result.winner == "attacker")
