@@ -2490,3 +2490,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Territory validation now runs the same deterministic growth scenario for PLAYER and AI_001: a developing capital crosses the hamlet-to-town population threshold, raises development, and increases its own hourly resource yield through the existing territory production formula.
 - Both grown-world snapshots are restored and checked for matching population, tier, development, and all five hourly resource yields. No new growth formula, resource bonus, AI-only rule, or save field was introduced.
 - Static source checks only; Unity compilation, Territory Expansion Checks, AI Nation Administration Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Connect regional economy to AI territorial expansion
+
+- Added a deterministic economic frontier evaluator that considers only regions reachable from the faction's current cardinal border. It scores the unclaimed tiles in each candidate region by terrain-based food/wood/stone/iron potential, a baseline gold value, adjacency, neutral settlements, and heirloom sites.
+- Resource weights respond to the faction's current hourly production: scarce resource categories receive higher weight, so expansion priorities can shift as the realm's economy develops instead of always selecting the globally highest terrain/settlement tile.
+- Extended the shared claim command with an opt-in preferred-region target. Existing player commands retain their previous global deterministic claim behavior; AI claims select the best economic frontier region and still execute through the same canonical command, eligibility, and resource-cost path.
+- Added Territory Expansion regression coverage for valid/invalid faction selection and for a shared claim command honoring the selected economic region while deducting the canonical 10 wood / 5 food / 5 gold cost. Static source checks only; Unity compilation, Territory Expansion Checks, AI Nation Administration Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
