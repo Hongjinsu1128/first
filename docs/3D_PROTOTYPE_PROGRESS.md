@@ -2482,3 +2482,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The regression requires zero production change while construction is incomplete, then checks the exact canonical hourly yield on completion: farm +2 food, lumberyard +2 wood, quarry +1 stone, mine +1 iron, market +2 gold, pasture +1 food. These are asserted as deltas against the existing territory production authority rather than copied into gameplay code.
 - Campaign-loop review confirms completed facilities are advanced before the player's hourly production is collected, while AI production reads the same PrototypeTerritoryWorld.GetHourlyProduction(factionId) path before upkeep. Player stockpiles are credited by TickPrototypeEconomy; AI nation stockpiles are credited by Produce. Completion itself only changes the facility level and market prestige reward; it does not separately grant production resources.
 - No economy balance, upkeep, AI priorities, save schema, or production formulas changed. Static source checks only; Unity compilation, AI Nation Administration Checks, Territory Expansion Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Connect settlement growth to economic output
+
+- Settlement daily growth now reports a world change when population or prosperity changes, not only when development level or tier changes. This keeps callers' change notifications accurate as population/prosperity evolve.
+- Territory validation now runs the same deterministic growth scenario for PLAYER and AI_001: a developing capital crosses the hamlet-to-town population threshold, raises development, and increases its own hourly resource yield through the existing territory production formula.
+- Both grown-world snapshots are restored and checked for matching population, tier, development, and all five hourly resource yields. No new growth formula, resource bonus, AI-only rule, or save field was introduced.
+- Static source checks only; Unity compilation, Territory Expansion Checks, AI Nation Administration Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
