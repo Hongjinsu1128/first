@@ -2297,3 +2297,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Tightened settlement-detail LOD thresholds from 0.88/1.12 to 0.45/0.60. District props (specialist facility miniatures, houses, storehouses, watch towers, defensive structures) now stay hidden at normal strategic map zoom and appear only when the camera is brought substantially closer to inspect a settlement.
 - Core settlement silhouettes, faction banners, player-realm gold rings, territory borders, and all underlying settlement/facility/defense data remain unchanged. This is a presentation-only change; no economy, construction, ownership, diplomacy, or save rules changed.
 - Static source checks only. Unity compilation, camera/LOD visual review, and All Campaign Check remain pending in Unity.
+
+
+## 2026-12-18 — Make settlement facility levels understandable in the management panel
+
+- Replaced compressed facility abbreviations (F/L/Q/M) in the selected-settlement summary with explicit names and level labels: Farm, Lumberyard, Quarry, Mine, Market, Pasture.
+- Expanded the summary area and settlement panel height to fit the additional readable lines without moving the existing facility, defense, garrison, and construction queue controls out of the panel.
+- Preserved facility values, resource costs, construction timing, queue behavior, and save data. Static source checks only; Unity compilation, visual layout review at supported resolutions, and All Campaign Check remain pending.
