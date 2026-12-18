@@ -2058,9 +2058,10 @@ namespace Eldoria
                 if (tile.x < width / 3) west = true;
                 if (tile.x >= width * 2 / 3) east = true;
             }
-            return "CLIMATE SETTLEMENTS  N:" + (north ? "✓" : "—") +
-                "  S:" + (south ? "✓" : "—") + "  W:" + (west ? "✓" : "—") +
-                "  E:" + (east ? "✓" : "—");
+            return "기후 구역 정착지  북부:" + (north ? "확보" : "미확보") +
+                "  남부:" + (south ? "확보" : "미확보") +
+                "  서부:" + (west ? "확보" : "미확보") +
+                "  동부:" + (east ? "확보" : "미확보");
         }
 
         public bool IsTileBorderingFaction(string ownerFactionId, string adjacentFactionId, int x, int z)
