@@ -847,12 +847,13 @@ namespace Eldoria.WorldPrototype
                 tile.settlementSpecialization == 3 ? "Trade" :
                 tile.settlementSpecialization == 4 ? "Pastoral" : "Unassigned";
             string settlementDetails = string.IsNullOrEmpty(tile.settlementId) ? string.Empty :
-                "  /  Tier " + tile.settlementTier + "  /  Pop. " + tile.settlementPopulation +
+                "  /  Settlement tier " + tile.settlementTier + "  /  Population " + tile.settlementPopulation +
                 "  /  " + specialization + "  /  Development " + tile.settlementDevelopmentLevel +
                 "  /  Prosperity " + tile.settlementProsperity +
-                "\nFacilities F" + tile.farmLevel + " L" + tile.lumberyardLevel +
-                " Q" + tile.quarryLevel + " M" + tile.mineLevel +
-                " Market" + tile.marketLevel + " Pasture" + tile.pastureLevel;
+                "\nECONOMY FACILITIES (level): Farm " + tile.farmLevel +
+                "  |  Lumberyard " + tile.lumberyardLevel + "  |  Quarry " + tile.quarryLevel +
+                "\nMine " + tile.mineLevel + "  |  Market " + tile.marketLevel +
+                "  |  Pasture " + tile.pastureLevel;
             string relic = !string.IsNullOrEmpty(tile.imperialHeirloomId) ? "  /  Imperial relic" :
                 !string.IsNullOrEmpty(tile.familyHeirloomId) ? "  /  Family relic" : string.Empty;
             selectedTerritorySummary = "TILE " + (x + 1) + "," + (z + 1) +
