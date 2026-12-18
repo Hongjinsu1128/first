@@ -198,7 +198,7 @@ namespace Eldoria.WorldPrototype
             {
                 bool loaded = world.LoadPrototypeWorld();
                 feedback = loaded ? "Campaign loaded." : "Load failed; no valid save was restored.";
-                if (loaded) Time.timeScale = selectedCampaignSpeed;
+                if (loaded) Time.timeScale = world.IsCampaignRunning() ? selectedCampaignSpeed : 0f;
             }
 
             bool canPause = world.IsCampaignRunning();
