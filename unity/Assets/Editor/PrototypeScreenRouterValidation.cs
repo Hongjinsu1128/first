@@ -79,13 +79,20 @@ namespace Eldoria.Editor
                     gold = session.PlayerEconomy.Gold
                 };
                 treasurySnapshot.gold -= 25;
+                Debug.Log("ELDORIA TREASURY SNAPSHOT DIAGNOSTIC: live=" +
+                    session.PlayerEconomy.Gold + ", snapshot=" + treasurySnapshot.gold +
+                    ", sameReference=" + object.ReferenceEquals(session.PlayerEconomy, treasurySnapshot));
                 Check(session.PlayerEconomy.Gold == 175 && treasurySnapshot.gold == 150,
                     "Command treasury snapshots cannot mutate live session stocks before successful execution");
                 var validCost = new PrototypeResourceBundle { wood = 10, iron = 5, gold = 20 };
                 string spendReason;
-                Check(session.TrySpendPlayerResources(validCost, out spendReason, "Validation order") &&
-                    session.PlayerEconomy.Wood == 115 && session.PlayerEconomy.Iron == 60 &&
-                    session.PlayerEconomy.Gold == 155 &&
+                bool spendSucceeded = session.TrySpendPlayerResources(validCost, out spendReason, "Validation order");
+                Debug.Log("ELDORIA TREASURY RECEIPT DIAGNOSTIC: success=" + spendSucceeded +
+                    ", reason=" + spendReason + ", wood=" + session.PlayerEconomy.Wood +
+                    ", iron=" + session.PlayerEconomy.Iron + ", gold=" + session.PlayerEconomy.Gold +
+                    ", receipt=" + session.LastResourceTransactionSummary);
+                Check(spendSucceeded && session.PlayerEconomy.Wood == 115 &&
+                    session.PlayerEconomy.Iron == 60 && session.PlayerEconomy.Gold == 155 &&
                     session.LastResourceTransactionSummary ==
                     "Validation order cost: W10 S0 I5 F0 G20",
                     "Successful treasury transactions deduct costs and publish an exact resource receipt");
