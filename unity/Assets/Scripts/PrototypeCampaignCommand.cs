@@ -9,7 +9,8 @@ namespace Eldoria
         UpgradeSpecialistFacility = 2,
         FundSettlementProject = 3,
         EstablishSettlement = 4,
-        EnqueueFacilityConstruction = 5
+        EnqueueFacilityConstruction = 5,
+        UpgradeSettlementDefense = 6
     }
 
     /// <summary>
@@ -32,6 +33,7 @@ namespace Eldoria
         public int preferredSettlementRegionIndex;
         public int settlementX, settlementZ;
         public int constructionWorkHours;
+        public bool upgradeWalls;
     }
 
     /// <summary>
@@ -232,6 +234,28 @@ namespace Eldoria
                     treasury.iron -= constructionCost.iron;
                     treasury.food -= constructionCost.food;
                     treasury.gold -= constructionCost.gold;
+                    return true;
+                case PrototypeCampaignCommandType.UpgradeSettlementDefense:
+                    if (treasury == null || territoryWorld == null)
+                    {
+                        reason = "Settlement defense upgrade requires a treasury and territory world.";
+                        return false;
+                    }
+                    PrototypeTerritoryTile defenseTile;
+                    int defenseWood, defenseStone, defenseIron, defenseGold;
+                    if (!territoryWorld.TryUpgradeSettlementDefense(command.actorFactionId,
+                        command.upgradeWalls, treasury.wood, treasury.stone, treasury.iron,
+                        treasury.gold, out defenseTile, out defenseWood, out defenseStone,
+                        out defenseIron, out defenseGold))
+                    {
+                        reason = "No threatened settlement has an affordable defense upgrade.";
+                        return false;
+                    }
+                    treasury.wood -= defenseWood;
+                    treasury.stone -= defenseStone;
+                    treasury.iron -= defenseIron;
+                    treasury.gold -= defenseGold;
+                    upgradedTile = defenseTile;
                     return true;
                 case PrototypeCampaignCommandType.FundSettlementProject:
                     if (treasury == null || territoryWorld == null ||
