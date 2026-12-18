@@ -1,0 +1,70 @@
+using UnityEngine;
+
+namespace Eldoria.WorldPrototype
+{
+    /// <summary>
+    /// Shared selection state for campaign screens. It is presentation state,
+    /// deliberately excluded from campaign saves and simulation rules.
+    /// </summary>
+    public sealed class PrototypeCampaignSelectionState
+    {
+        public int TileX { get; private set; } = -1;
+        public int TileZ { get; private set; } = -1;
+        public string Summary { get; private set; } =
+            "Click any land tile to inspect its realm and holdings.";
+
+        public bool HasTile => TileX >= 0 && TileZ >= 0;
+
+        public void SelectTile(int x, int z, string summary)
+        {
+            if (x < 0 || z < 0) return;
+            TileX = x;
+            TileZ = z;
+            Summary = summary ?? string.Empty;
+        }
+
+        public void Clear()
+        {
+            TileX = -1;
+            TileZ = -1;
+            Summary = "Click any land tile to inspect its realm and holdings.";
+        }
+    }
+
+    /// <summary>
+    /// Runtime session boundary shared by campaign screens. Existing simulation
+    /// authorities remain in their established components during this migration;
+    /// this object centralizes screen access and shared presentation selection.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class PrototypeGameSession : MonoBehaviour
+    {
+        public WorldPrototypeBootstrap World { get; private set; }
+        public PrototypeScreenRouter Screens { get; private set; }
+        public PrototypeArmyController PlayerArmy { get; private set; }
+        public PrototypeCampaignSelectionState Selection { get; } =
+            new PrototypeCampaignSelectionState();
+
+        public bool IsCampaignRunning => World != null && World.IsCampaignRunning();
+        public int CurrentTurn => World == null ? 0 : World.GetCurrentCampaignTurn();
+
+        private void Awake()
+        {
+            World = GetComponent<WorldPrototypeBootstrap>();
+            Screens = GetComponent<PrototypeScreenRouter>();
+            if (Screens == null) Screens = gameObject.AddComponent<PrototypeScreenRouter>();
+        }
+
+        private void Start()
+        {
+            RefreshRuntimeReferences();
+        }
+
+        public void RefreshRuntimeReferences()
+        {
+            if (World == null) World = GetComponent<WorldPrototypeBootstrap>();
+            if (Screens == null) Screens = GetComponent<PrototypeScreenRouter>();
+            if (PlayerArmy == null) PlayerArmy = FindFirstObjectByType<PrototypeArmyController>();
+        }
+    }
+}
