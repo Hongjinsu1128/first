@@ -2160,3 +2160,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Applied the same zero-score recording path to player-initiated field battles, player-frontier encounters, AI-vs-AI battles, and AI attacks against the player realm. Retreats that occur before combat remain excluded.
 - Extended war-system editor validation to verify that a zero-score battle increments the battle count without changing the accumulated war score. No peace thresholds, combat outcomes, territory rules, balance values, or save schema changed.
 - Static source checks only. Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-18 — Vassal siege-engine contribution
+
+- Fixed a siege calculation gap in campaign battles: vassal support rams and catapults were included in the battle force and siege-readiness check, but only the sovereign army's surviving siege engines contributed persistent wall/building damage.
+- Campaign battles now include dispatched vassal siege engines after applying the same battle casualty ratio. Destroyed siege engines add no damage; surviving rams/catapults contribute to wall damage, and surviving catapults contribute to defensive-works damage, using the existing damage caps and formulas.
+- Applied to AI-vs-AI fronts and AI invasions of the player realm. No combat casualty coefficients, support dispatch sizes, siege damage caps, capture rules, war score, or save schema changed.
+- Added deterministic editor checks for surviving and destroyed vassal siege engines. Static source checks only; Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
