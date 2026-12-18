@@ -46,11 +46,20 @@ namespace Eldoria
     /// </summary>
     public static class PrototypeVassalRules
     {
+        public const int KingSettlementsRequired = 8;
+        public const int KingRegionsRequired = 2;
+        public const int KingPrestigeRequired = 1200;
+        public const int KingFamilyHeirloomsRequired = 5;
+        public const int KingImperialHeirloomsRequired = 2;
+
         public static PrototypeRulerRank GetRulerRank(PrototypeRulerProfile p)
         {
             if (p == null) return PrototypeRulerRank.Lord;
-            if (p.settlements >= 8 && p.regionsControlled >= 2 && p.prestige >= 1200 &&
-                p.familyHeirlooms >= 5 && p.imperialHeirlooms >= 2)
+            if (p.settlements >= KingSettlementsRequired &&
+                p.regionsControlled >= KingRegionsRequired &&
+                p.prestige >= KingPrestigeRequired &&
+                p.familyHeirlooms >= KingFamilyHeirloomsRequired &&
+                p.imperialHeirlooms >= KingImperialHeirloomsRequired)
                 return PrototypeRulerRank.King;
             if (p.settlements >= 3 && p.prestige >= 300 && p.familyHeirlooms >= 2)
                 return PrototypeRulerRank.GrandLord;
