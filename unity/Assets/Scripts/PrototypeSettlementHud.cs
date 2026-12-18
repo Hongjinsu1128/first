@@ -173,7 +173,6 @@ namespace Eldoria.WorldPrototype
             { "GrandLord", "대영주" },
             { "King", "왕" },
             { "Lord", "영주" },
-            { "PLAYER", "우리 왕국" },
             { "Your realm has fallen.", "우리 왕국이 멸망했습니다." },
             { "DEFEAT — your sovereign realm has fallen.", "패배 — 우리 왕국이 멸망했습니다." },
             { "VICTORY — your royal coalition has secured continental hegemony.", "승리 — 우리 왕국 연합이 대륙의 패권을 장악했습니다." },
@@ -378,6 +377,7 @@ namespace Eldoria.WorldPrototype
             for (int i = 0; i < KoreanTextPairs.GetLength(0); i++)
                 localized = localized.Replace(KoreanTextPairs[i, 0], KoreanTextPairs[i, 1]);
 
+            localized = localized.Replace("PLAYER", "우리 왕국");
             localized = Regex.Replace(localized, @"\bAI_(\d+)\b", "세력 $1");
             localized = localized.Replace("Farm", "농장")
                 .Replace("Lumberyard", "벌목장").Replace("Quarry", "채석장")
