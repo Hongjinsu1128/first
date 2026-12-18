@@ -348,8 +348,8 @@ namespace Eldoria.Editor
                     independenceTerritory, 95, out reason);
             bool sharesFrontierForSubmission = PrototypeWarSystem.HasSharedRealmFrontier(
                 independenceHierarchy, independenceTerritory, "PLAYER", "AI_001");
-            int submissionAcceptance;
-            List<string> submissionEvents;
+            int submissionAcceptance = 0;
+            List<string> submissionEvents = new List<string>();
             bool defeatedOverlordSubmitted = secondBorderPeace &&
                 PrototypePoliticalTransitionSystem.TryAcceptDefeatedVassal(
                     independenceHierarchy, independenceWars, independenceDiplomacy,
