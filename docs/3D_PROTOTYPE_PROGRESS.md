@@ -2631,3 +2631,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added short stone-paved approaches from the keep-side district edge toward each active economic facility. Paths are generated only for facilities with a positive level and are rebuilt with the capital economic district.
 - No campaign rules, facility levels, resource costs, save fields, or World Map interaction were changed.
 - Static source inspection and delimiter checks only; Unity compilation, in-game visual inspection, and All Campaign Check remain pending.
+
+
+## 2026-12-18 — Visible capital facility upgrade tiers
+
+- Capital farm plots now expand from three to seven crop beds as the facility level rises.
+- Market stalls now expand through five visible stalls, with a market sign appearing from level three.
+- Pasture fence posts and the connecting rail expand with facility level.
+- Existing lumber log stacks and quarry stockpiles already scale their piece counts with level; building dimensions continue to use the facility level scale.
+- These are presentation-only changes driven by existing saved facility levels. No upgrade costs, construction timing, production, save schema, or AI command rules changed.
+- Static source checks only; Unity compilation, in-game level-by-level visual inspection, and All Campaign Check remain pending.
