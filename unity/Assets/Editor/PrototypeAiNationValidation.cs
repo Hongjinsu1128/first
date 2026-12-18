@@ -286,9 +286,14 @@ namespace Eldoria.Editor
                     int canonicalWorkHours;
                     bool termsAvailable = PrototypeCampaignFacilityRules.TryGetTerms(
                         facilityType, out canonicalCost, out canonicalWorkHours);
+                    var parityTerritory = new PrototypeTerritoryWorld();
+                    bool parityWorldGenerated = parityTerritory.Generate(
+                        60, 60, 271828, factionIds, land, terrain);
                     PrototypeTerritoryTile facilitySite;
-                    bool siteAvailable = commandTerritory.TryFindFacilityConstructionSite(
-                        facilityActor, facilityType, out facilitySite);
+                    bool siteAvailable = parityWorldGenerated &&
+                        parityTerritory.TryFindFacilityConstructionSite(
+                            facilityActor, facilityType, out facilitySite);
+                    if (!siteAvailable) facilitySite = null;
                     var parityTreasury = new PrototypeResourceBundle {
                         wood = (canonicalCost == null ? 0 : canonicalCost.wood) + 7,
                         stone = (canonicalCost == null ? 0 : canonicalCost.stone) + 7,
@@ -297,7 +302,7 @@ namespace Eldoria.Editor
                         gold = (canonicalCost == null ? 0 : canonicalCost.gold) + 7
                     };
                     PrototypeSettlementOverview facilityBefore = facilitySite == null ? null :
-                        commandTerritory.GetFactionSettlementOverview(facilityActor, facilitySite.settlementId);
+                        parityTerritory.GetFactionSettlementOverview(facilityActor, facilitySite.settlementId);
                     var parityCommand = new PrototypeCampaignCommand {
                         actorFactionId = facilityActor,
                         type = PrototypeCampaignCommandType.EnqueueFacilityConstruction,
@@ -309,18 +314,18 @@ namespace Eldoria.Editor
                     PrototypeTerritoryTile ignoredUpgrade;
                     bool parityQueued = termsAvailable && siteAvailable && facilityBefore != null &&
                         PrototypeCampaignCommandExecutor.TryExecute(parityCommand, parityTreasury,
-                            null, commandTerritory, 11, out ignoredClaim, out ignoredUpgrade, out claimReason);
+                            null, parityTerritory, 11, out ignoredClaim, out ignoredUpgrade, out claimReason);
                     bool exactCostCharged = parityQueued &&
                         parityTreasury.wood == 7 && parityTreasury.stone == 7 &&
                         parityTreasury.iron == 7 && parityTreasury.food == 7 &&
                         parityTreasury.gold == 7;
                     PrototypeResourceBundle productionBefore = parityQueued
-                        ? commandTerritory.GetHourlyProduction(facilityActor) : new PrototypeResourceBundle();
+                        ? parityTerritory.GetSettlementFacilityHourlyProduction(facilityActor, facilitySite.x, facilitySite.z) : new PrototypeResourceBundle();
                     var completionEvents = new List<PrototypeCompletedSettlementConstruction>();
                     int incompleteHours = parityQueued
-                        ? commandTerritory.AdvanceSettlementConstruction(canonicalWorkHours - 1, completionEvents) : 0;
+                        ? parityTerritory.AdvanceSettlementConstruction(canonicalWorkHours - 1, completionEvents) : 0;
                     PrototypeResourceBundle productionBeforeCompletion = parityQueued
-                        ? commandTerritory.GetHourlyProduction(facilityActor) : new PrototypeResourceBundle();
+                        ? parityTerritory.GetSettlementFacilityHourlyProduction(facilityActor, facilitySite.x, facilitySite.z) : new PrototypeResourceBundle();
                     bool productionWaitedForCompletion = parityQueued && incompleteHours == 0 &&
                         completionEvents.Count == 0 &&
                         productionBeforeCompletion.food == productionBefore.food &&
@@ -329,10 +334,10 @@ namespace Eldoria.Editor
                         productionBeforeCompletion.iron == productionBefore.iron &&
                         productionBeforeCompletion.gold == productionBefore.gold;
                     int finalWorkHour = parityQueued
-                        ? commandTerritory.AdvanceSettlementConstruction(1, completionEvents) : 0;
+                        ? parityTerritory.AdvanceSettlementConstruction(1, completionEvents) : 0;
                     int parityCompleted = incompleteHours + finalWorkHour;
                     PrototypeResourceBundle productionAfter = parityQueued
-                        ? commandTerritory.GetHourlyProduction(facilityActor) : new PrototypeResourceBundle();
+                        ? parityTerritory.GetSettlementFacilityHourlyProduction(facilityActor, facilitySite.x, facilitySite.z) : new PrototypeResourceBundle();
                     int expectedFoodDelta = facilityType == 0 ? 2 : facilityType == 5 ? 1 : 0;
                     int expectedWoodDelta = facilityType == 1 ? 2 : 0;
                     int expectedStoneDelta = facilityType == 2 ? 1 : 0;
@@ -345,7 +350,7 @@ namespace Eldoria.Editor
                         productionAfter.iron - productionBefore.iron == expectedIronDelta &&
                         productionAfter.gold - productionBefore.gold == expectedGoldDelta;
                     PrototypeSettlementOverview facilityAfter = facilitySite == null ? null :
-                        commandTerritory.GetFactionSettlementOverview(facilityActor, facilitySite.settlementId);
+                        parityTerritory.GetFactionSettlementOverview(facilityActor, facilitySite.settlementId);
                     int beforeLevel = 0, afterLevel = 0;
                     if (facilityBefore != null && facilityAfter != null)
                     {
@@ -610,6 +615,7 @@ namespace Eldoria.Editor
                     !string.IsNullOrEmpty(candidate.settlementId))
                 { defenseCommandSite = candidate; break; }
             }
+            PrototypeTerritoryTile defenseHostileNeighbor = null;
             if (defenseCommandSite != null)
             {
                 PrototypeTerritoryTile[] neighbors = {
@@ -620,7 +626,17 @@ namespace Eldoria.Editor
                 };
                 for (int i = 0; i < neighbors.Length; i++)
                     if (neighbors[i] != null && neighbors[i].isLand)
-                    { neighbors[i].ownerFactionId = "AI_002"; break; }
+                    { defenseHostileNeighbor = neighbors[i]; break; }
+                // Keep exactly one hostile approach so the reserve regression does not
+                // accidentally select a different, cheaper frontier settlement.
+                for (int i = 0; i < defenseCommandWorld.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile tile = defenseCommandWorld.tiles[i];
+                    if (tile != null && tile.ownerFactionId != "AI_001")
+                        tile.ownerFactionId = string.Empty;
+                }
+                if (defenseHostileNeighbor != null)
+                    defenseHostileNeighbor.ownerFactionId = "AI_002";
             }
             var defenseCommandTreasury = new PrototypeResourceBundle {
                 wood=500, stone=500, iron=500, food=500, gold=500
@@ -756,9 +772,16 @@ namespace Eldoria.Editor
             Check(!PrototypeAiNationSimulation.ShouldPrioritizeFrontierDefense(
                 insufficientDefenseNation, defenseCommandWorld, 100),
                 "An exposed realm does not divert expansion into an unaffordable defense upgrade");
+            PrototypeResourceBundle wallReserveCost, worksReserveCost;
+            PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(true, 0, out wallReserveCost);
+            PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(false, 0, out worksReserveCost);
             var reserveProtectedNation = new PrototypeAiNationState {
                 factionId = "AI_001", spearmen = 500, archers = 200,
-                wood = 200, stone = 170, iron = 140, gold = 200, food = 5000
+                wood = 150 + PrototypeMathf.Min(wallReserveCost.wood, worksReserveCost.wood) - 1,
+                stone = 120 + PrototypeMathf.Min(wallReserveCost.stone, worksReserveCost.stone) - 1,
+                iron = 90 + PrototypeMathf.Min(wallReserveCost.iron, worksReserveCost.iron) - 1,
+                gold = 150 + PrototypeMathf.Min(wallReserveCost.gold, worksReserveCost.gold) - 1,
+                food = 5000
             };
             Check(!PrototypeAiNationSimulation.ShouldPrioritizeFrontierDefense(
                 reserveProtectedNation, defenseCommandWorld, 100),
