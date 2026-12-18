@@ -598,6 +598,43 @@ namespace Eldoria.Editor
                 founded.ownerFactionId == "AI_001",
                 "A sovereign can found a permanent settlement on its own connected land");
 
+            var defenseCommandWorld = new PrototypeTerritoryWorld();
+            Check(defenseCommandWorld.Generate(60, 60, 161803, factionIds, land, terrain),
+                "Defense command fixture generates a campaign territory");
+            PrototypeTerritoryTile defenseCommandSite = FindOwnedSettlement(defenseCommandWorld, "AI_001");
+            if (defenseCommandSite != null)
+            {
+                PrototypeTerritoryTile exposedNeighbor = FindAdjacentUnownedTile(defenseCommandWorld, defenseCommandSite);
+                if (exposedNeighbor != null) exposedNeighbor.ownerFactionId = "AI_002";
+            }
+            var defenseCommandTreasury = new PrototypeResourceBundle {
+                wood=500, stone=500, iron=500, food=500, gold=500
+            };
+            int defenseWallBefore = defenseCommandSite == null ? 0 : defenseCommandSite.wallLevel;
+            var defenseCommand = new PrototypeCampaignCommand {
+                actorFactionId="AI_001", type=PrototypeCampaignCommandType.UpgradeSettlementDefense,
+                upgradeWalls=true
+            };
+            PrototypeTerritoryTile defenseCommandResult;
+            string defenseCommandReason;
+            bool defenseCommandSucceeded = PrototypeCampaignCommandExecutor.TryExecute(
+                defenseCommand, defenseCommandTreasury, null, defenseCommandWorld, 1,
+                out _, out defenseCommandResult, out defenseCommandReason);
+            Check(defenseCommandSucceeded && defenseCommandResult != null &&
+                defenseCommandResult.wallLevel == defenseWallBefore + 1 &&
+                defenseCommandTreasury.wood < 500 && defenseCommandTreasury.stone < 500 &&
+                defenseCommandTreasury.iron < 500 && defenseCommandTreasury.gold < 500,
+                "AI and player defense upgrades share canonical wall costs and territorial fortification mutation");
+            var unthreatenedDefenseWorld = new PrototypeTerritoryWorld();
+            bool unthreatenedGenerated = unthreatenedDefenseWorld.Generate(60, 60, 161803, factionIds, land, terrain);
+            var unthreatenedTreasury = new PrototypeResourceBundle {
+                wood=500, stone=500, iron=500, food=500, gold=500
+            };
+            bool unthreatenedUpgrade = unthreatenedGenerated &&
+                PrototypeCampaignCommandExecutor.TryExecute(defenseCommand, unthreatenedTreasury,
+                    null, unthreatenedDefenseWorld, 1, out _, out defenseCommandResult, out defenseCommandReason);
+            Check(!unthreatenedUpgrade,
+                "Defense investment is rejected when a realm has no hostile-adjacent settlement");
             var economyAi = new PrototypeAiNationSimulation();
             economyAi.Initialize(hierarchy);
             var economyNation = economyAi.Nations[0];
