@@ -60,6 +60,20 @@ namespace Eldoria.Editor
                 Check(Mathf.Approximately(session.CampaignHourAccumulator, 0f),
                     "New campaigns and restored saves can reset the session-owned clock backlog");
 
+                session.PlayerEconomy.InitializeStocks(125, 90, 65, 1200, 175);
+                Check(session.PlayerEconomy.Wood == 125 && session.PlayerEconomy.Stone == 90 &&
+                    session.PlayerEconomy.Iron == 65 && session.PlayerEconomy.Food == 1200 &&
+                    session.PlayerEconomy.Gold == 175,
+                    "The session initializes all five resource stocks from serialized campaign defaults");
+                session.PlayerEconomy.InitializeStocks(1, 1, 1, 1, 1);
+                Check(session.PlayerEconomy.Wood == 125 && session.PlayerEconomy.Stone == 90 &&
+                    session.PlayerEconomy.Iron == 65 && session.PlayerEconomy.Food == 1200 &&
+                    session.PlayerEconomy.Gold == 175,
+                    "Serialized stock initialization cannot overwrite an active session economy");
+                session.PlayerEconomy.Gold -= 25;
+                Check(session.PlayerEconomy.Gold == 150,
+                    "Live resource stock mutations are held by the shared session");
+
                 session.PlayerEconomy.FractionalProduction[0] = 0.75f;
                 session.PlayerEconomy.FractionalProduction[3] = 0.5f;
                 session.PlayerEconomy.FractionalFoodUpkeep = 0.25f;
