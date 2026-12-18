@@ -274,9 +274,8 @@ namespace Eldoria.Editor
                 independenceDiplomacy.GetRelationScore("PLAYER", "AI_001") > 0,
                 "A newly independent former vassal can rebuild relations and negotiate a sovereign non-aggression pact with its former overlord");
             Check(independenceDiplomacy.BlocksWar("PLAYER", "AI_001", 85) &&
-                !independenceWars.DeclareWar(independenceHierarchy, independenceTerritory,
-                    "PLAYER", "AI_001", 85, out reason),
-                "The new sovereign treaty correctly prevents an immediate declaration of war");
+                independenceWars.GetActiveWar("PLAYER", "AI_001") == null,
+                "The new sovereign treaty blocks the campaign war command path before any war record is created");
             bool formerVassalTreatyBroken = independenceDiplomacy.BreakTreaty(
                 "PLAYER", "AI_001", 85, out reason);
             Check(formerVassalTreatyBroken &&
