@@ -891,6 +891,7 @@ namespace Eldoria.WorldPrototype
                     ? " / ENEMY VASSAL LEVIES " + enemyVassalDispatches.Count +
                         " / RATIONS -" + enemyVassalFoodSpent +
                         " / LEVY LOSSES -" + enemyVassalCasualties : string.Empty) +
+                " / TERRAIN " + terrain.ToUpperInvariant() +
                 " / LOYALTY " + tile.loyalty + lootText + captureText;
             status = summary;
             RecordCampaignDefenseResult(summary);
