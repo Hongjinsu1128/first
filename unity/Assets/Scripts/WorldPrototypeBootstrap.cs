@@ -1598,7 +1598,8 @@ namespace Eldoria.WorldPrototype
             int archers = Mathf.Max(0, tile.garrisonArchers);
             string summary = "LOCAL DEFENSE  " + spearmen + " SPEAR / " + archers +
                 " ARCHER  |  WALL " + Mathf.Max(0, tile.wallLevel) +
-                "  WORKS " + Mathf.Max(0, tile.buildingLevel);
+                "  WORKS " + Mathf.Max(0, tile.buildingLevel) +
+                "  LOYALTY " + Mathf.Clamp(tile.loyalty, 0, 100);
             if (campaignArmySystem == null || warSystem == null || factionHierarchy == null)
                 return summary;
             int nearby = 0;
