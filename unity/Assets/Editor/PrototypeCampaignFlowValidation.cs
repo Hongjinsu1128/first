@@ -1,0 +1,148 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using Eldoria;
+using Eldoria.WorldPrototype;
+using UnityEditor;
+using UnityEngine;
+
+namespace Eldoria.Editor
+{
+    /// <summary>
+    /// Exercises the campaign's first playable loop as one connected domain flow:
+    /// new realm setup, player orders, an AI hour, and serialized campaign restoration.
+    /// Disk I/O and generated-scene rendering remain covered by Unity play-mode checks.
+    /// </summary>
+    public static class PrototypeCampaignFlowValidation
+    {
+        [MenuItem("Eldoria/Validation/Run Campaign Flow Checks")]
+        public static void Run()
+        {
+            var hierarchy = new PrototypeFactionHierarchy();
+            hierarchy.CreateStartingFactions(45);
+            var factionIds = new List<string>();
+            for (int i = 0; i < hierarchy.Factions.Count; i++)
+                factionIds.Add(hierarchy.Factions[i].factionId);
+
+            const int width = 64;
+            const int height = 64;
+            var land = new bool[width * height];
+            var terrain = new int[land.Length];
+            for (int i = 0; i < land.Length; i++) land[i] = true;
+            var territory = new PrototypeTerritoryWorld();
+            bool generated = territory.Generate(width, height, 73191, factionIds, land, terrain);
+            Check(generated && hierarchy.Factions.Count == 45 &&
+                territory.CountOwnedTiles("PLAYER") >= 4,
+                "A new campaign creates the configured sovereign roster and the player's four-tile core");
+            if (!generated)
+            {
+                Debug.LogError("ELDORIA CAMPAIGN FLOW: setup failed; remaining integration checks skipped.");
+                return;
+            }
+
+            var ai = new PrototypeAiNationSimulation();
+            ai.Initialize(hierarchy);
+            var wars = new PrototypeWarSystem();
+            var diplomacy = new PrototypeDiplomacySystem();
+            var armies = new PrototypeCampaignArmySystem();
+            armies.Initialize(hierarchy, territory);
+            var treasury = new PrototypeResourceBundle
+            {
+                wood = 500, stone = 500, iron = 500, food = 2000, gold = 500
+            };
+            var playerForce = new PrototypeForce
+            {
+                spearman = 20, archer = 10, cavalry = 4, ram = 1, catapult = 1
+            };
+
+            var claim = new PrototypeCampaignCommand
+            {
+                actorFactionId = "PLAYER",
+                type = PrototypeCampaignCommandType.ClaimAdjacent
+            };
+            PrototypeTerritoryTile claimedTile;
+            PrototypeTerritoryTile upgradedTile;
+            string reason;
+            bool claimed = PrototypeCampaignCommandExecutor.TryExecute(
+                claim, treasury, playerForce, territory, territory.turn,
+                out claimedTile, out upgradedTile, out reason);
+            Check(claimed && claimedTile != null && claimedTile.ownerFactionId == "PLAYER" &&
+                treasury.wood == 490 && treasury.food == 1995 && treasury.gold == 495,
+                "The new campaign can expand through the canonical player frontier command");
+
+            var recruit = new PrototypeCampaignCommand
+            {
+                actorFactionId = "PLAYER",
+                type = PrototypeCampaignCommandType.Recruit,
+                unitType = "spearman"
+            };
+            bool recruited = PrototypeCampaignCommandExecutor.TryExecute(
+                recruit, treasury, playerForce, territory, territory.turn,
+                out claimedTile, out upgradedTile, out reason);
+            Check(recruited && playerForce.spearman > 20,
+                "The same new campaign can recruit its first field-army reinforcement");
+
+            territory.turn++;
+            List<PrototypeAiTurnResult> aiResults = ai.AdvanceHour(
+                territory, hierarchy, territory.turn, territory.seed,
+                wars, playerForce.Total, diplomacy);
+            Check(aiResults != null && aiResults.Count > 0 && territory.turn == 1,
+                "The campaign advances an hourly AI decision after player economy and military orders");
+
+            var save = new PrototypeWorldSaveData
+            {
+                saveVersion = 5,
+                factions = hierarchy.CreateSaveCopy(),
+                aiNations = ai.CreateSaveCopy(),
+                territoryWidth = territory.width,
+                territoryHeight = territory.height,
+                territorySeed = territory.seed,
+                territoryTurn = territory.turn,
+                territoryFactionIds = new List<string>(territory.factionIds),
+                territoryEliminatedFactionIds = territory.CreateEliminatedFactionSaveCopy(),
+                territoryTiles = territory.CreateSaveCopy(),
+                wars = wars.CreateSaveCopy(),
+                diplomacy = diplomacy.CreateSaveCopy(),
+                campaignArmies = armies.CreateSaveCopy(),
+                campaignEndgame = new PrototypeCampaignEndgameState()
+            };
+            string json = JsonUtility.ToJson(save);
+            PrototypeWorldSaveData loaded = JsonUtility.FromJson<PrototypeWorldSaveData>(json);
+
+            var restoredHierarchy = new PrototypeFactionHierarchy();
+            var restoredTerritory = new PrototypeTerritoryWorld();
+            var restoredAi = new PrototypeAiNationSimulation();
+            var restoredWars = new PrototypeWarSystem();
+            var restoredDiplomacy = new PrototypeDiplomacySystem();
+            var restoredArmies = new PrototypeCampaignArmySystem();
+            bool factionsRestored = loaded != null && restoredHierarchy.Restore(loaded.factions);
+            bool territoryRestored = factionsRestored && restoredTerritory.Restore(
+                loaded.territoryWidth, loaded.territoryHeight, loaded.territorySeed,
+                loaded.territoryTurn, loaded.territoryFactionIds, loaded.territoryTiles,
+                loaded.territoryEliminatedFactionIds);
+            bool aiRestored = territoryRestored && restoredAi.Restore(
+                loaded.aiNations, restoredHierarchy);
+            bool warsRestored = factionsRestored && restoredWars.Restore(
+                loaded.wars, restoredHierarchy);
+            bool diplomacyRestored = factionsRestored && restoredDiplomacy.Restore(
+                loaded.diplomacy, restoredHierarchy);
+            bool armiesRestored = territoryRestored && restoredArmies.Restore(
+                loaded.campaignArmies, restoredHierarchy, restoredTerritory);
+            Check(factionsRestored && territoryRestored && aiRestored &&
+                warsRestored && diplomacyRestored && armiesRestored &&
+                restoredTerritory.turn == territory.turn &&
+                restoredTerritory.CountOwnedTiles("PLAYER") == territory.CountOwnedTiles("PLAYER") &&
+                restoredAi.Nations.Count == ai.Nations.Count &&
+                restoredArmies.Armies.Count == armies.Armies.Count &&
+                loaded.campaignEndgame != null &&
+                loaded.campaignEndgame.outcome == PrototypeCampaignOutcome.InProgress,
+                "Serialized campaign state restores factions, holdings, AI, wars, diplomacy, armies, and endgame");
+        }
+
+        private static void Check(bool condition, string label)
+        {
+            if (condition) Debug.Log("ELDORIA CAMPAIGN FLOW CHECK: PASS — " + label);
+            else Debug.LogError("ELDORIA CAMPAIGN FLOW CHECK FAILED: " + label);
+        }
+    }
+}
+#endif
