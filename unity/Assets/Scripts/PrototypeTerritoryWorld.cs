@@ -1483,7 +1483,7 @@ namespace Eldoria
                     upgradeWalls, level, out candidateCost) ||
                     availableWood < candidateCost.wood || availableStone < candidateCost.stone ||
                     availableIron < candidateCost.iron || availableGold < candidateCost.gold) continue;
-                int score = exposedEdges * 80 + (tile.isCapital ? 60 : 0) +
+                int score = GetSettlementStrategicDefensePriority(tile, factionId) +
                     tile.settlementTier * 12 + tile.settlementProsperity / 5 - level * 18;
                 if (score > bestScore) { bestScore = score; upgraded = tile; }
             }
@@ -1622,9 +1622,8 @@ namespace Eldoria
                 int capacity = GetSettlementGarrisonCapacity(tile);
                 long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
                 if (total + company > capacity) continue;
-                int exposedEdges = CountHostileAdjacentEdges(tile, factionId);
-                long priority = exposedEdges * 100L - total * 4L +
-                    (tile.isCapital ? 12 : 0) + PrototypeMathf.Clamp(tile.settlementTier, 1, 4) * 2;
+                long priority = (long)GetSettlementStrategicDefensePriority(tile, factionId) -
+                    total * 4L + PrototypeMathf.Clamp(tile.settlementTier, 1, 4) * 2;
                 if (priority <= bestPriority) continue;
                 recruitedAt = tile;
                 bestPriority = priority;
@@ -1642,6 +1641,53 @@ namespace Eldoria
             else recruitedAt.garrisonSpearmen += company;
             recruited = company;
             return true;
+        }
+
+        // Shared strategic weighting keeps garrison placement and permanent fortification
+        // focused on the same capitals, exposed borders, and narrow defensive approaches.
+        private int GetSettlementStrategicDefensePriority(PrototypeTerritoryTile tile, string factionId)
+        {
+            if (tile == null) return int.MinValue;
+            int hostileEdges = CountHostileAdjacentEdges(tile, factionId);
+            int friendlyEdges = CountFriendlyAdjacentEdges(tile, factionId);
+            int hostileFactions = CountHostileAdjacentFactions(tile, factionId);
+            int fortificationGap = PrototypeMathf.Max(0,
+                10 - PrototypeMathf.Max(tile.wallLevel, tile.buildingLevel));
+            int score = hostileEdges * 100 + hostileFactions * 24 +
+                (tile.isCapital ? 80 + fortificationGap * 8 : 0) +
+                (hostileEdges >= 2 && friendlyEdges <= 1 ? 120 : 0) +
+                PrototypeMathf.Clamp(tile.settlementTier, 1, 4) * 4;
+            return score;
+        }
+
+        private int CountFriendlyAdjacentEdges(PrototypeTerritoryTile tile, string factionId)
+        {
+            if (tile == null) return 0;
+            int count = 0;
+            PrototypeTerritoryTile neighbor = GetTile(tile.x - 1, tile.z);
+            if (neighbor != null && neighbor.isLand && neighbor.ownerFactionId == factionId) count++;
+            neighbor = GetTile(tile.x + 1, tile.z);
+            if (neighbor != null && neighbor.isLand && neighbor.ownerFactionId == factionId) count++;
+            neighbor = GetTile(tile.x, tile.z - 1);
+            if (neighbor != null && neighbor.isLand && neighbor.ownerFactionId == factionId) count++;
+            neighbor = GetTile(tile.x, tile.z + 1);
+            if (neighbor != null && neighbor.isLand && neighbor.ownerFactionId == factionId) count++;
+            return count;
+        }
+
+        private int CountHostileAdjacentFactions(PrototypeTerritoryTile tile, string factionId)
+        {
+            if (tile == null) return 0;
+            var adjacent = new HashSet<string>();
+            PrototypeTerritoryTile neighbor = GetTile(tile.x - 1, tile.z);
+            if (IsForeignHolding(neighbor, factionId)) adjacent.Add(neighbor.ownerFactionId);
+            neighbor = GetTile(tile.x + 1, tile.z);
+            if (IsForeignHolding(neighbor, factionId)) adjacent.Add(neighbor.ownerFactionId);
+            neighbor = GetTile(tile.x, tile.z - 1);
+            if (IsForeignHolding(neighbor, factionId)) adjacent.Add(neighbor.ownerFactionId);
+            neighbor = GetTile(tile.x, tile.z + 1);
+            if (IsForeignHolding(neighbor, factionId)) adjacent.Add(neighbor.ownerFactionId);
+            return adjacent.Count;
         }
 
         private int CountHostileAdjacentEdges(PrototypeTerritoryTile tile, string factionId)
