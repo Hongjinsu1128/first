@@ -2161,6 +2161,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Extended war-system editor validation to verify that a zero-score battle increments the battle count without changing the accumulated war score. No peace thresholds, combat outcomes, territory rules, balance values, or save schema changed.
 - Static source checks only. Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
 
+## 2026-12-18 — Unified siege results and army recovery
+
+- Corrected campaign battle reporting so the displayed wall and defensive-works damage includes both the combat engine's base damage and the additional damage from surviving dispatched vassal siege engines. Applied consistently to AI-vs-AI, AI-vs-player, and player-led frontier battle summaries.
+- Campaign army post-battle recovery now uses the total applied siege damage, not only the vassal-support portion. AI attacks against the player realm now use the same casualty-and-siege recovery calculation as AI-vs-AI campaigns instead of a fixed two-turn cooldown.
+- Added deterministic checks for the recovery cooldown at zero, nonzero siege damage, and combined casualty/siege damage. No combat outcome, casualty ratio, siege damage formula/cap, territory capture rule, diplomacy rule, or save schema changed.
+- Static source checks only. Unity compilation, in-game battle-log review, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
 ## 2026-12-18 — Player-led vassal siege support
 
 - Connected the player's direct vassal-strike encounter to the shared campaign siege-damage calculation. After combat casualties are applied, surviving player-owned siege engines and casualty-adjusted vassal dispatch engines both contribute to persistent wall and defensive-works damage.
