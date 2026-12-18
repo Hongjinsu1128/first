@@ -2126,3 +2126,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Replaced fixed settlement-project fixture resources with the active shared balance settings, so the closed-frontier settlement-development check remains valid when designers tune project prices.
 - Sized the reserve-test field army from the territory's actual hourly food production before calculating the starting treasury. This prevents the previous fixed 400-spearman fixture from requiring a negative starting food balance on higher-production maps; the normal production/upkeep pass still leaves exactly 150 food.
 - No AI decision rules, claim costs, upkeep coefficients, player behavior, or save data changed. Static source review only; Unity All Campaign Check remains pending.
+
+
+## 2026-12-18 — Settlement HUD uses live balance settings
+
+- Removed duplicated wall and defensive-works price formulas from the settlement HUD. Their displayed wood, stone, iron, and gold costs now come from the same `PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms` calculation used by the command rules, so balance edits are reflected in both eligibility and presentation.
+- Facility construction feedback and the settlement panel's construction-time hint now read the configured `ConstructionWorkHours` instead of displaying a fixed 24-hour value.
+- This is a presentation/feedback consistency fix only: no prices, construction durations, campaign state, save schema, or AI/player command behavior were changed. Static source review only; Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
