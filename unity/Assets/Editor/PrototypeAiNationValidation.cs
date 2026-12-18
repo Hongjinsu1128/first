@@ -624,8 +624,8 @@ namespace Eldoria.Editor
             bool postwarVassalProgressReady =
                 postwarVassalHierarchy.SetFactionProgress("PLAYER", 3, 1, 300, 2, 0) &&
                 postwarVassalHierarchy.SetFactionProgress("AI_001", 1, 1, 50, 0, 0);
-            int postwarSubmissionScore;
-            string postwarSubmissionReason;
+            int postwarSubmissionScore = 0;
+            string postwarSubmissionReason = string.Empty;
             bool postwarSubmissionAccepted = postwarVassalProgressReady &&
                 postwarVassalHierarchy.TryAcceptDefeatedVassal("PLAYER", "AI_001", 55, true,
                     out postwarSubmissionScore, out postwarSubmissionReason);
