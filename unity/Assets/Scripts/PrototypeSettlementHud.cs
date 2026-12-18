@@ -599,6 +599,17 @@ namespace Eldoria.WorldPrototype
             { "YOU ", "우리 왕국 " }
         };
 
+        private static readonly Dictionary<string, string> KoreanExactText = BuildKoreanExactText();
+
+        private static Dictionary<string, string> BuildKoreanExactText()
+        {
+            var lookup = new Dictionary<string, string>(System.StringComparer.Ordinal);
+            for (int i = 0; i < KoreanTextPairs.GetLength(0); i++)
+                if (!lookup.ContainsKey(KoreanTextPairs[i, 0]))
+                    lookup.Add(KoreanTextPairs[i, 0], KoreanTextPairs[i, 1]);
+            return lookup;
+        }
+
         private WorldPrototypeBootstrap world;
         private PrototypeScreenRouter screenRouter;
         private PrototypeGameSession gameSession;
@@ -727,6 +738,8 @@ namespace Eldoria.WorldPrototype
         public static string LocalizeUiText(string value)
         {
             if (string.IsNullOrEmpty(value)) return value;
+            string exact;
+            if (KoreanExactText.TryGetValue(value, out exact)) return exact;
             string localized = value;
             for (int i = 0; i < KoreanTextPairs.GetLength(0); i++)
                 localized = localized.Replace(KoreanTextPairs[i, 0], KoreanTextPairs[i, 1]);
