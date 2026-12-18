@@ -2208,3 +2208,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Fixed the Unity Editor compile errors in `PrototypeCampaignArmyValidation`: the shared siege wall-damage, siege building-damage, and post-battle recovery calculation methods are now public so the separate Editor assembly can call the same production rules.
 - No formulas, balance values, combat behavior, validation expectations, or save data changed. Static source checks confirm all three signatures are present and the edited script has balanced braces and parentheses.
 - Unity compilation and Campaign Army Checks / All Campaign Check still need to be run in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — AI field-army reconstitution and frontline participation review
+
+- Traced the complete AI campaign battle path after wartime recruitment: the AI nation's unit ledger is the sole troop-strength source used to construct attacker/defender combat forces; the campaign-army record supplies strategic position, target, order, and recovery cooldown. No duplicate troop roster or second respawn record is needed.
+- Confirmed the hourly campaign army system reconciles and retains a living AI faction's existing map record, moves it toward the nearest legal border pair after its recovery cooldown, and resolves combat using the current nation force ledger. A defeated/retreating force therefore returns to the existing front through normal movement rather than being teleported or duplicated.
+- No production-code change was made because the inspected flow already preserves this behavior; adding a second AI respawn path would risk desynchronizing army positions and troop counts. The next targeted regression should exercise the full sequence (zero-strength retreat → shared AI recruitment → cooldown → frontier march → combat) in Unity Editor validation.
+- Static source trace only. Unity compilation and AI Nation Administration / Campaign Army / All Campaign checks remain pending in Unity 6000.6.12f1.
