@@ -26,6 +26,7 @@ namespace Eldoria.WorldPrototype
         private bool showDiagnostics;
         private bool showChronicle;
         private bool confirmNewCampaign;
+        private float selectedCampaignSpeed = 1f;
         private readonly List<string> reconstructableFactions = new List<string>();
         private int reconstructionSelectionIndex;
         private float nextReconstructionRefreshTime;
@@ -147,24 +148,43 @@ namespace Eldoria.WorldPrototype
             }
             GUI.Label(new Rect(28, 19, Mathf.Max(160f, width - 310f), 34),
                 world.GetPrototypeEconomySummary(), resourceStyle);
-            float controlLeft = width - 416f;
-            if (GUI.Button(new Rect(controlLeft, 20f, 62f, 30f), "SAVE", campaignControlStyle))
+            float controlLeft = width - 500f;
+            if (GUI.Button(new Rect(controlLeft, 20f, 48f, 30f), "SAVE", campaignControlStyle))
                 feedback = world.SavePrototypeWorld() ? "Campaign saved." : "Save failed; see Console.";
-            if (GUI.Button(new Rect(controlLeft + 66f, 20f, 62f, 30f), "LOAD", campaignControlStyle))
+            if (GUI.Button(new Rect(controlLeft + 52f, 20f, 48f, 30f), "LOAD", campaignControlStyle))
                 feedback = world.LoadPrototypeWorld() ? "Campaign loaded." : "Load failed; no valid save was restored.";
+
             bool canPause = world.IsCampaignRunning();
             GUI.enabled = canPause;
-            if (GUI.Button(new Rect(controlLeft + 132f, 20f, 70f, 30f),
+            if (GUI.Button(new Rect(controlLeft + 104f, 20f, 40f, 30f),
+                Mathf.Approximately(selectedCampaignSpeed, 1f) ? "1X*" : "1X", campaignControlStyle))
+            {
+                selectedCampaignSpeed = 1f;
+                Time.timeScale = selectedCampaignSpeed;
+            }
+            if (GUI.Button(new Rect(controlLeft + 148f, 20f, 40f, 30f),
+                Mathf.Approximately(selectedCampaignSpeed, 2f) ? "2X*" : "2X", campaignControlStyle))
+            {
+                selectedCampaignSpeed = 2f;
+                Time.timeScale = selectedCampaignSpeed;
+            }
+            if (GUI.Button(new Rect(controlLeft + 192f, 20f, 40f, 30f),
+                Mathf.Approximately(selectedCampaignSpeed, 3f) ? "3X*" : "3X", campaignControlStyle))
+            {
+                selectedCampaignSpeed = 3f;
+                Time.timeScale = selectedCampaignSpeed;
+            }
+            if (GUI.Button(new Rect(controlLeft + 236f, 20f, 60f, 30f),
                 Time.timeScale > 0f ? "PAUSE" : "RESUME", campaignControlStyle))
-                Time.timeScale = Time.timeScale > 0f ? 0f : 1f;
+                Time.timeScale = Time.timeScale > 0f ? 0f : selectedCampaignSpeed;
             GUI.enabled = true;
-            if (GUI.Button(new Rect(controlLeft + 206f, 20f, 62f, 30f),
+            if (GUI.Button(new Rect(controlLeft + 302f, 20f, 54f, 30f),
                 showDiagnostics ? "CLOSE" : "CHECK", campaignControlStyle))
                 showDiagnostics = !showDiagnostics;
-            if (GUI.Button(new Rect(controlLeft + 272f, 20f, 62f, 30f),
+            if (GUI.Button(new Rect(controlLeft + 362f, 20f, 66f, 30f),
                 showChronicle ? "HIDE LOG" : "CHRONICLE", campaignControlStyle))
                 showChronicle = !showChronicle;
-            if (GUI.Button(new Rect(controlLeft + 338f, 20f, 62f, 30f), "NEW", campaignControlStyle))
+            if (GUI.Button(new Rect(controlLeft + 434f, 20f, 48f, 30f), "NEW", campaignControlStyle))
                 confirmNewCampaign = true;
 
             float panelHeight = 356f;
