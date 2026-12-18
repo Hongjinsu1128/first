@@ -2653,14 +2653,78 @@ namespace Eldoria.WorldPrototype
             int wallLevel = Mathf.Clamp(capital.wallLevel, 0, 10);
             int worksLevel = Mathf.Clamp(capital.buildingLevel, 0, 10);
             Color fortStone = new Color(0.52f, 0.50f, 0.44f);
-            for (int i = 0; i < Mathf.CeilToInt(wallLevel / 2f); i++)
+            if (wallLevel > 0)
             {
-                float towerHeight = 0.65f + wallLevel * 0.08f;
-                float x = (i % 2 == 0 ? -1f : 1f) * (3.5f + i * 0.16f);
-                float z = (i < 2 ? -1f : 1f) * (3.0f + i * 0.16f);
-                CreatePrimitive(defense, PrimitiveType.Cylinder, "Reinforced Wall Tower",
-                    new Vector3(x, towerHeight, z),
-                    new Vector3(0.24f + wallLevel * 0.018f, towerHeight, 0.24f + wallLevel * 0.018f), fortStone);
+                // The base keep already owns four curtain walls. This district adds
+                // level-driven reinforcement to those walls instead of drawing a second perimeter.
+                float copingHeight = 1.48f + wallLevel * 0.035f;
+                float wallThickness = 0.16f + wallLevel * 0.012f;
+                Color copingStone = new Color(0.62f, 0.59f, 0.51f);
+                CreatePrimitive(defense, PrimitiveType.Cube, "North Wall Coping",
+                    new Vector3(0f, copingHeight, -3.15f),
+                    new Vector3(7.65f, 0.12f + wallLevel * 0.012f, wallThickness), copingStone);
+                CreatePrimitive(defense, PrimitiveType.Cube, "South Wall Coping",
+                    new Vector3(0f, copingHeight, 3.15f),
+                    new Vector3(7.65f, 0.12f + wallLevel * 0.012f, wallThickness), copingStone);
+                CreatePrimitive(defense, PrimitiveType.Cube, "East Wall Coping",
+                    new Vector3(3.7f, copingHeight, 0f),
+                    new Vector3(wallThickness, 0.12f + wallLevel * 0.012f, 6.1f), copingStone);
+                CreatePrimitive(defense, PrimitiveType.Cube, "West Wall Coping",
+                    new Vector3(-3.7f, copingHeight, 0f),
+                    new Vector3(wallThickness, 0.12f + wallLevel * 0.012f, 6.1f), copingStone);
+
+                if (wallLevel >= 3)
+                {
+                    int merlonCount = 4 + wallLevel;
+                    for (int i = 0; i < merlonCount; i++)
+                    {
+                        float t = (i + 0.5f) / merlonCount;
+                        float x = Mathf.Lerp(-3.35f, 3.35f, t);
+                        float z = Mathf.Lerp(-2.55f, 2.55f, t);
+                        float merlonY = copingHeight + 0.16f + wallLevel * 0.018f;
+                        CreatePrimitive(defense, PrimitiveType.Cube, "North Reinforced Merlon",
+                            new Vector3(x, merlonY, -3.15f),
+                            new Vector3(0.30f, 0.28f + wallLevel * 0.018f, 0.22f), fortStone);
+                        CreatePrimitive(defense, PrimitiveType.Cube, "South Reinforced Merlon",
+                            new Vector3(x, merlonY, 3.15f),
+                            new Vector3(0.30f, 0.28f + wallLevel * 0.018f, 0.22f), fortStone);
+                        if (i < Mathf.CeilToInt(merlonCount * 0.65f))
+                        {
+                            CreatePrimitive(defense, PrimitiveType.Cube, "East Reinforced Merlon",
+                                new Vector3(3.7f, merlonY, z),
+                                new Vector3(0.22f, 0.28f + wallLevel * 0.018f, 0.30f), fortStone);
+                            CreatePrimitive(defense, PrimitiveType.Cube, "West Reinforced Merlon",
+                                new Vector3(-3.7f, merlonY, z),
+                                new Vector3(0.22f, 0.28f + wallLevel * 0.018f, 0.30f), fortStone);
+                        }
+                    }
+                }
+
+                int towerCount = Mathf.Clamp(Mathf.CeilToInt(wallLevel / 2f), 1, 5);
+                for (int i = 0; i < towerCount; i++)
+                {
+                    float towerHeight = 0.72f + wallLevel * 0.13f;
+                    float x = (i % 2 == 0 ? -1f : 1f) * (3.5f + (i / 2) * 0.12f);
+                    float z = (i < 2 ? -1f : 1f) * 3.0f;
+                    CreatePrimitive(defense, PrimitiveType.Cylinder, "Reinforced Wall Tower",
+                        new Vector3(x, towerHeight, z),
+                        new Vector3(0.27f + wallLevel * 0.025f, towerHeight, 0.27f + wallLevel * 0.025f), fortStone);
+                    if (wallLevel >= 5)
+                        CreatePrimitive(defense, PrimitiveType.Cylinder, "Wall Tower Fighting Platform",
+                            new Vector3(x, towerHeight * 2f + 0.04f, z),
+                            new Vector3(0.34f + wallLevel * 0.025f, 0.08f, 0.34f + wallLevel * 0.025f),
+                            copingStone);
+                }
+
+                if (wallLevel >= 7)
+                {
+                    CreatePrimitive(defense, PrimitiveType.Cube, "Gatehouse Reinforcement",
+                        new Vector3(0f, 2.42f + wallLevel * 0.045f, 3.1f),
+                        new Vector3(2.05f + wallLevel * 0.045f, 0.22f, 1.02f), copingStone);
+                    CreatePrimitive(defense, PrimitiveType.Cube, "Gatehouse Crest",
+                        new Vector3(0f, 2.78f + wallLevel * 0.045f, 3.1f),
+                        new Vector3(0.22f, 0.42f, 0.22f), new Color(0.62f, 0.43f, 0.19f));
+                }
             }
             if (worksLevel > 0)
             {
@@ -2673,6 +2737,26 @@ namespace Eldoria.WorldPrototype
                         new Vector3(-5.1f, 0.06f, 0f),
                         new Vector3(0.42f + worksLevel * 0.035f, 0.06f, 0.42f + worksLevel * 0.035f),
                         new Color(0.43f, 0.39f, 0.29f));
+                if (worksLevel >= 5)
+                {
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float x = -5.35f + i * 0.34f;
+                        CreatePrimitive(defense, PrimitiveType.Cylinder, "Training Dummy",
+                            new Vector3(x, 0.42f + worksLevel * 0.018f, 0.12f),
+                            new Vector3(0.07f, 0.38f + worksLevel * 0.025f, 0.07f),
+                            new Color(0.31f, 0.22f, 0.14f));
+                    }
+                }
+                if (worksLevel >= 7)
+                {
+                    CreatePrimitive(defense, PrimitiveType.Cube, "Capital Armory",
+                        new Vector3(5.1f, 0.95f, -1.0f),
+                        new Vector3(0.95f, 0.30f + worksLevel * 0.025f, 0.78f), fortStone);
+                    CreatePrimitive(defense, PrimitiveType.Cube, "Armory Roof",
+                        new Vector3(5.1f, 1.22f + worksLevel * 0.025f, -1.0f),
+                        new Vector3(1.05f, 0.18f, 0.88f), roof);
+                }
             }
         }
 
