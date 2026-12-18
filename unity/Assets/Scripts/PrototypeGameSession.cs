@@ -50,6 +50,7 @@ namespace Eldoria.WorldPrototype
     {
         private readonly float[] fractionalProduction = new float[5];
         private bool stocksInitialized;
+        public bool StocksInitialized => stocksInitialized;
         public float[] FractionalProduction => fractionalProduction;
         public float FractionalFoodUpkeep { get; set; }
         public int FoodUpkeepPerHour { get; set; }
