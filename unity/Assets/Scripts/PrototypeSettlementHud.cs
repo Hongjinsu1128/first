@@ -17,6 +17,7 @@ namespace Eldoria.WorldPrototype
 
         private WorldPrototypeBootstrap world;
         private PrototypeScreenRouter screenRouter;
+        private PrototypeGameSession gameSession;
         private GUIStyle panelStyle;
         private GUIStyle titleStyle;
         private GUIStyle bodyStyle;
@@ -36,7 +37,8 @@ namespace Eldoria.WorldPrototype
         private void Awake()
         {
             world = GetComponent<WorldPrototypeBootstrap>();
-            screenRouter = GetComponent<PrototypeScreenRouter>();
+            gameSession = GetComponent<PrototypeGameSession>();
+            screenRouter = gameSession != null ? gameSession.Screens : GetComponent<PrototypeScreenRouter>();
         }
 
         private void Update()
@@ -139,7 +141,8 @@ namespace Eldoria.WorldPrototype
         private void OnGUI()
         {
             if (world == null) world = GetComponent<WorldPrototypeBootstrap>();
-            if (screenRouter == null) screenRouter = GetComponent<PrototypeScreenRouter>();
+            if (gameSession == null) gameSession = GetComponent<PrototypeGameSession>();
+            if (screenRouter == null) screenRouter = gameSession != null ? gameSession.Screens : GetComponent<PrototypeScreenRouter>();
             if (world == null || GUI.skin == null) return;
             EnsureStyles();
             if (panelStyle == null || titleStyle == null || bodyStyle == null ||
