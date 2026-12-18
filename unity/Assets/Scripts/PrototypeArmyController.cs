@@ -17,6 +17,7 @@ namespace Eldoria.WorldPrototype
         [Min(0f)] public float maxWalkableSlope = 0.82f;
         public Camera worldCamera;
         public WorldPrototypeBootstrap worldBootstrap;
+        private PrototypeScreenRouter screenRouter;
 
         private const float SeaLevel = 0.12f;
         private const float GroundClearance = 0.16f;
@@ -133,6 +134,7 @@ namespace Eldoria.WorldPrototype
         {
             if (worldCamera == null) worldCamera = Camera.main;
             if (worldBootstrap == null) worldBootstrap = FindFirstObjectByType<WorldPrototypeBootstrap>();
+            screenRouter = worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeScreenRouter>() : FindFirstObjectByType<PrototypeScreenRouter>();
             FindTerrain();
         }
 
@@ -222,6 +224,7 @@ namespace Eldoria.WorldPrototype
                     : "Quick save failed; previous save preserved.";
             }
             if (worldBootstrap == null) worldBootstrap = FindFirstObjectByType<WorldPrototypeBootstrap>();
+            if (screenRouter == null) screenRouter = worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeScreenRouter>() : FindFirstObjectByType<PrototypeScreenRouter>();
             if (worldBootstrap != null && playerForce != null)
                 worldBootstrap.SetPlayerFoodUpkeep(playerForce.spearman + playerForce.archer + playerForce.cavalry * 2 + playerForce.ram * 2 + playerForce.catapult * 3);
             bool armyDefeated = IsDefeated;
@@ -235,14 +238,15 @@ namespace Eldoria.WorldPrototype
             if (worldCamera == null) worldCamera = Camera.main;
             if (terrainCollider == null) FindTerrain();
             if (worldBootstrap != null && !worldBootstrap.IsCampaignRunning()) return;
-            if (!armyDefeated)
+            bool worldMapActive = screenRouter == null || screenRouter.IsWorldMap;
+            if (worldMapActive && !armyDefeated)
             {
                 if (Input.GetKeyDown(KeyCode.Alpha1)) { selectedCommand = "raid"; status = "Command: Raid"; }
                 if (Input.GetKeyDown(KeyCode.Alpha2)) { selectedCommand = "skirmish"; status = "Command: Skirmish"; }
                 if (Input.GetKeyDown(KeyCode.Alpha3)) { selectedCommand = "assault"; status = "Command: Full assault"; }
                 if (Input.GetKeyDown(KeyCode.Alpha4)) { selectedCommand = "vassal_strike"; status = "Command: Vassal strike"; }
             }
-            if (worldCamera == null || !Input.GetMouseButtonDown(0)) return;
+            if (!worldMapActive || worldCamera == null || !Input.GetMouseButtonDown(0)) return;
             Vector2 guiMouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
             if (GetCampaignPanelRect().Contains(guiMouse / PrototypeHudLayout.Scale)) return;
             PrototypeSettlementHud settlementHud = FindFirstObjectByType<PrototypeSettlementHud>();
@@ -967,9 +971,17 @@ namespace Eldoria.WorldPrototype
         private void OnGUI()
         {
             EnsureCampaignStyles();
+            if (screenRouter == null)
+                screenRouter = worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeScreenRouter>() : FindFirstObjectByType<PrototypeScreenRouter>();
             float guiScale = PrototypeHudLayout.Scale;
             Matrix4x4 previousMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(guiScale, guiScale, 1f));
+            if (screenRouter != null && screenRouter.IsWorldMap)
+            {
+                DrawWorldMapPanel();
+                GUI.matrix = previousMatrix;
+                return;
+            }
             Rect panel = GetCampaignPanelRect();
             GUI.BeginGroup(panel);
             GUI.DrawTexture(new Rect(0, 0, panel.width, panel.height), campaignPanelTexture);
@@ -1030,6 +1042,34 @@ namespace Eldoria.WorldPrototype
             GUILayout.EndArea();
             GUI.EndGroup();
             GUI.matrix = previousMatrix;
+        }
+
+        private void DrawWorldMapPanel()
+        {
+            Rect panel = GetCampaignPanelRect();
+            GUI.BeginGroup(panel);
+            GUI.DrawTexture(new Rect(0, 0, panel.width, panel.height), campaignPanelTexture);
+            GUI.DrawTexture(new Rect(0, 0, 4, panel.height), campaignAccentTexture);
+            GUILayout.BeginArea(new Rect(18, 14, panel.width - 34, panel.height - 28));
+            GUILayout.BeginVertical();
+            GUILayout.Label("WORLD MAP", campaignHeaderStyle, GUILayout.Height(32));
+            GUILayout.Label("TERRITORY / ARMIES / FRONTIERS", campaignSubheaderStyle, GUILayout.Height(18));
+            GUILayout.Space(10);
+            GUILayout.Label("SELECTED TILE", campaignSectionStyle);
+            if (worldBootstrap != null)
+                GUILayout.Label(worldBootstrap.GetSelectedTerritorySummary(), campaignBodyStyle);
+            GUILayout.Space(8);
+            GUILayout.Label("FIELD ARMY", campaignSectionStyle);
+            GUILayout.Label(status, campaignStatusStyle);
+            GUILayout.Label("Click your army to select it. Click friendly land to march, or a hostile frontier to attack after declaring war. Use 1–4 to change the field command.", campaignBodyStyle);
+            GUILayout.Space(8);
+            GUILayout.Label("MAP KEY", campaignSectionStyle);
+            GUILayout.Label("Gold border: your realm  •  City marker: settlement  •  Banner: field army  •  Colored border: faction frontier", campaignMutedStyle);
+            GUILayout.FlexibleSpace();
+            GUILayout.Label("The campaign simulation continues while this screen is open.", campaignMutedStyle);
+            GUILayout.EndVertical();
+            GUILayout.EndArea();
+            GUI.EndGroup();
         }
 
         private void DrawCampaignTabButton(string label, CampaignScreenTab tab)
