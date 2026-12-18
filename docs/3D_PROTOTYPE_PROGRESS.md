@@ -2650,3 +2650,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The initial four-tile core retains its first `ExpandHoldings` opportunity. The existing frontier affordability rule still blocks a claim when it would consume the next full field-army and garrison food-upkeep reserve.
 - Corrected the session treasury regression fixture: mutating the detached snapshot leaves live gold at 175, and the subsequent validation spend leaves 155 after its 20-gold cost. No production balance or live treasury rule was changed by the test correction.
 - Static source checks only; Unity compilation and the full All Campaign Check must be rerun in Unity 6000.6.12f1.
+
+
+## 2026-12-19 — Preserve initial frontier expansion and make food-recovery checks representative
+
+- The initial four-tile AI core now retains its first expansion decision against both economic-stability and optional frontier-defense overrides. The existing food-reserve affordability check still prevents a claim that would consume the next hourly army/garrison upkeep.
+- Tightened the isolated food-recovery fixtures: the initial farm-order test separates farm investment from recurring army upkeep, while the follow-up production check reduces upkeep before asserting that one farm creates a positive reserve. The territory-backed crisis fixture now guarantees a real deficit independent of terrain yield by configuring upkeep above regional food output.
+- These are strategic-priority and regression-fixture corrections only. Shared command costs, food yields, unit upkeep, territory production, diplomacy, war, and save data are unchanged.
+- Static source checks only; Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
