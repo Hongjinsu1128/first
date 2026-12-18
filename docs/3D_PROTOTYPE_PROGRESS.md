@@ -2290,3 +2290,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Completed the player-realm frontier implementation by adding the political-root resolver used by the map renderer. A faction is treated as part of the player's realm only when PrototypeFactionHierarchy.AreInSameRealm("PLAYER", factionId) confirms it; this preserves separate ownership while grouping vassal territory visually.
 - Added a restrained gold ground marker to player-realm settlement models so friendly settlements remain identifiable without relying on small roof banners or extra decorative buildings.
 - This is a visual-only change. Territory ownership, vassal hierarchy, diplomacy, campaign commands, and save data are unchanged. Static source checks are recorded below; Unity compile, visual review, and All Campaign Check remain required in the Editor.
+
+
+## 2026-12-18 — Reduce settlement visual clutter at campaign-map zoom
+
+- Tightened settlement-detail LOD thresholds from 0.88/1.12 to 0.45/0.60. District props (specialist facility miniatures, houses, storehouses, watch towers, defensive structures) now stay hidden at normal strategic map zoom and appear only when the camera is brought substantially closer to inspect a settlement.
+- Core settlement silhouettes, faction banners, player-realm gold rings, territory borders, and all underlying settlement/facility/defense data remain unchanged. This is a presentation-only change; no economy, construction, ownership, diplomacy, or save rules changed.
+- Static source checks only. Unity compilation, camera/LOD visual review, and All Campaign Check remain pending in Unity.
