@@ -55,9 +55,10 @@ namespace Eldoria.Editor
 
             // Rebuild an in-flight march from the same save DTO used by the real
             // campaign loader. A flat collider keeps this deterministic in Edit Mode.
-            var routeTerrain = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            var routeTerrain = GameObject.CreatePrimitive(PrimitiveType.Cube);
             routeTerrain.name = "Eldoria Army Route Validation Terrain";
-            routeTerrain.transform.position = new Vector3(0f, 1f, 0f);
+            routeTerrain.transform.position = new Vector3(0f, 0.9f, 0f);
+            routeTerrain.transform.localScale = new Vector3(10f, 0.2f, 10f);
             var routeRestoreProbe = new GameObject("Eldoria Army Route Restore Validation");
             try
             {
@@ -68,6 +69,8 @@ namespace Eldoria.Editor
                     "terrainCollider", BindingFlags.Instance | BindingFlags.NonPublic);
                 if (terrainField != null)
                     terrainField.SetValue(routeRestoreController, routeTerrain.GetComponent<Collider>());
+                routeRestoreController.pathGridResolution = 24;
+                routeRestoreController.worldBootstrap = null;
                 var inFlightSave = new PrototypeWorldSaveData
                 {
                     hasArmyState = true,
