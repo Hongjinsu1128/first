@@ -20,6 +20,7 @@ namespace Eldoria.Editor
             Debug.Log("ELDORIA VALIDATION SUITE: starting all campaign checks.");
             RunRoutine("Fixed-hour campaign clock", RunCampaignClockChecks, ref routineFailures);
             RunRoutine("Core force data invariants", RunCoreForceChecks, ref routineFailures);
+            RunRoutine("Campaign screen routing", PrototypeScreenRouterValidation.Run, ref routineFailures);
 
             RunRoutine("Faction hierarchy", PrototypeFactionHierarchyValidation.Run, ref routineFailures);
             RunRoutine("Vassal golden rules", PrototypeVassalRulesValidation.Run, ref routineFailures);
@@ -37,7 +38,7 @@ namespace Eldoria.Editor
             Application.logMessageReceived -= captureFailures;
 
             if (routineFailures == 0 && loggedFailures == 0)
-                Debug.Log("ELDORIA VALIDATION SUITE: PASS — all 14 routines completed with zero failed assertions or logged errors.");
+                Debug.Log("ELDORIA VALIDATION SUITE: PASS — all 15 routines completed with zero failed assertions or logged errors.");
             else
                 Debug.LogError("ELDORIA VALIDATION SUITE: FAIL — " + routineFailures +
                     " routine exception(s), " + loggedFailures +
