@@ -834,7 +834,7 @@ namespace Eldoria.WorldPrototype
                     world.GetCampaignDiagnosticsSummary(), diagnosticsStyle);
             }
             // Travian-inspired resource strip: five readable stock/production cards.
-            float controlLeft = width - 500f;
+            float controlLeft = width - 512f;
             string[] resourceCards = world.GetPrototypeResourceCardSummaries();
             float resourceAreaWidth = Mathf.Max(360f, controlLeft - 220f - 42f);
             float resourceGap = 5f;
