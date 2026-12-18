@@ -1127,5 +1127,29 @@ namespace Eldoria
             return "AI SOVEREIGNS " + active + " ACTIVE / " + eliminated +
                 " ELIMINATED  |  FOOD ALERT " + lowFood + "  |  COMBINED FORCE " + totalArmy;
         }
+    /// <summary>
+    /// Applies market prestige only when the territory construction queue emits
+    /// the corresponding completion event. Player and AI rewards share this path.
+    /// </summary>
+    public static class PrototypeCampaignConstructionRewards
+    {
+        public static bool ApplyCompletedFacility(string factionId, int facilityType,
+            PrototypeFactionHierarchy hierarchy, PrototypeAiNationSimulation aiSimulation)
+        {
+            if (facilityType != 4 || string.IsNullOrEmpty(factionId)) return false;
+            if (factionId == "PLAYER")
+            {
+                PrototypeFaction player = hierarchy == null ? null : hierarchy.Find("PLAYER");
+                if (player == null || player.isEliminated) return false;
+                player.prestige = player.prestige > int.MaxValue - 20
+                    ? int.MaxValue : Math.Max(0, player.prestige) + 20;
+                if (hierarchy != null) hierarchy.RefreshRank("PLAYER");
+                return true;
+            }
+            return aiSimulation != null &&
+                aiSimulation.ApplyCompletedFacilityConstruction(factionId, facilityType);
+        }
+    }
+
     }
 }
