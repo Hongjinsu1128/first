@@ -2623,3 +2623,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Registered the six economic facility models for both compact settlements and the player's larger Hilltop Keep capital. Selection creates a gold ground highlight around the matching 3D facility; changing the selected territory moves the highlight to the same facility type in that settlement.
 - Increased facility silhouette readability with level-scaled building bodies and roof pieces. Existing construction rules, resource costs, construction queue, territory state, and save schema remain unchanged.
 - Static source checks confirmed balanced delimiters, selection-to-model lookup for both settlement model paths, and a separate upgrade action. Unity compilation, visual placement checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Capital district visual polish
+
+- Improved the capital's economic building silhouettes: the granary now has a roof, the saw shed has a distinct roofline, the mine headframe has paired support posts, and the livestock barn has a roof.
+- Added short stone-paved approaches from the keep-side district edge toward each active economic facility. Paths are generated only for facilities with a positive level and are rebuilt with the capital economic district.
+- No campaign rules, facility levels, resource costs, save fields, or World Map interaction were changed.
+- Static source inspection and delimiter checks only; Unity compilation, in-game visual inspection, and All Campaign Check remain pending.
