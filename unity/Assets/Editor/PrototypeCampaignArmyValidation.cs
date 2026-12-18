@@ -80,8 +80,25 @@ namespace Eldoria.Editor
                     playerSpearman = 20,
                     selectedCommand = "assault"
                 };
+                routeRestoreController.worldBootstrap = null;
                 routeRestoreController.ReadSaveData(inFlightSave);
                 var resumedMarchSave = new PrototypeWorldSaveData();
+                FieldInfo destinationField = typeof(PrototypeArmyController).GetField(
+                    "hasDestination", BindingFlags.Instance | BindingFlags.NonPublic);
+                FieldInfo pendingField = typeof(PrototypeArmyController).GetField(
+                    "hasPendingCampaignAttack", BindingFlags.Instance | BindingFlags.NonPublic);
+                FieldInfo routeField = typeof(PrototypeArmyController).GetField(
+                    "route", BindingFlags.Instance | BindingFlags.NonPublic);
+                FieldInfo routeIndexField = typeof(PrototypeArmyController).GetField(
+                    "routeIndex", BindingFlags.Instance | BindingFlags.NonPublic);
+                Debug.Log("ELDORIA ARMY ROUTE RESTORE DIAGNOSTIC: terrain=" +
+                    (terrainField != null && terrainField.GetValue(routeRestoreController) != null) +
+                    ", destination=" + (destinationField != null && destinationField.GetValue(routeRestoreController)) +
+                    ", pending=" + (pendingField != null && pendingField.GetValue(routeRestoreController)) +
+                    ", routeCount=" + (routeField != null && routeField.GetValue(routeRestoreController) is List<Vector3>
+                        ? ((List<Vector3>)routeField.GetValue(routeRestoreController)).Count : -1) +
+                    ", routeIndex=" + (routeIndexField != null ? routeIndexField.GetValue(routeRestoreController) : null) +
+                    ", status=" + routeRestoreController.Status);
                 routeRestoreController.WriteSaveData(resumedMarchSave);
                 Check(terrainField != null && resumedMarchSave.hasArmyDestination &&
                     resumedMarchSave.hasPendingCampaignAttack &&
