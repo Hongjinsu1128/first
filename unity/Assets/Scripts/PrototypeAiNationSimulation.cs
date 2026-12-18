@@ -778,6 +778,31 @@ namespace Eldoria
             return true;
         }
 
+        private static bool TryUpgradeNationDefenseThroughSharedRules(
+            PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld,
+            bool upgradeWalls, out PrototypeTerritoryTile upgradedTile)
+        {
+            upgradedTile = null;
+            if (nation == null || territoryWorld == null) return false;
+            var treasury = new PrototypeResourceBundle {
+                wood=nation.wood, stone=nation.stone, iron=nation.iron,
+                food=nation.food, gold=nation.gold
+            };
+            var command = new PrototypeCampaignCommand {
+                actorFactionId=nation.factionId,
+                type=PrototypeCampaignCommandType.UpgradeSettlementDefense,
+                upgradeWalls=upgradeWalls
+            };
+            string reason;
+            if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, null,
+                territoryWorld, territoryWorld.turn, out _, out upgradedTile, out reason))
+                return false;
+            nation.wood=treasury.wood; nation.stone=treasury.stone;
+            nation.iron=treasury.iron; nation.food=treasury.food;
+            nation.gold=treasury.gold;
+            return true;
+        }
+
         private static string MakeDecision(PrototypeAiNationState n,
             PrototypeTerritoryWorld territoryWorld, int currentTurn)
         {
@@ -912,25 +937,11 @@ namespace Eldoria
                     }
                     PrototypeTerritoryTile defenseSite;
                     int defenseWood, defenseStone, defenseIron, defenseGold;
-                    if (territoryWorld != null &&
-                        territoryWorld.TryUpgradeSettlementDefense(n.factionId, true,
-                            n.wood, n.stone, n.iron, n.gold, out defenseSite,
-                            out defenseWood, out defenseStone, out defenseIron, out defenseGold))
-                    {
-                        n.wood -= defenseWood; n.stone -= defenseStone;
-                        n.iron -= defenseIron; n.gold -= defenseGold;
+                    if (TryUpgradeNationDefenseThroughSharedRules(n, territoryWorld, true, out defenseSite))
                         return "Fortified " + (defenseSite.isCapital ? "the capital" : "a settlement") +
                             " at " + defenseSite.x + ", " + defenseSite.z + ".";
-                    }
-                    if (territoryWorld != null &&
-                        territoryWorld.TryUpgradeSettlementDefense(n.factionId, false,
-                            n.wood, n.stone, n.iron, n.gold, out defenseSite,
-                            out defenseWood, out defenseStone, out defenseIron, out defenseGold))
-                    {
-                        n.wood -= defenseWood; n.stone -= defenseStone;
-                        n.iron -= defenseIron; n.gold -= defenseGold;
+                    if (TryUpgradeNationDefenseThroughSharedRules(n, territoryWorld, false, out defenseSite))
                         return "Expanded defensive works at " + defenseSite.x + ", " + defenseSite.z + ".";
-                    }
                     if (CanAffordRecruitment(n, "archers") &&
                         n.archers < PrototypeMathf.CeilToInt(n.spearmen * 0.6f))
                     {
@@ -988,7 +999,14 @@ namespace Eldoria
                                 case 5: return "Expanded pasture output at " + economicSite.settlementId + " to reinforce food security.";
                             }
                         }
-                        return "Reviewed regional production and reserves; no affordable, suitable facility investment is available.";
+                        PrototypeTerritoryTile defenseInvestmentSite;
+                        if (n.wood >= 80 && n.stone >= 70 && n.iron >= 35 && n.gold >= 60 &&
+                            TryUpgradeNationDefenseThroughSharedRules(n, territoryWorld, true, out defenseInvestmentSite))
+                            return "Raised frontier walls at " + defenseInvestmentSite.settlementId + ".";
+                        if (n.wood >= 90 && n.stone >= 65 && n.iron >= 35 && n.gold >= 60 &&
+                            TryUpgradeNationDefenseThroughSharedRules(n, territoryWorld, false, out defenseInvestmentSite))
+                            return "Expanded frontier defensive works at " + defenseInvestmentSite.settlementId + ".";
+                        return "Reviewed regional production and reserves; no affordable, suitable facility or threatened frontier defense investment is available.";
                     }
                     int doctrine = GetEconomicDoctrine(n.factionId);
                     PrototypeTerritoryTile doctrineSite;
