@@ -396,7 +396,7 @@ namespace Eldoria.WorldPrototype
             float panelWidth = Mathf.Min(350f, width - 32f);
             float left = width - panelWidth - 16f;
             const float top = 68f;
-            const float panelHeight = 560f;
+            const float panelHeight = 620f;
             GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
             GUI.Label(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
                 "REALM COMMAND", titleStyle);
@@ -423,12 +423,14 @@ namespace Eldoria.WorldPrototype
                 "REALM WAR  " + world.GetPlayerWarSummary() +
                 "\nFRONT QUEUE  " + world.GetFactionWarQueueSummary("PLAYER"),
                 bodyStyle);
+            GUI.Label(new Rect(left + 12f, top + 122f, panelWidth - 24f, 58f),
+                world.GetSelectedFrontlineSummary(), bodyStyle);
 
             float gap = 6f;
             float buttonWidth = (panelWidth - 30f - gap) * 0.5f;
             float x1 = left + 12f;
             float x2 = x1 + buttonWidth + gap;
-            float y = top + 124f;
+            float y = top + 184f;
             GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar;
             if (GUI.Button(new Rect(x1, y, buttonWidth, 32f), "DECLARE WAR", campaignControlStyle))
             {
