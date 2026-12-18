@@ -91,6 +91,20 @@ namespace Eldoria.Editor
             var save = new PrototypeWorldSaveData
             {
                 saveVersion = 5,
+                fractionalProduction = new float[5],
+                fractionalFoodUpkeep = 0.25f,
+                wood = treasury.wood,
+                stone = treasury.stone,
+                iron = treasury.iron,
+                food = treasury.food,
+                gold = treasury.gold,
+                hasArmyState = true,
+                armyPosition = new Vector3(12.5f, 0.16f, 18.5f),
+                playerSpearman = playerForce.spearman,
+                playerArcher = playerForce.archer,
+                playerCavalry = playerForce.cavalry,
+                playerRam = playerForce.ram,
+                playerCatapult = playerForce.catapult,
                 factions = hierarchy.CreateSaveCopy(),
                 aiNations = ai.CreateSaveCopy(),
                 territoryWidth = territory.width,
@@ -134,8 +148,18 @@ namespace Eldoria.Editor
                 restoredAi.Nations.Count == ai.Nations.Count &&
                 restoredArmies.Armies.Count == armies.Armies.Count &&
                 loaded.campaignEndgame != null &&
-                loaded.campaignEndgame.outcome == PrototypeCampaignOutcome.InProgress,
-                "Serialized campaign state restores factions, holdings, AI, wars, diplomacy, armies, and endgame");
+                loaded.campaignEndgame.outcome == PrototypeCampaignOutcome.InProgress &&
+                loaded.wood == treasury.wood && loaded.stone == treasury.stone &&
+                loaded.iron == treasury.iron && loaded.food == treasury.food &&
+                loaded.gold == treasury.gold &&
+                Mathf.Abs(loaded.fractionalFoodUpkeep - 0.25f) < 0.001f &&
+                loaded.hasArmyState && loaded.armyPosition == new Vector3(12.5f, 0.16f, 18.5f) &&
+                loaded.playerSpearman == playerForce.spearman &&
+                loaded.playerArcher == playerForce.archer &&
+                loaded.playerCavalry == playerForce.cavalry &&
+                loaded.playerRam == playerForce.ram &&
+                loaded.playerCatapult == playerForce.catapult,
+                "Serialized campaign state restores treasury, field army, holdings, AI, politics, and endgame");
         }
 
         private static void Check(bool condition, string label)
