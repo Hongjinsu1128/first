@@ -1115,6 +1115,7 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
+            if (GUI.skin == null) return;
             EnsureCampaignStyles();
             if (gameSession == null) gameSession = worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeGameSession>() : FindFirstObjectByType<PrototypeGameSession>();
             if (screenRouter == null)
