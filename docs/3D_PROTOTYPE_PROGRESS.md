@@ -2674,3 +2674,9 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - From wall level seven, settlements gain a distinct gatehouse and visible gate door. These details are kept inside the existing settlement detail root and are rebuilt with the normal campaign settlement marker refresh.
 - The player's larger Hilltop Keep remains on its separate capital presentation path. No wall costs, defense values, combat rules, settlement tier, AI behavior, or save fields changed.
 - Static source inspection only; Unity compilation, strategic-zoom/detail visibility inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-19 — Add faction standards to realm settlements
+
+- Compact realm settlements now display a faction-colored heraldic standard beside the hall, with a restrained gold hem and a narrow mast. The standard uses the same faction color already applied to the settlement roof ridge, so ownership identity stays consistent.
+- Standards are attached to the existing close-zoom detail root; they do not add clutter to the strategic far-zoom view or change settlement footprints, ownership, map borders, combat, or save data.
+- Static source inspection only; Unity compilation, close/far zoom visibility, and All Campaign Check remain pending in Unity 6000.6.12f1.
