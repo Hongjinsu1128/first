@@ -2194,3 +2194,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Campaign battles now include dispatched vassal siege engines after applying the same battle casualty ratio. Destroyed siege engines add no damage; surviving rams/catapults contribute to wall damage, and surviving catapults contribute to defensive-works damage, using the existing damage caps and formulas.
 - Applied to AI-vs-AI fronts and AI invasions of the player realm. No combat casualty coefficients, support dispatch sizes, siege damage caps, capture rules, war score, or save schema changed.
 - Added deterministic editor checks for surviving and destroyed vassal siege engines. Static source checks only; Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-18 — AI wartime field-army recovery parity
+
+- Compared player and AI field-army recovery paths. Player recruitment uses the shared campaign recruitment executor and can reconstitute a defeated force at the nearest friendly settlement; AI recruitment uses the same canonical command/rules and configured company sizes, while its strategic planner preserves a food reserve before rebuilding during war.
+- Confirmed AI campaign casualties are applied directly to the nation force ledger used by campaign battle resolution, and the campaign army map record remains the faction's strategic position rather than a second unit roster. This avoids maintaining duplicate AI troop counts.
+- Added an editor regression fixture for an AI sovereign reduced to zero field strength during an active war. With sufficient food and configured recruitment resources, its next hourly decision must prioritize StrengthenArmy and recruit a spear company through the shared command path.
+- No new recovery costs, troop targets, combat rules, food upkeep values, map positions, or save fields were introduced. Static source review only; Unity compilation, AI Nation Administration Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
