@@ -243,7 +243,7 @@ namespace Eldoria
                 if (prioritizeEconomicStability)
                     n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
                 bool prioritizeFrontierDefense = !currentlyAtWar && !recentlyConcludedWar &&
-                    !prioritizeEconomicStability &&
+                    !prioritizeEconomicStability && !protectsInitialCoreExpansion &&
                     ShouldPrioritizeFrontierDefense(n, territoryWorld, wartimeRecoveryTarget);
                 if (prioritizeFrontierDefense)
                     n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
