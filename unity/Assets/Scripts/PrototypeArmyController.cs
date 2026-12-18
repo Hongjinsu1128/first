@@ -315,6 +315,7 @@ namespace Eldoria.WorldPrototype
                     }
                     pendingCampaignAttackX = tileX;
                     pendingCampaignAttackZ = tileZ;
+                    string battlePreview = BuildCampaignBattlePreview(tile, tileOwner, tileX, tileZ);
                     int armyTileX = Mathf.FloorToInt(transform.position.x / Mathf.Max(0.2f, worldBootstrap.cellSize));
                     int armyTileZ = Mathf.FloorToInt(transform.position.z / Mathf.Max(0.2f, worldBootstrap.cellSize));
                     if (armyTileX == tileX && armyTileZ == tileZ)
@@ -326,7 +327,7 @@ namespace Eldoria.WorldPrototype
                     hasPendingCampaignAttack = true;
                     if (BuildRoute(new Vector3((tileX + 0.5f) * worldBootstrap.cellSize,
                         clickedGround.y, (tileZ + 0.5f) * worldBootstrap.cellSize), true))
-                        status = "Marching to the enemy frontier. The siege will resolve on arrival.";
+                        status = battlePreview + " | Marching to the enemy frontier. Battle resolves on arrival.";
                     else
                     {
                         hasPendingCampaignAttack = false;
@@ -661,6 +662,40 @@ namespace Eldoria.WorldPrototype
             Vector3 direction = new Vector3(target.x - transform.position.x, 0f, target.z - transform.position.z);
             if (direction.sqrMagnitude > 0.01f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 5f);
+        }
+
+        private string BuildCampaignBattlePreview(PrototypeTerritoryTile tile,
+            string targetFaction, int tileX, int tileZ)
+        {
+            if (tile == null || worldBootstrap == null || playerForce == null)
+                return "Battle orders prepared.";
+
+            PrototypeForce enemyFieldArmy = worldBootstrap.GetCampaignArmyForceSnapshot(
+                targetFaction, tileX, tileZ);
+            int enemyFieldStrength = enemyFieldArmy == null ? 0 :
+                enemyFieldArmy.spearman + enemyFieldArmy.archer +
+                enemyFieldArmy.cavalry * 2 + enemyFieldArmy.ram * 2 +
+                enemyFieldArmy.catapult * 3;
+            int garrisonStrength = Mathf.Max(0, tile.garrisonSpearmen) +
+                Mathf.Max(0, tile.garrisonArchers);
+            int friendlyStrength = GetStrategicMilitaryStrength();
+            int enemyStrength = enemyFieldStrength + garrisonStrength;
+            int siegeEngines = Mathf.Max(0, playerForce.ram) +
+                Mathf.Max(0, playerForce.catapult);
+            string readiness = friendlyStrength >= enemyStrength
+                ? "FIELD POWER FAVORS US"
+                : "DEFENDER HAS THE NUMERICAL EDGE";
+            string siegeReadiness = tile.wallLevel >= 4 && siegeEngines == 0
+                ? "HEAVY WALLS: NO SIEGE ENGINES"
+                : "SIEGE ENGINES " + siegeEngines;
+            return "BATTLE PLAN vs " + targetFaction + " [" + (tileX + 1) + "," +
+                (tileZ + 1) + "] | OUR POWER " + friendlyStrength +
+                " vs DEFENSE " + enemyStrength + " (FIELD " + enemyFieldStrength +
+                " / GARRISON " + garrisonStrength + ") | WALL " +
+                Mathf.Max(0, tile.wallLevel) + " / WORKS " +
+                Mathf.Max(0, tile.buildingLevel) + " / LOYALTY " +
+                Mathf.Clamp(tile.loyalty, 0, 100) + " | " + siegeReadiness +
+                " | " + readiness + " | ORDER " + selectedCommand.ToUpperInvariant();
         }
 
         private void ResolveCampaignTileEncounter(int tileX, int tileZ)
