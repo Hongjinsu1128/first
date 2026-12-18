@@ -667,7 +667,40 @@ namespace Eldoria.WorldPrototype
         private void LateUpdate()
         {
             if (!hasDestination || route.Count == 0 || routeIndex >= route.Count) return;
+            if (worldBootstrap != null && !worldBootstrap.IsCampaignRunning()) return;
+
             Vector3 target = route[routeIndex];
+            if (worldBootstrap != null)
+            {
+                if (!worldBootstrap.IsPlayerArmyRouteTileAllowedAtWorldPosition(
+                    target.x, target.z, hasPendingCampaignAttack))
+                {
+                    hasDestination = false;
+                    hasPendingCampaignAttack = false;
+                    route.Clear();
+                    routeIndex = 0;
+                    status = "March halted: the route is no longer inside friendly or legally contested territory.";
+                    return;
+                }
+                if (hasPendingCampaignAttack)
+                {
+                    PrototypeTerritoryTile pendingTarget = worldBootstrap.GetCampaignTile(
+                        pendingCampaignAttackX, pendingCampaignAttackZ);
+                    if (pendingTarget == null || pendingTarget.ownerFactionId == "PLAYER" ||
+                        !worldBootstrap.IsPlayerAtWarWith(pendingTarget.ownerFactionId) ||
+                        !worldBootstrap.IsPlayerBorderTile(pendingTarget.ownerFactionId,
+                            pendingCampaignAttackX, pendingCampaignAttackZ))
+                    {
+                        hasDestination = false;
+                        hasPendingCampaignAttack = false;
+                        route.Clear();
+                        routeIndex = 0;
+                        status = "Attack march cancelled: the frontier is no longer a valid war target.";
+                        return;
+                    }
+                }
+            }
+
             Vector3 next = Vector3.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime);
             if (SampleGround(next.x, next.z, out float groundY)) next.y = groundY + GroundClearance;
             transform.position = next;
@@ -867,16 +900,22 @@ namespace Eldoria.WorldPrototype
                 if (captureSucceeded)
                 {
                     hasDestination = false;
+                    hasPendingCampaignAttack = false;
                     route.Clear();
                     routeIndex = 0;
+                    float rallyX = (tileX + 0.5f) * worldBootstrap.cellSize;
+                    float rallyZ = (tileZ + 0.5f) * worldBootstrap.cellSize;
+                    float rallyY = SampleGround(rallyX, rallyZ, out float capturedGroundY)
+                        ? capturedGroundY + GroundClearance : transform.position.y;
+                    // The march already reached the captured tile. Snap the final
+                    // sub-metre arrival offset to its center so the army is visibly
+                    // deployed inside the new holding and can issue the next order.
+                    transform.position = new Vector3(rallyX, rallyY, rallyZ);
+                    selected = true;
                 }
             }
 
-            Vector3 resultSelectionPosition = captureSucceeded
-                ? new Vector3((tileX + 0.5f) * worldBootstrap.cellSize,
-                    transform.position.y, (tileZ + 0.5f) * worldBootstrap.cellSize)
-                : transform.position;
-            worldBootstrap.SelectCampaignTile(resultSelectionPosition);
+            worldBootstrap.SelectCampaignTile(transform.position);
             int garrisonSurvivors = tile.garrisonSpearmen + tile.garrisonArchers;
             int garrisonCasualties = Mathf.Max(0, garrisonBefore - garrisonSurvivors);
             string summary = selectedCommand.ToUpperInvariant() + " vs " + targetFaction +
