@@ -2119,3 +2119,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Reworked the empty-frontier test to run only AI_003 in its simulation instance. This prevents unrelated AI nations, their turns, or faction-result ordering from influencing the assertion. The test now verifies the actual settlement-project counter advances to stage one while the expansion cooldown remains untouched.
 - Reworked the food-reserve test to run only AI_001 and calculate the fixture treasury from the territory's actual garrison upkeep and hourly food production. After the normal production/upkeep phase the nation has exactly 150 food: above the food-crisis threshold, but below the food required to pay a frontier claim and retain the next full upkeep reserve. The assertion resolves the result by faction ID and checks the exact remaining food.
 - No campaign behavior, starting resources, costs, or war/diplomacy rules changed in this correction. Static source checks only; Unity All Campaign Check remains pending.
+
+
+## 2026-12-18 — AI frontier fixture balance independence
+
+- Replaced fixed settlement-project fixture resources with the active shared balance settings, so the closed-frontier settlement-development check remains valid when designers tune project prices.
+- Sized the reserve-test field army from the territory's actual hourly food production before calculating the starting treasury. This prevents the previous fixed 400-spearman fixture from requiring a negative starting food balance on higher-production maps; the normal production/upkeep pass still leaves exactly 150 food.
+- No AI decision rules, claim costs, upkeep coefficients, player behavior, or save data changed. Static source review only; Unity All Campaign Check remains pending.
