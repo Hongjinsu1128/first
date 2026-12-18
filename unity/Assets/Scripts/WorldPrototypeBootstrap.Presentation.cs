@@ -1116,6 +1116,8 @@ namespace Eldoria.WorldPrototype
             campaignSettlementVisualRoot = new GameObject("Campaign Settlements").transform;
             campaignSettlementVisualRoot.SetParent(generatedRoot, false);
             campaignSettlementDetailRoots.Clear();
+            campaignFacilityVisuals.Clear();
+            selectedFacilityHighlight = null;
             if (territoryWorld.tiles == null) return;
 
             for (int i = 0; i < territoryWorld.tiles.Count; i++)
@@ -1301,10 +1303,15 @@ namespace Eldoria.WorldPrototype
                     Vector3 facilityPosition = new Vector3(
                         side * footprint * (0.90f + row * 0.24f), 0.12f,
                         footprint * (0.72f + row * 0.22f));
-                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, facilityNames[facility],
-                        facilityPosition, new Vector3(0.18f + visualLevel * 0.035f,
-                            0.16f + visualLevel * 0.045f, 0.18f + visualLevel * 0.035f),
-                        facilityColors[facility]);
+                    float buildingWidth = 0.18f + visualLevel * 0.035f;
+                    float buildingHeight = 0.16f + visualLevel * 0.045f;
+                    Transform facilityVisual = CreatePrimitive(detailsRoot, PrimitiveType.Cube,
+                        facilityNames[facility] + " Lv." + visualLevel, facilityPosition,
+                        new Vector3(buildingWidth, buildingHeight, buildingWidth), facilityColors[facility]);
+                    CreatePrimitive(facilityVisual, PrimitiveType.Cube, "Facility Roof",
+                        new Vector3(0f, 0.58f, 0f),
+                        new Vector3(1.18f, 0.18f, 1.12f), new Color(0.29f, 0.22f, 0.17f));
+                    campaignFacilityVisuals[GetCampaignFacilityVisualKey(tile.x, tile.z, facility)] = facilityVisual;
                     visibleFacilities++;
                 }
                 int homes = Mathf.Clamp(development + tier - 2, 0, 6);
@@ -1337,6 +1344,34 @@ namespace Eldoria.WorldPrototype
                         new Vector3(-footprint * 0.35f, bannerHeight, footprint * 0.34f + 0.021f),
                         new Vector3(0.10f, 0.10f, 0.012f), new Color(0.96f, 0.82f, 0.48f));
             }
+        }
+
+        private static string GetCampaignFacilityVisualKey(int tileX, int tileZ, int facility)
+        {
+            return tileX + ":" + tileZ + ":" + facility;
+        }
+
+        public void SetSelectedFacilityForPresentation(int facility)
+        {
+            selectedFacilityForPresentation = facility >= 0 && facility < 6 ? facility : -1;
+            if (selectedFacilityHighlight != null)
+            {
+                if (Application.isPlaying) Destroy(selectedFacilityHighlight.gameObject);
+                else DestroyImmediate(selectedFacilityHighlight.gameObject);
+                selectedFacilityHighlight = null;
+            }
+            if (selectedFacilityForPresentation < 0 || selectedTerritoryX < 0 || selectedTerritoryZ < 0)
+                return;
+
+            Transform facilityVisual;
+            string key = GetCampaignFacilityVisualKey(
+                selectedTerritoryX, selectedTerritoryZ, selectedFacilityForPresentation);
+            if (!campaignFacilityVisuals.TryGetValue(key, out facilityVisual) || facilityVisual == null)
+                return;
+
+            selectedFacilityHighlight = CreatePrimitive(facilityVisual, PrimitiveType.Cylinder,
+                "Selected Facility Highlight", new Vector3(0f, -0.42f, 0f),
+                new Vector3(1.65f, 0.025f, 1.65f), new Color(0.96f, 0.76f, 0.24f));
         }
 
         private void RefreshSettlementDetailVisibility()
@@ -2711,7 +2746,7 @@ namespace Eldoria.WorldPrototype
             return go;
         }
 
-        private static void CreatePrimitive(Transform parent, PrimitiveType type, string objectName, Vector3 localPosition, Vector3 localScale, Color color)
+        private static Transform CreatePrimitive(Transform parent, PrimitiveType type, string objectName, Vector3 localPosition, Vector3 localScale, Color color)
         {
             var go = GameObject.CreatePrimitive(type);
             go.name = objectName;
@@ -2722,6 +2757,7 @@ namespace Eldoria.WorldPrototype
             renderer.sharedMaterial = CreateSimpleMaterial(color);
             var collider = go.GetComponent<Collider>();
             if (collider != null) Destroy(collider);
+            return go.transform;
         }
 
         private static Material CreateSimpleMaterial(Color color)
