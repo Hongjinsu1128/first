@@ -1525,6 +1525,14 @@ namespace Eldoria
             int availableWood, int availableStone, int availableIron, int availableGold,
             bool upgradeWalls)
         {
+            return HasAffordableUnderdefendedFrontierSettlement(factionId, availableWood,
+                availableStone, availableIron, availableGold, upgradeWalls, 0, 0, 0, 0);
+        }
+
+        public bool HasAffordableUnderdefendedFrontierSettlement(string factionId,
+            int availableWood, int availableStone, int availableIron, int availableGold,
+            bool upgradeWalls, int reserveWood, int reserveStone, int reserveIron, int reserveGold)
+        {
             if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) || tiles == null)
                 return false;
             for (int i = 0; i < tiles.Count; i++)
@@ -1538,8 +1546,10 @@ namespace Eldoria
                 PrototypeResourceBundle cost;
                 if (!PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
                     upgradeWalls, level, out cost)) continue;
-                if (availableWood >= cost.wood && availableStone >= cost.stone &&
-                    availableIron >= cost.iron && availableGold >= cost.gold) return true;
+                if ((long)availableWood - cost.wood >= Math.Max(0, reserveWood) &&
+                    (long)availableStone - cost.stone >= Math.Max(0, reserveStone) &&
+                    (long)availableIron - cost.iron >= Math.Max(0, reserveIron) &&
+                    (long)availableGold - cost.gold >= Math.Max(0, reserveGold)) return true;
             }
             return false;
         }
