@@ -2048,6 +2048,64 @@ namespace Eldoria
             return bestRegion;
         }
 
+        /// <summary>
+        /// Chooses an affordable facility that best addresses the faction's current
+        /// hourly production shortfall and treasury reserve deficit. Site selection
+        /// remains settlement-specialization aware and excludes queued facility work.
+        /// </summary>
+        public int GetFactionBestEconomicFacilityType(string factionId,
+            PrototypeResourceBundle treasury, int foodUpkeep)
+        {
+            if (string.IsNullOrEmpty(factionId) || treasury == null ||
+                IsFactionEliminated(factionId) || factionIds == null ||
+                !factionIds.Contains(factionId) || tiles == null) return -1;
+
+            PrototypeResourceBundle production = GetHourlyProduction(factionId);
+            int foodNeed = Math.Max(0, 12 + Math.Max(0, foodUpkeep) - production.food) * 4 +
+                Math.Max(0, 180 - treasury.food) / 20;
+            int woodNeed = Math.Max(0, 8 - production.wood) * 4 +
+                Math.Max(0, 120 - treasury.wood) / 20;
+            int stoneNeed = Math.Max(0, 5 - production.stone) * 4 +
+                Math.Max(0, 100 - treasury.stone) / 20;
+            int ironNeed = Math.Max(0, 5 - production.iron) * 4 +
+                Math.Max(0, 100 - treasury.iron) / 20;
+            int goldNeed = Math.Max(0, 8 - production.gold) * 4 +
+                Math.Max(0, 120 - treasury.gold) / 20;
+
+            int bestFacility = -1;
+            long bestScore = 0;
+            for (int facilityType = 0; facilityType <= 5; facilityType++)
+            {
+                if (HasQueuedFacilityConstruction(factionId, facilityType)) continue;
+                PrototypeResourceBundle cost;
+                if (!PrototypeCampaignFacilityRules.TryGetTerms(facilityType, out cost, out _))
+                    continue;
+                if (treasury.wood < cost.wood || treasury.stone < cost.stone ||
+                    treasury.iron < cost.iron || treasury.food < cost.food ||
+                    treasury.gold < cost.gold) continue;
+                PrototypeTerritoryTile site;
+                if (!TryFindFacilityConstructionSite(factionId, facilityType, out site)) continue;
+
+                long score;
+                switch (facilityType)
+                {
+                    case 0: score = (long)foodNeed * 2L; break;
+                    case 1: score = (long)woodNeed * 2L; break;
+                    case 2: score = stoneNeed; break;
+                    case 3: score = ironNeed; break;
+                    case 4: score = (long)goldNeed * 2L; break;
+                    case 5: score = foodNeed; break;
+                    default: score = 0; break;
+                }
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestFacility = facilityType;
+                }
+            }
+            return bestFacility;
+        }
+
         private void MarkUnclaimedFrontierRegion(string factionId, int x, int z,
             bool[] reachableRegions)
         {
