@@ -512,6 +512,30 @@ namespace Eldoria.Editor
                 reserveNation.spearmen == 80,
                 "AI delays recruitment when paying for a new company would consume its next hourly field-army food upkeep reserve");
 
+            var wartimeRecoveryAi = new PrototypeAiNationSimulation();
+            wartimeRecoveryAi.Initialize(hierarchy);
+            PrototypeAiNationState wartimeRecoveryNation = wartimeRecoveryAi.Nations[0];
+            wartimeRecoveryNation.spearmen = 0;
+            wartimeRecoveryNation.archers = 0;
+            wartimeRecoveryNation.cavalry = 0;
+            wartimeRecoveryNation.rams = 0;
+            wartimeRecoveryNation.catapults = 0;
+            wartimeRecoveryNation.food = 500;
+            wartimeRecoveryNation.wood = 100;
+            wartimeRecoveryNation.iron = 50;
+            wartimeRecoveryNation.gold = 100;
+            var wartimeRecoveryWars = new PrototypeWarSystem();
+            wartimeRecoveryWars.wars.Add(new PrototypeWarRecord {
+                attackerId = "AI_001", defenderId = "AI_002", declaredTurn = 1,
+                isActive = true, outcome = PrototypeWarOutcome.Ongoing
+            });
+            wartimeRecoveryAi.AdvanceHour(null, hierarchy, 1, 271828,
+                wartimeRecoveryWars, 0);
+            Check(wartimeRecoveryNation.MilitaryStrength > 0 &&
+                wartimeRecoveryNation.currentGoal == PrototypeAiStrategicGoal.StrengthenArmy &&
+                wartimeRecoveryNation.lastDecision.Contains("Recruited a spear company"),
+                "An AI sovereign with a defeated zero-strength field army rebuilds it through shared recruitment during war when food reserves permit");
+
             ai.Nations[0].rams = 2;
             ai.Nations[0].catapults = 1;
             var copy = ai.CreateSaveCopy();
