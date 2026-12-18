@@ -848,6 +848,26 @@ namespace Eldoria.Editor
                 "Campaign battle and territorial results accumulate war score");
             if (campaignWar == null) return;
 
+            // Advance the front once more after the first successful capture. The
+            // attacker must remain on realm-owned land and the displaced defender
+            // must be repositioned inside its remaining realm before the next front
+            // movement/battle cycle can continue.
+            armies.AdvanceHour(hierarchy, territory, simulation.Nations, wars, 101);
+            PrototypeCampaignArmyState attackerAfterCapture = armies.FindArmy("AI_001");
+            PrototypeCampaignArmyState defenderAfterCapture = armies.FindArmy("AI_002");
+            PrototypeTerritoryTile attackerStation = attackerAfterCapture == null ? null :
+                territory.GetTile(attackerAfterCapture.tileX, attackerAfterCapture.tileZ);
+            PrototypeTerritoryTile defenderStation = defenderAfterCapture == null ? null :
+                territory.GetTile(defenderAfterCapture.tileX, defenderAfterCapture.tileZ);
+            bool attackerRemainsInRealm = attackerStation != null &&
+                hierarchy.GetPoliticalRoot(attackerStation.ownerFactionId) == "AI_001";
+            bool defenderRetreatsWithinRealm = defenderStation != null &&
+                hierarchy.GetPoliticalRoot(defenderStation.ownerFactionId) == "AI_002" &&
+                (defenderAfterCapture.tileX != capturedX || defenderAfterCapture.tileZ != capturedZ);
+            Check(attackerRemainsInRealm && defenderRetreatsWithinRealm &&
+                armies.GetArmyIntegrityIssues(hierarchy, territory).Count == 0,
+                "After a frontier capture, the attacker continues from its new border and the defender retreats to valid remaining realm territory");
+
             var saved = armies.CreateSaveCopy();
             var restored = new PrototypeCampaignArmySystem();
             Check(restored.Restore(saved, hierarchy, territory) &&
