@@ -686,7 +686,7 @@ namespace Eldoria.WorldPrototype
                 {
                     PrototypeTerritoryTile pendingTarget = worldBootstrap.GetCampaignTile(
                         pendingCampaignAttackX, pendingCampaignAttackZ);
-                    if (pendingTarget == null || pendingTarget.ownerFactionId == "PLAYER" ||
+                    if (pendingTarget == null || worldBootstrap.IsPlayerRealmFaction(pendingTarget.ownerFactionId) ||
                         !worldBootstrap.IsPlayerAtWarWith(pendingTarget.ownerFactionId) ||
                         !worldBootstrap.IsPlayerBorderTile(pendingTarget.ownerFactionId,
                             pendingCampaignAttackX, pendingCampaignAttackZ))
