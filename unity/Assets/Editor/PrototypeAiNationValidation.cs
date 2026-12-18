@@ -756,6 +756,13 @@ namespace Eldoria.Editor
             Check(!PrototypeAiNationSimulation.ShouldPrioritizeFrontierDefense(
                 insufficientDefenseNation, defenseCommandWorld, 100),
                 "An exposed realm does not divert expansion into an unaffordable defense upgrade");
+            var reserveProtectedNation = new PrototypeAiNationState {
+                factionId = "AI_001", spearmen = 500, archers = 200,
+                wood = 200, stone = 170, iron = 140, gold = 200, food = 5000
+            };
+            Check(!PrototypeAiNationSimulation.ShouldPrioritizeFrontierDefense(
+                reserveProtectedNation, defenseCommandWorld, 100),
+                "AI does not spend its protected economic reserves on frontier defense");
             Check(!PrototypeAiNationSimulation.ShouldPrioritizeFrontierDefense(
                 defensePriorityNation, unthreatenedDefenseWorld, 100),
                 "A well-defended or unexposed resource-rich realm remains eligible for expansion");
