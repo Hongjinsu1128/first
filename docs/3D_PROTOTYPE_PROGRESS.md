@@ -2311,3 +2311,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - New campaign generation now automatically selects the player's capital settlement after the territory, settlement, army, and economy systems are initialized. The settlement management panel therefore opens with the player's own site selected, its facility levels and garrison visible, and the gold tile outline already placed.
 - If a migrated or reconstructed map has no tile named `CAPITAL_PLAYER`, selection falls back deterministically to the first valid player-owned settlement. If no player settlement exists, generation safely leaves the current selection unchanged.
 - This is a presentation/usability improvement only: it does not change starting resources, ownership, economy, AI, army orders, or save schema. Static source review only; Unity compilation, new-campaign visual inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-18 — Campaign simulation speed controls
+
+- Added visible 1x, 2x and 3x simulation speed controls to the campaign HUD's top bar.
+- The selected speed is retained when pausing and resuming; selecting a speed also resumes the simulation at that rate.
+- Campaign time remains driven by the existing fixed-hour accumulator and scaled frame time, so the controls change playback speed without changing campaign-hour phase ordering or deterministic hourly rules.
+- Unity compilation, HUD layout inspection at target resolutions, and All Campaign Check remain pending in the Unity editor.
