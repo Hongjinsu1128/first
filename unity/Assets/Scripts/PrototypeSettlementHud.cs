@@ -391,6 +391,52 @@ namespace Eldoria.WorldPrototype
             }
         }
 
+        private static string GetPlayerRealmVassalSummary(
+            PrototypeFactionHierarchy hierarchy, PrototypeFaction player, PrototypeFaction selected)
+        {
+            if (hierarchy == null || player == null) return "VASSALS  Political roster unavailable.";
+
+            if (!string.IsNullOrEmpty(player.overlordId))
+            {
+                string policy = player.vassalTerms == null ? "UNKNOWN" :
+                    player.vassalTerms.policy == PrototypeTributePolicy.Generous ? "GENEROUS 10%" :
+                    player.vassalTerms.policy == PrototypeTributePolicy.Harsh ? "HARSH 35%" : "STANDARD 20%";
+                int loyalty = hierarchy.GetVassalLoyalty("PLAYER");
+                string state = GetVassalStateLabel(100 - loyalty);
+                return "YOUR OVERLORD  " + player.overlordId + "  |  LOYALTY " + loyalty +
+                    "  |  " + state + "  |  " + policy;
+            }
+
+            PrototypeRealmPoliticalSummary summary = hierarchy.GetRealmPoliticalSummary("PLAYER");
+            string overview = "VASSALS " + summary.directVassalCount +
+                "  |  AVG LOYALTY " + summary.averageVassalLoyalty +
+                "  |  L" + summary.loyalVassalCount +
+                " R" + summary.restlessVassalCount +
+                " D" + summary.disloyalVassalCount +
+                " B" + summary.rebelliousVassalCount;
+            if (selected == null || selected.overlordId != "PLAYER" || selected.vassalTerms == null)
+                return overview;
+
+            int selectedLoyalty = hierarchy.GetVassalLoyalty(selected.factionId);
+            string selectedPolicy = selected.vassalTerms.policy == PrototypeTributePolicy.Generous
+                ? "GENEROUS 10%" : selected.vassalTerms.policy == PrototypeTributePolicy.Harsh
+                    ? "HARSH 35%" : "STANDARD 20%";
+            return overview + "\nTARGET " + selected.factionId + "  |  LOYALTY " +
+                selectedLoyalty + "  |  " + GetVassalStateLabel(100 - selectedLoyalty) +
+                "  |  " + selectedPolicy;
+        }
+
+        private static string GetVassalStateLabel(int discontent)
+        {
+            switch (PrototypeVassalRules.GetVassalState(discontent))
+            {
+                case PrototypeVassalState.Restless: return "RESTLESS";
+                case PrototypeVassalState.Disloyal: return "DISLOYAL";
+                case PrototypeVassalState.Rebellion: return "REBELLION";
+                default: return "LOYAL";
+            }
+        }
+
         private void DrawCampaignCommandPanel(float width)
         {
             float panelWidth = Mathf.Min(350f, width - 32f);
@@ -419,11 +465,12 @@ namespace Eldoria.WorldPrototype
                     atWar ? "AT WAR" : "Independent / Foreign"),
                 bodyStyle);
 
-            GUI.Label(new Rect(left + 12f, top + 78f, panelWidth - 24f, 42f),
+            GUI.Label(new Rect(left + 12f, top + 78f, panelWidth - 24f, 58f),
                 "REALM WAR  " + world.GetPlayerWarSummary() +
-                "\nFRONT QUEUE  " + world.GetFactionWarQueueSummary("PLAYER"),
+                "\nFRONT QUEUE  " + world.GetFactionWarQueueSummary("PLAYER") +
+                "\n" + GetPlayerRealmVassalSummary(hierarchy, player, target),
                 bodyStyle);
-            GUI.Label(new Rect(left + 12f, top + 122f, panelWidth - 24f, 58f),
+            GUI.Label(new Rect(left + 12f, top + 138f, panelWidth - 24f, 42f),
                 world.GetSelectedFrontlineSummary(), bodyStyle);
 
             float gap = 6f;
