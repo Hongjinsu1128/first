@@ -111,6 +111,16 @@ namespace Eldoria.WorldPrototype
             return "plains";
         }
 
+        public string GetCampaignTileCombatTerrain(int tileX, int tileZ)
+        {
+            if (territoryWorld == null || territoryWorld.GetTile(tileX, tileZ) == null)
+                return "plains";
+            Vector3 tileCenter = new Vector3(
+                (tileX + 0.5f) * Mathf.Max(0.2f, cellSize), 0f,
+                (tileZ + 0.5f) * Mathf.Max(0.2f, cellSize));
+            return GetCombatTerrainAt(tileCenter);
+        }
+
         // Simplified prevailing-wind rainfall: moist air enters from the west,
         // rises on the windward mountain slope, then dries behind the ridge.
         private float MoistureAt(float x, float z)
