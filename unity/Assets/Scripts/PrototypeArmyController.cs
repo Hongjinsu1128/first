@@ -711,9 +711,6 @@ namespace Eldoria.WorldPrototype
             int enemyStrength = enemyFieldStrength + garrisonStrength;
             int siegeEngines = Mathf.Max(0, playerForce.ram) +
                 Mathf.Max(0, playerForce.catapult);
-            string readiness = friendlyStrength >= enemyStrength
-                ? "FIELD POWER FAVORS US"
-                : "DEFENDER HAS THE NUMERICAL EDGE";
             string siegeReadiness = tile.wallLevel >= 4 && siegeEngines == 0
                 ? "HEAVY WALLS: NO SIEGE ENGINES"
                 : "SIEGE ENGINES " + siegeEngines;
@@ -731,6 +728,9 @@ namespace Eldoria.WorldPrototype
             PrototypeCombatResult forecast = PrototypeCombatRules.Resolve(
                 combatOrder, playerForce, defenderForce, tile.wallLevel,
                 tile.buildingLevel, tile.loyalty, terrain, garrisonStrength > 0);
+            string readiness = forecast.winner == "attacker"
+                ? "FORECAST FAVORS ATTACKER"
+                : forecast.winner == "defender" ? "FORECAST FAVORS DEFENDER" : "FORECAST EVEN";
             string captureForecast = forecast.captured
                 ? "CAPTURE CONDITIONS MET"
                 : combatOrder == "assault" ? "CAPTURE NOT CONFIRMED" : "NO CAPTURE ATTEMPT";
