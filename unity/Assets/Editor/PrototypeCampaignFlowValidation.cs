@@ -87,6 +87,10 @@ namespace Eldoria.Editor
                 wars, playerForce.Total, diplomacy);
             Check(aiResults != null && aiResults.Count > 0 && territory.turn == 1,
                 "The campaign advances an hourly AI decision after player frontier and recruitment orders");
+            // Match the production campaign loop's post-politics army reconciliation
+            // before taking a save snapshot.
+            armies.ReconcilePoliticalOrders(hierarchy, wars, territory.turn);
+            armies.ReconcilePositions(territory, hierarchy);
 
             var save = new PrototypeWorldSaveData
             {
@@ -160,25 +164,33 @@ namespace Eldoria.Editor
                 ", roster=" + (loaded != null ? loaded.playerSpearman + "/" +
                     loaded.playerArcher + "/" + loaded.playerCavalry + "/" +
                     loaded.playerRam + "/" + loaded.playerCatapult : "null"));
-            Check(factionsRestored && territoryRestored && aiRestored &&
-                warsRestored && diplomacyRestored && armiesRestored &&
-                restoredTerritory.turn == territory.turn &&
-                restoredTerritory.CountOwnedTiles("PLAYER") == territory.CountOwnedTiles("PLAYER") &&
-                restoredAi.Nations.Count == ai.Nations.Count &&
-                restoredArmies.Armies.Count == armies.Armies.Count &&
-                loaded.campaignEndgame != null &&
-                loaded.campaignEndgame.outcome == PrototypeCampaignOutcome.InProgress &&
-                loaded.wood == treasury.wood && loaded.stone == treasury.stone &&
+            Check(factionsRestored, "Campaign JSON restores the sovereign hierarchy");
+            Check(territoryRestored, "Campaign JSON restores the complete connected territory map");
+            Check(aiRestored, "Campaign JSON restores every AI economy and strategic state");
+            Check(warsRestored && diplomacyRestored, "Campaign JSON restores war and diplomatic ledgers");
+            Check(armiesRestored, "Campaign JSON restores all active realm field-army records");
+            Check(loaded != null && restoredTerritory.turn == territory.turn &&
+                restoredTerritory.CountOwnedTiles("PLAYER") == territory.CountOwnedTiles("PLAYER"),
+                "Campaign JSON preserves turn and player territorial holdings");
+            Check(loaded != null && restoredAi.Nations.Count == ai.Nations.Count &&
+                restoredArmies.Armies.Count == armies.Armies.Count,
+                "Campaign JSON preserves AI and campaign-army roster sizes");
+            Check(loaded != null && loaded.campaignEndgame != null &&
+                loaded.campaignEndgame.outcome == PrototypeCampaignOutcome.InProgress,
+                "Campaign JSON preserves the active endgame state");
+            Check(loaded != null && loaded.wood == treasury.wood && loaded.stone == treasury.stone &&
                 loaded.iron == treasury.iron && loaded.food == treasury.food &&
                 loaded.gold == treasury.gold &&
-                Mathf.Abs(loaded.fractionalFoodUpkeep - 0.25f) < 0.001f &&
-                loaded.hasArmyState && loaded.armyPosition == new Vector3(12.5f, 0.16f, 18.5f) &&
+                Mathf.Abs(loaded.fractionalFoodUpkeep - 0.25f) < 0.001f,
+                "Campaign JSON preserves resource stocks and fractional economy carry");
+            Check(loaded != null && loaded.hasArmyState &&
+                loaded.armyPosition == new Vector3(12.5f, 0.16f, 18.5f) &&
                 loaded.playerSpearman == playerForce.spearman &&
                 loaded.playerArcher == playerForce.archer &&
                 loaded.playerCavalry == playerForce.cavalry &&
                 loaded.playerRam == playerForce.ram &&
                 loaded.playerCatapult == playerForce.catapult,
-                "Serialized campaign state restores treasury, field army, holdings, AI, politics, and endgame");
+                "Campaign JSON preserves player field-army deployment and all troop types");
         }
 
         private static void Check(bool condition, string label)
