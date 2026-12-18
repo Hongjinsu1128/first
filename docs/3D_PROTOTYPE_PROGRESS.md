@@ -2522,3 +2522,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - AI economic investment chronicle text now identifies the exact settlement receiving the facility, making its regional development choices observable during play.
 - Added territory validation probes proving that a matching specialist settlement wins over a more mature non-specialist settlement, and that maturity decides the site when specialization is equal.
 - Facility costs, production rates, construction duration, player command behavior, and save schema are unchanged. Static source checks only; Unity compile and validation menu checks remain pending.
+
+
+## 2026-12-18 — Route AI frontier fortification through shared campaign commands
+
+- AI defensive wall and military-works upgrades now execute through the same campaign command boundary used by player-facing campaign actions. Canonical mutable balance settings determine all four resource costs; the AI treasury is charged only after a successful upgrade.
+- Defense-site selection now requires an actually hostile-adjacent settlement, then prioritizes exposed edges, capital importance, settlement maturity, and lower existing fortification levels. AI sovereigns can invest in threatened frontier walls and defensive works during stable economic administration when reserves remain healthy; wartime recovery continues to prioritize rebuilding the mobile army before static defense.
+- Added Editor regression coverage for successful shared wall-upgrade execution, exact treasury deduction behavior, and rejection of defensive spending when no settlement borders a hostile realm. No war/diplomacy rules or save fields changed.
+- Static source checks only; Unity compilation, AI Nation Administration Checks, Territory Expansion Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
