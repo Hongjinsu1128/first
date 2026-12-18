@@ -159,6 +159,23 @@ namespace Eldoria
             return true;
         }
 
+        public string RecordIndependence(string formerOverlordId, string independentFactionId,
+            int currentTurn)
+        {
+            if (string.IsNullOrEmpty(formerOverlordId) ||
+                string.IsNullOrEmpty(independentFactionId) ||
+                formerOverlordId == independentFactionId)
+                return "Invalid signatories for an independence relation.";
+
+            int safeTurn = Math.Max(0, currentTurn);
+            PrototypeDiplomacyRelation relation = GetOrCreate(
+                formerOverlordId, independentFactionId);
+            relation.relationScore = Clamp(relation.relationScore + 10, -100, 100);
+            relation.lastInteractionTurn = safeTurn;
+            return independentFactionId + " established independent relations with " +
+                formerOverlordId + " (relations " + relation.relationScore + ").";
+        }
+
         public bool BreakTreaty(string factionA, string factionB, int currentTurn, out string reason)
         {
             PrototypeDiplomacyRelation relation = FindRelation(factionA, factionB);
