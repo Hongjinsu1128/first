@@ -2062,15 +2062,15 @@ namespace Eldoria
 
             PrototypeResourceBundle production = GetHourlyProduction(factionId);
             long foodNeed = Math.Max(0L, 12L + Math.Max(0L, (long)foodUpkeep) - production.food) * 4L +
-                Math.Max(0L, 180L - treasury.food) / 20L;
+                Math.Max(0L, 220L - treasury.food) / 10L;
             long woodNeed = Math.Max(0L, 8L - production.wood) * 4L +
-                Math.Max(0L, 120L - treasury.wood) / 20L;
+                Math.Max(0L, 150L - treasury.wood) / 10L;
             long stoneNeed = Math.Max(0L, 5L - production.stone) * 4L +
-                Math.Max(0L, 100L - treasury.stone) / 20L;
+                Math.Max(0L, 120L - treasury.stone) / 10L;
             long ironNeed = Math.Max(0L, 5L - production.iron) * 4L +
-                Math.Max(0L, 100L - treasury.iron) / 20L;
+                Math.Max(0L, 90L - treasury.iron) / 10L;
             long goldNeed = Math.Max(0L, 8L - production.gold) * 4L +
-                Math.Max(0L, 120L - treasury.gold) / 20L;
+                Math.Max(0L, 150L - treasury.gold) / 10L;
 
             int bestFacility = -1;
             long bestScore = 0;
