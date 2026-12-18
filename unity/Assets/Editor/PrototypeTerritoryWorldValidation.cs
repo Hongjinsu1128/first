@@ -123,6 +123,45 @@ namespace Eldoria.Editor
                 world.GetFactionBestEconomicFacilityType("UNKNOWN", economicFacilityTreasury, 0) == -1 &&
                 world.GetFactionBestEconomicFacilityType("PLAYER", null, 0) == -1,
                 "Economic facility planning selects an affordable owned settlement site and rejects invalid inputs");
+            var specialistPlanningWorld = new PrototypeTerritoryWorld();
+            bool specialistPlanningGenerated = specialistPlanningWorld.Generate(
+                width, height, seed, ids, land, terrain);
+            PrototypeTerritoryTile specialistCapital = specialistPlanningGenerated
+                ? FindCapital(specialistPlanningWorld, "PLAYER") : null;
+            PrototypeTerritoryTile specialistTown = specialistPlanningGenerated
+                ? FindSettlement(specialistPlanningWorld, "TOWN_PLAYER") : null;
+            if (specialistCapital != null && specialistTown != null)
+            {
+                specialistCapital.settlementSpecialization = 1;
+                specialistCapital.farmLevel = 1;
+                specialistCapital.settlementTier = 4;
+                specialistCapital.settlementPopulation = 15000;
+                specialistCapital.settlementProsperity = 95;
+                specialistCapital.settlementDevelopmentLevel = 5;
+                specialistTown.settlementSpecialization = 0;
+                specialistTown.farmLevel = 1;
+                specialistTown.settlementTier = 2;
+                specialistTown.settlementPopulation = 2500;
+                specialistTown.settlementProsperity = 65;
+                specialistTown.settlementDevelopmentLevel = 3;
+            }
+            PrototypeTerritoryTile specializedFarmSite;
+            bool specializationWins = specialistPlanningGenerated &&
+                specialistPlanningWorld.TryFindFacilityConstructionSite(
+                    "PLAYER", 0, out specializedFarmSite) &&
+                specializedFarmSite == specialistTown;
+            if (specialistCapital != null && specialistTown != null)
+            {
+                specialistCapital.settlementSpecialization = 0;
+                specialistTown.settlementSpecialization = 0;
+            }
+            PrototypeTerritoryTile matureFarmSite;
+            bool maturityWins = specialistPlanningGenerated &&
+                specialistPlanningWorld.TryFindFacilityConstructionSite(
+                    "PLAYER", 0, out matureFarmSite) &&
+                matureFarmSite == specialistCapital;
+            Check(specializationWins && maturityWins,
+                "Facility site planning prioritizes matching regional specialization, then mature population, prosperity, and development");
             PrototypeTerritoryTile queuedEconomicSite;
             bool economicSiteAvailable = world.TryFindFacilityConstructionSite(
                 "PLAYER", economicFacilityChoice, out queuedEconomicSite);
