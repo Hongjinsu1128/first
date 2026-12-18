@@ -364,7 +364,7 @@ namespace Eldoria.WorldPrototype
             for (int i = 0; i < KoreanTextPairs.GetLength(0); i++)
                 localized = localized.Replace(KoreanTextPairs[i, 0], KoreanTextPairs[i, 1]);
 
-            localized = Regex.Replace(localized, @"\\bAI_(\\d+)\\b", "세력 $1");
+            localized = Regex.Replace(localized, @"\bAI_(\d+)\b", "세력 $1");
             localized = localized.Replace("Farm", "농장")
                 .Replace("Lumberyard", "벌목장").Replace("Quarry", "채석장")
                 .Replace("Mine", "광산").Replace("Market", "시장")
