@@ -2767,3 +2767,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The campaign-army Editor regression fixture now deliberately restores before assigning its terrain collider, verifies that the order survives an intervening save, then rebuilds the route after terrain becomes available and checks repeated save/load for destination and vertical-height drift.
 - The player Overview now displays a live victory path: current ruler rank, all five exact King-rank requirements, settled climate-zone coverage, remaining rival realms/field armies, and the next unmet objective. King-rank thresholds are now shared constants used by both rank calculation and the UI, with golden checks proving each threshold is individually required. The displayed conditions mirror the existing endgame resolver; no victory, war, vassal, cost, or save rules were changed.
 - Static source review and delimiter checks only. Unity compilation, the deferred-route Editor fixture, Campaign Flow Checks, and a complete in-game player campaign remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-19 — Korean player-facing HUD and onboarding guide
+
+- Localized the player campaign HUD: domestic/world-map navigation, save/load, time controls, diagnostics, chronicle, settlement management, construction queues, garrison recruitment, diplomacy, war, vassalage, army commands, and campaign outcome text.
+- Replaced facility names and resource-cost abbreviations with Korean terms; resource cards now explicitly show Korean resource names and hourly production. The food card retains both production and upkeep values.
+- Added runtime OS-font fallback prioritizing Malgun Gothic / 맑은 고딕 so Korean glyphs can render in IMGUI on Windows.
+- Added a persistent, scrollable first-player guide in the previously unused left HUD column. It explains the actual domestic, expansion, recruitment, army movement, diplomacy, war, victory-objective, and keyboard-shortcut flow. The panel is included in HUD pointer hit-testing so clicks on the guide do not leak through to map selection.
+- Added Korean faction ID presentation (AI_### becomes 세력 ###), ruler ranks, endgame outcomes, common action receipts, and command failure explanations.
+- No campaign rules, costs, diplomacy outcomes, AI behavior, or save data were changed. Static source checks only; Unity compile, visual layout review at multiple resolutions, and a Korean glyph/rendering check remain pending in Unity 6000.6.12f1.
