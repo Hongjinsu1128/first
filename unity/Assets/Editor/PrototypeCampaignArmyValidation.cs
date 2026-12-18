@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using Eldoria.WorldPrototype;
 using UnityEditor;
 using UnityEngine;
@@ -51,6 +52,50 @@ namespace Eldoria.Editor
                 "Player field-army roster and deployment position survive save-data capture and restore");
             Object.DestroyImmediate(armySaveProbe);
             Object.DestroyImmediate(armyRestoreProbe);
+
+            // Rebuild an in-flight march from the same save DTO used by the real
+            // campaign loader. A flat collider keeps this deterministic in Edit Mode.
+            var routeTerrain = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            routeTerrain.name = "Eldoria Army Route Validation Terrain";
+            routeTerrain.transform.position = new Vector3(0f, 1f, 0f);
+            var routeRestoreProbe = new GameObject("Eldoria Army Route Restore Validation");
+            try
+            {
+                PrototypeArmyController routeRestoreController =
+                    routeRestoreProbe.AddComponent<PrototypeArmyController>();
+                routeRestoreProbe.transform.position = new Vector3(0f, 1.16f, 0f);
+                FieldInfo terrainField = typeof(PrototypeArmyController).GetField(
+                    "terrainCollider", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (terrainField != null)
+                    terrainField.SetValue(routeRestoreController, routeTerrain.GetComponent<Collider>());
+                var inFlightSave = new PrototypeWorldSaveData
+                {
+                    hasArmyState = true,
+                    armyPosition = routeRestoreProbe.transform.position,
+                    hasArmyDestination = true,
+                    armyDestination = new Vector3(3f, 1f, 3f),
+                    hasPendingCampaignAttack = true,
+                    pendingCampaignAttackX = 7,
+                    pendingCampaignAttackZ = 9,
+                    playerSpearman = 20,
+                    selectedCommand = "assault"
+                };
+                routeRestoreController.ReadSaveData(inFlightSave);
+                var resumedMarchSave = new PrototypeWorldSaveData();
+                routeRestoreController.WriteSaveData(resumedMarchSave);
+                Check(terrainField != null && resumedMarchSave.hasArmyDestination &&
+                    resumedMarchSave.hasPendingCampaignAttack &&
+                    resumedMarchSave.pendingCampaignAttackX == 7 &&
+                    resumedMarchSave.pendingCampaignAttackZ == 9 &&
+                    Mathf.Abs(resumedMarchSave.armyDestination.x - 3f) < 0.01f &&
+                    Mathf.Abs(resumedMarchSave.armyDestination.z - 3f) < 0.01f,
+                    "An in-flight frontier attack route and its target survive save, restore, and recapture");
+            }
+            finally
+            {
+                Object.DestroyImmediate(routeRestoreProbe);
+                Object.DestroyImmediate(routeTerrain);
+            }
 
             var realmHierarchy = new PrototypeFactionHierarchy();
             realmHierarchy.CreateStartingFactions(45);
