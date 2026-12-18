@@ -70,9 +70,17 @@ namespace Eldoria.Editor
                     session.PlayerEconomy.Iron == 65 && session.PlayerEconomy.Food == 1200 &&
                     session.PlayerEconomy.Gold == 175,
                     "Serialized stock initialization cannot overwrite an active session economy");
-                session.PlayerEconomy.Gold -= 25;
-                Check(session.PlayerEconomy.Gold == 150,
-                    "Live resource stock mutations are held by the shared session");
+                var treasurySnapshot = new PrototypeResourceBundle
+                {
+                    wood = session.PlayerEconomy.Wood,
+                    stone = session.PlayerEconomy.Stone,
+                    iron = session.PlayerEconomy.Iron,
+                    food = session.PlayerEconomy.Food,
+                    gold = session.PlayerEconomy.Gold
+                };
+                treasurySnapshot.gold -= 25;
+                Check(session.PlayerEconomy.Gold == 150 && treasurySnapshot.Gold == 125,
+                    "Command treasury snapshots cannot mutate live session stocks before successful execution");
 
                 session.PlayerEconomy.FractionalProduction[0] = 0.75f;
                 session.PlayerEconomy.FractionalProduction[3] = 0.5f;
