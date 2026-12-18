@@ -1,6 +1,13 @@
-## 2026-12-18 — Validate all shared facility construction commands
+## 2026-12-18 — Balance AI frontier expansion against defensive investment
 
-- Expanded AI Nation Administration regression coverage across both PLAYER and AI_001 for all six canonical facility types: farm, lumberyard, quarry, mine, market, and pasture.
+## 2026-12-18 — Balance AI frontier expansion against defensive investment
+
+- Added a shared territory query that detects settlements exposed to foreign borders, below the minimum frontier fortification threshold, and eligible for at least one defense tier at the current treasury. Costs are read from the canonical defense-upgrade rules; the query never reserves or spends resources.
+- In peacetime, an AI realm with an adequate field force now switches from optional expansion/prestige investment to the existing shared defense command when an exposed under-fortified settlement can actually be upgraded. It fortifies first, then resumes its ordinary goal on later hours. Active-war and post-war recovery priorities are unchanged.
+- Safe realms and realms without sufficient materials do not receive the defense override, so they can continue their normal expansion/economic plan. Added Editor regressions for exposed/affordable, safe, and unaffordable scenarios. No save fields, war/diplomacy rules, or construction prices changed.
+- Static source checks only; Unity compilation, AI Nation Administration Checks, Territory Expansion Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+ed AI Nation Administration regression coverage across both PLAYER and AI_001 for all six canonical facility types: farm, lumberyard, quarry, mine, market, and pasture.
 - Each actor submits the same `EnqueueFacilityConstruction` command, pays the current centralized balance terms exactly once, completes the configured work duration, and receives the ownership-scoped completion event with the expected facility level increase.
 - Existing AI priorities, player construction UI, balance settings, and save schema remain unchanged. Static source checks only; Unity compilation and editor validation remain pending.
 
