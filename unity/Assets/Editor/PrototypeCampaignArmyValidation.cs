@@ -96,8 +96,8 @@ namespace Eldoria.Editor
                     "routeIndex", BindingFlags.Instance | BindingFlags.NonPublic);
                 Debug.Log("ELDORIA ARMY ROUTE RESTORE DIAGNOSTIC: terrain=" +
                     (terrainField != null && terrainField.GetValue(routeRestoreController) != null) +
-                    ", destination=" + (destinationField != null && destinationField.GetValue(routeRestoreController)) +
-                    ", pending=" + (pendingField != null && pendingField.GetValue(routeRestoreController)) +
+                    ", destination=" + (destinationField != null && (bool)destinationField.GetValue(routeRestoreController)) +
+                    ", pending=" + (pendingField != null && (bool)pendingField.GetValue(routeRestoreController)) +
                     ", routeCount=" + (routeField != null && routeField.GetValue(routeRestoreController) is List<Vector3>
                         ? ((List<Vector3>)routeField.GetValue(routeRestoreController)).Count : -1) +
                     ", routeIndex=" + (routeIndexField != null ? routeIndexField.GetValue(routeRestoreController) : null) +
