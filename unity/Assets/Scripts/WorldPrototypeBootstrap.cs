@@ -58,12 +58,12 @@ namespace Eldoria.WorldPrototype
         private int selectedTerritoryX
         {
             get { return gameSession != null ? gameSession.Selection.TileX : fallbackSelectedTerritoryX; }
-            set { if (gameSession != null) gameSession.Selection.SelectTile(value, selectedTerritoryZ, selectedTerritorySummary); else fallbackSelectedTerritoryX = value; }
+            set { if (gameSession != null) gameSession.Selection.SetCoordinates(value, selectedTerritoryZ); else fallbackSelectedTerritoryX = value; }
         }
         private int selectedTerritoryZ
         {
             get { return gameSession != null ? gameSession.Selection.TileZ : fallbackSelectedTerritoryZ; }
-            set { if (gameSession != null) gameSession.Selection.SelectTile(selectedTerritoryX, value, selectedTerritorySummary); else fallbackSelectedTerritoryZ = value; }
+            set { if (gameSession != null) gameSession.Selection.SetCoordinates(selectedTerritoryX, value); else fallbackSelectedTerritoryZ = value; }
         }
         private string selectedTerritorySummary
         {
@@ -71,7 +71,7 @@ namespace Eldoria.WorldPrototype
             set
             {
                 if (gameSession != null && selectedTerritoryX >= 0 && selectedTerritoryZ >= 0)
-                    gameSession.Selection.SelectTile(selectedTerritoryX, selectedTerritoryZ, value);
+                    gameSession.Selection.SetSummary(value);
                 else fallbackSelectedTerritorySummary = value;
             }
         }
@@ -1661,6 +1661,11 @@ namespace Eldoria.WorldPrototype
         {
             return warSystem != null && factionHierarchy != null &&
                 warSystem.AddRealmWarScore(factionHierarchy, sideId, opponentId, scoreDelta);
+        }
+
+        public int GetCurrentCampaignTurn()
+        {
+            return territoryWorld == null ? 0 : territoryWorld.turn;
         }
 
         public bool IsCampaignRunning()
