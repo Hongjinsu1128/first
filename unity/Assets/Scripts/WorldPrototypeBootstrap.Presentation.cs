@@ -972,6 +972,43 @@ namespace Eldoria.WorldPrototype
             }
         }
 
+        public string GetSelectedConstructionQueueSummary()
+        {
+            if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0)
+                return "CONSTRUCTION QUEUE  |  Select a settlement.";
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
+            if (tile == null || tile.ownerFactionId != "PLAYER" || string.IsNullOrEmpty(tile.settlementId))
+                return "CONSTRUCTION QUEUE  |  Available at player-owned settlements.";
+            int queueCount = territoryWorld.GetSettlementConstructionQueueCount(
+                "PLAYER", selectedTerritoryX, selectedTerritoryZ);
+            int totalHours = territoryWorld.GetSettlementConstructionWorkHoursRemaining(
+                "PLAYER", selectedTerritoryX, selectedTerritoryZ);
+            if (queueCount == 0 || tile.constructionQueue == null)
+                return "CONSTRUCTION QUEUE  |  No active orders.";
+
+            string summary = "CONSTRUCTION QUEUE  |  " + queueCount + " order(s), " +
+                totalHours + "h remaining";
+            int displayed = 0;
+            for (int i = 0; i < tile.constructionQueue.Count && displayed < 3; i++)
+            {
+                PrototypeSettlementConstructionOrder order = tile.constructionQueue[i];
+                if (order == null) continue;
+                string facilityName = order.facilityType == 0 ? "Farm" :
+                    order.facilityType == 1 ? "Lumberyard" :
+                    order.facilityType == 2 ? "Quarry" :
+                    order.facilityType == 3 ? "Mine" :
+                    order.facilityType == 4 ? "Market" :
+                    order.facilityType == 5 ? "Pasture" : "Unknown facility";
+                summary += "\n" + (displayed == 0 ? "In progress: " : "Next: ") +
+                    facilityName + " Lv." + order.targetLevel + " — " +
+                    System.Math.Max(0, order.remainingWorkHours) + "h";
+                displayed++;
+            }
+            if (queueCount > displayed)
+                summary += "\n… " + (queueCount - displayed) + " more order(s)";
+            return summary;
+        }
+
         public string GetSelectedTerritoryFactionId()
         {
             if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0) return string.Empty;
