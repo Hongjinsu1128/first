@@ -1477,6 +1477,7 @@ namespace Eldoria
                 int level = upgradeWalls ? tile.wallLevel : tile.buildingLevel;
                 if (level >= 10) continue;
                 int exposedEdges = CountHostileAdjacentEdges(tile, factionId);
+                if (exposedEdges <= 0) continue;
                 int score = exposedEdges * 80 + (tile.isCapital ? 60 : 0) +
                     tile.settlementTier * 12 + tile.settlementProsperity / 5 - level * 18;
                 if (score > bestScore) { bestScore = score; upgraded = tile; }
