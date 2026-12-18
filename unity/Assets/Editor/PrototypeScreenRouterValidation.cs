@@ -45,6 +45,21 @@ namespace Eldoria.Editor
                 router.ShowWorldMap();
                 Check(changeEvents == 2,
                     "Unsubscribed screen listeners receive no further events");
+
+                PrototypeGameSession session = host.AddComponent<PrototypeGameSession>();
+                session.Selection.SelectTile(12, 8, "Shared selected settlement");
+                router.ShowDomestic();
+                router.ShowWorldMap();
+                Check(session.Selection.HasTile && session.Selection.TileX == 12 &&
+                    session.Selection.TileZ == 8 &&
+                    session.Selection.Summary == "Shared selected settlement",
+                    "Shared campaign selection survives switching between independent screens");
+                Check(session.Screens == router,
+                    "Campaign screens resolve the same router through their shared game session");
+                session.Selection.Clear();
+                Check(!session.Selection.HasTile && session.Selection.TileX == -1 &&
+                    session.Selection.TileZ == -1,
+                    "Selection state can be cleared without altering campaign world state");
             }
             finally
             {
