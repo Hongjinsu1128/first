@@ -207,7 +207,8 @@ namespace Eldoria.WorldPrototype
                 pendingSavedRouteAttack = save.hasPendingCampaignAttack;
                 pendingSavedRouteTargetX = save.pendingCampaignAttackX;
                 pendingSavedRouteTargetZ = save.pendingCampaignAttackZ;
-                if (terrainCollider == null) FindTerrain();
+                // Defer even when a collider is already discoverable: world generation
+                // and ownership restoration must finish before the route is rebuilt.
                 if (!TryResumePendingSavedRouteRestore())
                     status = pendingSavedRouteRestore
                         ? "Saved army order is waiting for the world terrain to finish loading."
