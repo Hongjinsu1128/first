@@ -885,13 +885,19 @@ namespace Eldoria
                     if (prioritizeFrontierDefense)
                     {
                         PrototypeTerritoryTile priorityDefenseSite;
-                        if (TryUpgradeNationDefenseThroughSharedRules(n, territoryWorld, true,
-                            out priorityDefenseSite))
+                        bool affordableWallTier = territoryWorld != null &&
+                            territoryWorld.HasAffordableUnderdefendedFrontierSettlement(n.factionId,
+                                n.wood, n.stone, n.iron, n.gold, true);
+                        if (affordableWallTier && TryUpgradeNationDefenseThroughSharedRules(
+                            n, territoryWorld, true, out priorityDefenseSite))
                             return "Prioritized frontier security and fortified " +
                                 (priorityDefenseSite.isCapital ? "the capital" : "an exposed settlement") +
                                 " at " + priorityDefenseSite.x + ", " + priorityDefenseSite.z + ".";
-                        if (TryUpgradeNationDefenseThroughSharedRules(n, territoryWorld, false,
-                            out priorityDefenseSite))
+                        bool affordableWorksTier = territoryWorld != null &&
+                            territoryWorld.HasAffordableUnderdefendedFrontierSettlement(n.factionId,
+                                n.wood, n.stone, n.iron, n.gold, false);
+                        if (affordableWorksTier && TryUpgradeNationDefenseThroughSharedRules(
+                            n, territoryWorld, false, out priorityDefenseSite))
                             return "Prioritized frontier security and expanded defensive works at " +
                                 priorityDefenseSite.x + ", " + priorityDefenseSite.z + ".";
                     }
