@@ -23,7 +23,7 @@ namespace Eldoria
         public string unitType;
         public int facilityType;
         public int woodCost, stoneCost, ironCost, foodCost, goldCost;
-        public int settlementProjectCount;
+        public int settlementProjectCount;\n        // AI may target an economically preferred reachable region; player defaults preserve global deterministic selection.\n        public bool usePreferredFrontierRegion;\n        public int preferredFrontierRegionIndex;
         public int settlementX, settlementZ;
         public int constructionWorkHours;
     }
