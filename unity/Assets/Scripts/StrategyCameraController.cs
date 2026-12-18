@@ -16,10 +16,41 @@ namespace Eldoria.WorldPrototype
 
         private float yaw = 42f;
         private Vector3 lastMousePosition;
+        private Vector3 homePosition;
+        private bool hasHomePosition;
+
+        public void SetHomePosition(Vector3 worldPosition)
+        {
+            if (float.IsNaN(worldPosition.x) || float.IsNaN(worldPosition.y) ||
+                float.IsNaN(worldPosition.z) || float.IsInfinity(worldPosition.x) ||
+                float.IsInfinity(worldPosition.y) || float.IsInfinity(worldPosition.z))
+                return;
+
+            homePosition = worldPosition;
+            hasHomePosition = true;
+            if (target == null)
+            {
+                var pivot = new GameObject("Strategy Camera Target");
+                target = pivot.transform;
+            }
+            target.position = homePosition;
+        }
+
+        public void FocusHome()
+        {
+            if (!hasHomePosition) return;
+            if (target == null)
+            {
+                var pivot = new GameObject("Strategy Camera Target");
+                target = pivot.transform;
+            }
+            target.position = homePosition;
+        }
 
         private void LateUpdate()
         {
             if (target == null) return;
+            if (Input.GetKeyDown(KeyCode.H)) FocusHome();
 
             float dt = Time.unscaledDeltaTime;
             float move = panSpeed * Mathf.Max(0.35f, distance / 45f) * dt;
