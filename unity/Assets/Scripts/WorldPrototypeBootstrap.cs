@@ -34,6 +34,10 @@ namespace Eldoria.WorldPrototype
         private PrototypeCampaignEndgameState campaignEndgame = new PrototypeCampaignEndgameState();
         private Transform campaignArmyVisualRoot;
         private Transform campaignSettlementVisualRoot;
+        private readonly Dictionary<string, Transform> campaignFacilityVisuals =
+            new Dictionary<string, Transform>();
+        private Transform selectedFacilityHighlight;
+        private int selectedFacilityForPresentation = -1;
         private readonly List<Transform> campaignSettlementDetailRoots = new List<Transform>();
         [Header("Strategic map visual detail")]
         [Min(1f)] public float settlementDetailMaxOrthographicSize = 28f;
