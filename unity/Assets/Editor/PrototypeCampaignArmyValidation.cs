@@ -98,7 +98,8 @@ namespace Eldoria.Editor
                     ", routeCount=" + (routeField != null && routeField.GetValue(routeRestoreController) is List<Vector3>
                         ? ((List<Vector3>)routeField.GetValue(routeRestoreController)).Count : -1) +
                     ", routeIndex=" + (routeIndexField != null ? routeIndexField.GetValue(routeRestoreController) : null) +
-                    ", status=" + routeRestoreController.Status);
+                    ", status=" + typeof(PrototypeArmyController).GetField(
+                        "status", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(routeRestoreController));
                 routeRestoreController.WriteSaveData(resumedMarchSave);
                 Check(terrainField != null && resumedMarchSave.hasArmyDestination &&
                     resumedMarchSave.hasPendingCampaignAttack &&
