@@ -2758,3 +2758,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The realm command HUD now exposes both ordinary peace and the existing decisive-score border-transfer peace action while a player war is active; both paths still use the canonical war and diplomacy transitions.
 - Existing war rules remain authoritative: AI-vs-AI decisive settlements, exhaustion white peace, player-negotiated peace, eliminated-signatory cleanup, and postwar AI recovery are covered by the existing war/diplomacy validations.
 - Unity compilation and the full Editor validation suite still require execution in the Unity project; no Unity pass is claimed here.
+
+
+## 2026-12-19 — Player campaign finishability and deferred army-route restoration
+
+- Player field-army save restoration now queues an in-flight march or frontier attack until the generated world has completed setup. This avoids attempting A* route reconstruction against a missing or not-yet-final terrain collider during load.
+- The pending destination, attack flag, and target tile coordinates remain part of the next save snapshot even while route reconstruction is waiting, so an immediate save cannot erase the player's order.
+- The campaign-army Editor regression fixture now deliberately restores before assigning its terrain collider, verifies that the order survives an intervening save, then rebuilds the route after terrain becomes available and checks repeated save/load for destination and vertical-height drift.
+- The player Overview now displays a live victory path: current ruler rank, all five exact King-rank requirements, settled climate-zone coverage, remaining rival realms/field armies, and the next unmet objective. The displayed conditions mirror the existing endgame resolver; no victory, war, vassal, cost, or save rules were changed.
+- Static source review and delimiter checks only. Unity compilation, the deferred-route Editor fixture, Campaign Flow Checks, and a complete in-game player campaign remain pending in Unity 6000.6.12f1.
