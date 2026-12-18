@@ -2394,3 +2394,9 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Strengthened the final-capital collapse regression to verify the defeated faction's active war is concluded as an attacker victory, its historical record retains the exact elimination turn, the surviving opponent no longer sees that front as active, and the sovereign war queue reports no active war.
 - Cross-checked the endgame evaluator: eliminated factions are excluded from hostile-realm checks, while a non-eliminated landless faction with a surviving campaign army still blocks victory (covered by the existing Campaign Endgame validation). No victory conditions, war outcomes, political transitions, or save fields changed.
 - Static source review only. Unity Campaign Army Checks, Campaign Endgame Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-18 — Verify postwar vassal tribute and rebellion progression
+
+- Added an AI Nation regression that creates a defeated sovereign as a player vassal through the canonical postwar submission API, then advances the actual AI hourly simulation. It checks the generous 10% tribute against each resource's hourly production, confirms the vassal's discontent falls and loyalty rises, and verifies the campaign tick releases the vassal as sovereign when harsh terms push discontent to the rebellion threshold.
+- The production path remains unchanged: AI tribute is deducted through the existing resource-removal path and returned in the hourly result; the campaign loop credits that result to the player overlord. Rebellion continues to use the existing shared vassal rules and release transition. No balance values, save fields, or diplomacy/war rules changed.
+- Static source checks only. Unity compilation, AI Nation Administration Checks, Vassal Rule Golden Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
