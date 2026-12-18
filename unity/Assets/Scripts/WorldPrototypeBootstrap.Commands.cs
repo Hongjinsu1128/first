@@ -125,6 +125,7 @@ namespace Eldoria.WorldPrototype
                     var treasury = new PrototypeResourceBundle {
                         wood=woodStock, stone=stoneStock, iron=ironStock, food=foodStock, gold=goldStock
                     };
+                    bool reconstitutingDefeatedArmy = army.IsDefeated;
                     PrototypeForce force = army.GetForceSnapshot();
                     int oldSpearmen=force.spearman, oldArchers=force.archer, oldCavalry=force.cavalry;
                     int oldRams=force.ram, oldCatapults=force.catapult;
@@ -139,7 +140,14 @@ namespace Eldoria.WorldPrototype
                     foodStock=treasury.food; goldStock=treasury.gold;
                     army.AddPlayerUnits(force.spearman-oldSpearmen, force.archer-oldArchers,
                         force.cavalry-oldCavalry, force.ram-oldRams, force.catapult-oldCatapults);
-                    reason += " Recruits from " + rally.settlementId + " joined the field army without interrupting its orders.";
+                    if (reconstitutingDefeatedArmy)
+                    {
+                        Vector3 rallyPosition = GetNearestPlayerOwnedWorldPosition(army.transform.position);
+                        army.SetCampaignPosition(rallyPosition);
+                        reason += " Your field army was reconstituted at " + rally.settlementId + ".";
+                    }
+                    else
+                        reason += " Recruits from " + rally.settlementId + " joined the field army without interrupting its orders.";
                     RecordCampaignEvent("PLAYER recruited " + unitType + " at " + rally.settlementId + ".");
                     return true;
                 }
