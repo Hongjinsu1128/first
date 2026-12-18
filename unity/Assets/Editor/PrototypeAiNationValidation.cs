@@ -113,18 +113,32 @@ namespace Eldoria.Editor
                 if (tile != null && tile.isLand && string.IsNullOrEmpty(tile.ownerFactionId))
                     tile.ownerFactionId = "AI_002";
             }
-            Check(closedFrontierTerritory.GetFactionUnclaimedFrontierRegions("AI_001").Count == 0,
-                "Closed-frontier scenario has no immediately claimable land for AI_001");
+            Check(closedFrontierTerritory.GetFactionUnclaimedFrontierRegions("AI_003").Count == 0,
+                "Closed-frontier scenario has no immediately claimable land for AI_003");
             var closedFrontierAi = new PrototypeAiNationSimulation();
             closedFrontierAi.Initialize(hierarchy);
             closedFrontierTerritory.turn = 1;
             List<PrototypeAiTurnResult> closedFrontierTurns =
                 closedFrontierAi.AdvanceHour(closedFrontierTerritory, hierarchy, 1, 271828);
-            Check(closedFrontierTurns.Count > 0 &&
-                !closedFrontierTurns[0].territoryClaimed &&
-                closedFrontierAi.Nations[0].currentGoal == PrototypeAiStrategicGoal.ExpandHoldings &&
-                closedFrontierAi.Nations[0].nextExpansionTurn == 0 &&
-                closedFrontierAi.Nations[0].lastDecision !=
+            PrototypeAiNationState closedFrontierNation = null;
+            bool closedFrontierResultFound = false;
+            bool closedFrontierWasClaimed = false;
+            for (int i = 0; i < closedFrontierAi.Nations.Count; i++)
+                if (closedFrontierAi.Nations[i] != null &&
+                    closedFrontierAi.Nations[i].factionId == "AI_003")
+                    closedFrontierNation = closedFrontierAi.Nations[i];
+            for (int i = 0; i < closedFrontierTurns.Count; i++)
+                if (closedFrontierTurns[i].factionId == "AI_003")
+                {
+                    closedFrontierResultFound = true;
+                    closedFrontierWasClaimed = closedFrontierTurns[i].territoryClaimed;
+                    break;
+                }
+            Check(closedFrontierResultFound && closedFrontierNation != null &&
+                !closedFrontierWasClaimed &&
+                closedFrontierNation.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings &&
+                closedFrontierNation.nextExpansionTurn == 0 &&
+                closedFrontierNation.lastDecision !=
                     "No reachable unclaimed frontier; consolidating holdings.",
                 "AI skips empty-frontier cooldown and continues its settlement development decision");
 
@@ -136,7 +150,7 @@ namespace Eldoria.Editor
             reserveFrontierAi.Initialize(hierarchy);
             reserveFrontierAi.Nations[0].spearmen = 400;
             reserveFrontierAi.Nations[0].archers = 0;
-            reserveFrontierAi.Nations[0].food = 510;
+            reserveFrontierAi.Nations[0].food = 550;
             reserveFrontierTerritory.turn = 1;
             List<PrototypeAiTurnResult> reserveFrontierTurns =
                 reserveFrontierAi.AdvanceHour(reserveFrontierTerritory, hierarchy, 1, 271828);
