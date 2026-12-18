@@ -834,14 +834,40 @@ namespace Eldoria.WorldPrototype
 
         public bool TryCaptureCampaignTile(string factionId, int x, int z, out string message)
         {
-            message = "The campaign tile could not be captured.";
-            if (!IsCampaignRunning() || !IsPlayerAtWarWith(factionId) ||
-                territoryWorld == null || factionHierarchy == null ||
-                !IsPlayerBorderTile(factionId, x, z)) return false;
+            message = "Capture failed: campaign ownership rules rejected the transfer.";
+            if (!IsCampaignRunning())
+            {
+                message = "Capture unavailable: the campaign is not running.";
+                return false;
+            }
+            if (!IsPlayerAtWarWith(factionId))
+            {
+                message = "Capture unavailable: no active war exists with " + factionId + ".";
+                return false;
+            }
+            if (territoryWorld == null || factionHierarchy == null)
+            {
+                message = "Capture unavailable: territory or faction data is missing.";
+                return false;
+            }
+            if (!IsPlayerBorderTile(factionId, x, z))
+            {
+                message = "Capture blocked: the holding is not a connected hostile frontier.";
+                return false;
+            }
             PrototypeTerritoryTile tile = territoryWorld.GetTile(x, z);
-            if (tile == null) return false;
+            if (tile == null || !tile.isLand || tile.ownerFactionId != factionId)
+            {
+                message = "Capture blocked: the target tile is no longer owned by " + factionId + ".";
+                return false;
+            }
 
             List<string> recipients = GetPlayerRealmCaptureRecipients(factionId, x, z);
+            if (recipients == null || recipients.Count == 0)
+            {
+                message = "Capture blocked: no eligible player-realm recipient can receive this frontier.";
+                return false;
+            }
             string captureRecipientId = string.Empty;
             bool eliminated = false;
             bool captured = false;
@@ -858,7 +884,13 @@ namespace Eldoria.WorldPrototype
                 captureRecipientId = recipients[i];
                 break;
             }
-            if (!captured) return false;
+            if (!captured)
+            {
+                message = tile.isCapital
+                    ? "Capture blocked: capital succession rules did not permit the transfer."
+                    : "Capture blocked: connected-border ownership rules rejected the transfer.";
+                return false;
+            }
 
             if (eliminated)
                 FinalizeCampaignFactionElimination(factionId);
