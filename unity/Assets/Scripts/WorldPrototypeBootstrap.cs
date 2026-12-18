@@ -91,6 +91,8 @@ namespace Eldoria.WorldPrototype
             ApplyCampaignBalanceSettings();
             Generate();
             LoadPrototypeWorld();
+            if (GetComponent<PrototypeScreenRouter>() == null)
+                gameObject.AddComponent<PrototypeScreenRouter>();
             if (GetComponent<PrototypeSettlementHud>() == null)
                 gameObject.AddComponent<PrototypeSettlementHud>();
         }
