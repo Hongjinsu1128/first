@@ -175,6 +175,80 @@ namespace Eldoria.WorldPrototype
             if (selected == null) return;
             SelectCampaignTile(new Vector3((selected.x + 0.5f) * cellSize, 0f,
                 (selected.z + 0.5f) * cellSize));
+            FocusCameraOnPlayerCapital();
+        }
+
+        private void FocusCameraOnPlayerCapital()
+        {
+            if (territoryWorld == null || territoryWorld.tiles == null) return;
+            PrototypeTerritoryTile capital = null;
+            for (int i = 0; i < territoryWorld.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territoryWorld.tiles[i];
+                if (tile == null || !tile.isLand || tile.ownerFactionId != "PLAYER" ||
+                    !tile.isCapital) continue;
+                capital = tile;
+                break;
+            }
+            if (capital == null) return;
+            float x = (capital.x + 0.5f) * cellSize;
+            float z = (capital.z + 0.5f) * cellSize;
+            Vector3 home = new Vector3(x, HeightAt(x, z), z);
+            StrategyCameraController cameraController =
+                FindFirstObjectByType<StrategyCameraController>();
+            if (cameraController != null) cameraController.SetHomePosition(home);
+        }
+
+        public string GetPlayerCampaignStatusSummary()
+        {
+            if (territoryWorld == null) return "MY STATUS  /  TERRITORY UNAVAILABLE";
+            PrototypeTerritoryTile capital = null;
+            for (int i = 0; i < territoryWorld.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territoryWorld.tiles[i];
+                if (tile != null && tile.ownerFactionId == "PLAYER" && tile.isCapital)
+                {
+                    capital = tile;
+                    break;
+                }
+            }
+            int ownedTiles = territoryWorld.CountOwnedTiles("PLAYER");
+            PrototypeArmyController army = FindFirstObjectByType<PrototypeArmyController>();
+            int armyUnits = army == null || army.GetForceSnapshot() == null
+                ? 0 : army.GetForceSnapshot().Total;
+            string capitalText = capital == null ? "CAPITAL LOST" :
+                "CAPITAL (" + (capital.x + 1) + "," + (capital.z + 1) + ")";
+            return "MY STATUS  /  " + capitalText + "  |  LAND " + ownedTiles +
+                "  |  ARMY " + armyUnits;
+        }
+
+        public void GetCampaignFactionTerritoryCounts(string factionId,
+            out int land, out int settlements, out int capitals)
+        {
+            land = settlements = capitals = 0;
+            if (territoryWorld == null || string.IsNullOrEmpty(factionId)) return;
+            land = territoryWorld.CountOwnedTiles(factionId);
+            settlements = territoryWorld.CountOwnedSettlements(factionId);
+            if (territoryWorld.tiles == null) return;
+            for (int i = 0; i < territoryWorld.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territoryWorld.tiles[i];
+                if (tile != null && tile.ownerFactionId == factionId && tile.isCapital)
+                    capitals++;
+            }
+        }
+
+        public int GetCampaignOwnedLandCount()
+        {
+            if (territoryWorld == null || territoryWorld.tiles == null) return 0;
+            int owned = 0;
+            for (int i = 0; i < territoryWorld.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territoryWorld.tiles[i];
+                if (tile != null && tile.isLand && !string.IsNullOrEmpty(tile.ownerFactionId))
+                    owned++;
+            }
+            return owned;
         }
 
         private void ApplyCanonicalStartingResources()
@@ -2152,6 +2226,7 @@ namespace Eldoria.WorldPrototype
             if (garrison != null) garrison.ReadSaveData(save);
             BuildTerritoryBorders();
             UpdateCampaignArmyMarkers();
+            FocusCameraOnPlayerCapital();
             if (importedLegacyPlayerPrefs) SavePrototypeWorld();
             return true;
         }
