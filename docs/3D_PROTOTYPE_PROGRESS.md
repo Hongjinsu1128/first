@@ -2268,3 +2268,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Static source inspection only. Unity AI Nation Checks and All Campaign Check remain pending Editor execution.
 
 - Follow-up validation hardening: corrected the economy-recovery fixture to account for its field army's hourly food upkeep, and added a separate regression proving that post-war food shortage takes priority over army rebuilding. Unity Editor execution remains pending.
+
+## 2026-12-18 — Settlement construction queue progress in HUD
+
+- Added a live construction-queue summary to the selected player settlement panel. It shows the number of queued orders, total remaining campaign hours, the active order, and the next two orders with facility type, target level, and each order's remaining work hours. Additional orders are counted without flooding the HUD.
+- The display reads the existing persisted tile queue and ownership-scoped workload getters; it does not create a duplicate queue, reveal foreign settlement queues, alter construction timing, change resource charges, or modify save data. The settlement panel and pointer-blocking bounds were expanded together to keep map input from passing through the new UI area.
+- Extended Territory World validation to advance a two-order queue partially and verify the exact order sequence, target levels, per-order remaining work (12h and 29h), and reconciled 41h settlement/faction/region totals.
+- Queue cancellation was not added because the project has no established refund rule for already-paid construction costs. Static brace/parenthesis checks pass; Unity compilation, HUD layout review, Territory World checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
