@@ -1,3 +1,9 @@
+## 2026-12-18 — Validate all shared facility construction commands
+
+- Expanded AI Nation Administration regression coverage across both PLAYER and AI_001 for all six canonical facility types: farm, lumberyard, quarry, mine, market, and pasture.
+- Each actor submits the same `EnqueueFacilityConstruction` command, pays the current centralized balance terms exactly once, completes the configured work duration, and receives the ownership-scoped completion event with the expected facility level increase.
+- Existing AI priorities, player construction UI, balance settings, and save schema remain unchanged. Static source checks only; Unity compilation and editor validation remain pending.
+
 ## 2026-12-18 — Unify player and AI market completion rewards
 
 - Corrected a campaign parity gap: AI markets granted 20 prestige when their shared construction order completed, while player markets granted no prestige through the territory-backed queue.
