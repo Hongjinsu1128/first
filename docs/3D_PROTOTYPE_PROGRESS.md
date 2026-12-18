@@ -2687,3 +2687,9 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The briefing reuses the combat preview calculation already shown on map targeting: friendly field strength, enemy field-army and garrison strength, wall/defensive-works levels, loyalty, siege-engine readiness, and the selected battle order. Enemy holdings behind the active frontier are explicitly identified as not yet reachable for attack.
 - Added a read-only selected-territory coordinate accessor to the existing world presentation API. No combat resolution, movement, war rules, resource costs, save data, or AI behavior changed.
 - Static source inspection only; Unity compilation, Military panel visual inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-19 — Fix Unity compilation errors in settlement presentation
+
+- Renamed the compact-settlement merlon loop index to `merlonIndex` to avoid colliding with the enclosing settlement iteration variable.
+- Replaced the capital armory roof's out-of-scope `roof` local with the same explicit dark roof color used by the capital keep presentation.
+- No gameplay rules, resource costs, save data, or visual progression thresholds changed. Static source checks confirm both reported references are corrected and delimiters are balanced; Unity compilation and All Campaign Check still need to be run locally.
