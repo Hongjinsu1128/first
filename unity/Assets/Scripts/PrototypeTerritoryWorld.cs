@@ -1186,10 +1186,18 @@ namespace Eldoria
             return count;
         }
 
-        public bool TryEstablishSettlement(string factionId, int buildTurn, out PrototypeTerritoryTile established)
+        public bool TryEstablishSettlement(string factionId, int buildTurn,
+            out PrototypeTerritoryTile established)
+        {
+            return TryEstablishSettlement(factionId, buildTurn, -1, out established);
+        }
+
+        public bool TryEstablishSettlement(string factionId, int buildTurn,
+            int preferredRegionIndex, out PrototypeTerritoryTile established)
         {
             established = null;
-            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
+            if (preferredRegionIndex < -1 || preferredRegionIndex >= StrategicRegionCount ||
+                string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
                 factionIds == null || !factionIds.Contains(factionId) ||
                 tiles == null || tiles.Count != width * height) return false;
 
@@ -1199,7 +1207,8 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || !tile.isLand || tile.ownerFactionId != factionId ||
-                    tile.isCapital || !string.IsNullOrEmpty(tile.settlementId)) continue;
+                    tile.isCapital || !string.IsNullOrEmpty(tile.settlementId) ||
+                    (preferredRegionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != preferredRegionIndex)) continue;
                 int neighbors = CountOwnedCardinalNeighbors(tile.x, tile.z, factionId);
                 int terrainScore = tile.terrainClass == 0 ? 4 :
                     tile.terrainClass == 1 ? 3 : tile.terrainClass == 2 ? 1 : -2;
@@ -2170,6 +2179,54 @@ namespace Eldoria
                 population += PrototypeMathf.Max(0, tile.settlementPopulation);
             }
             return population > int.MaxValue ? int.MaxValue : (int)population;
+        }
+
+        /// <summary>
+        /// Selects a region for the next AI town by balancing unused owned land with
+        /// the population, prosperity, and development of its existing settlements.
+        /// A region needs enough holdings to support a new town without abandoning
+        /// the realm's existing settlement-to-land expansion threshold.
+        /// </summary>
+        public int GetFactionBestSettlementDevelopmentRegion(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || factionIds == null ||
+                !factionIds.Contains(factionId) || IsFactionEliminated(factionId) || tiles == null)
+                return -1;
+
+            int bestRegion = -1;
+            long bestScore = long.MinValue;
+            for (int regionIndex = 0; regionIndex < StrategicRegionCount; regionIndex++)
+            {
+                int ownedTiles = CountFactionOwnedLandTilesInRegion(factionId, regionIndex);
+                PrototypeFactionSettlementSummary summary =
+                    GetFactionSettlementSummary(factionId, regionIndex);
+                if (ownedTiles < summary.settlementCount + 2) continue;
+
+                int availableSites = 0;
+                for (int tileIndex = 0; tileIndex < tiles.Count; tileIndex++)
+                {
+                    PrototypeTerritoryTile tile = tiles[tileIndex];
+                    if (tile != null && tile.isLand && tile.ownerFactionId == factionId &&
+                        string.IsNullOrEmpty(tile.settlementId) &&
+                        GetRegionIndex(tile.x, tile.z) == regionIndex)
+                        availableSites++;
+                }
+                if (availableSites == 0) continue;
+
+                long populationMaturity = Math.Min(30000L, Math.Max(0, summary.totalPopulation)) / 100L;
+                long prosperityMaturity = (long)PrototypeMathf.Clamp(summary.averageProsperity, 0, 100) * 2L;
+                long developmentMaturity = (long)PrototypeMathf.Clamp(summary.averageDevelopmentLevel, 0, 5) * 30L;
+                long regionalCoverage = summary.settlementCount == 0 ? 500L : 0L;
+                long score = (long)ownedTiles * 40L + (long)availableSites * 20L +
+                    populationMaturity + prosperityMaturity + developmentMaturity +
+                    regionalCoverage - (long)summary.settlementCount * 150L;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestRegion = regionIndex;
+                }
+            }
+            return bestRegion;
         }
 
         private PrototypeSettlementOverview CreateSettlementOverview(string factionId,
