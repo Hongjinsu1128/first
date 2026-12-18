@@ -183,6 +183,9 @@ namespace Eldoria.WorldPrototype
                             (battle.playerArmyEngaged ? " / FIELD ARMY" : " / LOCAL GARRISON") +
                             " / GARRISON -" + battle.garrisonCasualties +
                             " (" + battle.garrisonSurvivors + " REMAIN)" +
+                            (battle.siegeWallDamage > 0 || battle.siegeBuildingDamage > 0
+                                ? " / WALL -" + battle.siegeWallDamage +
+                                    " / WORKS -" + battle.siegeBuildingDamage : string.Empty) +
                             (battle.territoryCaptured ? " / TILE LOST" : string.Empty);
                         if (battle.playerArmyEngaged)
                             playerArmy.ApplyCampaignBattleLoss(battle.defenderLoss, summary);
