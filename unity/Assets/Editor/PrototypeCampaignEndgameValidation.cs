@@ -49,6 +49,36 @@ namespace Eldoria.Editor
                 victoryState.endTurn == 240,
                 "King with all climate zones and no hostile realm achieves continental hegemony");
 
+            var survivingArmyHierarchy = new PrototypeFactionHierarchy();
+            survivingArmyHierarchy.CreateStartingFactions(45);
+            survivingArmyHierarchy.SetFactionProgress("PLAYER", 8, 2, 1200, 5, 2);
+            var survivingArmyTerritory = new PrototypeTerritoryWorld();
+            Check(survivingArmyTerritory.Generate(width, height, 66322, ids, land, terrain),
+                "Surviving-hostile-army endgame test world generates");
+            var survivingArmies = new PrototypeCampaignArmySystem();
+            survivingArmies.Initialize(survivingArmyHierarchy, survivingArmyTerritory);
+            for (int i = 0; i < survivingArmyTerritory.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = survivingArmyTerritory.tiles[i];
+                if (tile == null || tile.ownerFactionId == "PLAYER") continue;
+                tile.ownerFactionId = string.Empty;
+                tile.isCapital = false;
+                tile.settlementId = string.Empty;
+            }
+            Check(PlaceSettlement(survivingArmyTerritory, "PLAYER", 0) &&
+                PlaceSettlement(survivingArmyTerritory, "PLAYER", 1) &&
+                PlaceSettlement(survivingArmyTerritory, "PLAYER", 2) &&
+                PlaceSettlement(survivingArmyTerritory, "PLAYER", 3),
+                "Player meets all territorial climate requirements in surviving-army test");
+            PrototypeCampaignArmyState survivingArmy = survivingArmies.FindArmy(ids[1]);
+            if (survivingArmy != null) survivingArmy.order = PrototypeCampaignArmyOrder.Regroup;
+            var survivingArmyOutcome = new PrototypeCampaignEndgameState();
+            Check(survivingArmy != null &&
+                !PrototypeCampaignEndgameRules.Evaluate(survivingArmyTerritory,
+                    survivingArmyHierarchy, survivingArmies, survivingArmyOutcome, 241) &&
+                survivingArmyOutcome.outcome == PrototypeCampaignOutcome.InProgress,
+                "A landless hostile sovereign with a regrouping field army still prevents continental victory");
+
             var incomplete = new PrototypeCampaignEndgameState();
             var incompleteHierarchy = new PrototypeFactionHierarchy();
             incompleteHierarchy.CreateStartingFactions(45);
