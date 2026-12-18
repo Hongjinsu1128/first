@@ -2658,3 +2658,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Tightened the isolated food-recovery fixtures: the initial farm-order test separates farm investment from recurring army upkeep, while the follow-up production check reduces upkeep before asserting that one farm creates a positive reserve. The territory-backed crisis fixture now guarantees a real deficit independent of terrain yield by configuring upkeep above regional food output.
 - These are strategic-priority and regression-fixture corrections only. Shared command costs, food yields, unit upkeep, territory production, diplomacy, war, and save data are unchanged.
 - Static source checks only; Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-19 — Scale capital fortifications and military district visuals
+
+- The player's Hilltop Keep now reflects its existing saved wall level with stone coping on all four curtain walls, increasingly dense battlements, taller/thicker wall towers, and a reinforced gatehouse crown at higher tiers. The original perimeter walls remain the single base wall set; the upgrade visuals add details without duplicating the perimeter.
+- Existing defensive-works levels now add training dummies at higher tiers and a roofed armory from level seven, alongside the existing barracks and drill yard.
+- All visuals rebuild through the existing capital presentation refresh after a successful defense upgrade. No wall/works costs, level limits, defense strength, combat rules, save fields, or AI behavior changed.
+- Static source inspection only; Unity compilation, level-by-level visual inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
