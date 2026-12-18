@@ -1,3 +1,10 @@
+## 2026-12-18 — Reconstitute a defeated player field army through settlement recruitment
+
+- Player recruitment already accepted a zero-strength field army and charged the normal shared recruitment rules, but the new troops were left at the defeated army's old map position. If that position was hostile or remote, the recovery path could leave the rebuilt force stranded.
+- Recruitment now detects a defeated field army and rallies it to the nearest friendly settlement after the new units are added. Existing non-defeated recruitment keeps its current behavior and does not interrupt movement orders.
+- Added a recruitment validation fixture covering zero-strength recovery, restored unit strength, and relocation to the friendly rally position.
+- Static source checks only; Unity compilation, Editor Recruitment Rule Checks, and a live post-defeat recruitment playtest remain pending in Unity 6000.6.12f1.
+
 ## 2026-12-18 — Endgame requires hostile field-army defeat
 
 - Fixed the continental-victory gate: a hostile sovereign with no remaining holdings no longer counts as defeated while its campaign field-army record still exists. This applies to every army order, including regroup, defend, occupy, support, and march; victory now waits for the army to be removed by the existing defeat/elimination flow.
