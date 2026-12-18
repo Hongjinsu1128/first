@@ -2727,3 +2727,9 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The Military tab now reports the field army's current territory coordinates and owner, or its active march destination and destination owner.
 - Pending hostile-frontier orders are explicitly labeled as an attack march; ordinary movement is labeled as a march. The display reads the existing transform, route, and pending-attack state and does not alter movement, targeting, capture, or save behavior.
 - Static source checks only; Unity compilation, route-state UI inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-19 — Validate player field-army save and restore
+
+- Added a campaign-army regression check that captures the player field-army roster and deployment position into the existing PrototypeWorldSaveData, restores them into a fresh army controller, and compares all five unit types and the world position.
+- This exercises the existing save DTO and controller methods without adding or renaming serialized fields. It does not claim to cover active route restoration, which still requires a generated terrain scene and a Unity play-mode check.
+- Static source checks only; Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
