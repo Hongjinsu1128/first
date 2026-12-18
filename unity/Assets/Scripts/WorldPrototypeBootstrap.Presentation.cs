@@ -1268,10 +1268,10 @@ namespace Eldoria.WorldPrototype
                             new Vector3(wallThickness * 1.8f, 0.07f, wallLength), new Color(0.62f, 0.59f, 0.52f));
 
                         int merlonCount = 2 + defensiveLevel;
-                        for (int i = 0; i < merlonCount; i++)
+                        for (int merlonIndex = 0; merlonIndex < merlonCount; merlonIndex++)
                         {
                             float along = Mathf.Lerp(-wallLength * 0.42f, wallLength * 0.42f,
-                                (i + 0.5f) / merlonCount);
+                                (merlonIndex + 0.5f) / merlonCount);
                             float merlonHeight = 0.10f + defensiveLevel * 0.018f;
                             Vector3 merlonSize = new Vector3(0.09f, merlonHeight, wallThickness * 1.9f);
                             CreatePrimitive(detailsRoot, PrimitiveType.Cube, "North Stone Merlon",
@@ -2843,7 +2843,7 @@ namespace Eldoria.WorldPrototype
                         new Vector3(0.95f, 0.30f + worksLevel * 0.025f, 0.78f), fortStone);
                     CreatePrimitive(defense, PrimitiveType.Cube, "Armory Roof",
                         new Vector3(5.1f, 1.22f + worksLevel * 0.025f, -1.0f),
-                        new Vector3(1.05f, 0.18f, 0.88f), roof);
+                        new Vector3(1.05f, 0.18f, 0.88f), new Color(0.29f, 0.22f, 0.17f));
                 }
             }
         }
