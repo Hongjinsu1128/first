@@ -2929,6 +2929,19 @@ namespace Eldoria.WorldPrototype
             return true;
         }
 
+        public string[] GetPrototypeResourceCardSummaries()
+        {
+            PrototypeResourceBundle production = GetPlayerHourlyProduction();
+            return new[]
+            {
+                "WOOD  " + woodStock + "\\n+" + production.wood + " /h",
+                "STONE  " + stoneStock + "\\n+" + production.stone + " /h",
+                "IRON  " + ironStock + "\\n+" + production.iron + " /h",
+                "FOOD  " + foodStock + "\\n+" + production.food + " -" + playerFoodUpkeepPerHour + " /h",
+                "GOLD  " + goldStock + "\\n+" + production.gold + " /h"
+            };
+        }
+
         public string GetPrototypeEconomySummary()
         {
             PrototypeResourceBundle production = GetPlayerHourlyProduction();
