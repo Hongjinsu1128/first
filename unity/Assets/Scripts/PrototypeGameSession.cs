@@ -152,6 +152,32 @@ namespace Eldoria.WorldPrototype
             return true;
         }
 
+        /// <summary>Charges a player treasury cost without allowing a negative balance.</summary>
+        public bool TrySpendPlayerResources(PrototypeResourceBundle cost, out string reason)
+        {
+            reason = string.Empty;
+            if (cost == null || !PlayerEconomy.StocksInitialized)
+            {
+                reason = "Player economy is not initialized.";
+                return false;
+            }
+            if (cost.wood < 0 || cost.stone < 0 || cost.iron < 0 ||
+                cost.food < 0 || cost.gold < 0 ||
+                PlayerEconomy.Wood < cost.wood || PlayerEconomy.Stone < cost.stone ||
+                PlayerEconomy.Iron < cost.iron || PlayerEconomy.Food < cost.food ||
+                PlayerEconomy.Gold < cost.gold)
+            {
+                reason = "Insufficient resources for this order.";
+                return false;
+            }
+            PlayerEconomy.Wood -= cost.wood;
+            PlayerEconomy.Stone -= cost.stone;
+            PlayerEconomy.Iron -= cost.iron;
+            PlayerEconomy.Food -= cost.food;
+            PlayerEconomy.Gold -= cost.gold;
+            return true;
+        }
+
         public bool IsCampaignRunning => World != null && World.IsCampaignRunning();
         public int CurrentTurn => World == null ? 0 : World.GetCurrentCampaignTurn();
 
