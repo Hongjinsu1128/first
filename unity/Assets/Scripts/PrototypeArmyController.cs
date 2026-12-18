@@ -18,6 +18,7 @@ namespace Eldoria.WorldPrototype
         public Camera worldCamera;
         public WorldPrototypeBootstrap worldBootstrap;
         private PrototypeScreenRouter screenRouter;
+        private PrototypeGameSession gameSession;
 
         private const float SeaLevel = 0.12f;
         private const float GroundClearance = 0.16f;
@@ -134,7 +135,9 @@ namespace Eldoria.WorldPrototype
         {
             if (worldCamera == null) worldCamera = Camera.main;
             if (worldBootstrap == null) worldBootstrap = FindFirstObjectByType<WorldPrototypeBootstrap>();
-            screenRouter = worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeScreenRouter>() : FindFirstObjectByType<PrototypeScreenRouter>();
+            gameSession = worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeGameSession>() : FindFirstObjectByType<PrototypeGameSession>();
+            if (gameSession != null) gameSession.RefreshRuntimeReferences();
+            screenRouter = gameSession != null ? gameSession.Screens : (worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeScreenRouter>() : FindFirstObjectByType<PrototypeScreenRouter>());
             FindTerrain();
         }
 
@@ -224,7 +227,8 @@ namespace Eldoria.WorldPrototype
                     : "Quick save failed; previous save preserved.";
             }
             if (worldBootstrap == null) worldBootstrap = FindFirstObjectByType<WorldPrototypeBootstrap>();
-            if (screenRouter == null) screenRouter = worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeScreenRouter>() : FindFirstObjectByType<PrototypeScreenRouter>();
+            if (gameSession == null) gameSession = worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeGameSession>() : FindFirstObjectByType<PrototypeGameSession>();
+            if (screenRouter == null) screenRouter = gameSession != null ? gameSession.Screens : (worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeScreenRouter>() : FindFirstObjectByType<PrototypeScreenRouter>());
             if (worldBootstrap != null && playerForce != null)
                 worldBootstrap.SetPlayerFoodUpkeep(playerForce.spearman + playerForce.archer + playerForce.cavalry * 2 + playerForce.ram * 2 + playerForce.catapult * 3);
             bool armyDefeated = IsDefeated;
@@ -971,8 +975,9 @@ namespace Eldoria.WorldPrototype
         private void OnGUI()
         {
             EnsureCampaignStyles();
+            if (gameSession == null) gameSession = worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeGameSession>() : FindFirstObjectByType<PrototypeGameSession>();
             if (screenRouter == null)
-                screenRouter = worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeScreenRouter>() : FindFirstObjectByType<PrototypeScreenRouter>();
+                screenRouter = gameSession != null ? gameSession.Screens : (worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeScreenRouter>() : FindFirstObjectByType<PrototypeScreenRouter>());
             float guiScale = PrototypeHudLayout.Scale;
             Matrix4x4 previousMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(guiScale, guiScale, 1f));
