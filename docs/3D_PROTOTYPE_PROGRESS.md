@@ -2326,3 +2326,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Shortcuts are ignored when the campaign is concluded; campaign simulation still uses the existing fixed-hour clock.
 - Unity compilation, in-game keyboard verification, and All Campaign Check remain pending in the Unity editor.
 - Also ensured loading a saved campaign and confirming a new campaign restore simulation at the last selected speed, avoiding a campaign remaining frozen after a load/new-game action performed while paused.
+
+
+## 2026-12-18 — Show realm war status in the command panel
+
+- Added persistent player-realm war visibility to the command panel: active opponents with the player's relative war score, plus the sovereign realm's queued fronts and next opponent.
+- The display uses the existing war-system summaries, so it reflects political-root membership, queued-front ordering, and the same war-score values used by peace/victory resolution. It does not alter declarations, AI mobilization, battle resolution, siege, diplomacy, or save data.
+- Expanded the command panel to fit the additional status lines without overlapping the existing diplomacy, recruitment, expansion, and field-army controls. Static source checks only; Unity compilation, narrow-resolution HUD layout review, and All Campaign Check remain pending in Unity.
