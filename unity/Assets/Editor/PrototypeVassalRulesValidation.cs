@@ -11,10 +11,32 @@ namespace Eldoria.Editor
         public static void Run()
         {
             int checks = 0;
-            Check(PrototypeVassalRules.GetRulerRank(new PrototypeRulerProfile {
-                settlements = 8, regionsControlled = 2, prestige = 1200,
-                familyHeirlooms = 5, imperialHeirlooms = 2
-            }) == PrototypeRulerRank.King, "King threshold"); checks++;
+            var kingProfile = new PrototypeRulerProfile {
+                settlements = PrototypeVassalRules.KingSettlementsRequired,
+                regionsControlled = PrototypeVassalRules.KingRegionsRequired,
+                prestige = PrototypeVassalRules.KingPrestigeRequired,
+                familyHeirlooms = PrototypeVassalRules.KingFamilyHeirloomsRequired,
+                imperialHeirlooms = PrototypeVassalRules.KingImperialHeirloomsRequired
+            };
+            Check(PrototypeVassalRules.GetRulerRank(kingProfile) == PrototypeRulerRank.King,
+                "King threshold uses the canonical rank requirements"); checks++;
+            bool everyKingRequirementEnforced = true;
+            kingProfile.settlements--;
+            everyKingRequirementEnforced &= PrototypeVassalRules.GetRulerRank(kingProfile) != PrototypeRulerRank.King;
+            kingProfile.settlements++;
+            kingProfile.regionsControlled--;
+            everyKingRequirementEnforced &= PrototypeVassalRules.GetRulerRank(kingProfile) != PrototypeRulerRank.King;
+            kingProfile.regionsControlled++;
+            kingProfile.prestige--;
+            everyKingRequirementEnforced &= PrototypeVassalRules.GetRulerRank(kingProfile) != PrototypeRulerRank.King;
+            kingProfile.prestige++;
+            kingProfile.familyHeirlooms--;
+            everyKingRequirementEnforced &= PrototypeVassalRules.GetRulerRank(kingProfile) != PrototypeRulerRank.King;
+            kingProfile.familyHeirlooms++;
+            kingProfile.imperialHeirlooms--;
+            everyKingRequirementEnforced &= PrototypeVassalRules.GetRulerRank(kingProfile) != PrototypeRulerRank.King;
+            Check(everyKingRequirementEnforced,
+                "Each individual King requirement is necessary for royal rank"); checks++;
 
             Check(PrototypeVassalRules.GetRulerRank(new PrototypeRulerProfile {
                 settlements = 3, prestige = 300, familyHeirlooms = 2
