@@ -2607,3 +2607,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Facility/frontier/field recruitment commands report their actual executor-calculated resource delta; wall upgrades, defensive works, and settlement garrison recruitment report the exact charged costs. The Domestic HUD displays the latest receipt beside the command result, without duplicating or hardcoding balance values.
 - Receipts are runtime presentation feedback only: they are not added to campaign saves and do not change command eligibility, cost settings, simulation, or AI behavior.
 - Added an Editor regression assertion for exact multi-resource receipt content. Static source checks only; Unity compilation, visual inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Travian-inspired Domestic HUD layout pass
+
+- Replaced the single-line economy text with five separate top-bar resource cards showing current stock and hourly production; food also shows hourly upkeep.
+- Reorganized the six settlement facilities into a compact 3-by-2 village grid, leaving more room for readable costs and construction time. Renamed the panel to Village Overview and expanded its layout bounds to fit defense, garrison, queue, and order feedback sections.
+- Kept the 3D world view as the central visual backdrop and preserved the existing IMGUI implementation, command handlers, resource rules, save data, and World Map screen. This is a first layout pass, not a final art pass or a separate rendered village scene.
+- Static source checks only; Unity compilation, resolution-specific visual inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
