@@ -1320,8 +1320,16 @@ namespace Eldoria
                     continue;
                 int matchingSpecialization = facilityType == 0 ? 0 : facilityType == 1 ? 1 :
                     (facilityType == 2 || facilityType == 3) ? 2 : facilityType == 4 ? 3 : 4;
-                int affinity = tile.settlementSpecialization == matchingSpecialization ? 100 : 0;
-                int score = affinity + tile.settlementTier * 5 + tile.settlementProsperity - queuedLevel * 12;
+                // Keep a strong geographic specialization preference, then favor
+                // settlements mature enough to support another permanent investment.
+                int affinity = tile.settlementSpecialization == matchingSpecialization ? 500 : 0;
+                int maturityScore = PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * 8 +
+                    PrototypeMathf.Clamp(tile.settlementProsperity, 0, 100) +
+                    PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * 25 +
+                    PrototypeMathf.Min(150, PrototypeMathf.Max(0, tile.settlementPopulation) / 100);
+                int queueLoadPenalty = tile.constructionQueue == null ? 0 :
+                    PrototypeMathf.Min(60, tile.constructionQueue.Count * 15);
+                int score = affinity + maturityScore - queuedLevel * 12 - queueLoadPenalty;
                 if (score > bestScore) { bestScore = score; selectedTile = tile; }
             }
             return selectedTile != null;
