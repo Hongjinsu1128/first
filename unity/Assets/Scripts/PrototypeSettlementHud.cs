@@ -25,6 +25,7 @@ namespace Eldoria.WorldPrototype
         private GUIStyle diagnosticsStyle;
         private bool showDiagnostics;
         private bool showChronicle;
+        private bool confirmNewCampaign;
         private readonly List<string> reconstructableFactions = new List<string>();
         private int reconstructionSelectionIndex;
         private float nextReconstructionRefreshTime;
@@ -114,7 +115,8 @@ namespace Eldoria.WorldPrototype
             return panel.Contains(guiPosition) || resourceBar.Contains(guiPosition) ||
                 commandPanel.Contains(guiPosition) ||
                 (showDiagnostics && diagnosticsPanel.Contains(guiPosition)) ||
-                (showChronicle && chroniclePanel.Contains(guiPosition));
+                (showChronicle && chroniclePanel.Contains(guiPosition)) ||
+                (confirmNewCampaign && new Rect(width * 0.5f - 250f, height * 0.5f - 75f, 500f, 150f).Contains(guiPosition));
         }
 
         private void OnGUI()
@@ -162,6 +164,8 @@ namespace Eldoria.WorldPrototype
             if (GUI.Button(new Rect(controlLeft + 272f, 20f, 62f, 30f),
                 showChronicle ? "HIDE LOG" : "CHRONICLE", campaignControlStyle))
                 showChronicle = !showChronicle;
+            if (GUI.Button(new Rect(controlLeft + 338f, 20f, 62f, 30f), "NEW", campaignControlStyle))
+                confirmNewCampaign = true;
 
             float panelHeight = 292f;
             float panelWidth = Mathf.Min(1040f, width - 32f);
@@ -273,6 +277,7 @@ namespace Eldoria.WorldPrototype
 
             DrawCampaignCommandPanel(width);
             if (showChronicle) DrawCampaignChroniclePanel(width, height);
+            if (confirmNewCampaign) DrawNewCampaignConfirmation(width, height);
             if (!world.IsCampaignRunning())
             {
                 const float resultWidth = 520f;
@@ -287,6 +292,29 @@ namespace Eldoria.WorldPrototype
                     resultWidth - 36f, 58f), world.GetCampaignEndgameSummary(), bodyStyle);
             }
             GUI.matrix = previous;
+        }
+
+        private void DrawNewCampaignConfirmation(float width, float height)
+        {
+            const float modalWidth = 500f;
+            const float modalHeight = 150f;
+            float left = (width - modalWidth) * 0.5f;
+            float top = (height - modalHeight) * 0.5f;
+            GUI.Box(new Rect(left, top, modalWidth, modalHeight), GUIContent.none, panelStyle);
+            GUI.Label(new Rect(left + 18f, top + 14f, modalWidth - 36f, 28f),
+                "START A NEW CAMPAIGN?", titleStyle);
+            GUI.Label(new Rect(left + 18f, top + 46f, modalWidth - 36f, 38f),
+                "The current campaign in memory will be replaced. A new campaign save will be created.", bodyStyle);
+            if (GUI.Button(new Rect(left + 18f, top + 98f, 220f, 36f), "CANCEL", campaignControlStyle))
+                confirmNewCampaign = false;
+            if (GUI.Button(new Rect(left + 260f, top + 98f, 222f, 36f), "CONFIRM NEW CAMPAIGN", campaignControlStyle))
+            {
+                confirmNewCampaign = false;
+                world.Generate();
+                feedback = world.SavePrototypeWorld()
+                    ? "New campaign started and saved."
+                    : "New campaign started, but saving failed; check Console before closing the game.";
+            }
         }
 
         private void DrawCampaignChroniclePanel(float width, float height)
