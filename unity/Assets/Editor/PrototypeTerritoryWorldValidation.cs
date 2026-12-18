@@ -1112,6 +1112,18 @@ namespace Eldoria.Editor
             testBalance.settlementProjectWood = 17;
             testBalance.wallWoodBase = 5;
             testBalance.wallWoodPerLevel = 2;
+            testBalance.wallStoneBase = 7;
+            testBalance.wallStonePerLevel = 3;
+            testBalance.wallIronBase = 4;
+            testBalance.wallIronPerLevel = 2;
+            testBalance.defenseWoodBase = 9;
+            testBalance.defenseWoodPerLevel = 3;
+            testBalance.defenseStoneBase = 8;
+            testBalance.defenseStonePerLevel = 2;
+            testBalance.defenseIronBase = 1;
+            testBalance.defenseIronPerLevel = 3;
+            testBalance.fortificationGoldBase = 6;
+            testBalance.fortificationGoldPerLevel = 4;
             PrototypeCampaignBalanceSettings.Current = testBalance;
             PrototypeResourceBundle tunedFarmCost;
             int tunedConstructionHours;
@@ -1120,6 +1132,9 @@ namespace Eldoria.Editor
             PrototypeResourceBundle tunedWallCost;
             bool tunedWallTerms = PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
                 true, 3, out tunedWallCost);
+            PrototypeResourceBundle tunedWorksCost;
+            bool tunedWorksTerms = PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
+                false, 3, out tunedWorksCost);
             var tunedRecruitmentTreasury = new PrototypeResourceBundle {
                 wood=7, iron=2, food=11, gold=5
             };
@@ -1140,7 +1155,12 @@ namespace Eldoria.Editor
                     tunedGarrisonSite.z, false, 8, 2, 3, out tunedGarrisonUnits,
                     out tunedGarrisonFood, out tunedGarrisonIron, out tunedGarrisonGold);
             Check(tunedFarmTerms && tunedFarmCost.wood == 13 && tunedFarmCost.gold == 9 &&
-                tunedConstructionHours == 7 && tunedWallTerms && tunedWallCost.wood == 11 &&
+                tunedConstructionHours == 7 && tunedWallTerms &&
+                tunedWallCost.wood == 11 && tunedWallCost.stone == 16 &&
+                tunedWallCost.iron == 10 && tunedWallCost.gold == 18 &&
+                tunedWorksTerms && tunedWorksCost.wood == 18 &&
+                tunedWorksCost.stone == 14 && tunedWorksCost.iron == 10 &&
+                tunedWorksCost.gold == 18 &&
                 PrototypeCampaignCommandExecutor.SettlementProjectWoodCost == 17 &&
                 tunedRecruitmentSucceeded && tunedRecruitmentForce.spearman == 2 &&
                 tunedRecruitmentTreasury.wood == 0 && tunedRecruitmentTreasury.iron == 0 &&
