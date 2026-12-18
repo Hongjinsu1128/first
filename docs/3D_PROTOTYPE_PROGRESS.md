@@ -1,3 +1,10 @@
+## 2026-12-18 — Balance AI food production against military upkeep
+
+- Peacetime AI now promotes economic stabilization when hourly food production cannot cover field-army and settlement-garrison upkeep plus a small safety margin while the food reserve is below 220. Existing adaptive facility selection then chooses the affordable production investment through the shared construction command.
+- War recovery can still select the military goal, but optional recruitment is paused when food reserves are low and existing production cannot sustain current forces. Healthy, food-secure AI remains eligible for ordinary military growth.
+- Added deterministic policy regressions for food-deficit investment, unsustainable recruitment deferral, healthy-economy military growth, and persistent shortage history. No player rules, recruitment prices, upkeep formulas, war rules, or save fields changed.
+- Static source checks only; Unity compilation, AI Nation Administration Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
 ## 2026-12-18 — Balance AI frontier expansion against defensive investment
 
 - Added a shared territory query that detects settlements exposed to foreign borders, below the minimum frontier fortification threshold, and eligible for at least one defense tier at the current treasury. Costs are read from the canonical defense-upgrade rules; the query never reserves or spends resources.
