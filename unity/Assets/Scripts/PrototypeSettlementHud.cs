@@ -37,6 +37,27 @@ namespace Eldoria.WorldPrototype
             world = GetComponent<WorldPrototypeBootstrap>();
         }
 
+        private void Update()
+        {
+            if (world == null || !world.IsCampaignRunning()) return;
+
+            if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
+                SetCampaignSpeed(1f);
+            else if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2))
+                SetCampaignSpeed(2f);
+            else if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3))
+                SetCampaignSpeed(3f);
+
+            if (Input.GetKeyDown(KeyCode.Space))
+                Time.timeScale = Time.timeScale > 0f ? 0f : selectedCampaignSpeed;
+        }
+
+        private void SetCampaignSpeed(float speed)
+        {
+            selectedCampaignSpeed = Mathf.Clamp(speed, 1f, 3f);
+            Time.timeScale = selectedCampaignSpeed;
+        }
+
         private void EnsureStyles()
         {
             // OnGUI can be invoked during editor skin/domain transitions. Rebuild
@@ -159,20 +180,17 @@ namespace Eldoria.WorldPrototype
             if (GUI.Button(new Rect(controlLeft + 104f, 20f, 40f, 30f),
                 Mathf.Approximately(selectedCampaignSpeed, 1f) ? "1X*" : "1X", campaignControlStyle))
             {
-                selectedCampaignSpeed = 1f;
-                Time.timeScale = selectedCampaignSpeed;
+                SetCampaignSpeed(1f);
             }
             if (GUI.Button(new Rect(controlLeft + 148f, 20f, 40f, 30f),
                 Mathf.Approximately(selectedCampaignSpeed, 2f) ? "2X*" : "2X", campaignControlStyle))
             {
-                selectedCampaignSpeed = 2f;
-                Time.timeScale = selectedCampaignSpeed;
+                SetCampaignSpeed(2f);
             }
             if (GUI.Button(new Rect(controlLeft + 192f, 20f, 40f, 30f),
                 Mathf.Approximately(selectedCampaignSpeed, 3f) ? "3X*" : "3X", campaignControlStyle))
             {
-                selectedCampaignSpeed = 3f;
-                Time.timeScale = selectedCampaignSpeed;
+                SetCampaignSpeed(3f);
             }
             if (GUI.Button(new Rect(controlLeft + 236f, 20f, 60f, 30f),
                 Time.timeScale > 0f ? "PAUSE" : "RESUME", campaignControlStyle))
