@@ -951,6 +951,34 @@ namespace Eldoria
                     }
                     return "Maintaining the army while rebuilding reserves.";
                 default:
+                    if (territoryWorld != null)
+                    {
+                        var economicTreasury = new PrototypeResourceBundle {
+                            wood=n.wood, stone=n.stone, iron=n.iron,
+                            food=n.food, gold=n.gold
+                        };
+                        long totalFoodUpkeep = GetFieldArmyHourlyFoodUpkeep(n) +
+                            Math.Max(0, territoryWorld.GetFactionGarrisonUpkeep(n.factionId));
+                        int foodUpkeep = totalFoodUpkeep > int.MaxValue
+                            ? int.MaxValue : (int)totalFoodUpkeep;
+                        int economicFacility = territoryWorld.GetFactionBestEconomicFacilityType(
+                            n.factionId, economicTreasury, foodUpkeep);
+                        PrototypeTerritoryTile economicSite;
+                        if (economicFacility >= 0 && TryUpgradeSpecialistFacility(
+                            n, territoryWorld, economicFacility, out economicSite))
+                        {
+                            switch (economicFacility)
+                            {
+                                case 0: return "Expanded farmland to cover the realm's food and army-upkeep demand.";
+                                case 1: return "Expanded timber production to support regional construction.";
+                                case 2: return "Expanded quarry output to strengthen stone reserves.";
+                                case 3: return "Expanded mining output to support iron-dependent industry.";
+                                case 4: return "Expanded market output to strengthen treasury income.";
+                                case 5: return "Expanded pasture output to reinforce food security.";
+                            }
+                        }
+                        return "Reviewed regional production and reserves; no affordable, suitable facility investment is available.";
+                    }
                     int doctrine = GetEconomicDoctrine(n.factionId);
                     PrototypeTerritoryTile doctrineSite;
                     if (doctrine == 0 && n.food < 260 && CanAffordFacility(n, 0) &&
