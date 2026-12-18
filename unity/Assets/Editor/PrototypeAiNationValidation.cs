@@ -122,10 +122,12 @@ namespace Eldoria.Editor
                 ? closedFrontierAi.nations[0] : null;
             if (closedFrontierNation != null)
             {
-                closedFrontierNation.food = 1000;
-                closedFrontierNation.wood = 100;
-                closedFrontierNation.stone = 80;
-                closedFrontierNation.gold = 100;
+                // Use the active balance settings instead of fixture literals so
+                // designer-tuned settlement project prices cannot invalidate this test.
+                closedFrontierNation.food = 5000;
+                closedFrontierNation.wood = PrototypeCampaignCommandExecutor.SettlementProjectWoodCost;
+                closedFrontierNation.stone = PrototypeCampaignCommandExecutor.SettlementProjectStoneCost;
+                closedFrontierNation.gold = PrototypeCampaignCommandExecutor.SettlementProjectGoldCost;
             }
             closedFrontierTerritory.turn = 1;
             List<PrototypeAiTurnResult> closedFrontierTurns =
@@ -151,12 +153,15 @@ namespace Eldoria.Editor
             reserveFrontierAi.nations.RemoveAll(n => n == null || n.factionId != "AI_001");
             PrototypeAiNationState reserveFrontierNation = reserveFrontierAi.nations.Count == 1
                 ? reserveFrontierAi.nations[0] : null;
-            int reserveFieldArmyUpkeep = 400 +
-                reserveFrontierTerritory.GetFactionGarrisonUpkeep("AI_001");
             int reserveHourlyProduction = reserveFrontierTerritory.GetHourlyProduction("AI_001").food;
+            int reserveGarrisonUpkeep = reserveFrontierTerritory.GetFactionGarrisonUpkeep("AI_001");
+            // Make the starting treasury non-negative even on maps whose hourly
+            // food production exceeds the old fixed 400-spearman fixture.
+            int reserveSpearmen = PrototypeMathf.Max(400, reserveHourlyProduction + 200);
+            int reserveFieldArmyUpkeep = reserveSpearmen + reserveGarrisonUpkeep;
             if (reserveFrontierNation != null)
             {
-                reserveFrontierNation.spearmen = 400;
+                reserveFrontierNation.spearmen = reserveSpearmen;
                 reserveFrontierNation.archers = 0;
                 reserveFrontierNation.cavalry = 0;
                 reserveFrontierNation.rams = 0;
