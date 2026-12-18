@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 
 namespace Eldoria.WorldPrototype
@@ -12,7 +13,162 @@ namespace Eldoria.WorldPrototype
     {
         private static readonly string[] FacilityNames =
         {
-            "Farm", "Lumberyard", "Quarry", "Mine", "Market", "Pasture"
+            "농장", "벌목장", "채석장", "광산", "시장", "목장"
+        };
+
+        private static Font koreanUiFont;
+        private static readonly string[,] KoreanTextPairs =
+        {
+            { "CAMPAIGN INTEGRITY CHECK", "캠페인 무결성 검사" },
+            { "VILLAGE OVERVIEW", "정착지 관리" },
+            { "SELECTED BUILDING", "선택한 건물" },
+            { "QUEUE UPGRADE", "개선 예약" },
+            { "Fortify Walls", "성벽 강화" },
+            { "Defensive Works", "방어 시설" },
+            { "GARRISON", "주둔군" },
+            { "Recruit Spearmen", "창병 모집" },
+            { "Recruit Archers", "궁병 모집" },
+            { "MAP KEY:", "지도 안내:" },
+            { "GOLD BORDER = YOUR REALM", "금색 테두리 = 우리 왕국" },
+            { "CITY MARKER = SETTLEMENT", "도시 표식 = 정착지" },
+            { "CLICK A TILE TO INSPECT.", "지역을 클릭해 정보를 확인하세요." },
+            { "Facility levels cap at 5.", "건물 최대 레벨은 5입니다." },
+            { "CAMPAIGN CONCLUDED", "캠페인 종료" },
+            { "START A NEW CAMPAIGN?", "새 캠페인을 시작할까요?" },
+            { "The current campaign in memory will be replaced. A new campaign save will be created.", "현재 진행 중인 캠페인을 새 캠페인으로 교체합니다. 새 저장 파일이 만들어집니다." },
+            { "CONFIRM NEW CAMPAIGN", "새 캠페인 시작" },
+            { "CAMPAIGN CHRONICLE", "캠페인 연대기" },
+            { "No campaign events recorded yet.", "아직 기록된 사건이 없습니다." },
+            { "REALM COMMAND", "왕국 명령" },
+            { "Select a territory", "영토를 선택하세요" },
+            { "AT WAR", "전쟁 중" },
+            { "FALLEN", "멸망" },
+            { "Your realm", "우리 왕국" },
+            { "Independent / Foreign", "독립 세력" },
+            { "BORDER PEACE", "국경 영토 평화" },
+            { "DECLARE WAR", "선전포고" },
+            { "OFFER PEACE", "평화 협상" },
+            { "OFFER VASSALAGE", "봉신 제안" },
+            { "RELEASE VASSAL", "봉신 해방" },
+            { "DECLARE INDEPENDENCE", "독립 선언" },
+            { "NON-AGGRESSION", "불가침 조약" },
+            { "TRADE PACT", "교역 조약" },
+            { "AI ARMIES", "세력별 군대" },
+            { "SPEARMEN +5", "창병 +5 모집" },
+            { "ARCHERS +5", "궁병 +5 모집" },
+            { "CAVALRY +2", "기병 +2 모집" },
+            { "RAM +1", "공성추 +1 모집" },
+            { "CATAPULT +1", "투석기 +1 모집" },
+            { "CLAIM FRONTIER", "변경 영토 점령" },
+            { "FOUND SETTLEMENT", "정착지 건설" },
+            { "MOVE FIELD ARMY TO SELECTED TILE", "선택한 영토로 야전군 이동" },
+            { "HISTORIC LEGACY", "옛 왕조" },
+            { "RECONSTRUCT FALLEN REALM", "멸망 왕국 재건" },
+            { "No fallen realm currently has a valid neutral enclave.", "현재 재건 가능한 중립 거점이 없습니다." },
+            { "CAMPAIGN:", "캠페인:" },
+            { "CAMPAIGN RESULT", "캠페인 결과" },
+            { "VICTORY PATH", "승리 목표" },
+            { "KING REQUIREMENTS", "왕 승급 조건" },
+            { "RIVAL REALMS", "경쟁 왕국" },
+            { "FAMILY HEIRLOOMS", "가문 유물" },
+            { "IMPERIAL HEIRLOOMS", "제국 유물" },
+            { "Settlements", "정착지" },
+            { "Regions", "지역" },
+            { "Prestige", "명성" },
+            { "CLIMATE", "기후 구역" },
+            { "NEXT", "다음 목표" },
+            { "Independence", "독립" },
+            { "SECURED", "확보" },
+            { "PENDING", "미완료" },
+            { "OVERLORD", "종주국" },
+            { "RANK", "작위" },
+            { "KING", "왕" },
+            { "LORD", "영주" },
+            { "GRANDLORD", "대영주" },
+            { "WOOD", "목재" },
+            { "STONE", "석재" },
+            { "IRON", "철" },
+            { "FOOD", "식량" },
+            { "GOLD", "금화" },
+            { "STOCK", "보유량" },
+            { "TURN", "턴" },
+            { "FRONTLINE", "전선" },
+            { "LOCAL DEFENSE", "지역 방어" },
+            { "HOSTILE FIELD ARMY", "적 야전군" },
+            { "None adjacent", "인접한 적군 없음" },
+            { "additional hostile armies nearby", "개 추가 적군이 인근에 있음" },
+            { "SPEAR", "창병" },
+            { "ARCHER", "궁병" },
+            { "WALL", "성벽" },
+            { "WORKS", "방어 시설" },
+            { "LOYALTY", "충성도" },
+            { "VASSALS", "봉신" },
+            { "AVG LOYALTY", "평균 충성도" },
+            { "LOYAL", "충성" },
+            { "RESTLESS", "불온" },
+            { "DISLOYAL", "불충" },
+            { "REBELLION", "반란" },
+            { "GENEROUS", "관대" },
+            { "HARSH", "가혹" },
+            { "STANDARD", "표준" },
+            { "TARGET", "대상" },
+            { "RELATION", "관계" },
+            { "SELECTED", "선택됨" },
+            { "NO FACILITY", "건물 없음" },
+            { "QUEUE", "대기열" },
+            { "CONSTRUCTION", "건설" },
+            { "In progress:", "진행 중:" },
+            { "Next:", "다음:" },
+            { "No active orders.", "진행 중인 명령이 없습니다." },
+            { "Available at player-owned settlements.", "플레이어 소유 정착지에서 이용할 수 있습니다." },
+            { "Select a settlement.", "정착지를 선택하세요." },
+            { "order(s)", "건" },
+            { "remaining", "남음" },
+            { "Unknown facility", "알 수 없는 건물" },
+            { "No active wars", "진행 중인 전쟁 없음" },
+            { "unavailable", "사용할 수 없음" },
+            { "Campaign saved.", "캠페인을 저장했습니다." },
+            { "Save failed; see Console.", "저장 실패: 콘솔 로그를 확인하세요." },
+            { "Campaign loaded.", "캠페인을 불러왔습니다." },
+            { "Load failed; no valid save was restored.", "불러오기 실패: 유효한 저장 파일이 없습니다." },
+            { "CLOSE", "닫기" },
+            { "CHECK", "검사" },
+            { "HIDE LOG", "기록 숨김" },
+            { "CHRONICLE", "연대기" },
+            { "PAUSE", "일시정지" },
+            { "RESUME", "재개" },
+            { "SAVE", "저장" },
+            { "LOAD", "불러오기" },
+            { "NEW", "새 게임" },
+            { "DOMESTIC", "내정" },
+            { "WORLD MAP", "세계지도" },
+            { "Select one of your settlements to manage its facilities.", "내정 화면에서 우리 정착지를 선택하면 건물을 관리할 수 있습니다." },
+            { "Select a player-owned settlement to build.", "건설하려면 우리 왕국의 정착지를 선택하세요." },
+            { "This tile has no settlement.", "선택한 영토에는 정착지가 없습니다." },
+            { "Orders take ", "건설 소요 시간 " },
+            { " campaign hours; production starts after completion.", "시간. 완공 후 생산이 시작됩니다." },
+            { "construction queued.", " 건설을 대기열에 추가했습니다." },
+            { "construction queued", "건설 대기열에 추가됨" },
+            { "selected in the village.", " 선택됨" },
+            { "Settlement walls fortified.", "정착지 성벽을 강화했습니다." },
+            { "Defensive works improved.", "방어 시설을 개선했습니다." },
+            { "upgrade failed.", "개선에 실패했습니다." },
+            { "Recruitment unavailable.", "병력을 모집할 수 없습니다." },
+            { "recruited.", "명 모집 완료." },
+            { "Frontier tile claimed.", "변경 영토를 점령했습니다." },
+            { "Field army movement order issued.", "야전군 이동 명령을 내렸습니다." },
+            { "Peace concluded with ", "평화 협정 체결: " },
+            { "War declared against ", "선전포고 대상: " },
+            { "Border peace concluded with ", "국경 영토 양도 평화 체결: " },
+            { "Vassalage accepted: ", "봉신 관계 수립: " },
+            { "Independence declared.", "독립을 선언했습니다." },
+            { "released.", " 해방했습니다." },
+            { "Trade pact: ", "교역 조약 체결: " },
+            { "Non-aggression treaty: ", "불가침 조약 체결: " },
+            { "Field army", "야전군" },
+            { "settlement", "정착지" },
+            { "realm", "왕국" },
+            { "Unknown", "알 수 없음" }
         };
 
         private WorldPrototypeBootstrap world;
@@ -32,7 +188,7 @@ namespace Eldoria.WorldPrototype
         private readonly List<string> reconstructableFactions = new List<string>();
         private int reconstructionSelectionIndex;
         private float nextReconstructionRefreshTime;
-        private string feedback = "Select one of your settlements to manage its facilities.";
+        private string feedback = "내정 화면에서 우리 정착지를 선택하면 건물을 관리할 수 있습니다.";
         private int selectedFacilityIndex = -1;
 
         private void Awake()
@@ -69,6 +225,10 @@ namespace Eldoria.WorldPrototype
             // each style independently instead of treating one style as proof
             // that the entire style set is valid.
             if (GUI.skin == null) return;
+
+            if (koreanUiFont == null)
+                koreanUiFont = Font.CreateDynamicFontFromOSFont(
+                    new[] { "Malgun Gothic", "맑은 고딕", "Arial" }, 14);
 
             if (panelStyle == null)
                 panelStyle = new GUIStyle(GUI.skin.box ?? new GUIStyle())
@@ -122,6 +282,46 @@ namespace Eldoria.WorldPrototype
                     alignment = TextAnchor.UpperLeft,
                     normal = { textColor = new Color(0.88f, 0.9f, 0.82f) }
                 };
+
+            if (koreanUiFont != null)
+            {
+                panelStyle.font = koreanUiFont;
+                titleStyle.font = koreanUiFont;
+                bodyStyle.font = koreanUiFont;
+                resourceStyle.font = koreanUiFont;
+                buttonStyle.font = koreanUiFont;
+                campaignControlStyle.font = koreanUiFont;
+                diagnosticsStyle.font = koreanUiFont;
+            }
+        }
+
+        private static string Localize(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return value;
+            string localized = value;
+            for (int i = 0; i < KoreanTextPairs.GetLength(0); i++)
+                localized = localized.Replace(KoreanTextPairs[i, 0], KoreanTextPairs[i, 1]);
+
+            localized = localized.Replace("Farm", "농장")
+                .Replace("Lumberyard", "벌목장").Replace("Quarry", "채석장")
+                .Replace("Mine", "광산").Replace("Market", "시장")
+                .Replace("Pasture", "목장").Replace("Spearmen", "창병")
+                .Replace("Archers", "궁병").Replace("Cavalry", "기병")
+                .Replace("Catapult", "투석기").Replace("Ram", "공성추")
+                .Replace("Unknown facility", "알 수 없는 건물")
+                .Replace("Lv.", "레벨 ").Replace("/h", "/시간")
+                .Replace("  |  ", "  ·  ").Replace("  /  ", "  ·  ");
+            return localized;
+        }
+
+        private static void DrawLabel(Rect rect, string text, GUIStyle style)
+        {
+            GUI.Label(rect, Localize(text), style);
+        }
+
+        private static bool DrawButton(Rect rect, string text, GUIStyle style)
+        {
+            return GUI.Button(rect, Localize(text), style);
         }
 
         public bool IsPointerOverHud(Vector2 screenPosition)
@@ -163,9 +363,9 @@ namespace Eldoria.WorldPrototype
             {
                 Rect diagnostics = rects.diagnosticsPanel;
                 GUI.Box(diagnostics, GUIContent.none, panelStyle);
-                GUI.Label(new Rect(diagnostics.x + 14f, diagnostics.y + 10f, diagnostics.width - 28f, 24f),
+                DrawLabel(new Rect(diagnostics.x + 14f, diagnostics.y + 10f, diagnostics.width - 28f, 24f),
                     "CAMPAIGN INTEGRITY CHECK", titleStyle);
-                GUI.Label(new Rect(diagnostics.x + 14f, diagnostics.y + 38f, diagnostics.width - 28f, 136f),
+                DrawLabel(new Rect(diagnostics.x + 14f, diagnostics.y + 38f, diagnostics.width - 28f, 136f),
                     world.GetCampaignDiagnosticsSummary(), diagnosticsStyle);
             }
             // Travian-inspired resource strip: five readable stock/production cards.
@@ -179,22 +379,22 @@ namespace Eldoria.WorldPrototype
                 Rect resourceRect = new Rect(24f + resourceIndex * (resourceCardWidth + resourceGap),
                     16f, resourceCardWidth, 40f);
                 GUI.Box(resourceRect, GUIContent.none, panelStyle);
-                GUI.Label(new Rect(resourceRect.x + 3f, resourceRect.y + 2f,
+                DrawLabel(new Rect(resourceRect.x + 3f, resourceRect.y + 2f,
                     resourceRect.width - 6f, resourceRect.height - 4f),
                     resourceCards[resourceIndex], resourceStyle);
             }
             if (screenRouter != null)
             {
-                if (GUI.Button(new Rect(controlLeft - 190f, 20f, 90f, 30f),
+                if (DrawButton(new Rect(controlLeft - 190f, 20f, 90f, 30f),
                     screenRouter.IsDomestic ? "DOMESTIC *" : "DOMESTIC", campaignControlStyle))
                     screenRouter.ShowDomestic();
-                if (GUI.Button(new Rect(controlLeft - 96f, 20f, 90f, 30f),
+                if (DrawButton(new Rect(controlLeft - 96f, 20f, 90f, 30f),
                     screenRouter.IsWorldMap ? "WORLD MAP *" : "WORLD MAP", campaignControlStyle))
                     screenRouter.ShowWorldMap();
             }
-            if (GUI.Button(new Rect(controlLeft, 20f, 48f, 30f), "SAVE", campaignControlStyle))
+            if (DrawButton(new Rect(controlLeft, 20f, 48f, 30f), "SAVE", campaignControlStyle))
                 feedback = world.SavePrototypeWorld() ? "Campaign saved." : "Save failed; see Console.";
-            if (GUI.Button(new Rect(controlLeft + 52f, 20f, 48f, 30f), "LOAD", campaignControlStyle))
+            if (DrawButton(new Rect(controlLeft + 52f, 20f, 48f, 30f), "LOAD", campaignControlStyle))
             {
                 bool loaded = world.LoadPrototypeWorld();
                 feedback = loaded ? "Campaign loaded." : "Load failed; no valid save was restored.";
@@ -203,32 +403,32 @@ namespace Eldoria.WorldPrototype
 
             bool canPause = world.IsCampaignRunning();
             GUI.enabled = canPause;
-            if (GUI.Button(new Rect(controlLeft + 104f, 20f, 40f, 30f),
+            if (DrawButton(new Rect(controlLeft + 104f, 20f, 40f, 30f),
                 Mathf.Approximately(selectedCampaignSpeed, 1f) ? "1X*" : "1X", campaignControlStyle))
             {
                 SetCampaignSpeed(1f);
             }
-            if (GUI.Button(new Rect(controlLeft + 148f, 20f, 40f, 30f),
+            if (DrawButton(new Rect(controlLeft + 148f, 20f, 40f, 30f),
                 Mathf.Approximately(selectedCampaignSpeed, 2f) ? "2X*" : "2X", campaignControlStyle))
             {
                 SetCampaignSpeed(2f);
             }
-            if (GUI.Button(new Rect(controlLeft + 192f, 20f, 40f, 30f),
+            if (DrawButton(new Rect(controlLeft + 192f, 20f, 40f, 30f),
                 Mathf.Approximately(selectedCampaignSpeed, 3f) ? "3X*" : "3X", campaignControlStyle))
             {
                 SetCampaignSpeed(3f);
             }
-            if (GUI.Button(new Rect(controlLeft + 236f, 20f, 60f, 30f),
+            if (DrawButton(new Rect(controlLeft + 236f, 20f, 60f, 30f),
                 Time.timeScale > 0f ? "PAUSE" : "RESUME", campaignControlStyle))
                 Time.timeScale = Time.timeScale > 0f ? 0f : selectedCampaignSpeed;
             GUI.enabled = true;
-            if (GUI.Button(new Rect(controlLeft + 302f, 20f, 54f, 30f),
+            if (DrawButton(new Rect(controlLeft + 302f, 20f, 54f, 30f),
                 showDiagnostics ? "CLOSE" : "CHECK", campaignControlStyle))
                 showDiagnostics = !showDiagnostics;
-            if (GUI.Button(new Rect(controlLeft + 362f, 20f, 66f, 30f),
+            if (DrawButton(new Rect(controlLeft + 362f, 20f, 66f, 30f),
                 showChronicle ? "HIDE LOG" : "CHRONICLE", campaignControlStyle))
                 showChronicle = !showChronicle;
-            if (GUI.Button(new Rect(controlLeft + 434f, 20f, 48f, 30f), "NEW", campaignControlStyle))
+            if (DrawButton(new Rect(controlLeft + 434f, 20f, 48f, 30f), "NEW", campaignControlStyle))
                 confirmNewCampaign = true;
 
             bool domesticScreen = screenRouter == null || screenRouter.IsDomestic;
@@ -240,9 +440,9 @@ namespace Eldoria.WorldPrototype
                 float top = rects.settlementPanel.y;
                 GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
     
-                GUI.Label(new Rect(left + 14, top + 8, panelWidth - 28, 24),
+                DrawLabel(new Rect(left + 14, top + 8, panelWidth - 28, 24),
                     "VILLAGE OVERVIEW", titleStyle);
-                GUI.Label(new Rect(left + 14, top + 34, panelWidth - 28, 60),
+                DrawLabel(new Rect(left + 14, top + 34, panelWidth - 28, 60),
                     world.GetSelectedTerritorySummary(), bodyStyle);
     
                 string owner = world.GetSelectedTerritoryFactionId();
@@ -267,7 +467,7 @@ namespace Eldoria.WorldPrototype
                     bool selected = selectedFacilityIndex == i;
                     string selectionLabel = selected ? "SELECTED  |  " + label : label;
                     GUI.enabled = playerSettlement && level >= 0;
-                    if (GUI.Button(new Rect(left + 14f + column * (buttonWidth + gap),
+                    if (DrawButton(new Rect(left + 14f + column * (buttonWidth + gap),
                         buttonTop + row * 46f, buttonWidth, 42f), selectionLabel, buttonStyle))
                     {
                         selectedFacilityIndex = i;
@@ -284,10 +484,10 @@ namespace Eldoria.WorldPrototype
                     selectedFacilityIndex < FacilityNames.Length
                     ? FacilityNames[selectedFacilityIndex] + "  Lv." + Mathf.Max(0, selectedLevel)
                     : "Choose a building to inspect its 3D model.";
-                GUI.Label(new Rect(left + 14f, buttonTop + 91f, panelWidth - 270f, 30f),
+                DrawLabel(new Rect(left + 14f, buttonTop + 91f, panelWidth - 270f, 30f),
                     "SELECTED BUILDING  " + selectedFacilityLabel, bodyStyle);
                 GUI.enabled = canUpgradeSelected;
-                if (GUI.Button(new Rect(left + panelWidth - 242f, buttonTop + 91f, 228f, 30f),
+                if (DrawButton(new Rect(left + panelWidth - 242f, buttonTop + 91f, 228f, 30f),
                     "QUEUE UPGRADE", campaignControlStyle))
                 {
                     bool upgraded = world.TryUpgradeSelectedSettlementFacility(selectedFacilityIndex);
@@ -315,7 +515,7 @@ namespace Eldoria.WorldPrototype
                 bool hasWorksTerms = PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
                     false, worksLevel, out worksCost);
                 GUI.enabled = canWall;
-                if (GUI.Button(new Rect(left + 14f, defenseTop, 220f, 48f),
+                if (DrawButton(new Rect(left + 14f, defenseTop, 220f, 48f),
                     "Fortify Walls  Lv." + Mathf.Max(0, wallLevel) + "\nW" +
                     (hasWallTerms ? wallCost.wood : 0) + " S" + (hasWallTerms ? wallCost.stone : 0) +
                     " I" + (hasWallTerms ? wallCost.iron : 0) + " G" + (hasWallTerms ? wallCost.gold : 0),
@@ -325,7 +525,7 @@ namespace Eldoria.WorldPrototype
                     feedback = upgraded ? "Settlement walls fortified." : "Wall upgrade failed.";
                 }
                 GUI.enabled = canWorks;
-                if (GUI.Button(new Rect(left + 242f, defenseTop, 220f, 48f),
+                if (DrawButton(new Rect(left + 242f, defenseTop, 220f, 48f),
                     "Defensive Works  Lv." + Mathf.Max(0, worksLevel) + "\nW" +
                     (hasWorksTerms ? worksCost.wood : 0) + " S" + (hasWorksTerms ? worksCost.stone : 0) +
                     " I" + (hasWorksTerms ? worksCost.iron : 0) + " G" + (hasWorksTerms ? worksCost.gold : 0),
@@ -335,25 +535,25 @@ namespace Eldoria.WorldPrototype
                     feedback = upgraded ? "Defensive works improved." : "Defensive upgrade failed.";
                 }
                 GUI.enabled = true;
-                GUI.Label(new Rect(left + 475f, defenseTop + 2f, panelWidth - 490f, 44f),
+                DrawLabel(new Rect(left + 475f, defenseTop + 2f, panelWidth - 490f, 44f),
                     "Walls increase garrison protection. Defensive works improve the settlement's military infrastructure.",
                     bodyStyle);
                 float garrisonTop = defenseTop + 55f;
                 int spearmen = world.GetSelectedSettlementGarrisonSpearmen();
                 int archers = world.GetSelectedSettlementGarrisonArchers();
                 int capacity = world.GetSelectedSettlementGarrisonCapacity();
-                GUI.Label(new Rect(left + 14f, garrisonTop, 250f, 30f),
+                DrawLabel(new Rect(left + 14f, garrisonTop, 250f, 30f),
                     "GARRISON  S " + Mathf.Max(0, spearmen) + "  A " + Mathf.Max(0, archers) +
                     " / " + capacity + "  |  upkeep " + (Mathf.Max(0, spearmen) + Mathf.Max(0, archers)) + "/h", bodyStyle);
                 GUI.enabled = spearmen >= 0 && world.CanRecruitSelectedGarrison(false);
-                if (GUI.Button(new Rect(left + 270f, garrisonTop, 180f, 34f), "Recruit Spearmen +" + world.GetSelectedGarrisonRecruitmentAmount(false), buttonStyle))
+                if (DrawButton(new Rect(left + 270f, garrisonTop, 180f, 34f), "Recruit Spearmen +" + world.GetSelectedGarrisonRecruitmentAmount(false), buttonStyle))
                 {
                     int recruited;
                     feedback = world.TryRecruitSelectedGarrison(false, out recruited)
                         ? recruited + " spearmen recruited." : "Recruitment unavailable.";
                 }
                 GUI.enabled = archers >= 0 && world.CanRecruitSelectedGarrison(true);
-                if (GUI.Button(new Rect(left + 458f, garrisonTop, 180f, 34f), "Recruit Archers +" + world.GetSelectedGarrisonRecruitmentAmount(true), buttonStyle))
+                if (DrawButton(new Rect(left + 458f, garrisonTop, 180f, 34f), "Recruit Archers +" + world.GetSelectedGarrisonRecruitmentAmount(true), buttonStyle))
                 {
                     int recruited;
                     feedback = world.TryRecruitSelectedGarrison(true, out recruited)
@@ -361,15 +561,15 @@ namespace Eldoria.WorldPrototype
                 }
                 GUI.enabled = true;
                 float queueTop = garrisonTop + 38f;
-                GUI.Label(new Rect(left + 14f, queueTop, panelWidth - 28f, 50f),
+                DrawLabel(new Rect(left + 14f, queueTop, panelWidth - 28f, 50f),
                     world.GetSelectedConstructionQueueSummary(), bodyStyle);
                 string transactionReceipt = gameSession == null
                     ? string.Empty : gameSession.LastResourceTransactionSummary;
                 string commandStatus = feedback + (string.IsNullOrEmpty(transactionReceipt)
                     ? string.Empty : "  |  " + transactionReceipt);
-                GUI.Label(new Rect(left + 14f, queueTop + 50f, panelWidth - 28f, 34f),
+                DrawLabel(new Rect(left + 14f, queueTop + 50f, panelWidth - 28f, 34f),
                     commandStatus + "  " + stateHint, bodyStyle);
-                GUI.Label(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
+                DrawLabel(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
                     "MAP KEY: GOLD BORDER = YOUR REALM  |  CITY MARKER = SETTLEMENT  |  CLICK A TILE TO INSPECT.  Facility levels cap at 5.",
                     bodyStyle);
     
@@ -387,9 +587,9 @@ namespace Eldoria.WorldPrototype
                 float resultTop = (height - resultHeight) * 0.5f;
                 GUI.Box(new Rect(resultLeft, resultTop, resultWidth, resultHeight),
                     GUIContent.none, panelStyle);
-                GUI.Label(new Rect(resultLeft + 18f, resultTop + 12f,
+                DrawLabel(new Rect(resultLeft + 18f, resultTop + 12f,
                     resultWidth - 36f, 28f), "CAMPAIGN CONCLUDED", titleStyle);
-                GUI.Label(new Rect(resultLeft + 18f, resultTop + 44f,
+                DrawLabel(new Rect(resultLeft + 18f, resultTop + 44f,
                     resultWidth - 36f, 58f), world.GetCampaignEndgameSummary(), bodyStyle);
             }
             GUI.matrix = previous;
@@ -402,13 +602,13 @@ namespace Eldoria.WorldPrototype
             float left = (width - modalWidth) * 0.5f;
             float top = (height - modalHeight) * 0.5f;
             GUI.Box(new Rect(left, top, modalWidth, modalHeight), GUIContent.none, panelStyle);
-            GUI.Label(new Rect(left + 18f, top + 14f, modalWidth - 36f, 28f),
+            DrawLabel(new Rect(left + 18f, top + 14f, modalWidth - 36f, 28f),
                 "START A NEW CAMPAIGN?", titleStyle);
-            GUI.Label(new Rect(left + 18f, top + 46f, modalWidth - 36f, 38f),
+            DrawLabel(new Rect(left + 18f, top + 46f, modalWidth - 36f, 38f),
                 "The current campaign in memory will be replaced. A new campaign save will be created.", bodyStyle);
-            if (GUI.Button(new Rect(left + 18f, top + 98f, 220f, 36f), "CANCEL", campaignControlStyle))
+            if (DrawButton(new Rect(left + 18f, top + 98f, 220f, 36f), "CANCEL", campaignControlStyle))
                 confirmNewCampaign = false;
-            if (GUI.Button(new Rect(left + 260f, top + 98f, 222f, 36f), "CONFIRM NEW CAMPAIGN", campaignControlStyle))
+            if (DrawButton(new Rect(left + 260f, top + 98f, 222f, 36f), "CONFIRM NEW CAMPAIGN", campaignControlStyle))
             {
                 confirmNewCampaign = false;
                 world.Generate();
@@ -426,13 +626,13 @@ namespace Eldoria.WorldPrototype
             float top = rect.y;
             float panelHeight = rect.height;
             GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
-            GUI.Label(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
+            DrawLabel(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
                 "CAMPAIGN CHRONICLE", titleStyle);
 
             IReadOnlyList<string> events = world.GetCampaignChronicle();
             if (events == null || events.Count == 0)
             {
-                GUI.Label(new Rect(left + 12f, top + 38f, panelWidth - 24f, 22f),
+                DrawLabel(new Rect(left + 12f, top + 38f, panelWidth - 24f, 22f),
                     "No campaign events recorded yet.", bodyStyle);
                 return;
             }
@@ -442,7 +642,7 @@ namespace Eldoria.WorldPrototype
             for (int i = 0; i < visibleCount; i++)
             {
                 string entry = events[i] ?? string.Empty;
-                GUI.Label(new Rect(left + 12f, top + 34f + i * 22f,
+                DrawLabel(new Rect(left + 12f, top + 34f + i * 22f,
                     panelWidth - 24f, 21f), entry, bodyStyle);
             }
         }
@@ -500,7 +700,7 @@ namespace Eldoria.WorldPrototype
             float top = rect.y;
             float panelHeight = rect.height;
             GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
-            GUI.Label(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
+            DrawLabel(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
                 "REALM COMMAND", titleStyle);
 
             string targetId = world.GetSelectedTerritoryFactionId();
@@ -512,7 +712,7 @@ namespace Eldoria.WorldPrototype
                 target.IsIndependent;
             bool atWar = targetIsForeign && world.IsPlayerAtWarWith(targetId);
             bool directVassal = target != null && target.overlordId == "PLAYER";
-            GUI.Label(new Rect(left + 12f, top + 34f, panelWidth - 24f, 42f),
+            DrawLabel(new Rect(left + 12f, top + 34f, panelWidth - 24f, 42f),
                 "TARGET  " + (string.IsNullOrEmpty(targetId) ? "Select a territory" : targetId) +
                 (target == null ? string.Empty : "  /  " + target.rank +
                     (target.isEliminated ? "  /  FALLEN" : string.Empty)) +
@@ -521,12 +721,12 @@ namespace Eldoria.WorldPrototype
                     atWar ? "AT WAR" : "Independent / Foreign"),
                 bodyStyle);
 
-            GUI.Label(new Rect(left + 12f, top + 78f, panelWidth - 24f, 58f),
+            DrawLabel(new Rect(left + 12f, top + 78f, panelWidth - 24f, 58f),
                 "REALM WAR  " + world.GetPlayerWarSummary() +
                 "\nFRONT QUEUE  " + world.GetFactionWarQueueSummary("PLAYER") +
                 "\n" + GetPlayerRealmVassalSummary(hierarchy, player, target),
                 bodyStyle);
-            GUI.Label(new Rect(left + 12f, top + 138f, panelWidth - 24f, 42f),
+            DrawLabel(new Rect(left + 12f, top + 138f, panelWidth - 24f, 42f),
                 world.GetSelectedFrontlineSummary(), bodyStyle);
 
             float gap = 6f;
@@ -535,7 +735,7 @@ namespace Eldoria.WorldPrototype
             float x2 = x1 + buttonWidth + gap;
             float y = top + 184f;
             GUI.enabled = world.IsCampaignRunning() && targetIsForeign;
-            if (GUI.Button(new Rect(x1, y, buttonWidth, 32f),
+            if (DrawButton(new Rect(x1, y, buttonWidth, 32f),
                 atWar ? "BORDER PEACE" : "DECLARE WAR", campaignControlStyle))
             {
                 string reason;
@@ -547,7 +747,7 @@ namespace Eldoria.WorldPrototype
                     : reason;
             }
             GUI.enabled = world.IsCampaignRunning() && atWar;
-            if (GUI.Button(new Rect(x2, y, buttonWidth, 32f), "OFFER PEACE", campaignControlStyle))
+            if (DrawButton(new Rect(x2, y, buttonWidth, 32f), "OFFER PEACE", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryPlayerMakePeace(targetId, out reason);
@@ -557,14 +757,14 @@ namespace Eldoria.WorldPrototype
             y += 38f;
             GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar &&
                 world.GetPlayerAdjacentFactionIds().Contains(targetId);
-            if (GUI.Button(new Rect(x1, y, buttonWidth, 32f), "OFFER VASSALAGE", campaignControlStyle))
+            if (DrawButton(new Rect(x1, y, buttonWidth, 32f), "OFFER VASSALAGE", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryPlayerOfferVassalage(targetId, out reason);
                 feedback = ok ? "Vassalage accepted: " + targetId + "." : reason;
             }
             GUI.enabled = world.IsCampaignRunning() && directVassal;
-            if (GUI.Button(new Rect(x2, y, buttonWidth, 32f), "RELEASE VASSAL", campaignControlStyle))
+            if (DrawButton(new Rect(x2, y, buttonWidth, 32f), "RELEASE VASSAL", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryPlayerReleaseVassal(targetId, out reason);
@@ -575,7 +775,7 @@ namespace Eldoria.WorldPrototype
             bool playerIsVassal = player != null && !string.IsNullOrEmpty(player.overlordId);
             GUI.enabled = world.IsCampaignRunning() &&
                 (playerIsVassal || (targetIsForeign && !atWar));
-            if (GUI.Button(new Rect(x1, y, buttonWidth, 32f),
+            if (DrawButton(new Rect(x1, y, buttonWidth, 32f),
                 playerIsVassal ? "DECLARE INDEPENDENCE" : "NON-AGGRESSION", campaignControlStyle))
             {
                 string reason;
@@ -586,7 +786,7 @@ namespace Eldoria.WorldPrototype
                     "Non-aggression treaty: " + targetId + ".") : reason;
             }
             GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar;
-            if (GUI.Button(new Rect(x2, y, buttonWidth, 32f), "TRADE PACT", campaignControlStyle))
+            if (DrawButton(new Rect(x2, y, buttonWidth, 32f), "TRADE PACT", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryPlayerOfferTreaty(targetId, PrototypeTreatyType.TradePact, out reason);
@@ -595,7 +795,7 @@ namespace Eldoria.WorldPrototype
             GUI.enabled = true;
 
             y += 40f;
-            GUI.Label(new Rect(x1, y, panelWidth - 24f, 34f),
+            DrawLabel(new Rect(x1, y, panelWidth - 24f, 34f),
                 "AI ARMIES  " + world.GetCampaignArmySummary(), bodyStyle);
             y += 34f;
             string[] unitTypes = { "spearmen", "archers", "cavalry", "ram", "catapult" };
@@ -605,7 +805,7 @@ namespace Eldoria.WorldPrototype
                 int column = i % 2;
                 int row = i / 2;
                 GUI.enabled = world.IsCampaignRunning();
-                if (GUI.Button(new Rect(column == 0 ? x1 : x2, y + row * 34f,
+                if (DrawButton(new Rect(column == 0 ? x1 : x2, y + row * 34f,
                     buttonWidth, 30f), unitLabels[i], campaignControlStyle))
                 {
                     string reason;
@@ -617,10 +817,10 @@ namespace Eldoria.WorldPrototype
 
             y += 104f; // three 34px unit-button rows; the old 94px step overlapped the last row
             GUI.enabled = world.IsCampaignRunning();
-            if (GUI.Button(new Rect(x1, y, buttonWidth, 30f), "CLAIM FRONTIER", campaignControlStyle))
+            if (DrawButton(new Rect(x1, y, buttonWidth, 30f), "CLAIM FRONTIER", campaignControlStyle))
                 feedback = world.TryPlayerClaimAdjacent() ? "Frontier tile claimed." :
                     "Claim failed: requires connected land and W10 F5 G5.";
-            if (GUI.Button(new Rect(x2, y, buttonWidth, 30f), "FOUND SETTLEMENT", campaignControlStyle))
+            if (DrawButton(new Rect(x2, y, buttonWidth, 30f), "FOUND SETTLEMENT", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryEstablishPlayerSettlement(out reason);
@@ -628,7 +828,7 @@ namespace Eldoria.WorldPrototype
             }
             y += 34f;
             GUI.enabled = world.IsCampaignRunning() && world.IsPlayerRealmFaction(targetId);
-            if (GUI.Button(new Rect(x1, y, panelWidth - 24f, 30f), "MOVE FIELD ARMY TO SELECTED TILE", campaignControlStyle))
+            if (DrawButton(new Rect(x1, y, panelWidth - 24f, 30f), "MOVE FIELD ARMY TO SELECTED TILE", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryMovePlayerArmyToSelectedTile(out reason);
@@ -651,18 +851,18 @@ namespace Eldoria.WorldPrototype
             if (reconstructableFactions.Count > 0)
             {
                 string legacyId = reconstructableFactions[reconstructionSelectionIndex];
-                GUI.Label(new Rect(x1, legacyLabelTop, panelWidth - 24f, 22f),
+                DrawLabel(new Rect(x1, legacyLabelTop, panelWidth - 24f, 22f),
                     "HISTORIC LEGACY  /  " + legacyId, bodyStyle);
                 float legacyButtonTop = legacyLabelTop + 24f;
                 GUI.enabled = reconstructableFactions.Count > 1;
-                if (GUI.Button(new Rect(x1, legacyButtonTop, 42f, 30f), "<", campaignControlStyle))
+                if (DrawButton(new Rect(x1, legacyButtonTop, 42f, 30f), "<", campaignControlStyle))
                     reconstructionSelectionIndex = (reconstructionSelectionIndex +
                         reconstructableFactions.Count - 1) % reconstructableFactions.Count;
-                if (GUI.Button(new Rect(x1 + 46f, legacyButtonTop, 42f, 30f), ">", campaignControlStyle))
+                if (DrawButton(new Rect(x1 + 46f, legacyButtonTop, 42f, 30f), ">", campaignControlStyle))
                     reconstructionSelectionIndex = (reconstructionSelectionIndex + 1) %
                         reconstructableFactions.Count;
                 GUI.enabled = world.IsCampaignRunning();
-                if (GUI.Button(new Rect(x1 + 94f, legacyButtonTop, panelWidth - 118f, 30f),
+                if (DrawButton(new Rect(x1 + 94f, legacyButtonTop, panelWidth - 118f, 30f),
                     "RECONSTRUCT FALLEN REALM", campaignControlStyle))
                 {
                     string reason;
@@ -674,7 +874,7 @@ namespace Eldoria.WorldPrototype
             }
             else
             {
-                GUI.Label(new Rect(x1, legacyLabelTop, panelWidth - 24f, 42f),
+                DrawLabel(new Rect(x1, legacyLabelTop, panelWidth - 24f, 42f),
                     "HISTORIC LEGACY  /  No fallen realm currently has a valid neutral enclave.",
                     bodyStyle);
             }
