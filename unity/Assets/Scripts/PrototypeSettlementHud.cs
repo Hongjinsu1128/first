@@ -452,6 +452,7 @@ namespace Eldoria.WorldPrototype
             { "No battles yet.", "아직 전투 기록이 없습니다." },
             { "The struggle for the continent continues.", "대륙의 패권을 향한 투쟁이 계속됩니다." },
             { "Battle orders prepared.", "전투 명령을 준비했습니다." },
+            { "Select the army to begin.", "야전군을 선택하세요." },
             { "HEAVY WALLS: NO SIEGE ENGINES", "견고한 성벽: 공성 병기가 필요합니다." },
             { "SIEGE ENGINES", "공성 병기" },
             { "FORECAST FAVORS ATTACKER", "공격군 우세 예상" },
