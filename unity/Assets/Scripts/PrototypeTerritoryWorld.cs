@@ -1510,6 +1510,38 @@ namespace Eldoria
             return true;
         }
 
+        // Returns true only when a genuinely exposed, under-fortified settlement can
+        // receive at least one canonical defense tier without borrowing from future income.
+        public bool HasAffordableUnderdefendedFrontierSettlement(string factionId,
+            int availableWood, int availableStone, int availableIron, int availableGold)
+        {
+            if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) || tiles == null)
+                return false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId ||
+                    string.IsNullOrEmpty(tile.settlementId) ||
+                    CountHostileAdjacentEdges(tile, factionId) <= 0 ||
+                    PrototypeMathf.Min(tile.wallLevel, tile.buildingLevel) >= 2) continue;
+
+                PrototypeResourceBundle wallCost;
+                if (tile.wallLevel < 10 && PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
+                    true, tile.wallLevel, out wallCost) &&
+                    availableWood >= wallCost.wood && availableStone >= wallCost.stone &&
+                    availableIron >= wallCost.iron && availableGold >= wallCost.gold)
+                    return true;
+
+                PrototypeResourceBundle worksCost;
+                if (tile.buildingLevel < 10 && PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
+                    false, tile.buildingLevel, out worksCost) &&
+                    availableWood >= worksCost.wood && availableStone >= worksCost.stone &&
+                    availableIron >= worksCost.iron && availableGold >= worksCost.gold)
+                    return true;
+            }
+            return false;
+        }
+
         private static int ClampLongToInt(long value)
         {
             if (value > int.MaxValue) return int.MaxValue;
