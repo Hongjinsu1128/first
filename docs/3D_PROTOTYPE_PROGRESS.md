@@ -1,3 +1,9 @@
+## 2026-12-18 — Move transient player-economy carry into the shared session
+
+- Added session-owned `PrototypePlayerEconomyState` for five fractional production remainders, fractional food-upkeep carry, and the current hourly player food-upkeep rate.
+- `WorldPrototypeBootstrap` now accesses those values through the session. Whole resource stocks remain in their existing public fields to preserve Unity serialization and current callers; save data keeps the same fields and restore/validation paths.
+- New campaign and save-load reset the session economy carry as before. Hourly production, rounding, upkeep, resource balances, and save schema are unchanged. Added regression coverage for all carry values and reset behavior. Static checks only; Unity compilation and All Campaign Check remain pending.
+
 ## 2026-12-18 — Move fixed-hour campaign clock state into the shared session
 
 - Moved the live elapsed-time accumulator from WorldPrototypeBootstrap into PrototypeGameSession. The session now owns the accumulator and exposes the single fixed-hour consumption/reset boundary used by the campaign loop.
