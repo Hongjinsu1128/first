@@ -117,29 +117,29 @@ namespace Eldoria.Editor
                 "Closed-frontier scenario has no immediately claimable land for AI_003");
             var closedFrontierAi = new PrototypeAiNationSimulation();
             closedFrontierAi.Initialize(hierarchy);
+            closedFrontierAi.nations.RemoveAll(n => n == null || n.factionId != "AI_003");
+            PrototypeAiNationState closedFrontierNation = closedFrontierAi.nations.Count == 1
+                ? closedFrontierAi.nations[0] : null;
+            if (closedFrontierNation != null)
+            {
+                closedFrontierNation.food = 1000;
+                closedFrontierNation.wood = 100;
+                closedFrontierNation.stone = 80;
+                closedFrontierNation.gold = 100;
+            }
             closedFrontierTerritory.turn = 1;
             List<PrototypeAiTurnResult> closedFrontierTurns =
                 closedFrontierAi.AdvanceHour(closedFrontierTerritory, hierarchy, 1, 271828);
-            PrototypeAiNationState closedFrontierNation = null;
-            bool closedFrontierResultFound = false;
-            bool closedFrontierWasClaimed = false;
-            for (int i = 0; i < closedFrontierAi.Nations.Count; i++)
-                if (closedFrontierAi.Nations[i] != null &&
-                    closedFrontierAi.Nations[i].factionId == "AI_003")
-                    closedFrontierNation = closedFrontierAi.Nations[i];
-            for (int i = 0; i < closedFrontierTurns.Count; i++)
-                if (closedFrontierTurns[i].factionId == "AI_003")
-                {
-                    closedFrontierResultFound = true;
-                    closedFrontierWasClaimed = closedFrontierTurns[i].territoryClaimed;
-                    break;
-                }
+            bool closedFrontierResultFound = closedFrontierTurns.Count == 1 &&
+                closedFrontierTurns[0].factionId == "AI_003";
+            bool closedFrontierWasClaimed = closedFrontierResultFound &&
+                closedFrontierTurns[0].territoryClaimed;
             Check(closedFrontierResultFound && closedFrontierNation != null &&
                 !closedFrontierWasClaimed &&
                 closedFrontierNation.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings &&
                 closedFrontierNation.nextExpansionTurn == 0 &&
-                closedFrontierNation.lastDecision !=
-                    "No reachable unclaimed frontier; consolidating holdings.",
+                closedFrontierNation.settlementProjects == 1 &&
+                closedFrontierNation.lastDecision.Contains("Funded settlement works"),
                 "AI skips empty-frontier cooldown and continues its settlement development decision");
 
             var reserveFrontierTerritory = new PrototypeTerritoryWorld();
@@ -148,17 +148,33 @@ namespace Eldoria.Editor
                 "AI upkeep-reserve scenario has a reachable unclaimed frontier");
             var reserveFrontierAi = new PrototypeAiNationSimulation();
             reserveFrontierAi.Initialize(hierarchy);
-            reserveFrontierAi.Nations[0].spearmen = 400;
-            reserveFrontierAi.Nations[0].archers = 0;
-            reserveFrontierAi.Nations[0].food = 550;
+            reserveFrontierAi.nations.RemoveAll(n => n == null || n.factionId != "AI_001");
+            PrototypeAiNationState reserveFrontierNation = reserveFrontierAi.nations.Count == 1
+                ? reserveFrontierAi.nations[0] : null;
+            int reserveFieldArmyUpkeep = 400 +
+                reserveFrontierTerritory.GetFactionGarrisonUpkeep("AI_001");
+            int reserveHourlyProduction = reserveFrontierTerritory.GetHourlyProduction("AI_001").food;
+            if (reserveFrontierNation != null)
+            {
+                reserveFrontierNation.spearmen = 400;
+                reserveFrontierNation.archers = 0;
+                reserveFrontierNation.cavalry = 0;
+                reserveFrontierNation.rams = 0;
+                reserveFrontierNation.catapults = 0;
+                // The normal hourly production and upkeep phase leaves exactly 150 food:
+                // enough to avoid the food-crisis goal, but below the next full upkeep reserve.
+                reserveFrontierNation.food = reserveFieldArmyUpkeep + 150 - reserveHourlyProduction;
+            }
             reserveFrontierTerritory.turn = 1;
             List<PrototypeAiTurnResult> reserveFrontierTurns =
                 reserveFrontierAi.AdvanceHour(reserveFrontierTerritory, hierarchy, 1, 271828);
-            Check(reserveFrontierTurns.Count > 0 &&
+            bool reserveFrontierResultFound = reserveFrontierTurns.Count == 1 &&
+                reserveFrontierTurns[0].factionId == "AI_001";
+            Check(reserveFrontierResultFound && reserveFrontierNation != null &&
                 !reserveFrontierTurns[0].territoryClaimed &&
-                reserveFrontierAi.Nations[0].food >= 90 &&
-                reserveFrontierAi.Nations[0].nextExpansionTurn == 0 &&
-                reserveFrontierAi.Nations[0].currentGoal == PrototypeAiStrategicGoal.ExpandHoldings,
+                reserveFrontierNation.food == 150 &&
+                reserveFrontierNation.nextExpansionTurn == 0 &&
+                reserveFrontierNation.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings,
                 "AI delays frontier spending when it would consume the next hourly field-army food reserve");
 
             var commandTerritory = new PrototypeTerritoryWorld();
