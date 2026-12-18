@@ -134,6 +134,13 @@ namespace Eldoria.Editor
                 siegeAttacker, new PrototypeForce { spearman=8, archer=4 },
                 1, 1, 100, "plains", true);
             Check(!skirmish.captured, "Skirmishes cannot capture territory outright");
+            PrototypeCombatResult exhaustedGarrison = PrototypeCombatRules.Resolve(
+                "assault", new PrototypeForce(),
+                new PrototypeForce { spearman = 100, archer = 30 },
+                0, 0, 0, "plains", true);
+            Check(exhaustedGarrison.winner == "defender" &&
+                exhaustedGarrison.defenderLoss < 1f && !exhaustedGarrison.captured,
+                "A zero-loyalty holding cannot be captured while its defenders still win the assault");
 
             var malformedAttacker = new PrototypeForce { spearman = -500, archer = 12,
                 cavalry = -3, ram = -2, catapult = 1 };
