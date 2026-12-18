@@ -701,14 +701,16 @@ namespace Eldoria
 
         private static bool TryEstablishSettlementThroughSharedRules(
             PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld,
-            int campaignTurn, out PrototypeTerritoryTile established)
+            int campaignTurn, int preferredRegionIndex, out PrototypeTerritoryTile established)
         {
             established = null;
             if (nation == null || territoryWorld == null) return false;
             var command = new PrototypeCampaignCommand {
                 actorFactionId=nation.factionId,
                 type=PrototypeCampaignCommandType.EstablishSettlement,
-                settlementProjectCount=nation.settlementProjects
+                settlementProjectCount=nation.settlementProjects,
+                usePreferredSettlementRegion=preferredRegionIndex >= 0,
+                preferredSettlementRegionIndex=preferredRegionIndex
             };
             string reason;
             if (!PrototypeCampaignCommandExecutor.TryExecute(command, null, null,
@@ -795,17 +797,26 @@ namespace Eldoria
                 case PrototypeAiStrategicGoal.ExpandHoldings:
                     if (territoryWorld != null && n.ownedTiles >= n.settlements + 2)
                     {
-                        if (n.settlementProjects < 2 &&
-                            TryFundSettlementProjectThroughSharedRules(n, territoryWorld))
-                            return "Funded settlement works (" + n.settlementProjects + "/2).";
-                        if (n.settlementProjects >= 2)
+                        int preferredSettlementRegion =
+                            territoryWorld.GetFactionBestSettlementDevelopmentRegion(n.factionId);
+                        if (preferredSettlementRegion >= 0)
                         {
-                            PrototypeTerritoryTile founded;
-                            if (TryEstablishSettlementThroughSharedRules(n, territoryWorld, currentTurn, out founded))
-                                return "Founded a new settlement at " + founded.x + ", " + founded.z + ".";
+                            if (n.settlementProjects < 2 &&
+                                TryFundSettlementProjectThroughSharedRules(n, territoryWorld))
+                                return "Funded settlement works (" + n.settlementProjects + "/2) for " +
+                                    territoryWorld.GetRegionName(preferredSettlementRegion) + ".";
+                            if (n.settlementProjects >= 2)
+                            {
+                                PrototypeTerritoryTile founded;
+                                if (TryEstablishSettlementThroughSharedRules(n, territoryWorld, currentTurn,
+                                    preferredSettlementRegion, out founded))
+                                    return "Founded a new settlement in " +
+                                        territoryWorld.GetRegionName(preferredSettlementRegion) +
+                                        " at " + founded.x + ", " + founded.z + ".";
+                            }
                         }
                     }
-                    return "Accumulating materials and securing a suitable settlement site.";
+                    return "Reviewing settlement population, prosperity, and regional development before funding a new town.";
                 case PrototypeAiStrategicGoal.BuildPrestige:
                 {
                     bool pursuingKing = n.settlements >= 8 && n.regions >= 2 &&
