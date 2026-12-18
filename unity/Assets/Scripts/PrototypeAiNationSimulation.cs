@@ -232,7 +232,9 @@ namespace Eldoria
                     CanAffordFrontierClaim(n, territoryWorld))
                 {
                     PrototypeTerritoryTile tile;
-                    int preferredFrontierRegion = territoryWorld.GetFactionBestEconomicFrontierRegion(n.factionId);\n                    if (TryClaimAdjacentThroughSharedRules(n, territoryWorld, currentTurn,\n                        preferredFrontierRegion, out tile))
+                    int preferredFrontierRegion = territoryWorld.GetFactionBestEconomicFrontierRegion(n.factionId);
+                    if (TryClaimAdjacentThroughSharedRules(n, territoryWorld, currentTurn,
+                        preferredFrontierRegion, out tile))
                     {
                         territoryClaimed = true;
                         claimedX = tile.x; claimedZ = tile.z;
@@ -647,7 +649,7 @@ namespace Eldoria
 
         private static bool TryClaimAdjacentThroughSharedRules(
             PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld,
-            int campaignTurn, out PrototypeTerritoryTile claimedTile)
+            int campaignTurn, int preferredFrontierRegion, out PrototypeTerritoryTile claimedTile)
         {
             claimedTile = null;
             if (nation == null || territoryWorld == null) return false;
@@ -657,7 +659,9 @@ namespace Eldoria
             };
             var command = new PrototypeCampaignCommand {
                 actorFactionId = nation.factionId,
-                type = PrototypeCampaignCommandType.ClaimAdjacent
+                type = PrototypeCampaignCommandType.ClaimAdjacent,
+                usePreferredFrontierRegion = preferredFrontierRegion >= 0,
+                preferredFrontierRegionIndex = preferredFrontierRegion
             };
             PrototypeForce force = null;
             string reason;
