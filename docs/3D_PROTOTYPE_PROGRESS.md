@@ -2340,3 +2340,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added a selected-territory frontline readout to the realm command panel. It reports actual stationed spearmen/archers, wall level, defensive works level, and hostile sovereign campaign armies at Manhattan distance one, including strategic order and map coordinates.
 - Hostile army detection uses existing active-war and political-root queries; proximity is not mislabeled as a siege and no movement/combat/war rules are modified.
 - Expanded and repositioned the command panel to preserve existing controls. No save schema changes. Static source checks only; Unity compilation, UI fit at target resolutions, and All Campaign Check remain pending.
+
+
+## 2026-12-18 — Surface siege damage in player defense reports
+
+- Extended the selected-frontline defense readout to include the territory's current loyalty alongside garrison, wall, and defensive-works levels.
+- Player field-army battle history now includes actual wall and defensive-works damage from AI border assaults, matching the detail already present in the campaign chronicle. This makes repeated assault attrition visible without inventing a persistent siege timer or changing the existing hourly battle model.
+- Hardened the Campaign Army Editor regression fixture with a fortified player-realm frontier and an assertion that an invading siege force produces wall or defensive-works damage in its battle result.
+- No capture thresholds, combat formulas, movement, diplomacy, or save schema changed. Static source checks only; Unity compilation and Campaign Army / All Campaign validation remain pending in Unity 6000.6.12f1.
