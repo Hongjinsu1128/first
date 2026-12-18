@@ -1,3 +1,9 @@
+## 2026-12-18 — Verify vassal succession after overlord elimination
+
+- Extended the final-capital collapse regression with a direct vassal and a nested vassal, each retaining its own territorial holdings and campaign-army record before the overlord falls.
+- The test now requires the direct vassal to become an independent sovereign, the nested vassal to remain subordinate to that successor, both successor realms to retain valid connected territory, and both surviving field armies to remain present and structurally valid. The eliminated overlord's army is still removed by the existing political transition.
+- No production succession, war, diplomacy, territory, army, or save rules changed. Static source checks only; Unity compilation, Campaign Army Checks, Vassal Rule Golden Checks, Campaign Diplomacy Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
 ## 2026-12-18 — Fortification costs now use shared balance settings
 
 - Found a player-facing mismatch: the fortification HUD displayed costs from `PrototypeCampaignFacilityRules`, while `CanUpgradeSelectedDefense` and `TryUpgradeSelectedDefense` still charged hardcoded formulas. Balance edits could therefore show one price and charge another.
