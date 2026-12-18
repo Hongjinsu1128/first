@@ -658,6 +658,82 @@ namespace Eldoria.Editor
                     null, unthreatenedDefenseWorld, 1, out _, out defenseCommandResult, out defenseCommandReason);
             Check(!unthreatenedUpgrade,
                 "Defense investment is rejected when a realm has no hostile-adjacent settlement");
+            var capitalDefenseWorld = new PrototypeTerritoryWorld();
+            bool capitalDefenseGenerated = capitalDefenseWorld.Generate(60, 60, 271828, factionIds, land, terrain);
+            PrototypeTerritoryTile capitalDefenseSite = null;
+            if (capitalDefenseGenerated)
+            {
+                for (int z = 0; z < capitalDefenseWorld.height; z++)
+                for (int x = 0; x < capitalDefenseWorld.width; x++)
+                {
+                    PrototypeTerritoryTile candidate = capitalDefenseWorld.GetTile(x, z);
+                    if (candidate != null && candidate.ownerFactionId == "AI_001" &&
+                        candidate.isCapital && !string.IsNullOrEmpty(candidate.settlementId))
+                        capitalDefenseSite = candidate;
+                    else if (candidate != null && candidate.ownerFactionId != "AI_001")
+                        candidate.ownerFactionId = string.Empty;
+                }
+            }
+            bool capitalBorderPrepared = false;
+            if (capitalDefenseSite != null)
+            {
+                PrototypeTerritoryTile[] neighbors = {
+                    capitalDefenseWorld.GetTile(capitalDefenseSite.x - 1, capitalDefenseSite.z),
+                    capitalDefenseWorld.GetTile(capitalDefenseSite.x + 1, capitalDefenseSite.z),
+                    capitalDefenseWorld.GetTile(capitalDefenseSite.x, capitalDefenseSite.z - 1),
+                    capitalDefenseWorld.GetTile(capitalDefenseSite.x, capitalDefenseSite.z + 1)
+                };
+                for (int i = 0; i < neighbors.Length; i++)
+                    if (neighbors[i] != null && neighbors[i].isLand)
+                    { neighbors[i].ownerFactionId = "AI_002"; capitalBorderPrepared = true; break; }
+            }
+            var capitalDefenseTreasury = new PrototypeResourceBundle {
+                wood=500, stone=500, iron=500, food=500, gold=500
+            };
+            bool capitalDefenseUpgraded = capitalDefenseGenerated && capitalBorderPrepared &&
+                PrototypeCampaignCommandExecutor.TryExecute(defenseCommand, capitalDefenseTreasury,
+                    null, capitalDefenseWorld, 1, out _, out defenseCommandResult, out defenseCommandReason);
+            Check(capitalDefenseUpgraded && defenseCommandResult == capitalDefenseSite,
+                "Strategic defense selection prioritizes an exposed capital");
+
+            var chokeDefenseWorld = new PrototypeTerritoryWorld();
+            bool chokeDefenseGenerated = chokeDefenseWorld.Generate(60, 60, 314159, factionIds, land, terrain);
+            PrototypeTerritoryTile chokeDefenseSite = null;
+            PrototypeTerritoryTile[] chokeNeighbors = null;
+            if (chokeDefenseGenerated)
+            {
+                for (int z = 0; z < chokeDefenseWorld.height && chokeDefenseSite == null; z++)
+                for (int x = 0; x < chokeDefenseWorld.width; x++)
+                {
+                    PrototypeTerritoryTile candidate = chokeDefenseWorld.GetTile(x, z);
+                    if (candidate == null) continue;
+                    if (candidate.ownerFactionId != "AI_001")
+                    { candidate.ownerFactionId = string.Empty; continue; }
+                    if (string.IsNullOrEmpty(candidate.settlementId)) continue;
+                    PrototypeTerritoryTile[] adjacent = {
+                        chokeDefenseWorld.GetTile(x - 1, z), chokeDefenseWorld.GetTile(x + 1, z),
+                        chokeDefenseWorld.GetTile(x, z - 1), chokeDefenseWorld.GetTile(x, z + 1)
+                    };
+                    int landNeighbors = 0;
+                    for (int i = 0; i < adjacent.Length; i++)
+                        if (adjacent[i] != null && adjacent[i].isLand) landNeighbors++;
+                    if (landNeighbors >= 2) { chokeDefenseSite = candidate; chokeNeighbors = adjacent; break; }
+                }
+            }
+            int hostileChokeEdges = 0;
+            if (chokeNeighbors != null)
+                for (int i = 0; i < chokeNeighbors.Length && hostileChokeEdges < 2; i++)
+                    if (chokeNeighbors[i] != null && chokeNeighbors[i].isLand)
+                    { chokeNeighbors[i].ownerFactionId = "AI_002"; hostileChokeEdges++; }
+            var chokeDefenseTreasury = new PrototypeResourceBundle {
+                wood=500, stone=500, iron=500, food=500, gold=500
+            };
+            bool chokeDefenseUpgraded = chokeDefenseGenerated && chokeDefenseSite != null &&
+                hostileChokeEdges == 2 &&
+                PrototypeCampaignCommandExecutor.TryExecute(defenseCommand, chokeDefenseTreasury,
+                    null, chokeDefenseWorld, 1, out _, out defenseCommandResult, out defenseCommandReason);
+            Check(chokeDefenseUpgraded && defenseCommandResult == chokeDefenseSite,
+                "Strategic defense selection recognizes a narrow settlement approach facing multiple hostile edges");
             var economyAi = new PrototypeAiNationSimulation();
             economyAi.Initialize(hierarchy);
             var economyNation = economyAi.Nations[0];
