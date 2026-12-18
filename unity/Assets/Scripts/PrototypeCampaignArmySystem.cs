@@ -865,7 +865,7 @@ namespace Eldoria
                 else attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
 
                 attackerArmy.lastBattleTurn = currentTurn;
-                attackerArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn, 2);
+                attackerArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn,\n                    GetPostBattleRecoveryCooldown(combat.attackerLoss,\n                        result.siegeWallDamage + result.siegeBuildingDamage));
                 battles.Add(result);
             }
             return battles;
@@ -913,7 +913,7 @@ namespace Eldoria
                 AddCampaignTurns(safeTurn, GetPostBattleRecoveryCooldown(lossRatio, 0)));
         }
 
-        private static int GetPostBattleRecoveryCooldown(float lossRatio, int siegeDamage)
+        internal static int GetPostBattleRecoveryCooldown(float lossRatio, int siegeDamage)
         {
             int casualtyRecovery = PrototypeMathf.CeilToInt(PrototypeMathf.Clamp01(lossRatio) * 4f);
             int siegeRecovery = siegeDamage > 0 ? 1 : 0;
