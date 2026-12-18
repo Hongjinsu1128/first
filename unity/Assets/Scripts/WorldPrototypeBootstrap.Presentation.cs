@@ -2533,6 +2533,9 @@ namespace Eldoria.WorldPrototype
                         CreatePrimitive(site, PrimitiveType.Cube, "Granary",
                             new Vector3(0.48f, 0.22f * scale, 0f),
                             new Vector3(0.34f * scale, 0.44f * scale, 0.36f * scale), timber);
+                        CreateCone(site, "Granary Roof", new Vector3(0.48f, 0.49f * scale, 0f),
+                            new Vector3(0.48f * scale, 0.28f * scale, 0.48f * scale),
+                            new Color(0.38f, 0.20f, 0.15f));
                         break;
                     case 1: // Lumberyard: stacked logs and a timber shed.
                         for (int log = 0; log < level; log++)
@@ -2542,6 +2545,10 @@ namespace Eldoria.WorldPrototype
                         CreatePrimitive(site, PrimitiveType.Cube, "Saw Shed",
                             new Vector3(0.34f, 0.24f * scale, 0f),
                             new Vector3(0.48f * scale, 0.48f * scale, 0.42f * scale), timber);
+                        CreatePrimitive(site, PrimitiveType.Cube, "Saw Shed Roof",
+                            new Vector3(0.34f, 0.50f * scale, 0f),
+                            new Vector3(0.58f * scale, 0.09f * scale, 0.52f * scale),
+                            new Color(0.30f, 0.18f, 0.13f));
                         break;
                     case 2: // Quarry: stepped stone blocks.
                         for (int block = 0; block < level; block++)
@@ -2559,6 +2566,12 @@ namespace Eldoria.WorldPrototype
                         CreatePrimitive(site, PrimitiveType.Cube, "Mine Crossbeam",
                             new Vector3(0f, 0.68f * scale, 0f),
                             new Vector3(0.62f * scale, 0.09f, 0.10f), timber);
+                        CreatePrimitive(site, PrimitiveType.Cube, "Mine Support Left",
+                            new Vector3(-0.22f * scale, 0.32f * scale, 0f),
+                            new Vector3(0.07f, 0.60f * scale, 0.07f), timber);
+                        CreatePrimitive(site, PrimitiveType.Cube, "Mine Support Right",
+                            new Vector3(0.22f * scale, 0.32f * scale, 0f),
+                            new Vector3(0.07f, 0.60f * scale, 0.07f), timber);
                         break;
                     case 4: // Market: stalls and colored awnings.
                         for (int stall = 0; stall < Mathf.Min(3, level); stall++)
@@ -2576,6 +2589,10 @@ namespace Eldoria.WorldPrototype
                         CreatePrimitive(site, PrimitiveType.Cube, "Livestock Barn",
                             new Vector3(0f, 0.25f * scale, 0f),
                             new Vector3(0.62f * scale, 0.50f * scale, 0.54f * scale), timber);
+                        CreatePrimitive(site, PrimitiveType.Cube, "Barn Roof",
+                            new Vector3(0f, 0.53f * scale, 0f),
+                            new Vector3(0.72f * scale, 0.10f * scale, 0.64f * scale),
+                            new Color(0.34f, 0.19f, 0.15f));
                         for (int fence = -1; fence <= 1; fence++)
                         {
                             CreatePrimitive(site, PrimitiveType.Cube, "Paddock Fence",
@@ -2583,6 +2600,30 @@ namespace Eldoria.WorldPrototype
                                 new Vector3(0.07f, 0.26f, 0.07f), timber);
                         }
                         break;
+                }
+
+                // A short stone approach makes each active economic district read as
+                // part of the same fortified capital instead of six floating props.
+                Vector3 approachStart = new Vector3(
+                    Mathf.Sign(sites[i].x) * Mathf.Min(3.95f, Mathf.Abs(sites[i].x) * 0.78f),
+                    0.035f, sites[i].z * 0.78f);
+                Vector3 approachEnd = new Vector3(sites[i].x * 0.88f, 0.035f, sites[i].z * 0.88f);
+                Vector3 approachDirection = approachEnd - approachStart;
+                float approachLength = approachDirection.magnitude;
+                if (approachLength > 0.12f)
+                {
+                    Quaternion approachRotation = Quaternion.LookRotation(approachDirection.normalized);
+                    int stoneCount = Mathf.Max(2, Mathf.CeilToInt(approachLength / 0.34f));
+                    for (int stoneIndex = 0; stoneIndex < stoneCount; stoneIndex++)
+                    {
+                        float t = (stoneIndex + 0.5f) / stoneCount;
+                        Transform paving = CreatePrimitive(district, PrimitiveType.Cube,
+                            FacilityVisualName(i) + " Approach Stone",
+                            Vector3.Lerp(approachStart, approachEnd, t),
+                            new Vector3(0.34f, 0.045f, 0.24f),
+                            new Color(0.43f, 0.42f, 0.37f));
+                        paving.localRotation = approachRotation;
+                    }
                 }
             }
 
