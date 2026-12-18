@@ -27,6 +27,9 @@ namespace Eldoria
         // AI may target an economically preferred reachable region; player defaults preserve global deterministic selection.
         public bool usePreferredFrontierRegion;
         public int preferredFrontierRegionIndex;
+        // AI settlement projects can reserve a development region; player defaults keep global placement.
+        public bool usePreferredSettlementRegion;
+        public int preferredSettlementRegionIndex;
         public int settlementX, settlementZ;
         public int constructionWorkHours;
     }
@@ -264,7 +267,9 @@ namespace Eldoria
                         return false;
                     }
                     if (!territoryWorld.TryEstablishSettlement(
-                        command.actorFactionId, campaignTurn, out claimedTile))
+                        command.actorFactionId, campaignTurn,
+                        command.usePreferredSettlementRegion ? command.preferredSettlementRegionIndex : -1,
+                        out claimedTile))
                     {
                         reason = "No eligible owned territory is available for settlement establishment.";
                         return false;
