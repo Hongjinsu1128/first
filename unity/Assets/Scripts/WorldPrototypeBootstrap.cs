@@ -1588,6 +1588,41 @@ namespace Eldoria.WorldPrototype
             return casualties;
         }
 
+        public string GetSelectedFrontlineSummary()
+        {
+            if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0)
+                return "FRONTLINE  Select a territory to inspect its defenses.";
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
+            if (tile == null) return "FRONTLINE  No territory selected.";
+            int spearmen = Mathf.Max(0, tile.garrisonSpearmen);
+            int archers = Mathf.Max(0, tile.garrisonArchers);
+            string summary = "LOCAL DEFENSE  " + spearmen + " SPEAR / " + archers +
+                " ARCHER  |  WALL " + Mathf.Max(0, tile.wallLevel) +
+                "  WORKS " + Mathf.Max(0, tile.buildingLevel);
+            if (campaignArmySystem == null || warSystem == null || factionHierarchy == null)
+                return summary;
+            int nearby = 0;
+            for (int i = 0; i < campaignArmySystem.Armies.Count; i++)
+            {
+                PrototypeCampaignArmyState army = campaignArmySystem.Armies[i];
+                if (army == null || string.IsNullOrEmpty(army.factionId) ||
+                    factionHierarchy.GetPoliticalRoot(army.factionId) == "PLAYER" ||
+                    !warSystem.IsAtWar(factionHierarchy, "PLAYER", army.factionId))
+                    continue;
+                int distance = Mathf.Abs(army.tileX - selectedTerritoryX) +
+                    Mathf.Abs(army.tileZ - selectedTerritoryZ);
+                if (distance > 1) continue;
+                nearby++;
+                if (nearby <= 2)
+                    summary += "\nHOSTILE FIELD ARMY  " + army.factionId +
+                        "  " + army.order.ToString().ToUpperInvariant() +
+                        "  [" + army.tileX + "," + army.tileZ + "]";
+            }
+            if (nearby == 0) summary += "\nHOSTILE FIELD ARMY  None adjacent";
+            else if (nearby > 2) summary += "\n+" + (nearby - 2) + " additional hostile armies nearby";
+            return summary;
+        }
+
         public string GetCampaignArmySummary()
         {
             return campaignArmySystem == null ? "CAMPAIGN ARMIES: unavailable" : campaignArmySystem.GetSummary();
