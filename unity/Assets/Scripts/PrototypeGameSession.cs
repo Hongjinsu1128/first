@@ -49,9 +49,27 @@ namespace Eldoria.WorldPrototype
     public sealed class PrototypePlayerEconomyState
     {
         private readonly float[] fractionalProduction = new float[5];
+        private bool stocksInitialized;
         public float[] FractionalProduction => fractionalProduction;
         public float FractionalFoodUpkeep { get; set; }
         public int FoodUpkeepPerHour { get; set; }
+
+        public int Wood { get; set; } = 100;
+        public int Stone { get; set; } = 80;
+        public int Iron { get; set; } = 50;
+        public int Food { get; set; } = 1000;
+        public int Gold { get; set; } = 100;
+
+        public void InitializeStocks(int wood, int stone, int iron, int food, int gold)
+        {
+            if (stocksInitialized) return;
+            Wood = Mathf.Max(0, wood);
+            Stone = Mathf.Max(0, stone);
+            Iron = Mathf.Max(0, iron);
+            Food = Mathf.Max(0, food);
+            Gold = Mathf.Max(0, gold);
+            stocksInitialized = true;
+        }
 
         public void Reset()
         {
