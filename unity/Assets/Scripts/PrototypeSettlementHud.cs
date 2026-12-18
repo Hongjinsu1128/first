@@ -549,10 +549,10 @@ namespace Eldoria.WorldPrototype
                     Eldoria.PrototypeResourceBundle cost;
                     int workHours;
                     bool hasTerms = Eldoria.PrototypeCampaignFacilityRules.TryGetTerms(i, out cost, out workHours);
-                    string label = level < 0 ? FacilityNames[i] + "\nNO FACILITY" :
-                        FacilityNames[i] + "  Lv." + level + "\nW" + (hasTerms ? cost.wood : 0) +
-                        " S" + (hasTerms ? cost.stone : 0) + " I" + (hasTerms ? cost.iron : 0) +
-                        " G" + (hasTerms ? cost.gold : 0) + "  |  " + (hasTerms ? workHours : 0) + "h";
+                    string label = level < 0 ? FacilityNames[i] + "\n건물 없음" :
+                        FacilityNames[i] + "  레벨 " + level + "\n목" + (hasTerms ? cost.wood : 0) +
+                        " 석" + (hasTerms ? cost.stone : 0) + " 철" + (hasTerms ? cost.iron : 0) +
+                        " 금" + (hasTerms ? cost.gold : 0) + "  ·  " + (hasTerms ? workHours : 0) + "시간";
                     int column = i % 3;
                     int row = i / 3;
                     bool selected = selectedFacilityIndex == i;
