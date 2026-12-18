@@ -569,7 +569,8 @@ namespace Eldoria.Editor
             postWarEconomyNation.cavalry = 0;
             postWarEconomyNation.rams = 0;
             postWarEconomyNation.catapults = 0;
-            postWarEconomyNation.food = 130;
+            // Leave a healthy reserve after this fixture's 100-unit hourly army upkeep.
+            postWarEconomyNation.food = 1000;
             postWarEconomyNation.wood = 0;
             postWarEconomyNation.stone = 0;
             postWarEconomyNation.iron = 0;
