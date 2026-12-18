@@ -81,6 +81,22 @@ namespace Eldoria.Editor
                 treasurySnapshot.gold -= 25;
                 Check(session.PlayerEconomy.Gold == 150 && treasurySnapshot.Gold == 125,
                     "Command treasury snapshots cannot mutate live session stocks before successful execution");
+                var validCost = new PrototypeResourceBundle { wood = 10, iron = 5, gold = 20 };
+                string spendReason;
+                Check(session.TrySpendPlayerResources(validCost, out spendReason) &&
+                    session.PlayerEconomy.Wood == 115 && session.PlayerEconomy.Iron == 60 &&
+                    session.PlayerEconomy.Gold == 130,
+                    "Session treasury transactions deduct valid multi-resource costs together");
+                var excessiveCost = new PrototypeResourceBundle { food = 2000 };
+                int goldBeforeRejectedSpend = session.PlayerEconomy.Gold;
+                Check(!session.TrySpendPlayerResources(excessiveCost, out spendReason) &&
+                    session.PlayerEconomy.Food == 1200 &&
+                    session.PlayerEconomy.Gold == goldBeforeRejectedSpend,
+                    "Rejected treasury costs leave every resource stock unchanged");
+                var negativeCost = new PrototypeResourceBundle { wood = -1 };
+                Check(!session.TrySpendPlayerResources(negativeCost, out spendReason) &&
+                    session.PlayerEconomy.Wood == 115,
+                    "Negative resource costs are rejected without changing the treasury");
 
                 session.PlayerEconomy.FractionalProduction[0] = 0.75f;
                 session.PlayerEconomy.FractionalProduction[3] = 0.5f;
