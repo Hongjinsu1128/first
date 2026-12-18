@@ -2202,3 +2202,9 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added an editor regression fixture for an AI sovereign reduced to zero field strength during an active war. With sufficient food and configured recruitment resources, its next hourly decision must prioritize StrengthenArmy and recruit a spear company through the shared command path.
 - No new recovery costs, troop targets, combat rules, food upkeep values, map positions, or save fields were introduced. Static source review only; Unity compilation, AI Nation Administration Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
 
+
+## 2026-12-18 — Campaign army editor-validation accessibility fix
+
+- Fixed the Unity Editor compile errors in `PrototypeCampaignArmyValidation`: the shared siege wall-damage, siege building-damage, and post-battle recovery calculation methods are now public so the separate Editor assembly can call the same production rules.
+- No formulas, balance values, combat behavior, validation expectations, or save data changed. Static source checks confirm all three signatures are present and the edited script has balanced braces and parentheses.
+- Unity compilation and Campaign Army Checks / All Campaign Check still need to be run in Unity 6000.6.12f1.
