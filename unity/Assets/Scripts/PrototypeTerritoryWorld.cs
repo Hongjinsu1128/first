@@ -2032,9 +2032,9 @@ namespace Eldoria
                     int stone = tile.terrainClass == 2 ? 2 : tile.terrainClass == 3 ? 1 : 0;
                     int iron = tile.terrainClass == 2 ? 1 : tile.terrainClass == 3 ? 2 : 0;
                     long tileScore = (long)food * foodWeight + (long)wood * woodWeight +
-                        (long)stone * stoneWeight + (long)iron * ironWeight + goldWeight +
-                        neighbors * 10L;
-                    if (!string.IsNullOrEmpty(tile.settlementId)) tileScore += 300L;
+                        (long)stone * stoneWeight + (long)iron * ironWeight + neighbors * 10L;
+                    if (!string.IsNullOrEmpty(tile.settlementId))
+                        tileScore += 300L + goldWeight * 2L;
                     if (!string.IsNullOrEmpty(tile.familyHeirloomId) ||
                         !string.IsNullOrEmpty(tile.imperialHeirloomId)) tileScore += 150L;
                     regionScore += tileScore;
