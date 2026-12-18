@@ -1131,6 +1131,11 @@ namespace Eldoria.Editor
             PrototypeTerritoryTile playerDefenseCapital = FindCapital(playerDefenseTerritory, "PLAYER");
             PrototypeTerritoryTile playerFrontier = FindNearestBorderTile(
                 playerDefenseTerritory, "AI_002", "AI_001", FindCapital(playerDefenseTerritory, "AI_002"));
+            if (playerFrontier != null)
+            {
+                playerFrontier.wallLevel = 3;
+                playerFrontier.buildingLevel = 2;
+            }
             if (playerDefenseCapital == null || playerFrontier == null || playerDefenseVassal == null)
             {
                 Check(false, "Player capital and a legal vassal frontier exist after frontier preparation");
@@ -1184,7 +1189,9 @@ namespace Eldoria.Editor
                 playerDefenseBattles.Count == 1 && playerDefenseBattles[0].playerArmyEngaged &&
                 !playerDefenseBattles[0].territoryCaptured && invaderReachedFront &&
                 frontlineGarrisonDamaged &&
-                !playerDefenseTerritory.IsFactionEliminated("PLAYER");
+                !playerDefenseTerritory.IsFactionEliminated("PLAYER") &&
+                (playerDefenseBattles[0].siegeWallDamage > 0 ||
+                 playerDefenseBattles[0].siegeBuildingDamage > 0);
             Check(firstDefenseBattleValid,
                 "An invading army marches to a player's vassal frontier before engaging its garrison");
             if (!firstDefenseBattleValid) return;
