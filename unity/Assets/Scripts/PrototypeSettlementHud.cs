@@ -176,7 +176,7 @@ namespace Eldoria.WorldPrototype
             for (int resourceIndex = 0; resourceIndex < resourceCards.Length; resourceIndex++)
             {
                 Rect resourceRect = new Rect(24f + resourceIndex * (resourceCardWidth + resourceGap),
-                    7f, resourceCardWidth, 40f);
+                    16f, resourceCardWidth, 40f);
                 GUI.Box(resourceRect, GUIContent.none, panelStyle);
                 GUI.Label(new Rect(resourceRect.x + 3f, resourceRect.y + 2f,
                     resourceRect.width - 6f, resourceRect.height - 4f),
@@ -240,7 +240,7 @@ namespace Eldoria.WorldPrototype
                 GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
     
                 GUI.Label(new Rect(left + 14, top + 8, panelWidth - 28, 24),
-                    "SETTLEMENT MANAGEMENT", titleStyle);
+                    "VILLAGE OVERVIEW", titleStyle);
                 GUI.Label(new Rect(left + 14, top + 34, panelWidth - 28, 60),
                     world.GetSelectedTerritorySummary(), bodyStyle);
     
@@ -339,13 +339,13 @@ namespace Eldoria.WorldPrototype
                 }
                 GUI.enabled = true;
                 float queueTop = garrisonTop + 38f;
-                GUI.Label(new Rect(left + 14f, queueTop, panelWidth - 28f, 76f),
+                GUI.Label(new Rect(left + 14f, queueTop, panelWidth - 28f, 50f),
                     world.GetSelectedConstructionQueueSummary(), bodyStyle);
                 string transactionReceipt = gameSession == null
                     ? string.Empty : gameSession.LastResourceTransactionSummary;
                 string commandStatus = feedback + (string.IsNullOrEmpty(transactionReceipt)
                     ? string.Empty : "  |  " + transactionReceipt);
-                GUI.Label(new Rect(left + 14f, queueTop + 76f, panelWidth - 28f, 36f),
+                GUI.Label(new Rect(left + 14f, queueTop + 50f, panelWidth - 28f, 34f),
                     commandStatus + "  " + stateHint, bodyStyle);
                 GUI.Label(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
                     "MAP KEY: GOLD BORDER = YOUR REALM  |  CITY MARKER = SETTLEMENT  |  CLICK A TILE TO INSPECT.  Facility levels cap at 5.",
