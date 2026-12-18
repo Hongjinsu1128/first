@@ -2467,3 +2467,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Static source checks only. Unity compilation, War System Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
 
 - Follow-up production-path audit found that autonomous AI rebellion still called the hierarchy's low-level release method directly. It now uses the same political transition, so AI rebellions also seed former-overlord relations and reconcile sovereign wars/treaties rather than silently skipping diplomacy.
+
+
+## 2026-12-18 — Correct treaty-break penalty regression assertion
+
+- The remaining War System failure was a false-negative validation condition: treaty formation and the preceding positive relation recovery can leave the post-break absolute relation score above zero even when the standard -30 penalty is applied correctly.
+- Updated the regression to capture relation score immediately before and after the break and assert an exact 30-point decrease, while still checking that the treaty no longer blocks war. Runtime diplomacy rules and penalty magnitude are unchanged.
+- Static checks only; rerun War System Checks and All Campaign Check in Unity.
