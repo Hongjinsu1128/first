@@ -124,9 +124,12 @@ namespace Eldoria.Editor
                 var resumedMarchSave = new PrototypeWorldSaveData();
                 routeRestoreController.WriteSaveData(resumedMarchSave);
                 routeRestoreController.ReadSaveData(resumedMarchSave);
+                bool secondRouteRebuilt = resumeMethod != null &&
+                    (bool)resumeMethod.Invoke(routeRestoreController, null);
                 var secondRoundTripSave = new PrototypeWorldSaveData();
                 routeRestoreController.WriteSaveData(secondRoundTripSave);
-                Check(deferredOrderPreserved && resumedAfterTerrainReady && terrainField != null &&
+                Check(deferredOrderPreserved && resumedAfterTerrainReady && secondRouteRebuilt &&
+                    terrainField != null &&
                     routeRebuilt && resumedMarchSave.hasArmyDestination &&
                     resumedMarchSave.hasPendingCampaignAttack &&
                     resumedMarchSave.pendingCampaignAttackX == 7 &&
