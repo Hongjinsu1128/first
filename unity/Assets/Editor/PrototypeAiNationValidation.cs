@@ -654,9 +654,10 @@ namespace Eldoria.Editor
             List<PrototypeAiTurnResult> postwarVassalTurns =
                 postwarVassalAi.AdvanceHour(postwarVassalTerritory, postwarVassalHierarchy,
                     1, 271828, null, 100000);
-            PrototypeAiTurnResult postwarVassalTick = postwarVassalTurns.Count == 1
-                ? postwarVassalTurns[0] : null;
-            bool postwarTributeMatchesProduction = postwarVassalTick != null &&
+            bool postwarVassalTickPresent = postwarVassalTurns.Count == 1;
+            PrototypeAiTurnResult postwarVassalTick = postwarVassalTickPresent
+                ? postwarVassalTurns[0] : default(PrototypeAiTurnResult);
+            bool postwarTributeMatchesProduction = postwarVassalTickPresent &&
                 postwarVassalTick.hourlyProduction != null && postwarVassalTick.tribute != null &&
                 postwarVassalTick.tribute.wood == postwarVassalTick.hourlyProduction.wood / 10 &&
                 postwarVassalTick.tribute.stone == postwarVassalTick.hourlyProduction.stone / 10 &&
@@ -665,7 +666,7 @@ namespace Eldoria.Editor
                 postwarVassalTick.tribute.gold == postwarVassalTick.hourlyProduction.gold / 10;
             Check(postwarSubmissionAccepted && postwarSubmissionScore >= 100 &&
                 postwarVassalMapReady && postwarVassalNation != null &&
-                postwarVassalTick != null && postwarVassalTick.overlordId == "PLAYER" &&
+                postwarVassalTickPresent && postwarVassalTick.overlordId == "PLAYER" &&
                 postwarVassalTick.tributePaid && postwarTributeMatchesProduction &&
                 postwarVassalTick.vassalDiscontent == 16 &&
                 postwarVassalHierarchy.GetVassalLoyalty("AI_001") == 84,
@@ -681,9 +682,10 @@ namespace Eldoria.Editor
             List<PrototypeAiTurnResult> postwarRebellionTurns =
                 postwarVassalAi.AdvanceHour(postwarVassalTerritory, postwarVassalHierarchy,
                     2, 271828, null, 100000);
-            PrototypeAiTurnResult postwarRebellion = postwarRebellionTurns.Count == 1
-                ? postwarRebellionTurns[0] : null;
-            Check(postwarRebellion != null && postwarRebellion.rebelled &&
+            bool postwarRebellionPresent = postwarRebellionTurns.Count == 1;
+            PrototypeAiTurnResult postwarRebellion = postwarRebellionPresent
+                ? postwarRebellionTurns[0] : default(PrototypeAiTurnResult);
+            Check(postwarRebellionPresent && postwarRebellion.rebelled &&
                 !postwarRebellion.tributePaid && postwarVassalHierarchy.IsSovereign("AI_001") &&
                 postwarVassalHierarchy.Find("AI_001").vassalTerms == null,
                 "A vassal reaching 90 discontent rebels on the live hourly path and immediately regains sovereignty without paying tribute");
