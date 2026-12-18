@@ -2465,3 +2465,5 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Canonical peaceful release now records an initial +10 diplomatic goodwill relation and stamps the interaction turn. The existing hourly adjacency drift can then rebuild relations normally; treaty acceptance, war blocking, treaty breaking penalties, and subsequent war declaration continue through their existing rules.
 - Updated the War System regression to use PrototypePoliticalTransitionSystem.TryReleaseVassal and assert that the diplomatic relation is seeded before hourly recovery. No treaty duration, acceptance threshold, war rule, balance setting, or save schema changed.
 - Static source checks only. Unity compilation, War System Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+- Follow-up production-path audit found that autonomous AI rebellion still called the hierarchy's low-level release method directly. It now uses the same political transition, so AI rebellions also seed former-overlord relations and reconcile sovereign wars/treaties rather than silently skipping diplomacy.
