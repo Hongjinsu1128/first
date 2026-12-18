@@ -38,6 +38,7 @@ namespace Eldoria.WorldPrototype
         private readonly Dictionary<string, int> realmRosterLand = new Dictionary<string, int>();
         private readonly Dictionary<string, int> realmRosterSettlements = new Dictionary<string, int>();
         private readonly Dictionary<string, int> realmRosterCapitals = new Dictionary<string, int>();
+        private int realmRosterTotalOwnedLand;
         private static bool campaignStylesReady;
         private static Texture2D campaignPanelTexture, campaignAccentTexture, campaignButtonTexture, campaignButtonHoverTexture;
         private static GUIStyle campaignHeaderStyle, campaignSubheaderStyle, campaignSectionStyle;
@@ -969,7 +970,12 @@ namespace Eldoria.WorldPrototype
             GUI.DrawTexture(new Rect(0, 56, panel.width - 54, 2), campaignAccentTexture);
             GUILayout.Space(8);
             if (worldBootstrap != null)
-                GUILayout.Label(worldBootstrap.GetFactionHierarchySummary().Replace("\n", "   •   "), campaignMutedStyle, GUILayout.MinHeight(24));
+            {
+                GUILayout.Label(worldBootstrap.GetPlayerCampaignStatusSummary(),
+                    campaignStatusStyle, GUILayout.MinHeight(24));
+                GUILayout.Label(worldBootstrap.GetFactionHierarchySummary().Replace("\n", "   •   "),
+                    campaignMutedStyle, GUILayout.MinHeight(24));
+            }
             GUILayout.Label(status, campaignStatusStyle, GUILayout.MinHeight(34));
             GUILayout.Space(7);
             GUILayout.BeginHorizontal();
@@ -1058,33 +1064,27 @@ namespace Eldoria.WorldPrototype
                 realmRosterLand.Clear();
                 realmRosterSettlements.Clear();
                 realmRosterCapitals.Clear();
-                int width = worldBootstrap.GetCampaignTileWidth();
-                int height = worldBootstrap.GetCampaignTileHeight();
-                for (int z = 0; z < height; z++)
-                for (int x = 0; x < width; x++)
+                realmRosterTotalOwnedLand = 0;
+                IReadOnlyList<PrototypeFaction> rosterFactions = hierarchy.Factions;
+                for (int i = 0; i < rosterFactions.Count; i++)
                 {
-                    PrototypeTerritoryTile tile = worldBootstrap.GetCampaignTile(x, z);
-                    if (tile == null || string.IsNullOrEmpty(tile.ownerFactionId)) continue;
-                    string owner = tile.ownerFactionId;
-                    int count;
-                    realmRosterLand.TryGetValue(owner, out count);
-                    realmRosterLand[owner] = count + 1;
-                    if (!string.IsNullOrEmpty(tile.settlementId))
-                    {
-                        realmRosterSettlements.TryGetValue(owner, out count);
-                        realmRosterSettlements[owner] = count + 1;
-                    }
-                    if (tile.isCapital)
-                    {
-                        realmRosterCapitals.TryGetValue(owner, out count);
-                        realmRosterCapitals[owner] = count + 1;
-                    }
+                    PrototypeFaction rosterFaction = rosterFactions[i];
+                    if (rosterFaction == null) continue;
+                    int land, settlements, capitals;
+                    worldBootstrap.GetCampaignFactionTerritoryCounts(
+                        rosterFaction.factionId, out land, out settlements, out capitals);
+                    realmRosterLand[rosterFaction.factionId] = land;
+                    realmRosterSettlements[rosterFaction.factionId] = settlements;
+                    realmRosterCapitals[rosterFaction.factionId] = capitals;
+                    realmRosterTotalOwnedLand += land;
                 }
                 nextRealmRosterRefreshTime = Time.unscaledTime + 0.5f;
             }
 
             GUILayout.Space(5);
-            GUILayout.Label("REALM ROSTER  /  LIVE TERRITORY", campaignSectionStyle);
+            GUILayout.Label("REALM ROSTER  /  LIVE TERRITORY  |  OWNED " +
+                realmRosterTotalOwnedLand + " / " + worldBootstrap.GetCampaignOwnedLandCount(),
+                campaignSectionStyle);
             GUILayout.BeginHorizontal();
             GUILayout.Label("FACTION", campaignMutedStyle, GUILayout.Width(105f));
             GUILayout.Label("RANK", campaignMutedStyle, GUILayout.Width(72f));
