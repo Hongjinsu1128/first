@@ -334,6 +334,7 @@ namespace Eldoria.WorldPrototype
                 player.vassalTerms.warPressure = warSystem != null &&
                     warSystem.IsFactionAtWar("PLAYER") ? 25f : 0f;
             }
+            int previousDiscontent = player.vassalTerms == null ? -1 : player.vassalTerms.discontent;
             PrototypeVassalTickResult tick;
             if (!factionHierarchy.TickVassalHour("PLAYER", hourlyProduction, out tick))
                 return;
@@ -369,7 +370,19 @@ namespace Eldoria.WorldPrototype
             PrototypeResourceBundle paid = RemovePlayerResources(tick.tribute);
             if (aiNationSimulation != null) aiNationSimulation.AddResources(overlordId, paid);
             if (paid.wood + paid.stone + paid.iron + paid.food + paid.gold > 0)
-                RecordCampaignEvent("PLAYER paid tribute to " + overlordId + ".");
+                RecordCampaignEvent(FormatVassalChronicleEntry("PLAYER", overlordId, paid,
+                    previousDiscontent, tick.nextDiscontent));
+        }
+
+        private static string FormatVassalChronicleEntry(string vassalId, string overlordId,
+            PrototypeResourceBundle tribute, int previousDiscontent, int nextDiscontent)
+        {
+            if (tribute == null) tribute = new PrototypeResourceBundle();
+            int previousLoyalty = previousDiscontent < 0 ? 100 : 100 - previousDiscontent;
+            int nextLoyalty = nextDiscontent < 0 ? previousLoyalty : 100 - nextDiscontent;
+            return vassalId + " → " + overlordId + " tribute: W" + tribute.wood +
+                " S" + tribute.stone + " I" + tribute.iron + " F" + tribute.food +
+                " G" + tribute.gold + " | loyalty " + previousLoyalty + "→" + nextLoyalty;
         }
 
         private float DeterministicVassalRoll(string factionId, int turn, int salt)
