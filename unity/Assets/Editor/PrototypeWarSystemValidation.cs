@@ -282,9 +282,55 @@ namespace Eldoria.Editor
                 !independenceDiplomacy.BlocksWar("PLAYER", "AI_001", 85) &&
                 independenceDiplomacy.GetRelationScore("PLAYER", "AI_001") < 0,
                 "A former vassal can independently break its treaty and incur the normal diplomatic penalty");
-            Check(independenceWars.DeclareWar(independenceHierarchy, independenceTerritory,
-                "PLAYER", "AI_001", 86, out reason),
+            bool independentWarDeclared = independenceWars.DeclareWar(
+                independenceHierarchy, independenceTerritory, "PLAYER", "AI_001", 86, out reason);
+            Check(independentWarDeclared,
                 "An independent former vassal can declare war after ending its own treaty");
+            int playerHoldingsBeforeVictory = independenceTerritory.CountOwnedTiles("PLAYER");
+            int formerOverlordHoldingsBeforeVictory = independenceTerritory.CountOwnedTiles("AI_001");
+            bool independentVictoryScored = independentWarDeclared &&
+                independenceWars.AddWarScore("PLAYER", "AI_001", 25);
+            bool independentBorderPeace = independentVictoryScored &&
+                independenceWars.TryConcludeRealmPeaceWithBorderTransfer(
+                    independenceHierarchy, "PLAYER", "AI_001",
+                    independenceTerritory, 90, out reason);
+            PrototypeWarRecord independentWarRecord = independenceWars.Wars.Count > 0
+                ? independenceWars.Wars[independenceWars.Wars.Count - 1] : null;
+            Check(independentBorderPeace && independentWarRecord != null &&
+                !independentWarRecord.isActive &&
+                independentWarRecord.outcome == PrototypeWarOutcome.AttackerVictory &&
+                independentWarRecord.endedTurn == 90 &&
+                independentWarRecord.warScore == 25 && independentWarRecord.battleCount == 1,
+                "An independent former vassal can win a decisive war and close it with an attacker-victory peace record");
+            Check(independenceHierarchy.Find("PLAYER").IsIndependent &&
+                independenceTerritory.CountOwnedTiles("PLAYER") == playerHoldingsBeforeVictory + 1 &&
+                independenceTerritory.CountOwnedTiles("AI_001") == formerOverlordHoldingsBeforeVictory - 1,
+                "The independent former vassal receives one connected non-capital border holding from its former overlord");
+            PrototypeDiplomacyRelation prePeaceRelation = null;
+            for (int i = 0; i < independenceDiplomacy.Relations.Count; i++)
+            {
+                PrototypeDiplomacyRelation relation = independenceDiplomacy.Relations[i];
+                if (relation != null &&
+                    ((relation.factionA == "PLAYER" && relation.factionB == "AI_001") ||
+                     (relation.factionA == "AI_001" && relation.factionB == "PLAYER")))
+                { prePeaceRelation = relation; break; }
+            }
+            int relationBeforeWarConclusion = prePeaceRelation == null ? 0 : prePeaceRelation.relationScore;
+            List<string> independentPeaceEvents =
+                PrototypePoliticalTransitionSystem.ReconcileWarDiplomacy(
+                    independenceHierarchy, independenceWars, independenceDiplomacy, 90);
+            int relationAfterWarConclusion =
+                independenceDiplomacy.GetRelationScore("PLAYER", "AI_001");
+            Check(independentPeaceEvents.Count == 1 &&
+                relationAfterWarConclusion == relationBeforeWarConclusion - 20 &&
+                prePeaceRelation != null && prePeaceRelation.lastWarConclusionTurn == 90 &&
+                prePeaceRelation.treaty == PrototypeTreatyType.None,
+                "Postwar diplomacy records the costly peace penalty once and clears any expired treaty state");
+            PrototypePoliticalTransitionSystem.ReconcileWarDiplomacy(
+                independenceHierarchy, independenceWars, independenceDiplomacy, 90);
+            Check(independenceDiplomacy.GetRelationScore("PLAYER", "AI_001") ==
+                relationAfterWarConclusion && independenceDiplomacy.Relations.Count == 1,
+                "Repeated reconciliation after the independent victory does not duplicate the diplomatic penalty");
         }
 
         private static bool PrepareTransferFront(PrototypeTerritoryWorld world, string attacker, string defender)
