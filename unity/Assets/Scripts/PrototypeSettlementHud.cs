@@ -224,6 +224,7 @@ namespace Eldoria.WorldPrototype
         private float nextReconstructionRefreshTime;
         private string feedback = "내정 화면에서 우리 정착지를 선택하면 건물을 관리할 수 있습니다.";
         private int selectedFacilityIndex = -1;
+        private Vector2 guideScrollPosition;
 
         private void Awake()
         {
@@ -426,6 +427,7 @@ namespace Eldoria.WorldPrototype
                     screenRouter.IsWorldMap ? "WORLD MAP *" : "WORLD MAP", campaignControlStyle))
                     screenRouter.ShowWorldMap();
             }
+            DrawCampaignGuidePanel(rects.leftPanel);
             if (DrawButton(new Rect(controlLeft, 20f, 48f, 30f), "SAVE", campaignControlStyle))
                 feedback = world.SavePrototypeWorld() ? "Campaign saved." : "Save failed; see Console.";
             if (DrawButton(new Rect(controlLeft + 52f, 20f, 48f, 30f), "LOAD", campaignControlStyle))
@@ -627,6 +629,36 @@ namespace Eldoria.WorldPrototype
                     resultWidth - 36f, 58f), world.GetCampaignEndgameSummary(), bodyStyle);
             }
             GUI.matrix = previous;
+        }
+
+        private void DrawCampaignGuidePanel(Rect rect)
+        {
+            GUI.Box(rect, GUIContent.none, panelStyle);
+            DrawLabel(new Rect(rect.x + 12f, rect.y + 10f, rect.width - 24f, 26f),
+                "처음 시작하는 지휘관을 위한 안내", titleStyle);
+
+            string guide =
+                "1. 내정 — 왕국의 기반 만들기\\n" +
+                "내정 화면에서 우리 왕국의 정착지를 선택하세요. 농장·벌목장·채석장·광산·시장·목장을 선택한 뒤 [개선 예약]을 누르면 건설 대기열에 등록됩니다. 자원 카드는 현재 보유량과 시간당 생산량을 보여줍니다. 식량은 병력 유지비만큼 차감됩니다.\\n\\n" +
+                "2. 세계지도 — 영토 넓히기\\n" +
+                "세계지도로 이동해 지도를 클릭하면 해당 영토의 소유자, 지형, 정착지, 방어 상태를 확인할 수 있습니다. 인접한 육지를 점령하고 정착지를 세워 왕국의 기반을 넓히세요.\\n\\n" +
+                "3. 군대 — 모집과 이동\\n" +
+                "왕국 명령에서 창병·궁병·기병·공성추·투석기를 모집할 수 있습니다. 우리 왕국 영토를 선택하고 [선택한 영토로 야전군 이동]을 눌러 이동 명령을 내리세요. 전쟁 중 적 영토를 선택하면 전선과 방어 정보를 확인할 수 있습니다.\\n\\n" +
+                "4. 외교와 전쟁\\n" +
+                "독립 세력을 선택하면 선전포고, 평화 협상, 국경 영토 양도 평화, 봉신 제안, 불가침·교역 조약을 사용할 수 있습니다. 봉신 상태라면 독립 선언으로 종주국에서 벗어날 수 있습니다.\\n\\n" +
+                "5. 승리 목표\\n" + world.GetPlayerCampaignObjectiveSummary() +
+                "\\n\\n단축키\\n" +
+                "1 / 2 / 3 : 시간 진행 속도 선택\\n" +
+                "Space : 일시정지 / 재개\\n" +
+                "상단의 저장 / 불러오기로 캠페인 진행을 보존하세요.";
+
+            Rect scrollRect = new Rect(rect.x + 10f, rect.y + 42f,
+                rect.width - 20f, rect.height - 52f);
+            Rect contentRect = new Rect(0f, 0f, scrollRect.width - 22f, 760f);
+            guideScrollPosition = GUI.BeginScrollView(scrollRect, guideScrollPosition, contentRect);
+            DrawLabel(new Rect(0f, 0f, contentRect.width, contentRect.height),
+                guide, bodyStyle);
+            GUI.EndScrollView();
         }
 
         private void DrawNewCampaignConfirmation(float width, float height)
