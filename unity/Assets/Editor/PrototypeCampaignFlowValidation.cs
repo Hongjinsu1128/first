@@ -86,7 +86,7 @@ namespace Eldoria.Editor
                 territory, hierarchy, territory.turn, territory.seed,
                 wars, playerForce.Total, diplomacy);
             Check(aiResults != null && aiResults.Count > 0 && territory.turn == 1,
-                "The campaign advances an hourly AI decision after player economy and military orders");
+                "The campaign advances an hourly AI decision after player frontier and recruitment orders");
 
             var save = new PrototypeWorldSaveData
             {
