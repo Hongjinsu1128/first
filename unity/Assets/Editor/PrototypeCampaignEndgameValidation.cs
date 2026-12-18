@@ -48,6 +48,18 @@ namespace Eldoria.Editor
             Check(victory && victoryState.outcome == PrototypeCampaignOutcome.Victory &&
                 victoryState.endTurn == 240,
                 "King with all climate zones and no hostile realm achieves continental hegemony");
+            string victoryJson = UnityEngine.JsonUtility.ToJson(victoryState);
+            PrototypeCampaignEndgameState restoredVictory =
+                UnityEngine.JsonUtility.FromJson<PrototypeCampaignEndgameState>(victoryJson);
+            Check(restoredVictory != null &&
+                restoredVictory.outcome == PrototypeCampaignOutcome.Victory &&
+                restoredVictory.endTurn == 240 &&
+                restoredVictory.lastEvaluatedTurn == 240 &&
+                restoredVictory.elapsedTurns == 240 &&
+                !PrototypeCampaignEndgameRules.Evaluate(
+                    territory, hierarchy, armies, restoredVictory, 241) &&
+                restoredVictory.endTurn == 240,
+                "Terminal victory survives serialization and cannot be re-triggered or overwritten by later ticks");
 
             var survivingArmyHierarchy = new PrototypeFactionHierarchy();
             survivingArmyHierarchy.CreateStartingFactions(45);
@@ -117,6 +129,16 @@ namespace Eldoria.Editor
                 defeatTerritory, defeatHierarchy, new PrototypeCampaignArmySystem(), defeatState, 101);
             Check(defeat && defeatState.outcome == PrototypeCampaignOutcome.Defeat,
                 "Loss of the player's final holding ends the campaign in defeat");
+            string defeatJson = UnityEngine.JsonUtility.ToJson(defeatState);
+            PrototypeCampaignEndgameState restoredDefeat =
+                UnityEngine.JsonUtility.FromJson<PrototypeCampaignEndgameState>(defeatJson);
+            Check(restoredDefeat != null &&
+                restoredDefeat.outcome == PrototypeCampaignOutcome.Defeat &&
+                restoredDefeat.endTurn == 101 &&
+                !PrototypeCampaignEndgameRules.Evaluate(
+                    defeatTerritory, defeatHierarchy, new PrototypeCampaignArmySystem(),
+                    restoredDefeat, 102) && restoredDefeat.endTurn == 101,
+                "Terminal defeat survives serialization and remains a paused, immutable campaign outcome");
             var restoredDefeatHierarchy = new PrototypeFactionHierarchy();
             bool defeatHierarchyRestored = restoredDefeatHierarchy.Restore(
                 defeatHierarchy.CreateSaveCopy());
