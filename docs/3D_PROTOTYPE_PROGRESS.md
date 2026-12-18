@@ -2701,3 +2701,9 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added a read-only tile-center terrain accessor so the forecast uses the same height/moisture classification as campaign combat. The briefing explicitly marks this as a local-force estimate because dispatched sovereign/vassal levies are not included; it does not dispatch troops or mutate campaign state.
 - The readiness label is derived from the combat resolver's forecast winner, rather than comparing two differently weighted unit-count summaries.
 - No combat balance, war rules, resource costs, save data, or AI behavior changed. Static source checks only; Unity compilation, forecast-vs-resolution play testing, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-19 — Align actual battle terrain with the selected frontier
+
+- Player-initiated campaign encounters now resolve terrain from the target territory tile center through `GetCampaignTileCombatTerrain`, matching the Military panel's battle forecast. Previously, the live battle used the army's current world position, which could be a neighboring tile with a different terrain classification.
+- The completed encounter report now includes the resolved terrain, making the combat modifier context visible after the battle.
+- No combat coefficients, casualty rules, movement, war score, capture rules, resource costs, or save fields changed. Static source checks only; Unity compilation and an in-game forecast-versus-result comparison remain pending.
