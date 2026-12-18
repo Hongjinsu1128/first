@@ -113,6 +113,11 @@ namespace Eldoria.Editor
                 world.GetFactionUnclaimedFrontierRegions("UNKNOWN").Count == 0 &&
                 world.GetFactionUnclaimedFrontierRegions(string.Empty).Count == 0,
                 "Faction frontier region queries match adjacent unowned land and return unique ordered regions");
+            int preferredEconomicRegion = world.GetFactionBestEconomicFrontierRegion("PLAYER");
+            Check(preferredEconomicRegion >= 0 && playerFrontierRegions.Contains(preferredEconomicRegion) &&
+                world.GetFactionBestEconomicFrontierRegion("UNKNOWN") == -1 &&
+                world.GetFactionBestEconomicFrontierRegion(string.Empty) == -1,
+                "Economic frontier planning chooses only a reachable unclaimed region and rejects invalid factions");
             // Capital-loss probe: the defeated realm must inherit a complete capital,
             // not merely an isCapital flag on an undeveloped tile.
             var captureProbe = new PrototypeTerritoryWorld();
@@ -337,6 +342,27 @@ namespace Eldoria.Editor
                 claimTreasuryA.wood == 0 && claimTreasuryA.food == 0 && claimTreasuryA.gold == 0 &&
                 claimTreasuryB.wood == 0 && claimTreasuryB.food == 0 && claimTreasuryB.gold == 0,
                 "Shared player and AI frontier claim command applies canonical costs once and selects the same tile deterministically");
+            var regionalClaimWorld = new PrototypeTerritoryWorld();
+            bool regionalClaimRestored = regionalClaimWorld.Restore(world.width, world.height, world.seed,
+                world.turn, new List<string>(world.factionIds), world.CreateSaveCopy(),
+                world.CreateEliminatedFactionSaveCopy());
+            int preferredClaimRegion = regionalClaimWorld.GetFactionBestEconomicFrontierRegion("PLAYER");
+            var regionalClaimTreasury = new PrototypeResourceBundle { wood=10, food=5, gold=5 };
+            var regionalClaimCommand = new PrototypeCampaignCommand {
+                actorFactionId="PLAYER", type=PrototypeCampaignCommandType.ClaimAdjacent,
+                usePreferredFrontierRegion=true, preferredFrontierRegionIndex=preferredClaimRegion
+            };
+            PrototypeTerritoryTile regionalClaimedTile = null;
+            string regionalClaimReason = string.Empty;
+            bool regionalClaimExecuted = regionalClaimRestored && preferredClaimRegion >= 0 &&
+                PrototypeCampaignCommandExecutor.TryExecute(regionalClaimCommand, regionalClaimTreasury,
+                    null, regionalClaimWorld, world.turn + 3, out regionalClaimedTile, out regionalClaimReason);
+            Check(regionalClaimExecuted && regionalClaimedTile != null &&
+                regionalClaimWorld.GetRegionIndex(regionalClaimedTile.x, regionalClaimedTile.z) == preferredClaimRegion &&
+                regionalClaimTreasury.wood == 0 && regionalClaimTreasury.food == 0 &&
+                regionalClaimTreasury.gold == 0,
+                "Shared campaign claim command honors an AI-selected economic frontier region while charging canonical costs");
+
             var insufficientClaimTreasury = new PrototypeResourceBundle { wood=9, food=5, gold=5 };
             int ownershipBeforeRejectedCommand = claimCommandWorldA.CountOwnedTiles("PLAYER");
             bool rejectedInsufficientClaim = !PrototypeCampaignCommandExecutor.TryExecute(
