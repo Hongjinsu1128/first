@@ -207,12 +207,9 @@ namespace Eldoria.WorldPrototype
                 pendingSavedRouteAttack = save.hasPendingCampaignAttack;
                 pendingSavedRouteTargetX = save.pendingCampaignAttackX;
                 pendingSavedRouteTargetZ = save.pendingCampaignAttackZ;
-                // Defer even when a collider is already discoverable: world generation
-                // and ownership restoration must finish before the route is rebuilt.
-                if (!TryResumePendingSavedRouteRestore())
-                    status = pendingSavedRouteRestore
-                        ? "Saved army order is waiting for the world terrain to finish loading."
-                        : "Saved army destination is no longer reachable; issue a new order.";
+                // Always defer until Update, after world generation and ownership
+                // restoration have completed, even if a terrain collider is discoverable.
+                status = "Saved army order is waiting for the world to finish loading.";
             }
         }
 
