@@ -799,7 +799,7 @@ namespace Eldoria.WorldPrototype
             PrototypeForce enemyVassalSupport = worldBootstrap.PrepareEnemyVassalDefense(
                 targetFaction, out enemyVassalDispatches);
             AddForce(defenderForce, enemyVassalSupport);
-            string terrain = worldBootstrap.GetCombatTerrainAt(transform.position);
+            string terrain = worldBootstrap.GetCampaignTileCombatTerrain(tileX, tileZ);
             bool assault = selectedCommand == "assault" || selectedCommand == "vassal_strike";
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
                 selectedCommand == "vassal_strike" ? "assault" : selectedCommand,
