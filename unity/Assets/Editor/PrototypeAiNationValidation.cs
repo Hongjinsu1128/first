@@ -446,15 +446,23 @@ namespace Eldoria.Editor
                 commandTerritory.CountOwnedSettlements("AI_001") == settlementsBeforePremature,
                 "Settlement establishment rejects invalid project stages above the exact completion stage");
 
+            int plannedSettlementRegion =
+                commandTerritory.GetFactionBestSettlementDevelopmentRegion("AI_001");
             var establishSettlementCommand = prematureSettlementCommand;
             establishSettlementCommand.settlementProjectCount = 2;
+            establishSettlementCommand.usePreferredSettlementRegion = plannedSettlementRegion >= 0;
+            establishSettlementCommand.preferredSettlementRegionIndex = plannedSettlementRegion;
             bool settlementEstablished = PrototypeCampaignCommandExecutor.TryExecute(
                 establishSettlementCommand, null, null, commandTerritory, 15,
                 out claimedCommandTile, out upgradedFacilityTile, out claimReason);
-            Check(settlementEstablished && claimedCommandTile != null &&
+            Check(plannedSettlementRegion >= 0 &&
+                commandTerritory.GetFactionBestSettlementDevelopmentRegion("UNKNOWN") == -1 &&
+                settlementEstablished && claimedCommandTile != null &&
                 !string.IsNullOrEmpty(claimedCommandTile.settlementId) &&
+                commandTerritory.GetRegionIndex(claimedCommandTile.x, claimedCommandTile.z) ==
+                    plannedSettlementRegion &&
                 commandTerritory.CountOwnedSettlements("AI_001") == settlementsBeforePremature + 1,
-                "Shared settlement establishment command creates one owned settlement");
+                "AI settlement planning uses population, prosperity, development, and regional land to found in its selected region");
 
             territory.turn = 1;
             var first = ai.AdvanceHour(territory);
