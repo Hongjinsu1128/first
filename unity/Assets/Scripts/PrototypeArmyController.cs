@@ -624,7 +624,14 @@ namespace Eldoria.WorldPrototype
                     route.Add(point);
             }
             if (route.Count == 0 || Vector3.Distance(route[route.Count - 1], destination) > Mathf.Min(stepX, stepZ) * 1.5f)
-                route.Add(new Vector3(destination.x, destination.y + GroundClearance, destination.z));
+            {
+                // Saved destinations already include GroundClearance. Always derive
+                // the final waypoint from terrain height so repeated save/load cycles
+                // cannot accumulate vertical offsets.
+                float destinationGroundY = SampleGround(destination.x, destination.z, out float sampledDestinationY)
+                    ? sampledDestinationY : destination.y - GroundClearance;
+                route.Add(new Vector3(destination.x, destinationGroundY + GroundClearance, destination.z));
+            }
             routeIndex = route.Count > 1 ? 1 : 0;
             hasDestination = true;
             return true;
