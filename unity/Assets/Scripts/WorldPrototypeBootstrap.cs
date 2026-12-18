@@ -81,7 +81,6 @@ namespace Eldoria.WorldPrototype
         private readonly PrototypeRegionEconomy[] regionEconomies = new PrototypeRegionEconomy[LegacyPrototypeRegionCount];
         private readonly float[] fractionalProduction = new float[5];
         private const string PrototypeSaveKey = "ELDORIA_PROTOTYPE_SAVE_V1";
-        private float economyHourTimer;
         private int lastAutosavedTurn = -1;
         private float fractionalFoodUpkeep;
         private int playerFoodUpkeepPerHour;
@@ -109,12 +108,8 @@ namespace Eldoria.WorldPrototype
 
         private void Start()
         {
+            EnsureGameSession();
             ApplyCampaignBalanceSettings();
-            if (GetComponent<PrototypeScreenRouter>() == null)
-                gameObject.AddComponent<PrototypeScreenRouter>();
-            gameSession = GetComponent<PrototypeGameSession>();
-            if (gameSession == null) gameSession = gameObject.AddComponent<PrototypeGameSession>();
-            gameSession.RefreshRuntimeReferences();
             Generate();
             LoadPrototypeWorld();
             if (GetComponent<PrototypeSettlementHud>() == null)
@@ -128,9 +123,19 @@ namespace Eldoria.WorldPrototype
             PrototypeCampaignBalanceSettings.Current = campaignBalanceSettings;
         }
 
+        private void EnsureGameSession()
+        {
+            if (GetComponent<PrototypeScreenRouter>() == null)
+                gameObject.AddComponent<PrototypeScreenRouter>();
+            gameSession = GetComponent<PrototypeGameSession>();
+            if (gameSession == null) gameSession = gameObject.AddComponent<PrototypeGameSession>();
+            gameSession.RefreshRuntimeReferences();
+        }
+
         [ContextMenu("Generate Prototype World")]
         public void Generate()
         {
+            EnsureGameSession();
             ApplyCampaignBalanceSettings();
             mapSize = Mathf.Max(45, mapSize);
             ClearGenerated();
@@ -147,7 +152,7 @@ namespace Eldoria.WorldPrototype
             for (int i = 0; i < prototypeRegionOwners.Length; i++) prototypeRegionOwners[i] = "Unclaimed";
             prototypeRegionOwners[4] = "Player";
             prototypeRegionOwners[5] = "Hostile";
-            economyHourTimer = 0f;
+            gameSession.ResetCampaignClock();
             // A newly generated campaign starts a new autosave timeline.
             lastAutosavedTurn = -1;
             for (int i = 0; i < fractionalProduction.Length; i++) fractionalProduction[i] = 0f;
@@ -303,8 +308,7 @@ namespace Eldoria.WorldPrototype
             bool elapsedPending = true;
             for (int hour = 0; hour < maxCampaignHoursPerFrame && Time.timeScale > 0f; hour++)
             {
-                bool consumed = PrototypeCampaignClock.TryConsumeHour(
-                    ref economyHourTimer,
+                bool consumed = gameSession.TryConsumeCampaignHour(
                     elapsedPending ? frameElapsed : 0f,
                     prototypeHourSeconds);
                 elapsedPending = false;
@@ -2214,7 +2218,7 @@ namespace Eldoria.WorldPrototype
             // Rebuild terrain-derived base yields before applying saved upgrades.
             // This makes repeated Load operations idempotent instead of stacking bonuses.
             InitializePrototypeEconomy();
-            economyHourTimer = 0f;
+            gameSession.ResetCampaignClock();
             // Loading an older slot must reset the autosave guard to that slot's
             // timeline; otherwise a newer in-memory turn can suppress daily saves.
             lastAutosavedTurn = territoryWorld.turn;
