@@ -797,7 +797,8 @@ namespace Eldoria
                             if (recruitedArchers)
                                 return "Reinforced the field army with archers after campaign losses.";
                         }
-                        if (TryRecruitNationThroughSharedRules(n, "spearmen"))
+                        if (CanAffordRecruitment(n, "spearmen") &&
+                            TryRecruitNationThroughSharedRules(n, "spearmen"))
                             return "Recruited a spear company to rebuild the field army.";
                     }
                     int militaryDoctrine = GetEconomicDoctrine(n.factionId);
