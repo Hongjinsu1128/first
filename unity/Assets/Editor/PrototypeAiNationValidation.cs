@@ -536,6 +536,49 @@ namespace Eldoria.Editor
                 wartimeRecoveryNation.lastDecision.Contains("Recruited a spear company"),
                 "An AI sovereign with a defeated zero-strength field army rebuilds it through shared recruitment during war when food reserves permit");
 
+            var postWarRecoveryAi = new PrototypeAiNationSimulation();
+            postWarRecoveryAi.Initialize(hierarchy);
+            PrototypeAiNationState postWarRecoveryNation = postWarRecoveryAi.Nations[0];
+            postWarRecoveryNation.spearmen = 0;
+            postWarRecoveryNation.archers = 0;
+            postWarRecoveryNation.cavalry = 0;
+            postWarRecoveryNation.rams = 0;
+            postWarRecoveryNation.catapults = 0;
+            postWarRecoveryNation.food = 500;
+            postWarRecoveryNation.wood = 100;
+            postWarRecoveryNation.iron = 50;
+            postWarRecoveryNation.gold = 100;
+            var postWarRecoveryWars = new PrototypeWarSystem();
+            postWarRecoveryWars.Wars.Add(new PrototypeWarRecord {
+                attackerId = "AI_001", defenderId = "AI_002", declaredTurn = 1,
+                endedTurn = 10, isActive = false, outcome = PrototypeWarOutcome.WhitePeace
+            });
+            var postWarRecoveryDiplomacy = new PrototypeDiplomacySystem();
+            postWarRecoveryDiplomacy.RecordWarConclusion("AI_001", "AI_002", 0, true, 10);
+            postWarRecoveryAi.AdvanceHour(null, hierarchy, 20, 314159,
+                postWarRecoveryWars, 0, postWarRecoveryDiplomacy);
+            Check(postWarRecoveryNation.MilitaryStrength > 0 &&
+                postWarRecoveryNation.currentGoal == PrototypeAiStrategicGoal.StrengthenArmy &&
+                postWarRecoveryNation.lastDecision.Contains("Recruited a spear company"),
+                "An AI sovereign with a defeated army prioritizes field-force recovery for 24 campaign hours after peace");
+            var expiredPostWarAi = new PrototypeAiNationSimulation();
+            expiredPostWarAi.Initialize(hierarchy);
+            PrototypeAiNationState expiredPostWarNation = expiredPostWarAi.Nations[0];
+            expiredPostWarNation.spearmen = 0;
+            expiredPostWarNation.archers = 0;
+            expiredPostWarNation.cavalry = 0;
+            expiredPostWarNation.rams = 0;
+            expiredPostWarNation.catapults = 0;
+            expiredPostWarNation.food = 500;
+            expiredPostWarNation.wood = 100;
+            expiredPostWarNation.iron = 50;
+            expiredPostWarNation.gold = 100;
+            expiredPostWarAi.AdvanceHour(null, hierarchy, 35, 314159,
+                postWarRecoveryWars, 0, postWarRecoveryDiplomacy);
+            Check(expiredPostWarNation.currentGoal != PrototypeAiStrategicGoal.StrengthenArmy ||
+                expiredPostWarNation.MilitaryStrength >= 36,
+                "Post-war emergency army recovery expires after its bounded recovery window");
+
             ai.Nations[0].rams = 2;
             ai.Nations[0].catapults = 1;
             var copy = ai.CreateSaveCopy();
