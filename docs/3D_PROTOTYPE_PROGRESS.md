@@ -1,3 +1,10 @@
+## 2026-12-18 — Fortification costs now use shared balance settings
+
+- Found a player-facing mismatch: the fortification HUD displayed costs from `PrototypeCampaignFacilityRules`, while `CanUpgradeSelectedDefense` and `TryUpgradeSelectedDefense` still charged hardcoded formulas. Balance edits could therefore show one price and charge another.
+- Replaced both hardcoded calculations with the canonical `TryGetDefenseUpgradeTerms` result. Eligibility and execution now use the same configured wood, stone, iron, food, and gold values shown by the HUD; wall and defensive-works upgrades remain immediate as before.
+- Expanded territory validation's tuned-balance fixture to verify every resource component for both wall and defensive-works terms at a nonzero level.
+- Static brace/parenthesis and stale-formula scans passed. Unity compilation and the Territory World / All Campaign checks remain pending.
+
 ## 2026-12-18 — Confirmed new-campaign flow in the strategy HUD
 
 - Added a visible NEW control beside the existing save/load and campaign controls. It requires a separate confirmation and cancellation choice before replacing the current in-memory campaign.
