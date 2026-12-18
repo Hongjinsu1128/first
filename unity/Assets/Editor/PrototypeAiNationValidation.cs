@@ -616,6 +616,78 @@ namespace Eldoria.Editor
                 expiredPostWarNation.MilitaryStrength >= 36,
                 "Post-war emergency army recovery expires after its bounded recovery window");
 
+            // A postwar submission must continue through the live AI hourly path:
+            // production is calculated, generous tribute is removed from the vassal,
+            // loyalty advances, and a later rebellion releases the faction.
+            var postwarVassalHierarchy = new PrototypeFactionHierarchy();
+            postwarVassalHierarchy.CreateStartingFactions(50);
+            bool postwarVassalProgressReady =
+                postwarVassalHierarchy.SetFactionProgress("PLAYER", 3, 1, 300, 2, 0) &&
+                postwarVassalHierarchy.SetFactionProgress("AI_001", 1, 1, 50, 0, 0);
+            int postwarSubmissionScore;
+            string postwarSubmissionReason;
+            bool postwarSubmissionAccepted = postwarVassalProgressReady &&
+                postwarVassalHierarchy.TryAcceptDefeatedVassal("PLAYER", "AI_001", 55, true,
+                    out postwarSubmissionScore, out postwarSubmissionReason);
+            var postwarVassalTerritory = new PrototypeTerritoryWorld();
+            bool postwarVassalMapReady = postwarVassalTerritory.Generate(
+                60, 60, 271828, factionIds, land, terrain);
+            var postwarVassalAi = new PrototypeAiNationSimulation();
+            postwarVassalAi.Initialize(postwarVassalHierarchy);
+            postwarVassalAi.nations.RemoveAll(n => n == null || n.factionId != "AI_001");
+            PrototypeAiNationState postwarVassalNation = postwarVassalAi.Nations.Count == 1
+                ? postwarVassalAi.Nations[0] : null;
+            if (postwarVassalNation != null)
+            {
+                postwarVassalNation.wood = 10000;
+                postwarVassalNation.stone = 10000;
+                postwarVassalNation.iron = 10000;
+                postwarVassalNation.food = 10000;
+                postwarVassalNation.gold = 10000;
+                postwarVassalNation.spearmen = 0;
+                postwarVassalNation.archers = 0;
+                postwarVassalNation.cavalry = 0;
+                postwarVassalNation.rams = 0;
+                postwarVassalNation.catapults = 0;
+            }
+            postwarVassalTerritory.turn = 1;
+            List<PrototypeAiTurnResult> postwarVassalTurns =
+                postwarVassalAi.AdvanceHour(postwarVassalTerritory, postwarVassalHierarchy,
+                    1, 271828, null, 100000);
+            PrototypeAiTurnResult postwarVassalTick = postwarVassalTurns.Count == 1
+                ? postwarVassalTurns[0] : null;
+            bool postwarTributeMatchesProduction = postwarVassalTick != null &&
+                postwarVassalTick.hourlyProduction != null && postwarVassalTick.tribute != null &&
+                postwarVassalTick.tribute.wood == postwarVassalTick.hourlyProduction.wood / 10 &&
+                postwarVassalTick.tribute.stone == postwarVassalTick.hourlyProduction.stone / 10 &&
+                postwarVassalTick.tribute.iron == postwarVassalTick.hourlyProduction.iron / 10 &&
+                postwarVassalTick.tribute.food == postwarVassalTick.hourlyProduction.food / 10 &&
+                postwarVassalTick.tribute.gold == postwarVassalTick.hourlyProduction.gold / 10;
+            Check(postwarSubmissionAccepted && postwarSubmissionScore >= 100 &&
+                postwarVassalMapReady && postwarVassalNation != null &&
+                postwarVassalTick != null && postwarVassalTick.overlordId == "PLAYER" &&
+                postwarVassalTick.tributePaid && postwarTributeMatchesProduction &&
+                postwarVassalTick.vassalDiscontent == 16 &&
+                postwarVassalHierarchy.GetVassalLoyalty("AI_001") == 84,
+                "A defeated AI vassal pays the exact 10% generous tribute from hourly production and gains loyalty on the live campaign tick");
+
+            PrototypeFaction postwarVassalFaction = postwarVassalHierarchy.Find("AI_001");
+            if (postwarVassalFaction != null && postwarVassalFaction.vassalTerms != null)
+            {
+                postwarVassalFaction.vassalTerms.policy = PrototypeTributePolicy.Harsh;
+                postwarVassalFaction.vassalTerms.discontent = 87;
+            }
+            postwarVassalTerritory.turn = 2;
+            List<PrototypeAiTurnResult> postwarRebellionTurns =
+                postwarVassalAi.AdvanceHour(postwarVassalTerritory, postwarVassalHierarchy,
+                    2, 271828, null, 100000);
+            PrototypeAiTurnResult postwarRebellion = postwarRebellionTurns.Count == 1
+                ? postwarRebellionTurns[0] : null;
+            Check(postwarRebellion != null && postwarRebellion.rebelled &&
+                !postwarRebellion.tributePaid && postwarVassalHierarchy.IsSovereign("AI_001") &&
+                postwarVassalHierarchy.Find("AI_001").vassalTerms == null,
+                "A vassal reaching 90 discontent rebels on the live hourly path and immediately regains sovereignty without paying tribute");
+
             ai.Nations[0].rams = 2;
             ai.Nations[0].catapults = 1;
             var copy = ai.CreateSaveCopy();
