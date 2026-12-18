@@ -16,6 +16,7 @@ namespace Eldoria.WorldPrototype
         };
 
         private WorldPrototypeBootstrap world;
+        private PrototypeScreenRouter screenRouter;
         private GUIStyle panelStyle;
         private GUIStyle titleStyle;
         private GUIStyle bodyStyle;
@@ -35,6 +36,7 @@ namespace Eldoria.WorldPrototype
         private void Awake()
         {
             world = GetComponent<WorldPrototypeBootstrap>();
+            screenRouter = GetComponent<PrototypeScreenRouter>();
         }
 
         private void Update()
@@ -136,6 +138,7 @@ namespace Eldoria.WorldPrototype
         private void OnGUI()
         {
             if (world == null) world = GetComponent<WorldPrototypeBootstrap>();
+            if (screenRouter == null) screenRouter = GetComponent<PrototypeScreenRouter>();
             if (world == null || GUI.skin == null) return;
             EnsureStyles();
             if (panelStyle == null || titleStyle == null || bodyStyle == null ||
@@ -161,9 +164,18 @@ namespace Eldoria.WorldPrototype
                     world.GetCampaignDiagnosticsSummary(), diagnosticsStyle);
             }
             // Stop before the control buttons (which start at width - 500) so text never runs under them.
-            GUI.Label(new Rect(28, 19, Mathf.Max(160f, width - 540f), 34),
+            GUI.Label(new Rect(28, 19, Mathf.Max(160f, width - 740f), 34),
                 world.GetPrototypeEconomySummary(), resourceStyle);
             float controlLeft = width - 500f;
+            if (screenRouter != null)
+            {
+                if (GUI.Button(new Rect(controlLeft - 190f, 20f, 90f, 30f),
+                    screenRouter.IsDomestic ? "DOMESTIC *" : "DOMESTIC", campaignControlStyle))
+                    screenRouter.ShowDomestic();
+                if (GUI.Button(new Rect(controlLeft - 96f, 20f, 90f, 30f),
+                    screenRouter.IsWorldMap ? "WORLD MAP *" : "WORLD MAP", campaignControlStyle))
+                    screenRouter.ShowWorldMap();
+            }
             if (GUI.Button(new Rect(controlLeft, 20f, 48f, 30f), "SAVE", campaignControlStyle))
                 feedback = world.SavePrototypeWorld() ? "Campaign saved." : "Save failed; see Console.";
             if (GUI.Button(new Rect(controlLeft + 52f, 20f, 48f, 30f), "LOAD", campaignControlStyle))
@@ -203,120 +215,125 @@ namespace Eldoria.WorldPrototype
             if (GUI.Button(new Rect(controlLeft + 434f, 20f, 48f, 30f), "NEW", campaignControlStyle))
                 confirmNewCampaign = true;
 
-            float panelHeight = rects.settlementPanel.height;
-            float panelWidth = rects.settlementPanel.width;
-            float left = rects.settlementPanel.x;
-            float top = rects.settlementPanel.y;
-            GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
-
-            GUI.Label(new Rect(left + 14, top + 8, panelWidth - 28, 24),
-                "SETTLEMENT MANAGEMENT", titleStyle);
-            GUI.Label(new Rect(left + 14, top + 34, panelWidth - 28, 60),
-                world.GetSelectedTerritorySummary(), bodyStyle);
-
-            string owner = world.GetSelectedTerritoryFactionId();
-            bool playerSettlement = owner == "PLAYER";
-            float gap = 7f;
-            float buttonWidth = (panelWidth - 28f - gap * 5f) / 6f;
-            float buttonTop = top + 100f;
-            for (int i = 0; i < FacilityNames.Length; i++)
+            bool domesticScreen = screenRouter == null || screenRouter.IsDomestic;
+            if (domesticScreen)
             {
-                int level = world.GetSelectedFacilityLevel(i);
-                bool available = playerSettlement && level >= 0 && level < 5 &&
-                    world.CanUpgradeSelectedSettlementFacility(i);
-                Eldoria.PrototypeResourceBundle cost;
-                int workHours;
-                bool hasTerms = Eldoria.PrototypeCampaignFacilityRules.TryGetTerms(i, out cost, out workHours);
-                string label = level < 0 ? FacilityNames[i] + "\n—" :
-                    FacilityNames[i] + "  Lv." + level + "\nW" + (hasTerms ? cost.wood : 0) +
-                    " S" + (hasTerms ? cost.stone : 0) + " I" + (hasTerms ? cost.iron : 0) +
-                    " G" + (hasTerms ? cost.gold : 0) + "\n" + (hasTerms ? workHours : 0) + "h";
-                GUI.enabled = available;
-                if (GUI.Button(new Rect(left + 14f + i * (buttonWidth + gap), buttonTop,
-                    buttonWidth, 54f), label, buttonStyle))
+                float panelHeight = rects.settlementPanel.height;
+                float panelWidth = rects.settlementPanel.width;
+                float left = rects.settlementPanel.x;
+                float top = rects.settlementPanel.y;
+                GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
+    
+                GUI.Label(new Rect(left + 14, top + 8, panelWidth - 28, 24),
+                    "SETTLEMENT MANAGEMENT", titleStyle);
+                GUI.Label(new Rect(left + 14, top + 34, panelWidth - 28, 60),
+                    world.GetSelectedTerritorySummary(), bodyStyle);
+    
+                string owner = world.GetSelectedTerritoryFactionId();
+                bool playerSettlement = owner == "PLAYER";
+                float gap = 7f;
+                float buttonWidth = (panelWidth - 28f - gap * 5f) / 6f;
+                float buttonTop = top + 100f;
+                for (int i = 0; i < FacilityNames.Length; i++)
                 {
-                    bool upgraded = world.TryUpgradeSelectedSettlementFacility(i);
-                    feedback = upgraded ? FacilityNames[i] + " construction queued (" + workHours + "h)." :
-                        "Construction order failed: check resources, settlement ownership and queue capacity.";
+                    int level = world.GetSelectedFacilityLevel(i);
+                    bool available = playerSettlement && level >= 0 && level < 5 &&
+                        world.CanUpgradeSelectedSettlementFacility(i);
+                    Eldoria.PrototypeResourceBundle cost;
+                    int workHours;
+                    bool hasTerms = Eldoria.PrototypeCampaignFacilityRules.TryGetTerms(i, out cost, out workHours);
+                    string label = level < 0 ? FacilityNames[i] + "\n—" :
+                        FacilityNames[i] + "  Lv." + level + "\nW" + (hasTerms ? cost.wood : 0) +
+                        " S" + (hasTerms ? cost.stone : 0) + " I" + (hasTerms ? cost.iron : 0) +
+                        " G" + (hasTerms ? cost.gold : 0) + "\n" + (hasTerms ? workHours : 0) + "h";
+                    GUI.enabled = available;
+                    if (GUI.Button(new Rect(left + 14f + i * (buttonWidth + gap), buttonTop,
+                        buttonWidth, 54f), label, buttonStyle))
+                    {
+                        bool upgraded = world.TryUpgradeSelectedSettlementFacility(i);
+                        feedback = upgraded ? FacilityNames[i] + " construction queued (" + workHours + "h)." :
+                            "Construction order failed: check resources, settlement ownership and queue capacity.";
+                    }
+                    GUI.enabled = true;
+                }
+    
+                int displayedConstructionHours = PrototypeCampaignFacilityRules.ConstructionWorkHours;
+                string stateHint = !playerSettlement ? "Select a player-owned settlement to build." :
+                    world.GetSelectedFacilityLevel(0) < 0 ? "This tile has no settlement." :
+                    "Orders take " + displayedConstructionHours +
+                    " campaign hours; production starts after completion.";
+                float defenseTop = buttonTop + 61f;
+                int wallLevel = world.GetSelectedWallLevel();
+                int worksLevel = world.GetSelectedDefensiveBuildingLevel();
+                bool canWall = playerSettlement && wallLevel >= 0 && wallLevel < 10 &&
+                    world.CanUpgradeSelectedDefense(true);
+                bool canWorks = playerSettlement && worksLevel >= 0 && worksLevel < 10 &&
+                    world.CanUpgradeSelectedDefense(false);
+                PrototypeResourceBundle wallCost;
+                PrototypeResourceBundle worksCost;
+                bool hasWallTerms = PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
+                    true, wallLevel, out wallCost);
+                bool hasWorksTerms = PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
+                    false, worksLevel, out worksCost);
+                GUI.enabled = canWall;
+                if (GUI.Button(new Rect(left + 14f, defenseTop, 220f, 48f),
+                    "Fortify Walls  Lv." + Mathf.Max(0, wallLevel) + "\nW" +
+                    (hasWallTerms ? wallCost.wood : 0) + " S" + (hasWallTerms ? wallCost.stone : 0) +
+                    " I" + (hasWallTerms ? wallCost.iron : 0) + " G" + (hasWallTerms ? wallCost.gold : 0),
+                    buttonStyle))
+                {
+                    bool upgraded = world.TryUpgradeSelectedDefense(true);
+                    feedback = upgraded ? "Settlement walls fortified." : "Wall upgrade failed.";
+                }
+                GUI.enabled = canWorks;
+                if (GUI.Button(new Rect(left + 242f, defenseTop, 220f, 48f),
+                    "Defensive Works  Lv." + Mathf.Max(0, worksLevel) + "\nW" +
+                    (hasWorksTerms ? worksCost.wood : 0) + " S" + (hasWorksTerms ? worksCost.stone : 0) +
+                    " I" + (hasWorksTerms ? worksCost.iron : 0) + " G" + (hasWorksTerms ? worksCost.gold : 0),
+                    buttonStyle))
+                {
+                    bool upgraded = world.TryUpgradeSelectedDefense(false);
+                    feedback = upgraded ? "Defensive works improved." : "Defensive upgrade failed.";
                 }
                 GUI.enabled = true;
+                GUI.Label(new Rect(left + 475f, defenseTop + 2f, panelWidth - 490f, 44f),
+                    "Walls increase garrison protection. Defensive works improve the settlement's military infrastructure.",
+                    bodyStyle);
+                float garrisonTop = defenseTop + 55f;
+                int spearmen = world.GetSelectedSettlementGarrisonSpearmen();
+                int archers = world.GetSelectedSettlementGarrisonArchers();
+                int capacity = world.GetSelectedSettlementGarrisonCapacity();
+                GUI.Label(new Rect(left + 14f, garrisonTop, 250f, 30f),
+                    "GARRISON  S " + Mathf.Max(0, spearmen) + "  A " + Mathf.Max(0, archers) +
+                    " / " + capacity + "  |  upkeep " + (Mathf.Max(0, spearmen) + Mathf.Max(0, archers)) + "/h", bodyStyle);
+                GUI.enabled = spearmen >= 0 && world.CanRecruitSelectedGarrison(false);
+                if (GUI.Button(new Rect(left + 270f, garrisonTop, 180f, 34f), "Recruit Spearmen +" + world.GetSelectedGarrisonRecruitmentAmount(false), buttonStyle))
+                {
+                    int recruited;
+                    feedback = world.TryRecruitSelectedGarrison(false, out recruited)
+                        ? recruited + " spearmen recruited." : "Recruitment unavailable.";
+                }
+                GUI.enabled = archers >= 0 && world.CanRecruitSelectedGarrison(true);
+                if (GUI.Button(new Rect(left + 458f, garrisonTop, 180f, 34f), "Recruit Archers +" + world.GetSelectedGarrisonRecruitmentAmount(true), buttonStyle))
+                {
+                    int recruited;
+                    feedback = world.TryRecruitSelectedGarrison(true, out recruited)
+                        ? recruited + " archers recruited." : "Recruitment unavailable.";
+                }
+                GUI.enabled = true;
+                float queueTop = garrisonTop + 38f;
+                GUI.Label(new Rect(left + 14f, queueTop, panelWidth - 28f, 76f),
+                    world.GetSelectedConstructionQueueSummary(), bodyStyle);
+                GUI.Label(new Rect(left + 14f, queueTop + 76f, panelWidth - 28f, 20f),
+                    feedback + "  " + stateHint, bodyStyle);
+                GUI.Label(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
+                    "MAP KEY: GOLD BORDER = YOUR REALM  |  CITY MARKER = SETTLEMENT  |  CLICK A TILE TO INSPECT.  Facility levels cap at 5.",
+                    bodyStyle);
+    
+    
             }
-
-            int displayedConstructionHours = PrototypeCampaignFacilityRules.ConstructionWorkHours;
-            string stateHint = !playerSettlement ? "Select a player-owned settlement to build." :
-                world.GetSelectedFacilityLevel(0) < 0 ? "This tile has no settlement." :
-                "Orders take " + displayedConstructionHours +
-                " campaign hours; production starts after completion.";
-            float defenseTop = buttonTop + 61f;
-            int wallLevel = world.GetSelectedWallLevel();
-            int worksLevel = world.GetSelectedDefensiveBuildingLevel();
-            bool canWall = playerSettlement && wallLevel >= 0 && wallLevel < 10 &&
-                world.CanUpgradeSelectedDefense(true);
-            bool canWorks = playerSettlement && worksLevel >= 0 && worksLevel < 10 &&
-                world.CanUpgradeSelectedDefense(false);
-            PrototypeResourceBundle wallCost;
-            PrototypeResourceBundle worksCost;
-            bool hasWallTerms = PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
-                true, wallLevel, out wallCost);
-            bool hasWorksTerms = PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
-                false, worksLevel, out worksCost);
-            GUI.enabled = canWall;
-            if (GUI.Button(new Rect(left + 14f, defenseTop, 220f, 48f),
-                "Fortify Walls  Lv." + Mathf.Max(0, wallLevel) + "\nW" +
-                (hasWallTerms ? wallCost.wood : 0) + " S" + (hasWallTerms ? wallCost.stone : 0) +
-                " I" + (hasWallTerms ? wallCost.iron : 0) + " G" + (hasWallTerms ? wallCost.gold : 0),
-                buttonStyle))
-            {
-                bool upgraded = world.TryUpgradeSelectedDefense(true);
-                feedback = upgraded ? "Settlement walls fortified." : "Wall upgrade failed.";
-            }
-            GUI.enabled = canWorks;
-            if (GUI.Button(new Rect(left + 242f, defenseTop, 220f, 48f),
-                "Defensive Works  Lv." + Mathf.Max(0, worksLevel) + "\nW" +
-                (hasWorksTerms ? worksCost.wood : 0) + " S" + (hasWorksTerms ? worksCost.stone : 0) +
-                " I" + (hasWorksTerms ? worksCost.iron : 0) + " G" + (hasWorksTerms ? worksCost.gold : 0),
-                buttonStyle))
-            {
-                bool upgraded = world.TryUpgradeSelectedDefense(false);
-                feedback = upgraded ? "Defensive works improved." : "Defensive upgrade failed.";
-            }
-            GUI.enabled = true;
-            GUI.Label(new Rect(left + 475f, defenseTop + 2f, panelWidth - 490f, 44f),
-                "Walls increase garrison protection. Defensive works improve the settlement's military infrastructure.",
-                bodyStyle);
-            float garrisonTop = defenseTop + 55f;
-            int spearmen = world.GetSelectedSettlementGarrisonSpearmen();
-            int archers = world.GetSelectedSettlementGarrisonArchers();
-            int capacity = world.GetSelectedSettlementGarrisonCapacity();
-            GUI.Label(new Rect(left + 14f, garrisonTop, 250f, 30f),
-                "GARRISON  S " + Mathf.Max(0, spearmen) + "  A " + Mathf.Max(0, archers) +
-                " / " + capacity + "  |  upkeep " + (Mathf.Max(0, spearmen) + Mathf.Max(0, archers)) + "/h", bodyStyle);
-            GUI.enabled = spearmen >= 0 && world.CanRecruitSelectedGarrison(false);
-            if (GUI.Button(new Rect(left + 270f, garrisonTop, 180f, 34f), "Recruit Spearmen +" + world.GetSelectedGarrisonRecruitmentAmount(false), buttonStyle))
-            {
-                int recruited;
-                feedback = world.TryRecruitSelectedGarrison(false, out recruited)
-                    ? recruited + " spearmen recruited." : "Recruitment unavailable.";
-            }
-            GUI.enabled = archers >= 0 && world.CanRecruitSelectedGarrison(true);
-            if (GUI.Button(new Rect(left + 458f, garrisonTop, 180f, 34f), "Recruit Archers +" + world.GetSelectedGarrisonRecruitmentAmount(true), buttonStyle))
-            {
-                int recruited;
-                feedback = world.TryRecruitSelectedGarrison(true, out recruited)
-                    ? recruited + " archers recruited." : "Recruitment unavailable.";
-            }
-            GUI.enabled = true;
-            float queueTop = garrisonTop + 38f;
-            GUI.Label(new Rect(left + 14f, queueTop, panelWidth - 28f, 76f),
-                world.GetSelectedConstructionQueueSummary(), bodyStyle);
-            GUI.Label(new Rect(left + 14f, queueTop + 76f, panelWidth - 28f, 20f),
-                feedback + "  " + stateHint, bodyStyle);
-            GUI.Label(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
-                "MAP KEY: GOLD BORDER = YOUR REALM  |  CITY MARKER = SETTLEMENT  |  CLICK A TILE TO INSPECT.  Facility levels cap at 5.",
-                bodyStyle);
-
             rects = PrototypeHudLayout.Current(showChronicle);
-            DrawCampaignCommandPanel(rects.commandPanel);
+            if (domesticScreen) DrawCampaignCommandPanel(rects.commandPanel);
             if (showChronicle) DrawCampaignChroniclePanel(rects.chroniclePanel);
             if (confirmNewCampaign) DrawNewCampaignConfirmation(width, height);
             if (!world.IsCampaignRunning())
