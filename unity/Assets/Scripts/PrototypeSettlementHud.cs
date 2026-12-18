@@ -451,6 +451,11 @@ namespace Eldoria.WorldPrototype
             { "No battles recorded.", "전투 기록이 없습니다." },
             { "No battles yet.", "아직 전투 기록이 없습니다." },
             { "The struggle for the continent continues.", "대륙의 패권을 향한 투쟁이 계속됩니다." },
+            { "Unknown unit", "알 수 없는 병종" },
+            { "Unknown unit type.", "알 수 없는 병종입니다." },
+            { "Recruitment data is unavailable.", "병력 모집 정보를 사용할 수 없습니다." },
+            { "Insufficient resources for ", "병력 모집 자원이 부족합니다: " },
+            { "Recruited ", "모집 완료: " },
             { "Battle orders prepared.", "전투 명령을 준비했습니다." },
             { "Select the army to begin.", "야전군을 선택하세요." },
             { "HEAVY WALLS: NO SIEGE ENGINES", "견고한 성벽: 공성 병기가 필요합니다." },
@@ -631,6 +636,11 @@ namespace Eldoria.WorldPrototype
 
             localized = localized.Replace("PLAYER", "우리 왕국");
             localized = Regex.Replace(localized, @"\bAI_(\d+)\b", "세력 $1");
+            localized = Regex.Replace(localized, @"\bW(?=\d)", "목재 ");
+            localized = Regex.Replace(localized, @"\bS(?=\d)", "석재 ");
+            localized = Regex.Replace(localized, @"\bI(?=\d)", "철 ");
+            localized = Regex.Replace(localized, @"\bF(?=\d)", "식량 ");
+            localized = Regex.Replace(localized, @"\bG(?=\d)", "금화 ");
             localized = localized.Replace("Farm", "농장")
                 .Replace("Lumberyard", "벌목장").Replace("Quarry", "채석장")
                 .Replace("Mine", "광산").Replace("Market", "시장")
