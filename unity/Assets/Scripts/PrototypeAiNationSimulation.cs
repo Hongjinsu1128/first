@@ -178,9 +178,14 @@ namespace Eldoria
                     if (tick.rebelsNow || (tick.state == PrototypeVassalState.Disloyal &&
                         DeterministicRoll(n.factionId, currentTurn, worldSeed, 0x19) < tick.independenceCheckChance))
                     {
-                        hierarchy.ReleaseVassal(overlordId, n.factionId);
-                        rebelled = true;
-                        vassalDecision = "Rebelled and declared independence.";
+                        List<string> independenceEvents;
+                        string independenceReason;
+                        rebelled = PrototypePoliticalTransitionSystem.TryReleaseVassal(
+                            hierarchy, warSystem, diplomacySystem, overlordId, n.factionId,
+                            currentTurn, out independenceEvents, out independenceReason);
+                        vassalDecision = rebelled
+                            ? "Rebelled and declared independence."
+                            : "Rebellion could not complete: " + independenceReason;
                     }
                     else if (tick.state == PrototypeVassalState.Restless &&
                         DeterministicRoll(n.factionId, currentTurn, worldSeed, 0x2B) < tick.strikeRefusalChance)
