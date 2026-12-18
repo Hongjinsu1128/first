@@ -2457,3 +2457,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Defeat now disables field-army selection, movement and attack orders while leaving map clicks and territory selection active. Clicking a tile continues to update the selected-territory highlight.
 - The defeat status now tells the player to select a friendly settlement and recruit troops to reconstitute the field army.
 - No battle, recruitment, ownership, AI, or save rules were changed. Static source checks only; Unity compile, post-defeat click test, and All Campaign Check remain pending.
+
+
+## 2026-12-18 — Restore diplomacy after peaceful vassal independence
+
+- Root cause: the independence regression bypassed the campaign's canonical political transition and called the hierarchy's low-level release method directly. That removed vassalage but created no diplomatic relation. Hourly border-based relation recovery only updates existing relation records, so the former vassal and overlord remained at an implicit score of zero; the overlord's prestige advantage then kept the non-aggression offer below its acceptance threshold.
+- Canonical peaceful release now records an initial +10 diplomatic goodwill relation and stamps the interaction turn. The existing hourly adjacency drift can then rebuild relations normally; treaty acceptance, war blocking, treaty breaking penalties, and subsequent war declaration continue through their existing rules.
+- Updated the War System regression to use PrototypePoliticalTransitionSystem.TryReleaseVassal and assert that the diplomatic relation is seeded before hourly recovery. No treaty duration, acceptance threshold, war rule, balance setting, or save schema changed.
+- Static source checks only. Unity compilation, War System Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
