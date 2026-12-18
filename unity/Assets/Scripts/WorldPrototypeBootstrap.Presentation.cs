@@ -834,6 +834,7 @@ namespace Eldoria.WorldPrototype
             if (tile == null || !tile.isLand) return;
             selectedTerritoryX = x;
             selectedTerritoryZ = z;
+            SetSelectedFacilityForPresentation(selectedFacilityForPresentation);
             string owner = string.IsNullOrEmpty(tile.ownerFactionId) ? "Unclaimed" : tile.ownerFactionId;
             PrototypeFaction faction = factionHierarchy == null || string.IsNullOrEmpty(tile.ownerFactionId)
                 ? null : factionHierarchy.Find(tile.ownerFactionId);
@@ -1344,6 +1345,23 @@ namespace Eldoria.WorldPrototype
                         new Vector3(-footprint * 0.35f, bannerHeight, footprint * 0.34f + 0.021f),
                         new Vector3(0.10f, 0.10f, 0.012f), new Color(0.96f, 0.82f, 0.48f));
             }
+
+            // The player capital uses its larger keep model rather than the compact
+            // strategic settlement marker; register its six detailed facility districts too.
+            Transform playerKeep = generatedRoot.Find("Hilltop Keep");
+            if (playerKeep != null && territoryWorld.tiles != null)
+            {
+                for (int i = 0; i < territoryWorld.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile capital = territoryWorld.tiles[i];
+                    if (capital != null && capital.isCapital && capital.ownerFactionId == "PLAYER")
+                    {
+                        BuildPlayerCapitalFacilityVisuals(playerKeep, capital);
+                        break;
+                    }
+                }
+            }
+            SetSelectedFacilityForPresentation(selectedFacilityForPresentation);
         }
 
         private static string GetCampaignFacilityVisualKey(int tileX, int tileZ, int facility)
@@ -2483,6 +2501,8 @@ namespace Eldoria.WorldPrototype
 
             Transform district = new GameObject("Capital Economic District").transform;
             district.SetParent(keep, false);
+            for (int facility = 0; facility < 6; facility++)
+                campaignFacilityVisuals.Remove(GetCampaignFacilityVisualKey(capital.x, capital.z, facility));
             int[] levels = { capital.farmLevel, capital.lumberyardLevel, capital.quarryLevel,
                 capital.mineLevel, capital.marketLevel, capital.pastureLevel };
             Vector3[] sites =
@@ -2501,6 +2521,7 @@ namespace Eldoria.WorldPrototype
                 Transform site = new GameObject(FacilityVisualName(i) + " District").transform;
                 site.SetParent(district, false);
                 site.localPosition = sites[i];
+                campaignFacilityVisuals[GetCampaignFacilityVisualKey(capital.x, capital.z, i)] = site;
                 switch (i)
                 {
                     case 0: // Farm: cultivated beds and a small granary.
