@@ -1,10 +1,8 @@
 ## 2026-12-18 — Balance AI frontier expansion against defensive investment
 
-## 2026-12-18 — Balance AI frontier expansion against defensive investment
-
 - Added a shared territory query that detects settlements exposed to foreign borders, below the minimum frontier fortification threshold, and eligible for at least one defense tier at the current treasury. Costs are read from the canonical defense-upgrade rules; the query never reserves or spends resources.
 - In peacetime, an AI realm with an adequate field force now switches from optional expansion/prestige investment to the existing shared defense command when an exposed under-fortified settlement can actually be upgraded. It fortifies first, then resumes its ordinary goal on later hours. Active-war and post-war recovery priorities are unchanged.
-- Safe realms and realms without sufficient materials do not receive the defense override, so they can continue their normal expansion/economic plan. Added Editor regressions for exposed/affordable, safe, and unaffordable scenarios. No save fields, war/diplomacy rules, or construction prices changed.
+- Defense upgrades must also leave the AI's established economic reserve floors intact (wood 150, stone 120, iron 90, gold 150), so a technically affordable wall cannot consume materials needed for routine economic recovery. Safe realms, reserve-constrained realms, and realms without sufficient materials do not receive the defense override. Editor regressions cover exposed/affordable, safe, unaffordable, and reserve-protected scenarios. No save fields, war/diplomacy rules, or construction prices changed.
 - Static source checks only; Unity compilation, AI Nation Administration Checks, Territory Expansion Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
 
 ed AI Nation Administration regression coverage across both PLAYER and AI_001 for all six canonical facility types: farm, lumberyard, quarry, mine, market, and pasture.
