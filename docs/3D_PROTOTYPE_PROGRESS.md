@@ -2325,3 +2325,4 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Selecting a speed while paused resumes at that speed. Space resumes at the last selected speed.
 - Shortcuts are ignored when the campaign is concluded; campaign simulation still uses the existing fixed-hour clock.
 - Unity compilation, in-game keyboard verification, and All Campaign Check remain pending in the Unity editor.
+- Also ensured loading a saved campaign and confirming a new campaign restore simulation at the last selected speed, avoiding a campaign remaining frozen after a load/new-game action performed while paused.
