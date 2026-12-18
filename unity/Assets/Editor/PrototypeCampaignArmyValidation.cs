@@ -89,7 +89,7 @@ namespace Eldoria.Editor
                     resumedMarchSave.pendingCampaignAttackZ == 9 &&
                     Mathf.Abs(resumedMarchSave.armyDestination.x - 3f) < 0.01f &&
                     Mathf.Abs(resumedMarchSave.armyDestination.z - 3f) < 0.01f,
-                    "An in-flight frontier attack route and its target survive save, restore, and recapture");
+                    "An in-flight frontier attack route and its target survive a save/load round trip");
             }
             finally
             {
