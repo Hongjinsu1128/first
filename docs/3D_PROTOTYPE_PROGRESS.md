@@ -2420,3 +2420,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Tribute chronicle records now include the applied policy and the vassal's resulting political state in addition to transferred resources and before/after loyalty.
 - Vassal strike refusals and rebellions now record the loyalty transition and resulting unrest state instead of only a generic event. Player and AI vassal paths use their existing hourly tick results; no additional simulation tick or rule change was introduced.
 - Existing chronicle UI, retention, tribute calculations, and save data remain unchanged. Static source checks only; Unity compilation and campaign validations remain pending.
+
+
+## 2026-12-18 — Centralize campaign HUD layout and pointer hit-testing
+
+- Added `PrototypeHudLayout` as the single source of scaled panel rectangles for the top bar, left campaign panel, centre settlement panel, diagnostics, realm command, and chronicle.
+- Updated `PrototypeSettlementHud` to draw panels and test pointer hits against those same rectangles. The resource summary now stops before the top-bar controls.
+- Updated `PrototypeArmyController` to use the shared left-panel rectangle and matching GUI scale for both rendering and pointer exclusion. The pause/quick-save hint is shown only when the left panel is wide enough.
+- Fixed the Realm Command unit-row spacing and position the Historic Legacy block after the preceding controls, omitting it when it cannot fit.
+- Static geometry check passed at 1190×670, 1280×720, 1366×768, 1600×900, 1920×1080, 2560×1440, 3440×1440, and 5120×1440, with Chronicle both hidden and visible. No panel intersections or off-screen panels were found. Very small windows remain unsupported by the three-column layout.
+- Unity compilation, visual inspection, and `All Campaign Check` remain pending.
