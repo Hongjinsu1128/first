@@ -129,6 +129,11 @@ namespace Eldoria.Editor
                 closedFrontierNation.stone = PrototypeCampaignCommandExecutor.SettlementProjectStoneCost;
                 closedFrontierNation.gold = PrototypeCampaignCommandExecutor.SettlementProjectGoldCost;
             }
+            // The state default is a future turn (currently 1). Capture it rather
+            // than assuming zero: the regression is that a closed frontier must not
+            // push the existing cooldown farther into the future.
+            int closedFrontierCooldownBefore = closedFrontierNation == null
+                ? 0 : closedFrontierNation.nextExpansionTurn;
             closedFrontierTerritory.turn = 1;
             List<PrototypeAiTurnResult> closedFrontierTurns =
                 closedFrontierAi.AdvanceHour(closedFrontierTerritory, hierarchy, 1, 271828);
@@ -139,7 +144,7 @@ namespace Eldoria.Editor
             Check(closedFrontierResultFound && closedFrontierNation != null &&
                 !closedFrontierWasClaimed &&
                 closedFrontierNation.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings &&
-                closedFrontierNation.nextExpansionTurn == 0 &&
+                closedFrontierNation.nextExpansionTurn == closedFrontierCooldownBefore &&
                 closedFrontierNation.settlementProjects == 1 &&
                 closedFrontierNation.lastDecision.Contains("Funded settlement works"),
                 "AI skips empty-frontier cooldown and continues its settlement development decision");
@@ -170,6 +175,8 @@ namespace Eldoria.Editor
                 // enough to avoid the food-crisis goal, but below the next full upkeep reserve.
                 reserveFrontierNation.food = reserveFieldArmyUpkeep + 150 - reserveHourlyProduction;
             }
+            int reserveFrontierCooldownBefore = reserveFrontierNation == null
+                ? 0 : reserveFrontierNation.nextExpansionTurn;
             reserveFrontierTerritory.turn = 1;
             List<PrototypeAiTurnResult> reserveFrontierTurns =
                 reserveFrontierAi.AdvanceHour(reserveFrontierTerritory, hierarchy, 1, 271828);
@@ -178,7 +185,7 @@ namespace Eldoria.Editor
             Check(reserveFrontierResultFound && reserveFrontierNation != null &&
                 !reserveFrontierTurns[0].territoryClaimed &&
                 reserveFrontierNation.food == 150 &&
-                reserveFrontierNation.nextExpansionTurn == 0 &&
+                reserveFrontierNation.nextExpansionTurn == reserveFrontierCooldownBefore &&
                 reserveFrontierNation.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings,
                 "AI delays frontier spending when it would consume the next hourly field-army food reserve");
 
