@@ -15,12 +15,22 @@ namespace Eldoria.WorldPrototype
 
         public bool HasTile => TileX >= 0 && TileZ >= 0;
 
+        public void SetCoordinates(int x, int z)
+        {
+            TileX = x;
+            TileZ = z;
+        }
+
+        public void SetSummary(string summary)
+        {
+            Summary = summary ?? string.Empty;
+        }
+
         public void SelectTile(int x, int z, string summary)
         {
             if (x < 0 || z < 0) return;
-            TileX = x;
-            TileZ = z;
-            Summary = summary ?? string.Empty;
+            SetCoordinates(x, z);
+            SetSummary(summary);
         }
 
         public void Clear()
