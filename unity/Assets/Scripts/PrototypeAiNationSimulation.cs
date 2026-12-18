@@ -260,6 +260,9 @@ namespace Eldoria
                     if (TryClaimAdjacentThroughSharedRules(n, territoryWorld, currentTurn,
                         preferredFrontierRegion, out tile))
                     {
+                        // A failed command must not consume the next expansion window.
+                        // Only a completed shared-rules claim earns the deterministic cooldown.
+                        n.nextExpansionTurn = AddCampaignTurns(currentTurn, GetExpansionInterval(n.factionId));
                         territoryClaimed = true;
                         claimedX = tile.x; claimedZ = tile.z;
                         n.ownedTiles = territoryWorld.CountOwnedTiles(n.factionId);
@@ -275,7 +278,6 @@ namespace Eldoria
                     else if (n.wood < 10 || n.food < 5 || n.gold < 5)
                         decision = "Insufficient frontier funds; consolidating holdings.";
                     else decision = "No reachable unclaimed frontier; consolidating holdings.";
-                    n.nextExpansionTurn = AddCampaignTurns(currentTurn, GetExpansionInterval(n.factionId));
                 }
                 else decision = MakeDecision(n, territoryWorld, currentTurn, prioritizeFrontierDefense);
                 if (!string.IsNullOrEmpty(vassalDecision)) decision = vassalDecision + " " + decision;
@@ -837,8 +839,31 @@ namespace Eldoria
         {
             if (nation == null || hourlyProduction == null) return false;
             long requiredProduction = Math.Max(0L, totalFoodUpkeep) + 2L;
-            return nation.foodShortageHours > 0 ||
+            bool foodReserveLow = nation.foodShortageHours > 0 ||
                 (hourlyProduction.food < requiredProduction && nation.food < 220);
+            if (foodReserveLow) return true;
+
+            // A healthy food balance alone is not a healthy treasury. When a
+            // strategic material falls below two facility investments and its
+            // current output cannot rebuild that reserve, pause optional growth
+            // and let the normal economy planner restore that production chain.
+            return HasWeakMaterialReserve(nation.wood, hourlyProduction.wood, 1) ||
+                HasWeakMaterialReserve(nation.stone, hourlyProduction.stone, 2) ||
+                HasWeakMaterialReserve(nation.iron, hourlyProduction.iron, 3) ||
+                HasWeakMaterialReserve(nation.gold, hourlyProduction.gold, 4);
+        }
+
+        private static bool HasWeakMaterialReserve(int stock, int hourlyOutput, int facilityType)
+        {
+            PrototypeResourceBundle investmentCost;
+            if (!PrototypeCampaignFacilityRules.TryGetTerms(facilityType, out investmentCost, out _))
+                return false;
+            int resourceCost = facilityType == 1 ? investmentCost.wood :
+                facilityType == 2 ? investmentCost.stone :
+                facilityType == 3 ? investmentCost.iron : investmentCost.gold;
+            int reserveTarget = (int)Math.Min(int.MaxValue, Math.Max(40L, (long)Math.Max(0, resourceCost) * 2L));
+            int recoveryOutput = Math.Max(1, Math.Max(0, resourceCost) / 24);
+            return stock < reserveTarget && Math.Max(0, hourlyOutput) < recoveryOutput;
         }
 
         /// <summary>
