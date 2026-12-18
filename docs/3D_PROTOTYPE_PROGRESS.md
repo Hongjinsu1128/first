@@ -2742,3 +2742,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - First launch now writes an initial campaign checkpoint when no primary save, backup, or legacy PlayerPrefs save exists. Existing invalid save candidates are preserved for diagnosis rather than overwritten by an automatic fresh world. Loading a terminal Victory/Defeat save now correctly keeps simulation paused instead of the HUD restarting the clock.
 - Added a campaign-flow integration routine covering 45-faction new-world setup, a canonical player frontier claim, field recruitment, one AI hour, JSON serialization, and restoration of the five resource stocks, field-army roster/deployment, territory, hierarchy, AI, wars, diplomacy, campaign armies, and endgame state. Disk-path behavior and generated-scene play testing still require Unity.
 - Static source checks only; Unity compilation, the in-flight route fixture, the new Campaign Flow Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-19 — Harden field-army route persistence and campaign-flow fixtures
+
+- Route reconstruction now samples the actual destination ground height before applying the army's fixed ground clearance. A saved waypoint already contains that clearance, so loading it no longer adds another vertical offset on each save/load cycle.
+- Replaced the zero-thickness plane in the Edit Mode route test with a solid box collider and a smaller deterministic path grid. The fixture now checks that a route is actually rebuilt, the pending attack target remains attached, and a second save/load round trip does not raise the destination.
+- The campaign integration fixture now runs the same post-AI political-order and army-position reconciliation used by the campaign runtime before saving. Restore checks are split by subsystem so a future failure identifies whether hierarchy, territory, AI, war/diplomacy, armies, endgame, economy, or player roster is responsible.
+- Unity execution remains required to confirm compilation and the updated Edit Mode fixtures; source-level review alone is not reported as a Unity pass.
