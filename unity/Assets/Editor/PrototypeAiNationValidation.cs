@@ -549,7 +549,7 @@ namespace Eldoria.Editor
             postWarRecoveryNation.iron = 50;
             postWarRecoveryNation.gold = 100;
             var postWarRecoveryWars = new PrototypeWarSystem();
-            postWarRecoveryWars.Wars.Add(new PrototypeWarRecord {
+            postWarRecoveryWars.wars.Add(new PrototypeWarRecord {
                 attackerId = "AI_001", defenderId = "AI_002", declaredTurn = 1,
                 endedTurn = 10, isActive = false, outcome = PrototypeWarOutcome.WhitePeace
             });
