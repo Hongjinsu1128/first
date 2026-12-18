@@ -23,9 +23,15 @@ namespace Eldoria.WorldPrototype
                     for (int i = 0; i < completedConstructionOrders.Count; i++)
                     {
                         PrototypeCompletedSettlementConstruction completedOrder = completedConstructionOrders[i];
-                        if (completedOrder != null && aiNationSimulation.ApplyCompletedFacilityConstruction(
-                            completedOrder.factionId, completedOrder.facilityType))
-                            RecordCampaignEvent(completedOrder.factionId + " completed a market and gained 20 prestige.");
+                        if (completedOrder != null &&
+                            PrototypeCampaignConstructionRewards.ApplyCompletedFacility(
+                                completedOrder.factionId, completedOrder.facilityType,
+                                factionHierarchy, aiNationSimulation))
+                        {
+                            if (completedOrder.factionId == "PLAYER") SyncPlayerFactionProgress();
+                            RecordCampaignEvent(completedOrder.factionId +
+                                " completed a market and gained 20 prestige.");
+                        }
                     }
                 }
                 BuildCampaignSettlementMarkers();
