@@ -2599,3 +2599,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Routed player settlement wall/defensive-works upgrades and settlement garrison recruitment through the same session-owned resource ledger used by construction and field recruitment.
 - Existing territory mutation, recruitment quantities, upkeep recalculation, canonical balance settings, and save fields remain unchanged.
 - Added regression probes for successful multi-resource deductions, insufficient-funds atomic rejection, and negative-cost rejection. Static source checks only; Unity compilation and All Campaign Check remain pending.
+
+
+## 2026-12-18 — Show player order costs in the domestic HUD
+
+- GameSession now records the exact five-resource delta after a successful canonical player command and publishes a transient transaction receipt. Direct treasury spends also record a receipt with an operation label.
+- Facility/frontier/field recruitment commands report their actual executor-calculated resource delta; wall upgrades, defensive works, and settlement garrison recruitment report the exact charged costs. The Domestic HUD displays the latest receipt beside the command result, without duplicating or hardcoding balance values.
+- Receipts are runtime presentation feedback only: they are not added to campaign saves and do not change command eligibility, cost settings, simulation, or AI behavior.
+- Added an Editor regression assertion for exact multi-resource receipt content. Static source checks only; Unity compilation, visual inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
