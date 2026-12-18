@@ -2641,3 +2641,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Existing lumber log stacks and quarry stockpiles already scale their piece counts with level; building dimensions continue to use the facility level scale.
 - These are presentation-only changes driven by existing saved facility levels. No upgrade costs, construction timing, production, save schema, or AI command rules changed.
 - Static source checks only; Unity compilation, in-game level-by-level visual inspection, and All Campaign Check remain pending.
+
+
+
+## 2026-12-18 — Fix AI food recovery priorities and treasury validation
+
+- AI food emergencies now retain the `SecureFood` goal instead of being overwritten by the broader economic-stability goal, allowing the normal shared facility path to invest in a recovery farm.
+- The initial four-tile core retains its first `ExpandHoldings` opportunity. The existing frontier affordability rule still blocks a claim when it would consume the next full field-army and garrison food-upkeep reserve.
+- Corrected the session treasury regression fixture: mutating the detached snapshot leaves live gold at 175, and the subsequent validation spend leaves 155 after its 20-gold cost. No production balance or live treasury rule was changed by the test correction.
+- Static source checks only; Unity compilation and the full All Campaign Check must be rerun in Unity 6000.6.12f1.
