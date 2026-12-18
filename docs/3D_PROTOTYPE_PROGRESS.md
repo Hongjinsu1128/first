@@ -2506,3 +2506,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Facility choices require canonical construction affordability, an available owned settlement site, and no already-queued order of the same type. The existing site selector continues to favor matching settlement specialization, prosperity, and tier.
 - Territory-backed AI economy decisions now use this adaptive selector and submit the existing shared EnqueueFacilityConstruction command. The isolated mapless simulation retains its legacy doctrine fallback. Construction costs, work duration, production rates, player rules, and save schema are unchanged.
 - Added Territory Expansion checks for valid affordable facility selection, invalid input rejection, and avoidance of duplicate queued investment. Static source checks only; Unity compilation, Territory Expansion Checks, AI Nation Administration Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Plan AI settlement founding around regional urban growth
+
+- Added a deterministic regional settlement planner. It evaluates each region's owned land and available settlement sites alongside existing settlement count, total population, average prosperity, and average development level. Regions with no town yet receive a coverage incentive, while crowded regions are deprioritized.
+- Added an opt-in preferred-region target to the shared settlement-establishment command. The existing player/default command path still selects globally as before; AI settlement projects reserve and found in the region chosen by the planner.
+- AI expansion decisions now explain which strategic region is being funded and founded. Settlement project costs, the two-stage funding requirement, founding rewards, growth rules, and save fields are unchanged.
+- Added AI administration regression coverage that checks invalid faction rejection and verifies the actual new settlement is founded inside the planner-selected region. Static source checks only; Unity compilation, AI Nation Administration Checks, Territory Expansion Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
