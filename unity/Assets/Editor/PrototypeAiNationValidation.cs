@@ -68,6 +68,36 @@ namespace Eldoria.Editor
             hierarchy.CreateStartingFactions(50);
             var ai = new PrototypeAiNationSimulation();
             ai.Initialize(hierarchy);
+            var foodPolicyNation = new PrototypeAiNationState {
+                factionId = "AI_POLICY", food = 180, spearmen = 20, archers = 10
+            };
+            var foodDeficitProduction = new PrototypeResourceBundle {
+                food = 20, wood = 12, stone = 8, iron = 8, gold = 10
+            };
+            Check(PrototypeAiNationSimulation.ShouldPrioritizeEconomicStability(
+                    foodPolicyNation, foodDeficitProduction, 35),
+                "Peacetime AI shifts investment toward food production when output cannot cover upkeep and reserves are low");
+            Check(PrototypeAiNationSimulation.ShouldDeferOptionalMilitaryGrowth(
+                    foodPolicyNation, foodDeficitProduction, 35),
+                "AI defers additional recurring military upkeep during a low-reserve food deficit");
+            foodPolicyNation.food = 900;
+            var stableFoodProduction = new PrototypeResourceBundle {
+                food = 40, wood = 12, stone = 8, iron = 8, gold = 10
+            };
+            Check(!PrototypeAiNationSimulation.ShouldPrioritizeEconomicStability(
+                    foodPolicyNation, stableFoodProduction, 35) &&
+                !PrototypeAiNationSimulation.ShouldDeferOptionalMilitaryGrowth(
+                    foodPolicyNation, stableFoodProduction, 35),
+                "A resource-rich AI with sustainable food output remains eligible for normal military growth");
+            foodPolicyNation.food = 180;
+            foodPolicyNation.foodShortageHours = 2;
+            Check(PrototypeAiNationSimulation.ShouldPrioritizeEconomicStability(
+                    foodPolicyNation, stableFoodProduction, 35) &&
+                PrototypeAiNationSimulation.ShouldDeferOptionalMilitaryGrowth(
+                    foodPolicyNation, stableFoodProduction, 35),
+                "Recorded food-shortage pressure is not ignored by AI investment or recruitment policy");
+            foodPolicyNation.foodShortageHours = 0;
+
             Check(ai.Nations.Count == 49, "Every AI sovereign receives an administration state");
             Check(ai.Nations[0].factionId == "AI_001", "AI states preserve canonical faction identity");
             Check(hierarchy.Find("PLAYER") != null && hierarchy.Find("PLAYER").isPlayer,
