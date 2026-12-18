@@ -2498,3 +2498,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Resource weights respond to the faction's current hourly production: scarce resource categories receive higher weight, so expansion priorities can shift as the realm's economy develops instead of always selecting the globally highest terrain/settlement tile.
 - Extended the shared claim command with an opt-in preferred-region target. Existing player commands retain their previous global deterministic claim behavior; AI claims select the best economic frontier region and still execute through the same canonical command, eligibility, and resource-cost path.
 - Added Territory Expansion regression coverage for valid/invalid faction selection and for a shared claim command honoring the selected economic region while deducting the canonical 10 wood / 5 food / 5 gold cost. Static source checks only; Unity compilation, Territory Expansion Checks, AI Nation Administration Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Make AI facility investment respond to regional production
+
+- Added a settlement-economy facility selector that combines faction-wide hourly production, army plus garrison food upkeep, and current treasury reserves. It scores farm/pasture, lumberyard, quarry, mine, and market investments by the resource shortfall each facility can address.
+- Facility choices require canonical construction affordability, an available owned settlement site, and no already-queued order of the same type. The existing site selector continues to favor matching settlement specialization, prosperity, and tier.
+- Territory-backed AI economy decisions now use this adaptive selector and submit the existing shared EnqueueFacilityConstruction command. The isolated mapless simulation retains its legacy doctrine fallback. Construction costs, work duration, production rates, player rules, and save schema are unchanged.
+- Added Territory Expansion checks for valid affordable facility selection, invalid input rejection, and avoidance of duplicate queued investment. Static source checks only; Unity compilation, Territory Expansion Checks, AI Nation Administration Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
