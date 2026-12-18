@@ -1885,21 +1885,22 @@ namespace Eldoria.WorldPrototype
                     rivalRealms++;
             }
 
-            string independence = string.IsNullOrEmpty(player.overlordId)
-                ? "SECURED" : "PENDING — OVERLORD " + player.overlordId;
-            string nextStep = !string.IsNullOrEmpty(player.overlordId)
-                ? "NEXT  Secure independence before pursuing the crown."
-                : player.rank != PrototypeRulerRank.King
-                    ? "NEXT  Raise your ruler rank to KING."
-                    : climateZones < 4
-                        ? "NEXT  Establish settlements across all four climate zones."
-                        : rivalRealms > 0
-                            ? "NEXT  Defeat every rival realm and its remaining field armies."
-                            : "NEXT  All victory conditions are met; the campaign will conclude on its next evaluation.";
-            return "VICTORY PATH  Independence " + independence +
-                "  |  RANK " + player.rank.ToString().ToUpperInvariant() +
+            PrototypeRulerProfile profile = player.profile ?? new PrototypeRulerProfile();
+            string rankRequirements = "KING REQUIREMENTS  Settlements " +
+                player.controlledSettlements + "/8  |  Regions " + player.controlledRegions +
+                "/2  |  Prestige " + player.prestige + "/1200  |  Family heirlooms " +
+                profile.familyHeirlooms + "/5  |  Imperial heirlooms " +
+                profile.imperialHeirlooms + "/2";
+            string nextStep = player.rank != PrototypeRulerRank.King
+                ? "NEXT  Complete the KING rank requirements shown above."
+                : climateZones < 4
+                    ? "NEXT  Establish settlements across all four climate zones."
+                    : rivalRealms > 0
+                        ? "NEXT  Defeat every rival realm and its remaining field armies."
+                        : "NEXT  All victory conditions are met; the campaign will conclude on its next evaluation.";
+            return "VICTORY PATH  RANK " + player.rank.ToString().ToUpperInvariant() +
                 " / KING  |  CLIMATE " + climateZones + "/4  |  RIVAL REALMS " + rivalRealms +
-                "\\n" + nextStep;
+                "\\n" + rankRequirements + "\\n" + nextStep;
         }
 
         public string GetPlayerClimateCoverage()
