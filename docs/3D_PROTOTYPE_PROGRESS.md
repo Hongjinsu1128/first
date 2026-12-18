@@ -2430,3 +2430,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Fixed the Realm Command unit-row spacing and position the Historic Legacy block after the preceding controls, omitting it when it cannot fit.
 - Static geometry check passed at 1190×670, 1280×720, 1366×768, 1600×900, 1920×1080, 2560×1440, 3440×1440, and 5120×1440, with Chronicle both hidden and visible. No panel intersections or off-screen panels were found. Very small windows remain unsupported by the three-column layout.
 - Unity compilation, visual inspection, and `All Campaign Check` remain pending.
+
+## 2026-12-18 — Focus the player's capital and make realm ownership readable
+
+- The strategy camera now stores a home position from the player's actual capital settlement. New campaigns and restored saves set that position, and pressing H returns the camera target to the capital.
+- The campaign overview's first status line now reports the player's capital map coordinates, player-owned land tile count, and surviving field-army unit count.
+- Realm Roster no longer builds its rows from a second UI-side map-coordinate scan. Each row now reads land and settlement counts from the authoritative territory-world counters, counts capital sites from the same tile ownership data, and shows a total cross-check against all owned land.
+- No ownership, economy, AI, combat, diplomacy, or save-schema rules changed. Static source checks only; Unity compilation, camera hotkey verification, Realm Roster comparison, and All Campaign Check remain pending in Unity 6000.6.12f1.
