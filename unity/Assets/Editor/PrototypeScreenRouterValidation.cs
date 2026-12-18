@@ -80,8 +80,7 @@ namespace Eldoria.Editor
                 };
                 treasurySnapshot.gold -= 25;
                 Debug.Log("ELDORIA TREASURY SNAPSHOT DIAGNOSTIC: live=" +
-                    session.PlayerEconomy.Gold + ", snapshot=" + treasurySnapshot.gold +
-                    ", sameReference=" + object.ReferenceEquals(session.PlayerEconomy, treasurySnapshot));
+                    session.PlayerEconomy.Gold + ", snapshot=" + treasurySnapshot.gold);
                 Check(session.PlayerEconomy.Gold == 175 && treasurySnapshot.gold == 150,
                     "Command treasury snapshots cannot mutate live session stocks before successful execution");
                 var validCost = new PrototypeResourceBundle { wood = 10, iron = 5, gold = 20 };
