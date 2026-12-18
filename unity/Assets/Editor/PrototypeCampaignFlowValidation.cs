@@ -141,6 +141,25 @@ namespace Eldoria.Editor
                 loaded.diplomacy, restoredHierarchy);
             bool armiesRestored = territoryRestored && restoredArmies.Restore(
                 loaded.campaignArmies, restoredHierarchy, restoredTerritory);
+            Debug.Log("ELDORIA CAMPAIGN FLOW DIAGNOSTIC: loaded=" + (loaded != null) +
+                ", factions=" + factionsRestored + ", territory=" + territoryRestored +
+                ", ai=" + aiRestored + ", wars=" + warsRestored +
+                ", diplomacy=" + diplomacyRestored + ", armies=" + armiesRestored +
+                ", turn=" + (loaded != null ? loaded.territoryTurn : -1) +
+                ", playerTiles=" + (loaded != null && restoredTerritory.width > 0
+                    ? restoredTerritory.CountOwnedTiles("PLAYER") : -1) +
+                ", aiCount=" + restoredAi.Nations.Count + "/" + ai.Nations.Count +
+                ", armyCount=" + restoredArmies.Armies.Count + "/" + armies.Armies.Count +
+                ", treasury=" + (loaded != null ? loaded.wood + "/" + loaded.stone + "/" +
+                    loaded.iron + "/" + loaded.food + "/" + loaded.gold : "null") +
+                ", expectedTreasury=" + treasury.wood + "/" + treasury.stone + "/" +
+                    treasury.iron + "/" + treasury.food + "/" + treasury.gold +
+                ", upkeep=" + (loaded != null ? loaded.fractionalFoodUpkeep : -1f) +
+                ", armyState=" + (loaded != null && loaded.hasArmyState) +
+                ", armyPosition=" + (loaded != null ? loaded.armyPosition.ToString() : "null") +
+                ", roster=" + (loaded != null ? loaded.playerSpearman + "/" +
+                    loaded.playerArcher + "/" + loaded.playerCavalry + "/" +
+                    loaded.playerRam + "/" + loaded.playerCatapult : "null"));
             Check(factionsRestored && territoryRestored && aiRestored &&
                 warsRestored && diplomacyRestored && armiesRestored &&
                 restoredTerritory.turn == territory.turn &&
