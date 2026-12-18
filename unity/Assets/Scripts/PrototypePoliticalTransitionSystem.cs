@@ -206,6 +206,8 @@ namespace Eldoria
                 return false;
             }
             events.Add(vassalId + " regained independence from " + overlordId + ".");
+            if (diplomacy != null)
+                events.Add(diplomacy.RecordIndependence(overlordId, vassalId, currentTurn));
             if (wars != null) events.AddRange(wars.ReconcileSovereignWars(hierarchy, currentTurn));
             events.AddRange(ReconcileWarDiplomacy(hierarchy, wars, diplomacy, currentTurn));
             reason = "Vassalage, sovereign war status and diplomatic relations reconciled.";
