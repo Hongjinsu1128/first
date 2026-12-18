@@ -532,6 +532,11 @@ namespace Eldoria.Editor
                 "Reconstructed AI territory progress is reconciled into the political hierarchy");
 
             ai.Nations[0].food = 10;
+            ai.Nations[0].spearmen = 0;
+            ai.Nations[0].archers = 0;
+            ai.Nations[0].cavalry = 0;
+            ai.Nations[0].rams = 0;
+            ai.Nations[0].catapults = 0;
             ai.Nations[0].wood = 40;
             ai.Nations[0].gold = 40;
             ai.AdvanceHour();
@@ -547,11 +552,20 @@ namespace Eldoria.Editor
             foodRecoveryAi.Initialize(foodRecoveryHierarchy);
             PrototypeAiNationState foodRecoveryNation = foodRecoveryAi.Nations[0];
             foodRecoveryNation.food = 0;
+            foodRecoveryNation.spearmen = 20;
+            foodRecoveryNation.archers = 0;
+            foodRecoveryNation.cavalry = 0;
+            foodRecoveryNation.rams = 0;
+            foodRecoveryNation.catapults = 0;
             foodRecoveryAi.AdvanceHour();
             Check(foodRecoveryNation.food == 0 && foodRecoveryNation.foodShortageHours == 1 &&
                 foodRecoveryNation.currentGoal == PrototypeAiStrategicGoal.SecureFood &&
                 foodRecoveryNation.farms == 1,
                 "AI food shortage is recorded and its first recovery farm is invested through the normal decision path");
+            // The first farm's output is tested against a deliberately reduced
+            // upkeep load; otherwise a 20-spearman force still consumes more food
+            // than one newly completed farm can produce in a single hour.
+            foodRecoveryNation.spearmen = 0;
             foodRecoveryNation.wood = 0;
             foodRecoveryNation.gold = 0;
             foodRecoveryAi.AdvanceHour();
@@ -564,6 +578,13 @@ namespace Eldoria.Editor
             foodSecurityAi.Initialize(foodSecurityHierarchy);
             PrototypeAiNationState foodSecurityNation = foodSecurityAi.Nations[0];
             foodSecurityNation.food = 0;
+            // Keep upkeep above regional output so the scenario remains a genuine crisis
+            // regardless of terrain-specific starting food production.
+            foodSecurityNation.spearmen = 200;
+            foodSecurityNation.archers = 0;
+            foodSecurityNation.cavalry = 0;
+            foodSecurityNation.rams = 0;
+            foodSecurityNation.catapults = 0;
             foodSecurityNation.wood = 100;
             foodSecurityNation.gold = 100;
             int foodCrisisSpearmenBefore = foodSecurityNation.spearmen;
