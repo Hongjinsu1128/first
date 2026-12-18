@@ -2253,3 +2253,5 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The policy reuses existing goals, facility rules, recruitment rules, food upkeep, and reserve thresholds. Active-war behavior is unchanged; no new balance values, save fields, or diplomacy/war rules were added.
 - Added an AI Nation regression for a post-war sovereign whose field army is already sustainable but whose economic reserves are depleted.
 - Static source inspection only. Unity AI Nation Checks and All Campaign Check remain pending Editor execution.
+
+- Follow-up validation hardening: corrected the economy-recovery fixture to account for its field army's hourly food upkeep, and added a separate regression proving that post-war food shortage takes priority over army rebuilding. Unity Editor execution remains pending.
