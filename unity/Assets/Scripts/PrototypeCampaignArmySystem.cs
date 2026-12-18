@@ -915,7 +915,7 @@ namespace Eldoria
                 AddCampaignTurns(safeTurn, GetPostBattleRecoveryCooldown(lossRatio, 0)));
         }
 
-        internal static int GetPostBattleRecoveryCooldown(float lossRatio, int siegeDamage)
+        public static int GetPostBattleRecoveryCooldown(float lossRatio, int siegeDamage)
         {
             int casualtyRecovery = PrototypeMathf.CeilToInt(PrototypeMathf.Clamp01(lossRatio) * 4f);
             int siegeRecovery = siegeDamage > 0 ? 1 : 0;
@@ -951,7 +951,7 @@ namespace Eldoria
 
         // Own engines are supplied as post-battle survivors; dispatched engines
         // are reduced here from the same casualty ratio used for vassal levies.
-        internal static int GetSiegeWallDamage(int survivingOwnRams, int survivingOwnCatapults,
+        public static int GetSiegeWallDamage(int survivingOwnRams, int survivingOwnCatapults,
             List<PrototypeVassalDispatchRecord> supportingDispatches, float attackerLoss)
         {
             int rams = PrototypeMathf.Max(0, survivingOwnRams);
@@ -972,7 +972,7 @@ namespace Eldoria
                 PrototypeMathf.Min(2, catapults), 0, 3);
         }
 
-        internal static int GetSiegeBuildingDamage(int survivingOwnCatapults,
+        public static int GetSiegeBuildingDamage(int survivingOwnCatapults,
             List<PrototypeVassalDispatchRecord> supportingDispatches, float attackerLoss)
         {
             int catapults = PrototypeMathf.Max(0, survivingOwnCatapults);
