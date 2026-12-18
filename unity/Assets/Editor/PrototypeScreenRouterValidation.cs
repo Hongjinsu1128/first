@@ -83,10 +83,12 @@ namespace Eldoria.Editor
                     "Command treasury snapshots cannot mutate live session stocks before successful execution");
                 var validCost = new PrototypeResourceBundle { wood = 10, iron = 5, gold = 20 };
                 string spendReason;
-                Check(session.TrySpendPlayerResources(validCost, out spendReason) &&
+                Check(session.TrySpendPlayerResources(validCost, out spendReason, "Validation order") &&
                     session.PlayerEconomy.Wood == 115 && session.PlayerEconomy.Iron == 60 &&
-                    session.PlayerEconomy.Gold == 130,
-                    "Session treasury transactions deduct valid multi-resource costs together");
+                    session.PlayerEconomy.Gold == 130 &&
+                    session.LastResourceTransactionSummary ==
+                    "Validation order cost: W10 S0 I5 F0 G20",
+                    "Successful treasury transactions deduct costs and publish an exact resource receipt");
                 var excessiveCost = new PrototypeResourceBundle { food = 2000 };
                 int goldBeforeRejectedSpend = session.PlayerEconomy.Gold;
                 Check(!session.TrySpendPlayerResources(excessiveCost, out spendReason) &&
