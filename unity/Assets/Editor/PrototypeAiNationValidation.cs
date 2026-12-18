@@ -601,16 +601,30 @@ namespace Eldoria.Editor
             var defenseCommandWorld = new PrototypeTerritoryWorld();
             Check(defenseCommandWorld.Generate(60, 60, 161803, factionIds, land, terrain),
                 "Defense command fixture generates a campaign territory");
-            PrototypeTerritoryTile defenseCommandSite = FindOwnedSettlement(defenseCommandWorld, "AI_001");
+            PrototypeTerritoryTile defenseCommandSite = null;
+            for (int z = 0; z < defenseCommandWorld.height && defenseCommandSite == null; z++)
+            for (int x = 0; x < defenseCommandWorld.width; x++)
+            {
+                PrototypeTerritoryTile candidate = defenseCommandWorld.GetTile(x, z);
+                if (candidate != null && candidate.ownerFactionId == "AI_001" &&
+                    !string.IsNullOrEmpty(candidate.settlementId))
+                { defenseCommandSite = candidate; break; }
+            }
             if (defenseCommandSite != null)
             {
-                PrototypeTerritoryTile exposedNeighbor = FindAdjacentUnownedTile(defenseCommandWorld, defenseCommandSite);
-                if (exposedNeighbor != null) exposedNeighbor.ownerFactionId = "AI_002";
+                PrototypeTerritoryTile[] neighbors = {
+                    defenseCommandWorld.GetTile(defenseCommandSite.x - 1, defenseCommandSite.z),
+                    defenseCommandWorld.GetTile(defenseCommandSite.x + 1, defenseCommandSite.z),
+                    defenseCommandWorld.GetTile(defenseCommandSite.x, defenseCommandSite.z - 1),
+                    defenseCommandWorld.GetTile(defenseCommandSite.x, defenseCommandSite.z + 1)
+                };
+                for (int i = 0; i < neighbors.Length; i++)
+                    if (neighbors[i] != null) { neighbors[i].ownerFactionId = "AI_002"; break; }
             }
             var defenseCommandTreasury = new PrototypeResourceBundle {
                 wood=500, stone=500, iron=500, food=500, gold=500
             };
-            int defenseWallBefore = defenseCommandSite == null ? 0 : defenseCommandSite.wallLevel;
+            int defenseRatingBefore = defenseCommandWorld.GetFactionFortificationRating("AI_001");
             var defenseCommand = new PrototypeCampaignCommand {
                 actorFactionId="AI_001", type=PrototypeCampaignCommandType.UpgradeSettlementDefense,
                 upgradeWalls=true
@@ -621,12 +635,20 @@ namespace Eldoria.Editor
                 defenseCommand, defenseCommandTreasury, null, defenseCommandWorld, 1,
                 out _, out defenseCommandResult, out defenseCommandReason);
             Check(defenseCommandSucceeded && defenseCommandResult != null &&
-                defenseCommandResult.wallLevel == defenseWallBefore + 1 &&
+                defenseCommandWorld.GetFactionFortificationRating("AI_001") == defenseRatingBefore + 3 &&
                 defenseCommandTreasury.wood < 500 && defenseCommandTreasury.stone < 500 &&
                 defenseCommandTreasury.iron < 500 && defenseCommandTreasury.gold < 500,
                 "AI and player defense upgrades share canonical wall costs and territorial fortification mutation");
             var unthreatenedDefenseWorld = new PrototypeTerritoryWorld();
             bool unthreatenedGenerated = unthreatenedDefenseWorld.Generate(60, 60, 161803, factionIds, land, terrain);
+            if (unthreatenedGenerated)
+                for (int z = 0; z < unthreatenedDefenseWorld.height; z++)
+                for (int x = 0; x < unthreatenedDefenseWorld.width; x++)
+                {
+                    PrototypeTerritoryTile candidate = unthreatenedDefenseWorld.GetTile(x, z);
+                    if (candidate != null && candidate.ownerFactionId != "AI_001")
+                        candidate.ownerFactionId = string.Empty;
+                }
             var unthreatenedTreasury = new PrototypeResourceBundle {
                 wood=500, stone=500, iron=500, food=500, gold=500
             };
