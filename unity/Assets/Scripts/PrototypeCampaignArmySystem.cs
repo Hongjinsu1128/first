@@ -865,7 +865,9 @@ namespace Eldoria
                 else attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
 
                 attackerArmy.lastBattleTurn = currentTurn;
-                attackerArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn,\n                    GetPostBattleRecoveryCooldown(combat.attackerLoss,\n                        result.siegeWallDamage + result.siegeBuildingDamage));
+                attackerArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn,
+                    GetPostBattleRecoveryCooldown(combat.attackerLoss,
+                        result.siegeWallDamage + result.siegeBuildingDamage));
                 battles.Add(result);
             }
             return battles;
