@@ -2615,3 +2615,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Reorganized the six settlement facilities into a compact 3-by-2 village grid, leaving more room for readable costs and construction time. Renamed the panel to Village Overview and expanded its layout bounds to fit defense, garrison, queue, and order feedback sections.
 - Kept the 3D world view as the central visual backdrop and preserved the existing IMGUI implementation, command handlers, resource rules, save data, and World Map screen. This is a first layout pass, not a final art pass or a separate rendered village scene.
 - Static source checks only; Unity compilation, resolution-specific visual inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Domestic facility selection linked to 3D village models
+
+- Facility cards now select a facility rather than immediately queueing an upgrade. The selected facility is named in the village panel and can be upgraded through a separate Queue Upgrade action.
+- Registered the six economic facility models for both compact settlements and the player's larger Hilltop Keep capital. Selection creates a gold ground highlight around the matching 3D facility; changing the selected territory moves the highlight to the same facility type in that settlement.
+- Increased facility silhouette readability with level-scaled building bodies and roof pieces. Existing construction rules, resource costs, construction queue, territory state, and save schema remain unchanged.
+- Static source checks confirmed balanced delimiters, selection-to-model lookup for both settlement model paths, and a separate upgrade action. Unity compilation, visual placement checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
