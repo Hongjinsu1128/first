@@ -2437,3 +2437,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The campaign overview's first status line now reports the player's capital map coordinates, player-owned land tile count, and surviving field-army unit count.
 - Realm Roster no longer builds its rows from a second UI-side map-coordinate scan. Each row now reads land and settlement counts from the authoritative territory-world counters, counts capital sites from the same tile ownership data, and shows a total cross-check against all owned land.
 - No ownership, economy, AI, combat, diplomacy, or save-schema rules changed. Static source checks only; Unity compilation, camera hotkey verification, Realm Roster comparison, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-18 — Keep map selection and settlement recovery usable after field-army defeat
+
+- Root cause: the field-army controller returned from its entire Update loop as soon as the army was defeated. That also skipped the shared world-click raycast, so map tiles could no longer be selected and the gold selection outline could not move.
+- Defeat now disables field-army selection, movement and attack orders while leaving map clicks and territory selection active. Clicking a tile continues to update the selected-territory highlight.
+- The defeat status now tells the player to select a friendly settlement and recruit troops to reconstitute the field army.
+- No battle, recruitment, ownership, AI, or save rules were changed. Static source checks only; Unity compile, post-defeat click test, and All Campaign Check remain pending.
