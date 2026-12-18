@@ -1,3 +1,11 @@
+## 2026-12-18 — Split domestic and world-map presentation
+
+- Added a runtime screen router with Domestic as the default screen and an explicit World Map destination. The shared top bar keeps save/load, campaign speed, pause, diagnostics, chronicle, and new-campaign controls available while switching screens.
+- Domestic presentation now owns the settlement management and campaign administration panels. World Map presentation shows selected-tile and field-army guidance; map click-to-select and army orders are routed only while World Map is active.
+- Strategy camera keyboard/mouse navigation is active only on World Map. The bootstrap, campaign clock, AI simulation, army movement, territory data, colliders, and save data remain active and unchanged across screen switches. Existing selected territory remains in the bootstrap, so selection is preserved.
+- This is the first UI-routing stage, not the completed visual hierarchy split: map renderers and physics objects remain in the existing generated-world hierarchy until they can be separated without breaking pathfinding, combat targeting, or generated-world cleanup.
+- Static source delimiter and integration-anchor checks passed. Unity compilation, screen interaction, map input, campaign tick continuity, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
 ## 2026-12-18 — Balance AI food production against military upkeep
 
 - Peacetime AI now promotes economic stabilization when hourly food production cannot cover field-army and settlement-garrison upkeep plus a small safety margin while the food reserve is below 220. Existing adaptive facility selection then chooses the affordable production investment through the shared construction command.
