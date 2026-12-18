@@ -1607,7 +1607,9 @@ namespace Eldoria.WorldPrototype
                 PrototypeCampaignArmyState army = campaignArmySystem.Armies[i];
                 if (army == null || string.IsNullOrEmpty(army.factionId) ||
                     factionHierarchy.GetPoliticalRoot(army.factionId) == "PLAYER" ||
-                    !warSystem.IsAtWar(factionHierarchy, "PLAYER", army.factionId))
+                    warSystem.GetActiveWarForFaction(factionHierarchy, "PLAYER") == null ||
+                    warSystem.GetActiveWarForFaction(factionHierarchy, army.factionId) !=
+                        warSystem.GetActiveWarForFaction(factionHierarchy, "PLAYER"))
                     continue;
                 int distance = Mathf.Abs(army.tileX - selectedTerritoryX) +
                     Mathf.Abs(army.tileZ - selectedTerritoryZ);
