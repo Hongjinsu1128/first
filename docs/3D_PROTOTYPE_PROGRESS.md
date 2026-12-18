@@ -2362,3 +2362,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Corrected the final-capital collapse fixture so the campaign army system is initialized before the last capital is captured. The previous fixture initialized armies after territorial elimination, which could not prove that the political transition removed a field army that existed during the war.
 - The regression now requires the defeated sovereign's army record to exist before capture, then verifies the political transition removes that record, releases subordination, preserves valid territorial ownership, and leaves no campaign-army integrity issues.
 - No production capture, war, political transition, movement, or save rules changed. Static source checks only; Unity Campaign Army Checks and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Verify endgame consistency after sovereign elimination
+
+- Strengthened the final-capital collapse regression to verify the defeated faction's active war is concluded as an attacker victory, its historical record retains the exact elimination turn, the surviving opponent no longer sees that front as active, and the sovereign war queue reports no active war.
+- Cross-checked the endgame evaluator: eliminated factions are excluded from hostile-realm checks, while a non-eliminated landless faction with a surviving campaign army still blocks victory (covered by the existing Campaign Endgame validation). No victory conditions, war outcomes, political transitions, or save fields changed.
+- Static source review only. Unity Campaign Army Checks, Campaign Endgame Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
