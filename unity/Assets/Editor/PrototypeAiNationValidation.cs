@@ -72,6 +72,33 @@ namespace Eldoria.Editor
             Check(ai.Nations[0].factionId == "AI_001", "AI states preserve canonical faction identity");
             Check(hierarchy.Find("PLAYER") != null && hierarchy.Find("PLAYER").isPlayer,
                 "Player is excluded from autonomous AI decisions");
+            var constructionRewardHierarchy = new PrototypeFactionHierarchy();
+            constructionRewardHierarchy.CreateStartingFactions(45);
+            var constructionRewardAi = new PrototypeAiNationSimulation();
+            constructionRewardAi.Initialize(constructionRewardHierarchy);
+            PrototypeFaction constructionRewardPlayer = constructionRewardHierarchy.Find("PLAYER");
+            PrototypeAiNationState constructionRewardNation = constructionRewardAi.Nations[0];
+            int playerPrestigeBeforeMarket = constructionRewardPlayer.prestige;
+            int aiPrestigeBeforeMarket = constructionRewardNation.prestige;
+            bool nonMarketReward = PrototypeCampaignConstructionRewards.ApplyCompletedFacility(
+                "PLAYER", 0, constructionRewardHierarchy, constructionRewardAi);
+            bool playerMarketReward = PrototypeCampaignConstructionRewards.ApplyCompletedFacility(
+                "PLAYER", 4, constructionRewardHierarchy, constructionRewardAi);
+            bool aiMarketReward = PrototypeCampaignConstructionRewards.ApplyCompletedFacility(
+                constructionRewardNation.factionId, 4, constructionRewardHierarchy, constructionRewardAi);
+            Check(!nonMarketReward && playerMarketReward && aiMarketReward &&
+                constructionRewardPlayer.prestige == playerPrestigeBeforeMarket + 20 &&
+                constructionRewardPlayer.profile.prestige == constructionRewardPlayer.prestige &&
+                constructionRewardNation.prestige == aiPrestigeBeforeMarket + 20 &&
+                constructionRewardNation.markets == 1,
+                "Player and AI receive the same 20 prestige market reward only on construction completion");
+            bool eliminatedPlayerReward = false;
+            constructionRewardPlayer.isEliminated = true;
+            eliminatedPlayerReward = PrototypeCampaignConstructionRewards.ApplyCompletedFacility(
+                "PLAYER", 4, constructionRewardHierarchy, constructionRewardAi);
+            Check(!eliminatedPlayerReward &&
+                constructionRewardPlayer.prestige == playerPrestigeBeforeMarket + 20,
+                "Eliminated player factions cannot receive delayed market construction rewards");
             PrototypeResourceBundle canonicalStartingKit = PrototypeStartingKit.CreateResources();
             bool everyAiHasCanonicalStartingResources = ai.Nations.Count > 0;
             for (int i = 0; i < ai.Nations.Count; i++)
