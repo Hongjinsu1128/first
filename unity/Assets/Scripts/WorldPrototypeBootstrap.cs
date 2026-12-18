@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Eldoria.WorldPrototype
 {
@@ -93,11 +94,38 @@ namespace Eldoria.WorldPrototype
             set => gameSession.PlayerEconomy.FoodUpkeepPerHour = value;
         }
         [Min(5f)] public float prototypeHourSeconds = 60f;
-        public int woodStock = 100;
-        public int stoneStock = 80;
-        public int ironStock = 50;
-        public int foodStock = 1000;
-        public int goldStock = 100;
+        [FormerlySerializedAs("woodStock"), SerializeField] private int serializedWoodStock = 100;
+        [FormerlySerializedAs("stoneStock"), SerializeField] private int serializedStoneStock = 80;
+        [FormerlySerializedAs("ironStock"), SerializeField] private int serializedIronStock = 50;
+        [FormerlySerializedAs("foodStock"), SerializeField] private int serializedFoodStock = 1000;
+        [FormerlySerializedAs("goldStock"), SerializeField] private int serializedGoldStock = 100;
+
+        // Keep the established code-facing names while the live balances belong to GameSession.
+        public int woodStock
+        {
+            get => gameSession != null ? gameSession.PlayerEconomy.Wood : serializedWoodStock;
+            set { if (gameSession != null) gameSession.PlayerEconomy.Wood = value; else serializedWoodStock = value; }
+        }
+        public int stoneStock
+        {
+            get => gameSession != null ? gameSession.PlayerEconomy.Stone : serializedStoneStock;
+            set { if (gameSession != null) gameSession.PlayerEconomy.Stone = value; else serializedStoneStock = value; }
+        }
+        public int ironStock
+        {
+            get => gameSession != null ? gameSession.PlayerEconomy.Iron : serializedIronStock;
+            set { if (gameSession != null) gameSession.PlayerEconomy.Iron = value; else serializedIronStock = value; }
+        }
+        public int foodStock
+        {
+            get => gameSession != null ? gameSession.PlayerEconomy.Food : serializedFoodStock;
+            set { if (gameSession != null) gameSession.PlayerEconomy.Food = value; else serializedFoodStock = value; }
+        }
+        public int goldStock
+        {
+            get => gameSession != null ? gameSession.PlayerEconomy.Gold : serializedGoldStock;
+            set { if (gameSession != null) gameSession.PlayerEconomy.Gold = value; else serializedGoldStock = value; }
+        }
         private readonly List<string> campaignChronicle = new List<string>();
         private readonly List<Vector2> mainRiverPath = new List<Vector2>();
         private readonly List<MeshRenderer> regionBorderRenderers = new List<MeshRenderer>();
@@ -138,6 +166,9 @@ namespace Eldoria.WorldPrototype
             gameSession = GetComponent<PrototypeGameSession>();
             if (gameSession == null) gameSession = gameObject.AddComponent<PrototypeGameSession>();
             gameSession.RefreshRuntimeReferences();
+            gameSession.PlayerEconomy.InitializeStocks(
+                serializedWoodStock, serializedStoneStock, serializedIronStock,
+                serializedFoodStock, serializedGoldStock);
         }
 
         [ContextMenu("Generate Prototype World")]
