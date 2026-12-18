@@ -83,9 +83,11 @@ namespace Eldoria.WorldPrototype
                     PrototypeMathf.FloorToInt((1f - atkLoss) * 15f) +
                     (long)buildingDamage * 5L));
             long nextLoyalty = (long)loyalty + loyaltyDelta;
+            string winner = defLoss > atkLoss ? "attacker" :
+                atkLoss > defLoss ? "defender" : "draw";
             return new PrototypeCombatResult
             {
-                winner = defLoss > atkLoss ? "attacker" : atkLoss > defLoss ? "defender" : "draw",
+                winner = winner,
                 attackerLoss = atkLoss, defenderLoss = defLoss, wallReduction = wallDamage,
                 buildingDamage = buildingDamage, loyaltyDelta = loyaltyDelta,
                 captured = command == "assault" && winner == "attacker" &&
