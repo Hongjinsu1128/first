@@ -223,6 +223,10 @@ namespace Eldoria
                         n.iron < 90 || n.gold < 150)
                         n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
                 }
+                bool prioritizeFrontierDefense = !currentlyAtWar && !recentlyConcludedWar &&
+                    ShouldPrioritizeFrontierDefense(n, territoryWorld, wartimeRecoveryTarget);
+                if (prioritizeFrontierDefense)
+                    n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
                 string decision;
                 bool territoryClaimed = false;
                 int claimedX = -1, claimedZ = -1;
@@ -253,7 +257,7 @@ namespace Eldoria
                     else decision = "No reachable unclaimed frontier; consolidating holdings.";
                     n.nextExpansionTurn = AddCampaignTurns(currentTurn, GetExpansionInterval(n.factionId));
                 }
-                else decision = MakeDecision(n, territoryWorld, currentTurn);
+                else decision = MakeDecision(n, territoryWorld, currentTurn, prioritizeFrontierDefense);
                 if (!string.IsNullOrEmpty(vassalDecision)) decision = vassalDecision + " " + decision;
                 n.turnsOperated = AddCampaignTurns(n.turnsOperated, 1);
                 n.lastDecision = decision;
@@ -803,8 +807,17 @@ namespace Eldoria
             return true;
         }
 
+        public static bool ShouldPrioritizeFrontierDefense(PrototypeAiNationState nation,
+            PrototypeTerritoryWorld territoryWorld, int militaryTarget)
+        {
+            if (nation == null || territoryWorld == null ||
+                nation.MilitaryStrength < Math.Max(0, militaryTarget)) return false;
+            return territoryWorld.HasAffordableUnderdefendedFrontierSettlement(
+                nation.factionId, nation.wood, nation.stone, nation.iron, nation.gold);
+        }
+
         private static string MakeDecision(PrototypeAiNationState n,
-            PrototypeTerritoryWorld territoryWorld, int currentTurn)
+            PrototypeTerritoryWorld territoryWorld, int currentTurn, bool prioritizeFrontierDefense)
         {
             switch (n.currentGoal)
             {
@@ -867,6 +880,21 @@ namespace Eldoria
                     return "Accumulating materials for prestige development.";
                 }
                 case PrototypeAiStrategicGoal.StrengthenArmy:
+                    // In peacetime, an affordable exposed settlement is secured before
+                    // optional army growth. Active-war recovery never sets this flag.
+                    if (prioritizeFrontierDefense)
+                    {
+                        PrototypeTerritoryTile priorityDefenseSite;
+                        if (TryUpgradeNationDefenseThroughSharedRules(n, territoryWorld, true,
+                            out priorityDefenseSite))
+                            return "Prioritized frontier security and fortified " +
+                                (priorityDefenseSite.isCapital ? "the capital" : "an exposed settlement") +
+                                " at " + priorityDefenseSite.x + ", " + priorityDefenseSite.z + ".";
+                        if (TryUpgradeNationDefenseThroughSharedRules(n, territoryWorld, false,
+                            out priorityDefenseSite))
+                            return "Prioritized frontier security and expanded defensive works at " +
+                                priorityDefenseSite.x + ", " + priorityDefenseSite.z + ".";
+                    }
                     // During an active war, restore the mobile field force before spending
                     // the same reserves on additional static garrisons or fortifications.
                     if (n.MilitaryStrength < PrototypeMathf.Clamp(24 + n.settlements * 12, 36, 120))
