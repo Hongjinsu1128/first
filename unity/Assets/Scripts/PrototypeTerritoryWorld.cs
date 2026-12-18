@@ -1515,6 +1515,16 @@ namespace Eldoria
         public bool HasAffordableUnderdefendedFrontierSettlement(string factionId,
             int availableWood, int availableStone, int availableIron, int availableGold)
         {
+            return HasAffordableUnderdefendedFrontierSettlement(factionId, availableWood,
+                availableStone, availableIron, availableGold, true) ||
+                HasAffordableUnderdefendedFrontierSettlement(factionId, availableWood,
+                    availableStone, availableIron, availableGold, false);
+        }
+
+        public bool HasAffordableUnderdefendedFrontierSettlement(string factionId,
+            int availableWood, int availableStone, int availableIron, int availableGold,
+            bool upgradeWalls)
+        {
             if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) || tiles == null)
                 return false;
             for (int i = 0; i < tiles.Count; i++)
@@ -1522,22 +1532,14 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId ||
                     string.IsNullOrEmpty(tile.settlementId) ||
-                    CountHostileAdjacentEdges(tile, factionId) <= 0 ||
-                    PrototypeMathf.Min(tile.wallLevel, tile.buildingLevel) >= 2) continue;
-
-                PrototypeResourceBundle wallCost;
-                if (tile.wallLevel < 10 && PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
-                    true, tile.wallLevel, out wallCost) &&
-                    availableWood >= wallCost.wood && availableStone >= wallCost.stone &&
-                    availableIron >= wallCost.iron && availableGold >= wallCost.gold)
-                    return true;
-
-                PrototypeResourceBundle worksCost;
-                if (tile.buildingLevel < 10 && PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
-                    false, tile.buildingLevel, out worksCost) &&
-                    availableWood >= worksCost.wood && availableStone >= worksCost.stone &&
-                    availableIron >= worksCost.iron && availableGold >= worksCost.gold)
-                    return true;
+                    CountHostileAdjacentEdges(tile, factionId) <= 0) continue;
+                int level = upgradeWalls ? tile.wallLevel : tile.buildingLevel;
+                if (level >= 2 || level >= 10) continue;
+                PrototypeResourceBundle cost;
+                if (!PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
+                    upgradeWalls, level, out cost)) continue;
+                if (availableWood >= cost.wood && availableStone >= cost.stone &&
+                    availableIron >= cost.iron && availableGold >= cost.gold) return true;
             }
             return false;
         }
