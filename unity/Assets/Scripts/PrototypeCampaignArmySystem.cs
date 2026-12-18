@@ -524,6 +524,8 @@ namespace Eldoria
                     wars.AddWarScore(war.attackerId, war.defenderId, 10);
                 else if (combat.winner == "defender")
                     wars.AddWarScore(war.defenderId, war.attackerId, 10);
+                else
+                    wars.AddWarScore(war.attackerId, war.defenderId, 0);
 
                 if (combat.captured && attackerSurvivors > 0 && defenderSurvivors <= 0)
                 {
@@ -806,6 +808,8 @@ namespace Eldoria
                     wars.AddWarScore(war.attackerId, "PLAYER", 10);
                 else if (combat.winner == "defender")
                     wars.AddWarScore("PLAYER", war.attackerId, 10);
+                else
+                    wars.AddWarScore("PLAYER", war.attackerId, 0);
 
                 if (combat.captured && attacker.MilitaryStrength > 0)
                 {
