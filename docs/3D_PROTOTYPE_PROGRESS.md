@@ -2238,3 +2238,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added a deterministic campaign-war validation for the AI stalemate peace path: two adjacent AI sovereigns declare a zero-score war, reach the 48-hour stalemate threshold, and conclude in white peace without a territorial transfer.
 - The regression verifies the war record is closed with WhitePeace and the expected end turn, post-war diplomacy records the cold-peace relation penalty once, and repeated reconciliation does not duplicate that penalty.
 - No production war, diplomacy, vassal, or territorial rules were changed. Static source balance checks pass; Unity Campaign War Checks and All Campaign Check remain pending Editor execution.
+
+
+## 2026-12-18 — Bounded AI post-war field-army recovery
+
+- AI sovereigns with a recently concluded war now temporarily prioritize rebuilding a depleted mobile field army, even after the active-war flag is cleared. The recovery window is 24 campaign hours and uses the already persisted diplomacy `lastWarConclusionTurn`; no new save fields or migration are required.
+- Recovery is only prioritized when the nation has at least 100 food and remains below the existing settlement-scaled field-force target. Recruitment still executes through the shared campaign command/recruitment rules and existing food-upkeep reserve safeguard.
+- Added AI Nation validation for recovery after white peace and for expiry beyond the recovery window. No player rules, war settlement rules, vassal rules, or recruitment prices were changed.
+- Static braces/parentheses checks pass. Unity AI Nation Checks and All Campaign Check remain pending Editor execution.
