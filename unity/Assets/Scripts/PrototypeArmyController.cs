@@ -313,6 +313,13 @@ namespace Eldoria.WorldPrototype
                         status = "Advance through adjacent frontier tiles before targeting this holding.";
                         return;
                     }
+                    PrototypeTerritoryTile tile = worldBootstrap.GetCampaignTile(tileX, tileZ);
+                    if (tile == null || tile.ownerFactionId != tileOwner)
+                    {
+                        hasPendingCampaignAttack = false;
+                        status = "The selected frontier holding is no longer available.";
+                        return;
+                    }
                     pendingCampaignAttackX = tileX;
                     pendingCampaignAttackZ = tileZ;
                     string battlePreview = BuildCampaignBattlePreview(tile, tileOwner, tileX, tileZ);
