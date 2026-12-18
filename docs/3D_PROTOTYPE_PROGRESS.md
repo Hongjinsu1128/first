@@ -1,3 +1,10 @@
+## 2026-12-18 — Verify victory and territorial peace after vassal independence
+
+- Extended the former-vassal war regression through a decisive sovereign victory: the newly independent player declares war after ending its non-aggression pact, gains war score through the existing battle-result API, and concludes peace through the existing realm border-transfer API.
+- The validation checks the attacker-victory history and end turn, one connected non-capital holding transferred to the independent player (not its former overlord or another realm member), and the player's continued sovereign status.
+- It also reconciles postwar diplomacy and verifies the battle-based relation penalty is applied once, the treaty is cleared, and repeated reconciliation does not duplicate the penalty.
+- No production war, diplomacy, territorial-transfer, independence, balance, or save rules changed. Static source checks only; Unity Campaign War Checks and All Campaign Check remain pending in Unity 6000.6.12f1.
+
 ## 2026-12-18 — Verify diplomacy and war after vassal independence
 
 - Extended the former-vassal independence regression beyond the initial war-declaration check: after release, the faction rebuilds positive relations with its former overlord, negotiates a non-aggression pact as an independent sovereign, and is correctly blocked from declaring war while that pact is active.
