@@ -2112,3 +2112,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Increased the frontier-reserve fixture's starting food while retaining a reserve deficit after current-hour upkeep, so it independently checks the next-hour reserve guard rather than failing because current upkeep exhausts the treasury.
 - Made the closed-frontier scenario use AI_003, whose deterministic expansion doctrine keeps the test focused on the no-frontier settlement-development path; the result is located by faction ID rather than assuming result-list position.
 - Static source checks only. Unity compilation and the full All Campaign Check must be rerun in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Isolated AI frontier regression fixtures
+
+- Reworked the empty-frontier test to run only AI_003 in its simulation instance. This prevents unrelated AI nations, their turns, or faction-result ordering from influencing the assertion. The test now verifies the actual settlement-project counter advances to stage one while the expansion cooldown remains untouched.
+- Reworked the food-reserve test to run only AI_001 and calculate the fixture treasury from the territory's actual garrison upkeep and hourly food production. After the normal production/upkeep phase the nation has exactly 150 food: above the food-crisis threshold, but below the food required to pay a frontier claim and retain the next full upkeep reserve. The assertion resolves the result by faction ID and checks the exact remaining food.
+- No campaign behavior, starting resources, costs, or war/diplomacy rules changed in this correction. Static source checks only; Unity All Campaign Check remains pending.
