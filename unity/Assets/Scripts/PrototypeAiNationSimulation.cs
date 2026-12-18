@@ -1127,6 +1127,8 @@ namespace Eldoria
             return "AI SOVEREIGNS " + active + " ACTIVE / " + eliminated +
                 " ELIMINATED  |  FOOD ALERT " + lowFood + "  |  COMBINED FORCE " + totalArmy;
         }
+    }
+
     /// <summary>
     /// Applies market prestige only when the territory construction queue emits
     /// the corresponding completion event. Player and AI rewards share this path.
@@ -1149,7 +1151,5 @@ namespace Eldoria
             return aiSimulation != null &&
                 aiSimulation.ApplyCompletedFacilityConstruction(factionId, facilityType);
         }
-    }
-
     }
 }
