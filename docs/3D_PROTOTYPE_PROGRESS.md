@@ -2224,3 +2224,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The scenario runs the AI administration tick through the shared recruitment rules, verifies the existing campaign-army record is retained without duplication, advances the campaign battle system through the recovery/march cycle, and requires the rebuilt force to enter an actual sovereign-vs-sovereign battle.
 - The final assertion also checks campaign-army integrity after re-engagement. No production combat, recruitment, cooldown, or save rules were changed.
 - Static checks: modified validation source has balanced braces and parentheses and the expected end-to-end assertions are present. Unity compilation and the Campaign Army / AI Nation Administration / All Campaign validation menus remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Correct defeated-army recruitment validation fixture
+
+- Fixed a false-negative in PrototypeRecruitmentValidation: the prior fixture created a new controller with its default starting force, so it never entered the defeated state despite its test label.
+- The fixture now applies a 100% campaign battle loss, explicitly verifies zero total strength and IsDefeated, adds a five-spearman replacement company, rallies the army at the settlement test position, and verifies restored strength and position.
+- Production recruitment and combat code were not changed. Static brace/parenthesis checks are balanced. Unity compile and the Recruitment Rule Checks / All Campaign Check must be rerun in the Editor.
