@@ -223,7 +223,17 @@ namespace Eldoria
                         n.iron < 90 || n.gold < 150)
                         n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
                 }
+                long totalFoodUpkeep = GetFieldArmyHourlyFoodUpkeep(n) +
+                    (territoryWorld == null ? 0L :
+                        Math.Max(0, territoryWorld.GetFactionGarrisonUpkeep(n.factionId)));
+                int safeFoodUpkeep = totalFoodUpkeep > int.MaxValue
+                    ? int.MaxValue : (int)totalFoodUpkeep;
+                bool prioritizeEconomicStability = !currentlyAtWar && !recentlyConcludedWar &&
+                    ShouldPrioritizeEconomicStability(n, production, safeFoodUpkeep);
+                if (prioritizeEconomicStability)
+                    n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
                 bool prioritizeFrontierDefense = !currentlyAtWar && !recentlyConcludedWar &&
+                    !prioritizeEconomicStability &&
                     ShouldPrioritizeFrontierDefense(n, territoryWorld, wartimeRecoveryTarget);
                 if (prioritizeFrontierDefense)
                     n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
@@ -807,6 +817,34 @@ namespace Eldoria
             return true;
         }
 
+        /// <summary>
+        /// Prevents peacetime force growth from outranking a persistent food deficit.
+        /// A small production margin absorbs ordinary upkeep variation; the treasury
+        /// reserve keeps the AI from spending its last food while waiting for farms.
+        /// </summary>
+        public static bool ShouldPrioritizeEconomicStability(PrototypeAiNationState nation,
+            PrototypeResourceBundle hourlyProduction, int totalFoodUpkeep)
+        {
+            if (nation == null || hourlyProduction == null) return false;
+            long requiredProduction = Math.Max(0L, totalFoodUpkeep) + 2L;
+            return nation.foodShortageHours > 0 ||
+                (hourlyProduction.food < requiredProduction && nation.food < 220);
+        }
+
+        /// <summary>
+        /// During war the strategic goal may still request emergency recovery, but
+        /// optional recruitment is deferred when the food reserve is low and ongoing
+        /// production cannot cover the existing field and settlement garrison upkeep.
+        /// </summary>
+        public static bool ShouldDeferOptionalMilitaryGrowth(PrototypeAiNationState nation,
+            PrototypeResourceBundle hourlyProduction, int totalFoodUpkeep)
+        {
+            if (nation == null || hourlyProduction == null) return false;
+            return nation.foodShortageHours > 0 ||
+                (nation.food < 220 &&
+                 hourlyProduction.food < Math.Max(0L, totalFoodUpkeep));
+        }
+
         public static bool ShouldPrioritizeFrontierDefense(PrototypeAiNationState nation,
             PrototypeTerritoryWorld territoryWorld, int militaryTarget)
         {
@@ -904,6 +942,20 @@ namespace Eldoria
                             n, territoryWorld, false, out priorityDefenseSite))
                             return "Prioritized frontier security and expanded defensive works at " +
                                 priorityDefenseSite.x + ", " + priorityDefenseSite.z + ".";
+                    }
+                    // A war can still select emergency recovery, but do not add
+                    // recurring food consumption when the current reserve is low and
+                    // existing production cannot sustain the field and settlement forces.
+                    if (territoryWorld != null)
+                    {
+                        PrototypeResourceBundle currentProduction =
+                            territoryWorld.GetHourlyProduction(n.factionId);
+                        long currentUpkeep = GetFieldArmyHourlyFoodUpkeep(n) +
+                            Math.Max(0, territoryWorld.GetFactionGarrisonUpkeep(n.factionId));
+                        int safeCurrentUpkeep = currentUpkeep > int.MaxValue
+                            ? int.MaxValue : (int)currentUpkeep;
+                        if (ShouldDeferOptionalMilitaryGrowth(n, currentProduction, safeCurrentUpkeep))
+                            return "Paused optional recruitment while food production recovers.";
                     }
                     // During an active war, restore the mobile field force before spending
                     // the same reserves on additional static garrisons or fortifications.
