@@ -2733,3 +2733,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added a campaign-army regression check that captures the player field-army roster and deployment position into the existing PrototypeWorldSaveData, restores them into a fresh army controller, and compares all five unit types and the world position.
 - This exercises the existing save DTO and controller methods without adding or renaming serialized fields. It does not claim to cover active route restoration, which still requires a generated terrain scene and a Unity play-mode check.
 - Static source checks only; Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-19 — Integrate field-army orders and the new-game/save/load campaign loop
+
+- Field-army movement now rechecks each active route waypoint against current realm ownership and legal frontier access. If war ends, a target is absorbed into the player's realm, or the frontier ceases to be connected, the stale march/attack order is cancelled instead of continuing through invalid territory.
+- After a successful capture, the army is rallied to the captured tile center using the terrain collider's ground height. The new holding remains selected and the army stays selected for its next order; no instant long-distance redeployment, combat bonus, ownership shortcut, or save-field change is introduced.
+- Added an Edit Mode route-restoration regression fixture that rebuilds a saved in-flight frontier attack over a deterministic flat terrain collider and verifies the destination and pending target survive a second save capture.
+- First launch now writes an initial campaign checkpoint when no primary save, backup, or legacy PlayerPrefs save exists. Existing invalid save candidates are preserved for diagnosis rather than overwritten by an automatic fresh world. Loading a terminal Victory/Defeat save now correctly keeps simulation paused instead of the HUD restarting the clock.
+- Added a campaign-flow integration routine covering 45-faction new-world setup, a canonical player frontier claim, field recruitment, one AI hour, JSON serialization, and restoration of territory, hierarchy, AI, wars, diplomacy, campaign armies, and endgame state. Disk-path behavior and generated-scene play testing still require Unity.
+- Static source checks only; Unity compilation, the in-flight route fixture, the new Campaign Flow Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
