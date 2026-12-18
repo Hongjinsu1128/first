@@ -3003,23 +3003,23 @@ namespace Eldoria.WorldPrototype
             PrototypeResourceBundle production = GetPlayerHourlyProduction();
             return new[]
             {
-                "WOOD  " + woodStock + "\n+" + production.wood + " /h",
-                "STONE  " + stoneStock + "\n+" + production.stone + " /h",
-                "IRON  " + ironStock + "\n+" + production.iron + " /h",
-                "FOOD  " + foodStock + "\n+" + production.food + " -" + playerFoodUpkeepPerHour + " /h",
-                "GOLD  " + goldStock + "\n+" + production.gold + " /h"
+                "목재  " + woodStock + "\n+" + production.wood + " /시간",
+                "석재  " + stoneStock + "\n+" + production.stone + " /시간",
+                "철  " + ironStock + "\n+" + production.iron + " /시간",
+                "식량  " + foodStock + "\n+" + production.food + " -" + playerFoodUpkeepPerHour + " /시간",
+                "금화  " + goldStock + "\n+" + production.gold + " /시간"
             };
         }
 
         public string GetPrototypeEconomySummary()
         {
             PrototypeResourceBundle production = GetPlayerHourlyProduction();
-            return "STOCK W " + woodStock + " S " + stoneStock + " I " + ironStock +
-                   " F " + foodStock + " G " + goldStock +
-                   "  |  /H +" + production.wood + " +" + production.stone +
+            return "보유 목재 " + woodStock + " · 석재 " + stoneStock + " · 철 " + ironStock +
+                   " · 식량 " + foodStock + " · 금화 " + goldStock +
+                   "  |  시간당 생산 +" + production.wood + " +" + production.stone +
                    " +" + production.iron + " +" + production.food +
                    " -" + playerFoodUpkeepPerHour + " +" + production.gold +
-                   (foodStock <= 0 ? "  |  FOOD SHORTAGE" : "");
+                   (foodStock <= 0 ? "  |  식량 부족" : "");
         }
 
         public string GetRegionOwnerAt(Vector3 worldPosition)
