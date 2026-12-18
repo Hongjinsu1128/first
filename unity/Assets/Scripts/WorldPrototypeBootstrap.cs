@@ -151,7 +151,12 @@ namespace Eldoria.WorldPrototype
             EnsureGameSession();
             ApplyCampaignBalanceSettings();
             Generate();
-            LoadPrototypeWorld();
+            bool restoredCampaign = LoadPrototypeWorld();
+            // A first launch should already have a recoverable checkpoint. If a
+            // save candidate exists but is invalid, preserve it for diagnosis rather
+            // than silently replacing it with a fresh world.
+            if (!restoredCampaign && !HasPrototypeSaveCandidate() && !SavePrototypeWorld())
+                Debug.LogWarning("ELDORIA: the new campaign is running, but its first automatic save failed.");
             if (GetComponent<PrototypeSettlementHud>() == null)
                 gameObject.AddComponent<PrototypeSettlementHud>();
         }
@@ -2071,6 +2076,14 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
             return true;
+        }
+
+        private static bool HasPrototypeSaveCandidate()
+        {
+            string savePath = GetPrototypeSavePath();
+            return System.IO.File.Exists(savePath) ||
+                System.IO.File.Exists(savePath + ".bak") ||
+                PlayerPrefs.HasKey(PrototypeSaveKey);
         }
 
         private static string GetPrototypeSavePath()
