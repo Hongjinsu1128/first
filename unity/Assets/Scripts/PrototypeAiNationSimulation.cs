@@ -844,9 +844,9 @@ namespace Eldoria
             if (foodReserveLow) return true;
 
             // A healthy food balance alone is not a healthy treasury. When a
-            // strategic material falls below two facility investments and its
-            // current output cannot rebuild that reserve, pause optional growth
-            // and let the normal economy planner restore that production chain.
+            // strategic material falls below its reserve floor and its current
+            // output cannot rebuild that reserve, pause optional growth and let
+            // the normal economy planner restore that production chain.
             return HasWeakMaterialReserve(nation.wood, hourlyProduction.wood, 120, 3) ||
                 HasWeakMaterialReserve(nation.stone, hourlyProduction.stone, 90, 2) ||
                 HasWeakMaterialReserve(nation.iron, hourlyProduction.iron, 60, 2) ||
