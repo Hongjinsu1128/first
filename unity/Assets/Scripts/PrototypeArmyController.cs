@@ -1315,6 +1315,32 @@ namespace Eldoria.WorldPrototype
                 "  C:" + playerForce.cavalry + "  R:" + playerForce.ram + "  T:" + playerForce.catapult, campaignBodyStyle);
             if (worldBootstrap != null)
             {
+                float cell = Mathf.Max(0.2f, worldBootstrap.cellSize);
+                int armyX = Mathf.FloorToInt(transform.position.x / cell);
+                int armyZ = Mathf.FloorToInt(transform.position.z / cell);
+                PrototypeTerritoryTile armyTile = worldBootstrap.GetCampaignTile(armyX, armyZ);
+                string armyOwner = armyTile == null || string.IsNullOrEmpty(armyTile.ownerFactionId)
+                    ? "UNCLAIMED" : armyTile.ownerFactionId;
+                string deployment = "DEPLOYED  /  TILE " + (armyX + 1) + "," + (armyZ + 1) +
+                    "  /  " + armyOwner;
+                if (hasDestination && route.Count > 0 && routeIndex < route.Count)
+                {
+                    Vector3 destination = route[route.Count - 1];
+                    int destinationX = Mathf.FloorToInt(destination.x / cell);
+                    int destinationZ = Mathf.FloorToInt(destination.z / cell);
+                    PrototypeTerritoryTile destinationTile =
+                        worldBootstrap.GetCampaignTile(destinationX, destinationZ);
+                    string destinationOwner = destinationTile == null ||
+                        string.IsNullOrEmpty(destinationTile.ownerFactionId)
+                        ? "UNCLAIMED" : destinationTile.ownerFactionId;
+                    deployment = (hasPendingCampaignAttack ? "ATTACK MARCH" : "MARCHING") +
+                        "  /  " + (destinationX + 1) + "," + (destinationZ + 1) +
+                        "  /  " + destinationOwner;
+                }
+                GUILayout.Label("FIELD ARMY POSITION  /  " + deployment, campaignStatusStyle);
+            }
+            if (worldBootstrap != null)
+            {
                 GUILayout.Label("REALM MILITARY POWER  " + worldBootstrap.GetPlayerTotalMilitaryStrength() +
                     "  |  GARRISON " + worldBootstrap.GetPlayerGarrisonMilitaryStrength() +
                     "  |  FORTIFICATIONS " + worldBootstrap.GetPlayerFortificationRating(), campaignBodyStyle);
