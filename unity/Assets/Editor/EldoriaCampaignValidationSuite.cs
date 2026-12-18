@@ -33,12 +33,13 @@ namespace Eldoria.Editor
             RunRoutine("Autonomous vassal", PrototypeAutonomousVassalValidation.Run, ref routineFailures);
             RunRoutine("Campaign army and combat", PrototypeCampaignArmyValidation.Run, ref routineFailures);
             RunRoutine("Campaign endgame", PrototypeCampaignEndgameValidation.Run, ref routineFailures);
+            RunRoutine("New-game to save/load campaign flow", PrototypeCampaignFlowValidation.Run, ref routineFailures);
             RunRoutine("Cross-system integrity", PrototypeIntegrityValidation.Run, ref routineFailures);
 
             Application.logMessageReceived -= captureFailures;
 
             if (routineFailures == 0 && loggedFailures == 0)
-                Debug.Log("ELDORIA VALIDATION SUITE: PASS — all 15 routines completed with zero failed assertions or logged errors.");
+                Debug.Log("ELDORIA VALIDATION SUITE: PASS — all 16 routines completed with zero failed assertions or logged errors.");
             else
                 Debug.LogError("ELDORIA VALIDATION SUITE: FAIL — " + routineFailures +
                     " routine exception(s), " + loggedFailures +
