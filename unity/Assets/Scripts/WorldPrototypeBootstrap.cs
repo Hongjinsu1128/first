@@ -1900,7 +1900,7 @@ namespace Eldoria.WorldPrototype
                         : "NEXT  All victory conditions are met; the campaign will conclude on its next evaluation.";
             return "VICTORY PATH  RANK " + player.rank.ToString().ToUpperInvariant() +
                 " / KING  |  CLIMATE " + climateZones + "/4  |  RIVAL REALMS " + rivalRealms +
-                "\\n" + rankRequirements + "\\n" + nextStep;
+                "\n" + rankRequirements + "\n" + nextStep;
         }
 
         public string GetPlayerClimateCoverage()
