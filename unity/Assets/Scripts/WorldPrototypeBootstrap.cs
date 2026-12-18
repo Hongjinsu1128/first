@@ -354,7 +354,9 @@ namespace Eldoria.WorldPrototype
                 }
                 for (int i = 0; i < releaseEvents.Count; i++)
                     RecordCampaignEvent(releaseEvents[i]);
-                RecordCampaignEvent("PLAYER rebelled and declared independence from " + overlordId + ".");
+                RecordCampaignEvent("PLAYER rebelled against " + overlordId + " | loyalty " +
+                    (previousDiscontent < 0 ? 100 : 100 - previousDiscontent) + "→" +
+                    (100 - tick.nextDiscontent) + " | REBELLION.");
                 if (warSystem != null && territoryWorld != null)
                 {
                     string ignored;
@@ -366,23 +368,37 @@ namespace Eldoria.WorldPrototype
             }
             if (tick.state == PrototypeVassalState.Restless &&
                 DeterministicVassalRoll("PLAYER", territoryWorld == null ? 0 : territoryWorld.turn, 0x2B) <
-                tick.strikeRefusalChance) return;
+                tick.strikeRefusalChance)
+            {
+                RecordCampaignEvent("PLAYER refused tribute to " + overlordId +
+                    " during a vassal strike | loyalty " +
+                    (previousDiscontent < 0 ? 100 : 100 - previousDiscontent) + "→" +
+                    (100 - tick.nextDiscontent) + " | RESTLESS.");
+                return;
+            }
             PrototypeResourceBundle paid = RemovePlayerResources(tick.tribute);
             if (aiNationSimulation != null) aiNationSimulation.AddResources(overlordId, paid);
             if (paid.wood + paid.stone + paid.iron + paid.food + paid.gold > 0)
                 RecordCampaignEvent(FormatVassalChronicleEntry("PLAYER", overlordId, paid,
-                    previousDiscontent, tick.nextDiscontent));
+                    previousDiscontent, tick.nextDiscontent,
+                    player.vassalTerms == null ? PrototypeTributePolicy.Standard : player.vassalTerms.policy));
         }
 
         private static string FormatVassalChronicleEntry(string vassalId, string overlordId,
-            PrototypeResourceBundle tribute, int previousDiscontent, int nextDiscontent)
+            PrototypeResourceBundle tribute, int previousDiscontent, int nextDiscontent,
+            PrototypeTributePolicy policy)
         {
             if (tribute == null) tribute = new PrototypeResourceBundle();
             int previousLoyalty = previousDiscontent < 0 ? 100 : 100 - previousDiscontent;
             int nextLoyalty = nextDiscontent < 0 ? previousLoyalty : 100 - nextDiscontent;
-            return vassalId + " → " + overlordId + " tribute: W" + tribute.wood +
+            string policyLabel = policy == PrototypeTributePolicy.Generous ? "GENEROUS 10%" :
+                policy == PrototypeTributePolicy.Harsh ? "HARSH 35%" : "STANDARD 20%";
+            PrototypeVassalState state = PrototypeVassalRules.GetVassalState(
+                nextDiscontent < 0 ? 0 : nextDiscontent);
+            return vassalId + " → " + overlordId + " tribute [" + policyLabel + "]: W" + tribute.wood +
                 " S" + tribute.stone + " I" + tribute.iron + " F" + tribute.food +
-                " G" + tribute.gold + " | loyalty " + previousLoyalty + "→" + nextLoyalty;
+                " G" + tribute.gold + " | loyalty " + previousLoyalty + "→" + nextLoyalty +
+                " | " + state.ToString().ToUpperInvariant();
         }
 
         private float DeterministicVassalRoll(string factionId, int turn, int salt)
