@@ -57,16 +57,26 @@ namespace Eldoria.WorldPrototype
                     if (result.settlementFounded)
                         RecordCampaignEvent(result.factionId + " founded a new settlement.");
                     if (result.rebelled)
-                        RecordCampaignEvent(result.factionId + " rebelled against " + result.overlordId + ".");
+                        RecordCampaignEvent(result.factionId + " rebelled against " + result.overlordId +
+                            " | loyalty " + (result.vassalPreviousDiscontent < 0 ? 100 :
+                            100 - result.vassalPreviousDiscontent) + "→" +
+                            (100 - result.vassalDiscontent) + " | REBELLION.");
                     else if (result.strikeRefused)
-                        RecordCampaignEvent(result.factionId + " refused tribute during a vassal strike against " +
-                            result.overlordId + " (discontent " + result.vassalDiscontent + ").");
+                        RecordCampaignEvent(result.factionId + " refused tribute to " + result.overlordId +
+                            " during a vassal strike | loyalty " +
+                            (result.vassalPreviousDiscontent < 0 ? 100 : 100 - result.vassalPreviousDiscontent) +
+                            "→" + (100 - result.vassalDiscontent) + " | RESTLESS.");
                     if (result.tributePaid && result.tribute != null)
                     {
                         if (result.overlordId == "PLAYER") AddPlayerResources(result.tribute);
                         else aiNationSimulation.AddResources(result.overlordId, result.tribute);
+                        PrototypeFaction tributeFaction = factionHierarchy == null ? null :
+                            factionHierarchy.Find(result.factionId);
+                        PrototypeTributePolicy policy = tributeFaction == null ||
+                            tributeFaction.vassalTerms == null ? PrototypeTributePolicy.Standard :
+                            tributeFaction.vassalTerms.policy;
                         RecordCampaignEvent(FormatVassalChronicleEntry(result.factionId, result.overlordId,
-                            result.tribute, result.vassalPreviousDiscontent, result.vassalDiscontent));
+                            result.tribute, result.vassalPreviousDiscontent, result.vassalDiscontent, policy));
                     }
                     if (result.rebelled && warSystem != null)
                     {
