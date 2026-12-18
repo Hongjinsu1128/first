@@ -2591,3 +2591,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Routed player frontier claims, facility construction orders, and recruitment through this session boundary. Failed commands leave the live resource stocks untouched; successful commands preserve the existing canonical costs and force/territory mutations.
 - AI execution remains on the same shared command executor and is not redirected through the player session. No command rules, balance values, campaign tick ordering, or save fields changed.
 - Static source inspection only. Unity compilation, player command interaction checks, AI parity checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Centralize defensive upgrades and settlement garrison costs
+
+- Added a guarded GameSession treasury-spend operation for multi-resource costs. It rejects uninitialized economies, negative costs, and insufficient balances before deducting anything.
+- Routed player settlement wall/defensive-works upgrades and settlement garrison recruitment through the same session-owned resource ledger used by construction and field recruitment.
+- Existing territory mutation, recruitment quantities, upkeep recalculation, canonical balance settings, and save fields remain unchanged.
+- Added regression probes for successful multi-resource deductions, insufficient-funds atomic rejection, and negative-cost rejection. Static source checks only; Unity compilation and All Campaign Check remain pending.
