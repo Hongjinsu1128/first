@@ -121,24 +121,16 @@ namespace Eldoria.WorldPrototype
 
         public bool IsPointerOverHud(Vector2 screenPosition)
         {
-            float scale = Mathf.Clamp(Screen.width / 1500f, 0.72f, 1.15f);
-            float width = Screen.width / scale;
-            float height = Screen.height / scale;
-            float panelHeight = 374f;
-            float panelWidth = Mathf.Min(1040f, width - 32f);
-            Rect panel = new Rect(16f, height - panelHeight - 16f, panelWidth, panelHeight);
-            Rect resourceBar = new Rect(12f, 12f, width - 24f, 48f);
-            Rect diagnosticsPanel = new Rect(16f, 68f, Mathf.Min(900f, width - 32f), 184f);
-            Rect commandPanel = new Rect(Mathf.Max(16f, width - 366f), 68f,
-                Mathf.Min(350f, width - 32f), 520f);
-            Rect chroniclePanel = new Rect(Mathf.Max(16f, width - 366f),
-                height - 196f, Mathf.Min(350f, width - 32f), 180f);
-            Vector2 guiPosition = screenPosition / scale;
-            return panel.Contains(guiPosition) || resourceBar.Contains(guiPosition) ||
-                commandPanel.Contains(guiPosition) ||
-                (showDiagnostics && diagnosticsPanel.Contains(guiPosition)) ||
-                (showChronicle && chroniclePanel.Contains(guiPosition)) ||
-                (confirmNewCampaign && new Rect(width * 0.5f - 250f, height * 0.5f - 75f, 500f, 150f).Contains(guiPosition));
+            PrototypeHudRects rects = PrototypeHudLayout.Current(showChronicle);
+            Vector2 guiPosition = screenPosition / rects.scale;
+            return rects.topBar.Contains(guiPosition) ||
+                rects.settlementPanel.Contains(guiPosition) ||
+                rects.leftPanel.Contains(guiPosition) ||
+                rects.commandPanel.Contains(guiPosition) ||
+                (showDiagnostics && rects.diagnosticsPanel.Contains(guiPosition)) ||
+                (showChronicle && rects.chroniclePanel.Contains(guiPosition)) ||
+                (confirmNewCampaign && new Rect(rects.width * 0.5f - 250f,
+                    rects.height * 0.5f - 75f, 500f, 150f).Contains(guiPosition));
         }
 
         private void OnGUI()
@@ -151,23 +143,25 @@ namespace Eldoria.WorldPrototype
                 campaignControlStyle == null || diagnosticsStyle == null)
                 return;
 
-            float scale = Mathf.Clamp(Screen.width / 1500f, 0.72f, 1.15f);
+            PrototypeHudRects rects = PrototypeHudLayout.Current(showChronicle);
             Matrix4x4 previous = GUI.matrix;
-            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
-            float width = Screen.width / scale;
-            float height = Screen.height / scale;
+            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity,
+                new Vector3(rects.scale, rects.scale, 1f));
+            float width = rects.width;
+            float height = rects.height;
 
-            GUI.Box(new Rect(12, 12, width - 24, 48), GUIContent.none, panelStyle);
+            GUI.Box(rects.topBar, GUIContent.none, panelStyle);
             if (showDiagnostics)
             {
-                float diagnosticsWidth = Mathf.Min(900f, width - 32f);
-                GUI.Box(new Rect(16f, 68f, diagnosticsWidth, 184f), GUIContent.none, panelStyle);
-                GUI.Label(new Rect(30f, 78f, diagnosticsWidth - 28f, 24f),
+                Rect diagnostics = rects.diagnosticsPanel;
+                GUI.Box(diagnostics, GUIContent.none, panelStyle);
+                GUI.Label(new Rect(diagnostics.x + 14f, diagnostics.y + 10f, diagnostics.width - 28f, 24f),
                     "CAMPAIGN INTEGRITY CHECK", titleStyle);
-                GUI.Label(new Rect(30f, 106f, diagnosticsWidth - 28f, 136f),
+                GUI.Label(new Rect(diagnostics.x + 14f, diagnostics.y + 38f, diagnostics.width - 28f, 136f),
                     world.GetCampaignDiagnosticsSummary(), diagnosticsStyle);
             }
-            GUI.Label(new Rect(28, 19, Mathf.Max(160f, width - 310f), 34),
+            // Stop before the control buttons (which start at width - 500) so text never runs under them.
+            GUI.Label(new Rect(28, 19, Mathf.Max(160f, width - 540f), 34),
                 world.GetPrototypeEconomySummary(), resourceStyle);
             float controlLeft = width - 500f;
             if (GUI.Button(new Rect(controlLeft, 20f, 48f, 30f), "SAVE", campaignControlStyle))
@@ -209,10 +203,10 @@ namespace Eldoria.WorldPrototype
             if (GUI.Button(new Rect(controlLeft + 434f, 20f, 48f, 30f), "NEW", campaignControlStyle))
                 confirmNewCampaign = true;
 
-            float panelHeight = 356f;
-            float panelWidth = Mathf.Min(1040f, width - 32f);
-            float left = 16f;
-            float top = height - panelHeight - 16f;
+            float panelHeight = rects.settlementPanel.height;
+            float panelWidth = rects.settlementPanel.width;
+            float left = rects.settlementPanel.x;
+            float top = rects.settlementPanel.y;
             GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
 
             GUI.Label(new Rect(left + 14, top + 8, panelWidth - 28, 24),
@@ -321,8 +315,9 @@ namespace Eldoria.WorldPrototype
                 "MAP KEY: GOLD BORDER = YOUR REALM  |  CITY MARKER = SETTLEMENT  |  CLICK A TILE TO INSPECT.  Facility levels cap at 5.",
                 bodyStyle);
 
-            DrawCampaignCommandPanel(width);
-            if (showChronicle) DrawCampaignChroniclePanel(width, height);
+            rects = PrototypeHudLayout.Current(showChronicle);
+            DrawCampaignCommandPanel(rects.commandPanel);
+            if (showChronicle) DrawCampaignChroniclePanel(rects.chroniclePanel);
             if (confirmNewCampaign) DrawNewCampaignConfirmation(width, height);
             if (!world.IsCampaignRunning())
             {
@@ -364,12 +359,12 @@ namespace Eldoria.WorldPrototype
             }
         }
 
-        private void DrawCampaignChroniclePanel(float width, float height)
+        private void DrawCampaignChroniclePanel(Rect rect)
         {
-            float panelWidth = Mathf.Min(350f, width - 32f);
-            float left = width - panelWidth - 16f;
-            float top = height - 196f;
-            const float panelHeight = 180f;
+            float panelWidth = rect.width;
+            float left = rect.x;
+            float top = rect.y;
+            float panelHeight = rect.height;
             GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
             GUI.Label(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
                 "CAMPAIGN CHRONICLE", titleStyle);
@@ -382,7 +377,8 @@ namespace Eldoria.WorldPrototype
                 return;
             }
 
-            int visibleCount = Mathf.Min(6, events.Count);
+            int visibleCount = Mathf.Min(events.Count,
+                Mathf.Max(1, (int)((panelHeight - 40f) / 22f)));
             for (int i = 0; i < visibleCount; i++)
             {
                 string entry = events[i] ?? string.Empty;
@@ -437,12 +433,12 @@ namespace Eldoria.WorldPrototype
             }
         }
 
-        private void DrawCampaignCommandPanel(float width)
+        private void DrawCampaignCommandPanel(Rect rect)
         {
-            float panelWidth = Mathf.Min(350f, width - 32f);
-            float left = width - panelWidth - 16f;
-            const float top = 68f;
-            const float panelHeight = 620f;
+            float panelWidth = rect.width;
+            float left = rect.x;
+            float top = rect.y;
+            float panelHeight = rect.height;
             GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
             GUI.Label(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
                 "REALM COMMAND", titleStyle);
@@ -554,7 +550,7 @@ namespace Eldoria.WorldPrototype
             }
             GUI.enabled = true;
 
-            y += 94f;
+            y += 104f; // three 34px unit-button rows; the old 94px step overlapped the last row
             GUI.enabled = world.IsCampaignRunning();
             if (GUI.Button(new Rect(x1, y, buttonWidth, 30f), "CLAIM FRONTIER", campaignControlStyle))
                 feedback = world.TryPlayerClaimAdjacent() ? "Frontier tile claimed." :
@@ -583,7 +579,10 @@ namespace Eldoria.WorldPrototype
                 if (reconstructionSelectionIndex >= reconstructableFactions.Count)
                     reconstructionSelectionIndex = Mathf.Max(0, reconstructableFactions.Count - 1);
             }
-            float legacyLabelTop = top + 462f;
+            // Follow the move button (it used to sit at a fixed offset on top of it) and
+            // skip the block instead of drawing outside the panel when space runs out.
+            float legacyLabelTop = y + 36f;
+            if (legacyLabelTop + 56f > top + panelHeight - 6f) return;
             if (reconstructableFactions.Count > 0)
             {
                 string legacyId = reconstructableFactions[reconstructionSelectionIndex];
