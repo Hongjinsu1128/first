@@ -2525,11 +2525,15 @@ namespace Eldoria.WorldPrototype
                 switch (i)
                 {
                     case 0: // Farm: cultivated beds and a small granary.
-                        for (int row = -1; row <= 1; row++)
+                        int cropBeds = Mathf.Clamp(level + 2, 3, 7);
+                        for (int row = 0; row < cropBeds; row++)
+                        {
+                            float cropX = (row - (cropBeds - 1) * 0.5f) * 0.20f;
                             CreatePrimitive(site, PrimitiveType.Cube, "Crop Bed",
-                                new Vector3(row * 0.22f, 0.04f, 0f),
-                                new Vector3(0.16f * scale, 0.07f, 0.72f * scale),
+                                new Vector3(cropX, 0.04f, 0f),
+                                new Vector3(0.15f * scale, 0.07f, 0.72f * scale),
                                 new Color(0.39f, 0.48f, 0.25f));
+                        }
                         CreatePrimitive(site, PrimitiveType.Cube, "Granary",
                             new Vector3(0.48f, 0.22f * scale, 0f),
                             new Vector3(0.34f * scale, 0.44f * scale, 0.36f * scale), timber);
@@ -2574,16 +2578,22 @@ namespace Eldoria.WorldPrototype
                             new Vector3(0.07f, 0.60f * scale, 0.07f), timber);
                         break;
                     case 4: // Market: stalls and colored awnings.
-                        for (int stall = 0; stall < Mathf.Min(3, level); stall++)
+                        int stallCount = Mathf.Clamp(level, 1, 5);
+                        for (int stall = 0; stall < stallCount; stall++)
                         {
-                            Vector3 pos = new Vector3((stall - 1) * 0.34f, 0.16f, 0f);
+                            Vector3 pos = new Vector3((stall - (stallCount - 1) * 0.5f) * 0.27f,
+                                0.16f, 0f);
                             CreatePrimitive(site, PrimitiveType.Cube, "Market Stall",
-                                pos, new Vector3(0.27f, 0.30f, 0.30f), timber);
+                                pos, new Vector3(0.23f * scale, 0.30f * scale, 0.27f * scale), timber);
                             CreatePrimitive(site, PrimitiveType.Cube, "Market Awning",
-                                pos + new Vector3(0f, 0.19f, 0f),
-                                new Vector3(0.31f, 0.06f, 0.34f),
+                                pos + new Vector3(0f, 0.19f * scale, 0f),
+                                new Vector3(0.27f * scale, 0.06f, 0.31f * scale),
                                 stall % 2 == 0 ? new Color(0.62f, 0.28f, 0.20f) : new Color(0.72f, 0.61f, 0.35f));
                         }
+                        if (level >= 3)
+                            CreatePrimitive(site, PrimitiveType.Cube, "Market Sign",
+                                new Vector3(0f, 0.52f * scale, -0.22f),
+                                new Vector3(0.42f, 0.16f, 0.06f), new Color(0.72f, 0.58f, 0.31f));
                         break;
                     default: // Pasture: barn and fenced paddock.
                         CreatePrimitive(site, PrimitiveType.Cube, "Livestock Barn",
@@ -2593,12 +2603,17 @@ namespace Eldoria.WorldPrototype
                             new Vector3(0f, 0.53f * scale, 0f),
                             new Vector3(0.72f * scale, 0.10f * scale, 0.64f * scale),
                             new Color(0.34f, 0.19f, 0.15f));
-                        for (int fence = -1; fence <= 1; fence++)
+                        int fencePosts = Mathf.Clamp(level + 2, 3, 7);
+                        for (int fence = 0; fence < fencePosts; fence++)
                         {
-                            CreatePrimitive(site, PrimitiveType.Cube, "Paddock Fence",
-                                new Vector3(fence * 0.34f, 0.13f, 0.48f),
+                            float fenceX = (fence - (fencePosts - 1) * 0.5f) * 0.18f;
+                            CreatePrimitive(site, PrimitiveType.Cube, "Paddock Fence Post",
+                                new Vector3(fenceX, 0.13f, 0.48f),
                                 new Vector3(0.07f, 0.26f, 0.07f), timber);
                         }
+                        CreatePrimitive(site, PrimitiveType.Cube, "Paddock Fence Rail",
+                            new Vector3(0f, 0.17f, 0.48f),
+                            new Vector3(0.18f * (fencePosts - 1), 0.055f, 0.055f), timber);
                         break;
                 }
 
