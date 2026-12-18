@@ -328,8 +328,12 @@ namespace Eldoria.WorldPrototype
                 float queueTop = garrisonTop + 38f;
                 GUI.Label(new Rect(left + 14f, queueTop, panelWidth - 28f, 76f),
                     world.GetSelectedConstructionQueueSummary(), bodyStyle);
-                GUI.Label(new Rect(left + 14f, queueTop + 76f, panelWidth - 28f, 20f),
-                    feedback + "  " + stateHint, bodyStyle);
+                string transactionReceipt = gameSession == null
+                    ? string.Empty : gameSession.LastResourceTransactionSummary;
+                string commandStatus = feedback + (string.IsNullOrEmpty(transactionReceipt)
+                    ? string.Empty : "  |  " + transactionReceipt);
+                GUI.Label(new Rect(left + 14f, queueTop + 76f, panelWidth - 28f, 36f),
+                    commandStatus + "  " + stateHint, bodyStyle);
                 GUI.Label(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
                     "MAP KEY: GOLD BORDER = YOUR REALM  |  CITY MARKER = SETTLEMENT  |  CLICK A TILE TO INSPECT.  Facility levels cap at 5.",
                     bodyStyle);
