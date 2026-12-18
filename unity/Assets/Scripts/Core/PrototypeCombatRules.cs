@@ -88,7 +88,8 @@ namespace Eldoria.WorldPrototype
                 winner = defLoss > atkLoss ? "attacker" : atkLoss > defLoss ? "defender" : "draw",
                 attackerLoss = atkLoss, defenderLoss = defLoss, wallReduction = wallDamage,
                 buildingDamage = buildingDamage, loyaltyDelta = loyaltyDelta,
-                captured = command == "assault" && nextLoyalty <= 0
+                captured = command == "assault" && winner == "attacker" &&
+                    defLoss >= 1f && nextLoyalty <= 0
             };
         }
 
