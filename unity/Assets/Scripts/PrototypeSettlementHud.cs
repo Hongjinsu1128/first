@@ -202,10 +202,7 @@ namespace Eldoria.WorldPrototype
             { "CANCEL", "취소" },
             { "CLOSE", "닫기" },
             { "Unknown faction", "알 수 없는 세력" },
-            { "W", "목" },
-            { "S", "석" },
-            { "I", "철" },
-            { "G", "금" }
+            { "W10 F5 G5", "목재 10 · 식량 5 · 금화 5" },
         };
 
         private WorldPrototypeBootstrap world;
