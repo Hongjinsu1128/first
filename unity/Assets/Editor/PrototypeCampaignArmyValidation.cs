@@ -1055,10 +1055,14 @@ namespace Eldoria.Editor
                 collapseTerritory.IsFactionEliminated("AI_001");
             Check(politicalElimination, "One political transition commits territorial and sovereign elimination");
             if (!politicalElimination) return;
-            Check(collapseWar.GetActiveWar("AI_002", "AI_001") == null &&
+            bool eliminatedWarClosed = collapseWar.GetActiveWar("AI_002", "AI_001") == null &&
+                collapseWar.GetActiveWarForFaction(collapseHierarchy, "AI_002") == null &&
+                collapseWar.CountActiveWars() == 0 &&
                 collapseWar.Wars.Count == 1 &&
-                collapseWar.Wars[0].outcome == PrototypeWarOutcome.AttackerVictory,
-                "Faction collapse automatically concludes its active wars");
+                collapseWar.Wars[0].outcome == PrototypeWarOutcome.AttackerVictory &&
+                collapseWar.Wars[0].endedTurn == 6;
+            Check(eliminatedWarClosed,
+                "Faction collapse concludes the historical front, removes it from sovereign war queues, and records the elimination turn");
             Check(collapseArmies.FindArmy("AI_001") == null &&
                 collapseHierarchy.Find("AI_001").overlordId == string.Empty &&
                 collapseTerritory.HasValidTerritoryOwnership() &&
