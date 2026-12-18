@@ -276,7 +276,8 @@ namespace Eldoria.WorldPrototype
             GUI.Label(new Rect(left + 14f, queueTop + 76f, panelWidth - 28f, 20f),
                 feedback + "  " + stateHint, bodyStyle);
             GUI.Label(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
-                "Select a player-owned settlement on the map. Facility levels are capped at 5.", bodyStyle);
+                "MAP KEY: GOLD BORDER = YOUR REALM  |  CITY MARKER = SETTLEMENT  |  CLICK A TILE TO INSPECT.  Facility levels cap at 5.",
+                bodyStyle);
 
             DrawCampaignCommandPanel(width);
             if (showChronicle) DrawCampaignChroniclePanel(width, height);
