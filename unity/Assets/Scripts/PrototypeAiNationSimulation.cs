@@ -813,7 +813,11 @@ namespace Eldoria
             if (nation == null || territoryWorld == null ||
                 nation.MilitaryStrength < Math.Max(0, militaryTarget)) return false;
             return territoryWorld.HasAffordableUnderdefendedFrontierSettlement(
-                nation.factionId, nation.wood, nation.stone, nation.iron, nation.gold);
+                nation.factionId, nation.wood, nation.stone, nation.iron, nation.gold,
+                true, 150, 120, 90, 150) ||
+                territoryWorld.HasAffordableUnderdefendedFrontierSettlement(
+                    nation.factionId, nation.wood, nation.stone, nation.iron, nation.gold,
+                    false, 150, 120, 90, 150);
         }
 
         private static string MakeDecision(PrototypeAiNationState n,
@@ -887,7 +891,7 @@ namespace Eldoria
                         PrototypeTerritoryTile priorityDefenseSite;
                         bool affordableWallTier = territoryWorld != null &&
                             territoryWorld.HasAffordableUnderdefendedFrontierSettlement(n.factionId,
-                                n.wood, n.stone, n.iron, n.gold, true);
+                                n.wood, n.stone, n.iron, n.gold, true, 150, 120, 90, 150);
                         if (affordableWallTier && TryUpgradeNationDefenseThroughSharedRules(
                             n, territoryWorld, true, out priorityDefenseSite))
                             return "Prioritized frontier security and fortified " +
@@ -895,7 +899,7 @@ namespace Eldoria
                                 " at " + priorityDefenseSite.x + ", " + priorityDefenseSite.z + ".";
                         bool affordableWorksTier = territoryWorld != null &&
                             territoryWorld.HasAffordableUnderdefendedFrontierSettlement(n.factionId,
-                                n.wood, n.stone, n.iron, n.gold, false);
+                                n.wood, n.stone, n.iron, n.gold, false, 150, 120, 90, 150);
                         if (affordableWorksTier && TryUpgradeNationDefenseThroughSharedRules(
                             n, territoryWorld, false, out priorityDefenseSite))
                             return "Prioritized frontier security and expanded defensive works at " +
