@@ -1,3 +1,9 @@
+## 2026-12-18 — Verify defeated-vassal submission after independent victories
+
+- Extended the former-vassal campaign scenario beyond its first territorial victory. A modest 25-point victory must not force submission; after the player's realm reaches the existing Grand Lord progression threshold, a later decisive 55-point victory can use the canonical defeated-vassal transition.
+- The regression verifies acceptance score, generous vassal terms, the former overlord's new political root, retained border transfers, and zero active sovereign wars after integration.
+- No production submission, war, diplomacy, territorial, balance, or save rules changed. Static source checks only; Unity War Checks and All Campaign Check remain pending.
+
 ## 2026-12-18 — Verify victory and territorial peace after vassal independence
 
 - Extended the former-vassal war regression through a decisive sovereign victory: the newly independent player declares war after ending its non-aggression pact, gains war score through the existing battle-result API, and concludes peace through the existing realm border-transfer API.
