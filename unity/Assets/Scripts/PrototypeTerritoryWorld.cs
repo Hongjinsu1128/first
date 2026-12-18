@@ -846,7 +846,14 @@ namespace Eldoria
 
         public bool TryClaimAdjacent(string factionId, int claimTurn, out PrototypeTerritoryTile claimed)
         {
+            return TryClaimAdjacent(factionId, claimTurn, -1, out claimed);
+        }
+
+        public bool TryClaimAdjacent(string factionId, int claimTurn, int preferredRegionIndex,
+            out PrototypeTerritoryTile claimed)
+        {
             claimed = null;
+            if (preferredRegionIndex < -1 || preferredRegionIndex >= StrategicRegionCount) return false;
             if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
                 factionIds == null || !factionIds.Contains(factionId) ||
                 tiles == null || tiles.Count != width * height) return false;
@@ -855,7 +862,8 @@ namespace Eldoria
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
-                if (!tile.isLand || !string.IsNullOrEmpty(tile.ownerFactionId)) continue;
+                if (!tile.isLand || !string.IsNullOrEmpty(tile.ownerFactionId) ||
+                    (preferredRegionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != preferredRegionIndex)) continue;
                 int neighbors = CountOwnedCardinalNeighbors(tile.x, tile.z, factionId);
                 if (neighbors == 0) continue;
                 int terrainScore = tile.terrainClass == 0 ? 4 :
@@ -1989,6 +1997,55 @@ namespace Eldoria
             for (int regionIndex = 0; regionIndex < StrategicRegionCount; regionIndex++)
                 if (reachableRegions[regionIndex]) frontierRegions.Add(regionIndex);
             return frontierRegions;
+        }
+
+        /// <summary>
+        /// Selects the reachable frontier region with the greatest immediate economic
+        /// value for this faction. Resource weights rise when the faction's current
+        /// hourly output is comparatively weak; all candidates remain legally adjacent.
+        /// </summary>
+        public int GetFactionBestEconomicFrontierRegion(string factionId)
+        {
+            List<int> frontierRegions = GetFactionUnclaimedFrontierRegions(factionId);
+            if (frontierRegions.Count == 0) return -1;
+            PrototypeResourceBundle production = GetHourlyProduction(factionId);
+            int foodWeight = production.food < 8 ? 4 : production.food < 16 ? 2 : 1;
+            int woodWeight = production.wood < 6 ? 4 : production.wood < 12 ? 2 : 1;
+            int stoneWeight = production.stone < 4 ? 4 : production.stone < 8 ? 2 : 1;
+            int ironWeight = production.iron < 4 ? 4 : production.iron < 8 ? 2 : 1;
+            int goldWeight = production.gold < 4 ? 4 : production.gold < 8 ? 2 : 1;
+            int bestRegion = -1;
+            long bestScore = long.MinValue;
+            for (int regionListIndex = 0; regionListIndex < frontierRegions.Count; regionListIndex++)
+            {
+                int regionIndex = frontierRegions[regionListIndex];
+                long regionScore = 0;
+                for (int tileIndex = 0; tileIndex < tiles.Count; tileIndex++)
+                {
+                    PrototypeTerritoryTile tile = tiles[tileIndex];
+                    if (tile == null || !tile.isLand || !string.IsNullOrEmpty(tile.ownerFactionId) ||
+                        GetRegionIndex(tile.x, tile.z) != regionIndex) continue;
+                    int neighbors = CountOwnedCardinalNeighbors(tile.x, tile.z, factionId);
+                    if (neighbors == 0) continue;
+                    int food = tile.terrainClass == 0 || tile.terrainClass == 1 ? 1 : 0;
+                    int wood = tile.terrainClass == 1 ? 2 : 0;
+                    int stone = tile.terrainClass == 2 ? 2 : tile.terrainClass == 3 ? 1 : 0;
+                    int iron = tile.terrainClass == 2 ? 1 : tile.terrainClass == 3 ? 2 : 0;
+                    long tileScore = (long)food * foodWeight + (long)wood * woodWeight +
+                        (long)stone * stoneWeight + (long)iron * ironWeight + goldWeight +
+                        neighbors * 10L;
+                    if (!string.IsNullOrEmpty(tile.settlementId)) tileScore += 300L;
+                    if (!string.IsNullOrEmpty(tile.familyHeirloomId) ||
+                        !string.IsNullOrEmpty(tile.imperialHeirloomId)) tileScore += 150L;
+                    regionScore += tileScore;
+                }
+                if (regionScore > bestScore)
+                {
+                    bestScore = regionScore;
+                    bestRegion = regionIndex;
+                }
+            }
+            return bestRegion;
         }
 
         private void MarkUnclaimedFrontierRegion(string factionId, int x, int z,
