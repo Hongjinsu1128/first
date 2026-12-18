@@ -196,8 +196,11 @@ namespace Eldoria
 
                 ChooseGoal(n);
                 int wartimeRecoveryTarget = PrototypeMathf.Clamp(24 + n.settlements * 12, 36, 120);
-                if (warSystem != null && warSystem.IsFactionAtWar(n.factionId) &&
-                    n.food >= 100 && n.MilitaryStrength < wartimeRecoveryTarget)
+                bool currentlyAtWar = warSystem != null && warSystem.IsFactionAtWar(n.factionId);
+                bool recentlyConcludedWar = !currentlyAtWar &&
+                    HasRecentWarConclusion(n.factionId, diplomacySystem, currentTurn);
+                if ((currentlyAtWar || recentlyConcludedWar) && n.food >= 100 &&
+                    n.MilitaryStrength < wartimeRecoveryTarget)
                     n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
                 string decision;
                 bool territoryClaimed = false;
@@ -453,6 +456,28 @@ namespace Eldoria
                         hash = (hash ^ factionId[i]) * 16777619u;
                 return (int)(hash % 4u);
             }
+        }
+
+        private const int PostWarRecoveryWindow = 24;
+
+        private static bool HasRecentWarConclusion(string factionId,
+            PrototypeDiplomacySystem diplomacySystem, int currentTurn)
+        {
+            if (string.IsNullOrEmpty(factionId) || diplomacySystem == null || currentTurn < 0)
+                return false;
+            IReadOnlyList<PrototypeDiplomacyRelation> relations = diplomacySystem.Relations;
+            for (int i = 0; i < relations.Count; i++)
+            {
+                PrototypeDiplomacyRelation relation = relations[i];
+                if (relation == null ||
+                    (relation.factionA != factionId && relation.factionB != factionId) ||
+                    relation.lastWarConclusionTurn < 0 ||
+                    relation.lastWarConclusionTurn > currentTurn)
+                    continue;
+                if (currentTurn - relation.lastWarConclusionTurn <= PostWarRecoveryWindow)
+                    return true;
+            }
+            return false;
         }
 
         private static void ChooseGoal(PrototypeAiNationState n)
