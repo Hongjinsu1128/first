@@ -727,7 +727,8 @@ namespace Eldoria.WorldPrototype
                     fontSize = 10,
                     fontStyle = FontStyle.Bold,
                     wordWrap = true,
-                    fixedHeight = 30
+                    fixedHeight = 30,
+                    padding = new RectOffset(2, 2, 2, 2)
                 };
             if (diagnosticsStyle == null)
                 diagnosticsStyle = new GUIStyle(GUI.skin.label ?? new GUIStyle())
@@ -856,9 +857,9 @@ namespace Eldoria.WorldPrototype
                     screenRouter.IsWorldMap ? "WORLD MAP *" : "WORLD MAP", campaignControlStyle))
                     screenRouter.ShowWorldMap();
             }
-            if (DrawButton(new Rect(controlLeft, 20f, 48f, 30f), "SAVE", campaignControlStyle))
+            if (DrawButton(new Rect(controlLeft, 20f, 54f, 30f), "SAVE", campaignControlStyle))
                 feedback = world.SavePrototypeWorld() ? "Campaign saved." : "Save failed; see Console.";
-            if (DrawButton(new Rect(controlLeft + 52f, 20f, 48f, 30f), "LOAD", campaignControlStyle))
+            if (DrawButton(new Rect(controlLeft + 58f, 20f, 54f, 30f), "LOAD", campaignControlStyle))
             {
                 bool loaded = world.LoadPrototypeWorld();
                 feedback = loaded ? "Campaign loaded." : "Load failed; no valid save was restored.";
@@ -867,32 +868,32 @@ namespace Eldoria.WorldPrototype
 
             bool canPause = world.IsCampaignRunning();
             GUI.enabled = canPause;
-            if (DrawButton(new Rect(controlLeft + 104f, 20f, 40f, 30f),
+            if (DrawButton(new Rect(controlLeft + 116f, 20f, 40f, 30f),
                 Mathf.Approximately(selectedCampaignSpeed, 1f) ? "1X*" : "1X", campaignControlStyle))
             {
                 SetCampaignSpeed(1f);
             }
-            if (DrawButton(new Rect(controlLeft + 148f, 20f, 40f, 30f),
+            if (DrawButton(new Rect(controlLeft + 160f, 20f, 40f, 30f),
                 Mathf.Approximately(selectedCampaignSpeed, 2f) ? "2X*" : "2X", campaignControlStyle))
             {
                 SetCampaignSpeed(2f);
             }
-            if (DrawButton(new Rect(controlLeft + 192f, 20f, 40f, 30f),
+            if (DrawButton(new Rect(controlLeft + 204f, 20f, 40f, 30f),
                 Mathf.Approximately(selectedCampaignSpeed, 3f) ? "3X*" : "3X", campaignControlStyle))
             {
                 SetCampaignSpeed(3f);
             }
-            if (DrawButton(new Rect(controlLeft + 236f, 20f, 60f, 30f),
+            if (DrawButton(new Rect(controlLeft + 248f, 20f, 60f, 30f),
                 Time.timeScale > 0f ? "PAUSE" : "RESUME", campaignControlStyle))
                 Time.timeScale = Time.timeScale > 0f ? 0f : selectedCampaignSpeed;
             GUI.enabled = true;
-            if (DrawButton(new Rect(controlLeft + 302f, 20f, 54f, 30f),
+            if (DrawButton(new Rect(controlLeft + 314f, 20f, 54f, 30f),
                 showDiagnostics ? "CLOSE" : "CHECK", campaignControlStyle))
                 showDiagnostics = !showDiagnostics;
-            if (DrawButton(new Rect(controlLeft + 362f, 20f, 66f, 30f),
+            if (DrawButton(new Rect(controlLeft + 374f, 20f, 66f, 30f),
                 showChronicle ? "HIDE LOG" : "CHRONICLE", campaignControlStyle))
                 showChronicle = !showChronicle;
-            if (DrawButton(new Rect(controlLeft + 434f, 20f, 48f, 30f), "NEW", campaignControlStyle))
+            if (DrawButton(new Rect(controlLeft + 446f, 20f, 54f, 30f), "NEW", campaignControlStyle))
                 confirmNewCampaign = true;
 
             bool domesticScreen = screenRouter == null || screenRouter.IsDomestic;
