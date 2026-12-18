@@ -73,7 +73,7 @@ namespace Eldoria.Editor
             {
                 actorFactionId = "PLAYER",
                 type = PrototypeCampaignCommandType.Recruit,
-                unitType = "spearman"
+                unitType = "spearmen"
             };
             bool recruited = PrototypeCampaignCommandExecutor.TryExecute(
                 recruit, treasury, playerForce, territory, territory.turn,
