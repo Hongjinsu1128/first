@@ -1,3 +1,11 @@
+## 2026-12-18 — Introduce shared campaign session boundary
+
+- Added `PrototypeGameSession` as the shared runtime entry point for campaign screens. It exposes the current world bootstrap, screen router, player army reference, campaign-running state, and current campaign turn.
+- Moved selected-tile coordinates and summary into a session-owned `PrototypeCampaignSelectionState`. Existing bootstrap APIs continue to read/write through compatibility properties, preserving current callers and avoiding save-schema changes.
+- Domestic HUD and world-map army controls now resolve screen navigation through the shared session. The session is created before campaign generation and save restoration.
+- This is a staged ownership migration: existing world, hierarchy, AI, war, diplomacy, army simulation authorities remain in their current rule-owning components. No AI policy, combat, diplomacy, save format, or campaign tick rules changed.
+- Extended screen routing validation for shared selection persistence and common router identity. Unity compilation and Editor validation have not yet been run; run All Campaign Check in Unity 6000.6.12f1.
+
 ## 2026-12-18 — Split domestic and world-map presentation
 
 - Added a runtime screen router with Domestic as the default screen and an explicit World Map destination. The shared top bar keeps save/load, campaign speed, pause, diagnostics, chronicle, and new-campaign controls available while switching screens.
