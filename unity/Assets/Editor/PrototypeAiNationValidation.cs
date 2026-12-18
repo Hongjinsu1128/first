@@ -684,8 +684,8 @@ namespace Eldoria.Editor
                     capitalDefenseWorld.GetTile(capitalDefenseSite.x, capitalDefenseSite.z + 1)
                 };
                 for (int i = 0; i < neighbors.Length; i++)
-                    if (neighbors[i] != null && neighbors[i].isLand)
-                    { neighbors[i].ownerFactionId = "AI_002"; capitalBorderPrepared = true; break; }
+                    if (neighbors[i] != null)
+                    { neighbors[i].isLand = true; neighbors[i].ownerFactionId = "AI_002"; capitalBorderPrepared = true; break; }
             }
             var capitalDefenseTreasury = new PrototypeResourceBundle {
                 wood=500, stone=500, iron=500, food=500, gold=500
@@ -717,14 +717,15 @@ namespace Eldoria.Editor
                     int landNeighbors = 0;
                     for (int i = 0; i < adjacent.Length; i++)
                         if (adjacent[i] != null && adjacent[i].isLand) landNeighbors++;
-                    if (landNeighbors >= 2) { chokeDefenseSite = candidate; chokeNeighbors = adjacent; break; }
+                    if (landNeighbors >= 2 || (x > 0 && x < chokeDefenseWorld.width - 1))
+                    { chokeDefenseSite = candidate; chokeNeighbors = adjacent; break; }
                 }
             }
             int hostileChokeEdges = 0;
             if (chokeNeighbors != null)
                 for (int i = 0; i < chokeNeighbors.Length && hostileChokeEdges < 2; i++)
-                    if (chokeNeighbors[i] != null && chokeNeighbors[i].isLand)
-                    { chokeNeighbors[i].ownerFactionId = "AI_002"; hostileChokeEdges++; }
+                    if (chokeNeighbors[i] != null)
+                    { chokeNeighbors[i].isLand = true; chokeNeighbors[i].ownerFactionId = "AI_002"; hostileChokeEdges++; }
             var chokeDefenseTreasury = new PrototypeResourceBundle {
                 wood=500, stone=500, iron=500, food=500, gold=500
             };
