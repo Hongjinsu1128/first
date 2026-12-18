@@ -199,9 +199,22 @@ namespace Eldoria
                 bool currentlyAtWar = warSystem != null && warSystem.IsFactionAtWar(n.factionId);
                 bool recentlyConcludedWar = !currentlyAtWar &&
                     HasRecentWarConclusion(n.factionId, diplomacySystem, currentTurn);
-                if ((currentlyAtWar || recentlyConcludedWar) && n.food >= 100 &&
+                if (currentlyAtWar && n.food >= 100 &&
                     n.MilitaryStrength < wartimeRecoveryTarget)
                     n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
+                else if (recentlyConcludedWar)
+                {
+                    // Post-war recovery is staged: stabilize food first, rebuild the
+                    // mobile force when its upkeep is sustainable, then restore depleted
+                    // economic reserves before returning to ordinary expansion/prestige.
+                    if (n.food < 100 || n.foodShortageHours > 0)
+                        n.currentGoal = PrototypeAiStrategicGoal.SecureFood;
+                    else if (n.MilitaryStrength < wartimeRecoveryTarget)
+                        n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
+                    else if (n.food < 220 || n.wood < 150 || n.stone < 120 ||
+                        n.iron < 90 || n.gold < 150)
+                        n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
+                }
                 string decision;
                 bool territoryClaimed = false;
                 int claimedX = -1, claimedZ = -1;
