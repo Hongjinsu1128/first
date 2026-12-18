@@ -101,14 +101,14 @@ namespace Eldoria.Editor
             {
                 new PrototypeVassalDispatchRecord { factionId="AI_003", rams=1, catapults=3 }
             };
-            Check(PrototypeCampaignArmySystem.GetSiegeWallDamage(null,
+            Check(PrototypeCampaignArmySystem.GetSiegeWallDamage(0, 0,
                 supportingSiegeDispatches, 0f) == 3 &&
-                PrototypeCampaignArmySystem.GetSiegeBuildingDamage(null,
+                PrototypeCampaignArmySystem.GetSiegeBuildingDamage(0,
                     supportingSiegeDispatches, 0f) == 1,
                 "Surviving vassal rams and catapults contribute to wall and building siege damage");
-            Check(PrototypeCampaignArmySystem.GetSiegeWallDamage(null,
+            Check(PrototypeCampaignArmySystem.GetSiegeWallDamage(0, 0,
                 supportingSiegeDispatches, 1f) == 0 &&
-                PrototypeCampaignArmySystem.GetSiegeBuildingDamage(null,
+                PrototypeCampaignArmySystem.GetSiegeBuildingDamage(0,
                     supportingSiegeDispatches, 1f) == 0,
                 "Destroyed vassal siege engines contribute no post-battle siege damage");
             Check(PrototypeCampaignArmySystem.GetSiegeWallDamage(1, 1,
