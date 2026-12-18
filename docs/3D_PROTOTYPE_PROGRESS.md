@@ -2103,3 +2103,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added deterministic editor coverage for a reachable frontier with a large field army and a food reserve that is sufficient for the current hour but insufficient for the next upkeep plus claim payment.
 - The player claim command, canonical claim price, field/garrison upkeep coefficients, territory ownership, war, diplomacy, vassalage, and save data are unchanged.
 - Static source inspection only. Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — AI upkeep reserve validation corrections
+
+- Fixed a real AI recovery-path gap: the emergency spear-company fallback previously bypassed the shared AI affordability check and could spend food reserved for the next hourly field-army upkeep. It now uses the same tunable recruitment terms and upkeep-reserve guard as every other AI recruitment path.
+- Strengthened the recruitment regression fixture so it actually enters the army-recovery goal with enough food to avoid the food-crisis goal, but not enough to pay for recruitment and preserve the next upkeep cycle. The assertion now verifies the original 80 spearmen remain unchanged.
+- Increased the frontier-reserve fixture's starting food while retaining a reserve deficit after current-hour upkeep, so it independently checks the next-hour reserve guard rather than failing because current upkeep exhausts the treasury.
+- Made the closed-frontier scenario use AI_003, whose deterministic expansion doctrine keeps the test focused on the no-frontier settlement-development path; the result is located by faction ID rather than assuming result-list position.
+- Static source checks only. Unity compilation and the full All Campaign Check must be rerun in Unity 6000.6.12f1.
