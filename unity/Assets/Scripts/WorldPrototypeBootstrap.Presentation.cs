@@ -1019,6 +1019,14 @@ namespace Eldoria.WorldPrototype
             return tile == null ? string.Empty : tile.ownerFactionId ?? string.Empty;
         }
 
+        public bool TryGetSelectedTerritoryCoordinates(out int x, out int z)
+        {
+            x = selectedTerritoryX;
+            z = selectedTerritoryZ;
+            return territoryWorld != null && x >= 0 && z >= 0 &&
+                territoryWorld.GetTile(x, z) != null;
+        }
+
         private void UpdateSelectedTerritoryOutline()
         {
             if (generatedRoot == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0) return;
