@@ -65,7 +65,8 @@ namespace Eldoria.WorldPrototype
                     {
                         if (result.overlordId == "PLAYER") AddPlayerResources(result.tribute);
                         else aiNationSimulation.AddResources(result.overlordId, result.tribute);
-                        RecordCampaignEvent(result.factionId + " paid tribute to " + result.overlordId + ".");
+                        RecordCampaignEvent(FormatVassalChronicleEntry(result.factionId, result.overlordId,
+                            result.tribute, result.vassalPreviousDiscontent, result.vassalDiscontent));
                     }
                     if (result.rebelled && warSystem != null)
                     {
