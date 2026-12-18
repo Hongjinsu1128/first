@@ -2583,3 +2583,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - A shared strategic-defense score now guides both garrison placement and permanent fortification: capitals gain a protection-gap bonus, border settlements facing multiple hostile realms gain priority, and narrow approaches with multiple hostile edges but few friendly approaches receive a chokepoint bonus. Existing fortification and garrison strength reduce repeated investment priority, allowing the AI to spread protection over time rather than endlessly reinforcing one location. Defense-site selection still requires an actually hostile-adjacent settlement.
 - Added Editor regression coverage for shared wall-upgrade execution, exact treasury deductions, rejection of unthreatened spending, exposed-capital prioritization, and narrow multi-edge chokepoint selection. No war/diplomacy rules or save fields changed.
 - Static source checks only; Unity compilation, AI Nation Administration Checks, Territory Expansion Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Route player campaign commands through GameSession treasury transactions
+
+- Added a GameSession command boundary that snapshots the five session-owned resource stocks, delegates eligibility and mutation to the existing canonical PrototypeCampaignCommandExecutor, and commits the resulting treasury only after successful execution.
+- Routed player frontier claims, facility construction orders, and recruitment through this session boundary. Failed commands leave the live resource stocks untouched; successful commands preserve the existing canonical costs and force/territory mutations.
+- AI execution remains on the same shared command executor and is not redirected through the player session. No command rules, balance values, campaign tick ordering, or save fields changed.
+- Static source inspection only. Unity compilation, player command interaction checks, AI parity checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
