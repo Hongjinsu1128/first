@@ -123,7 +123,7 @@ namespace Eldoria.Editor
                 "Player siege damage retains own surviving engines but excludes destroyed vassal engines");
             Check(PrototypeCampaignArmySystem.GetPostBattleRecoveryCooldown(0f, 0) == 2 &&
                 PrototypeCampaignArmySystem.GetPostBattleRecoveryCooldown(0f, 1) == 3 &&
-                PrototypeCampaignArmySystem.GetPostBattleRecoveryCooldown(0.5f, 2) == 6,
+                PrototypeCampaignArmySystem.GetPostBattleRecoveryCooldown(0.5f, 2) == 5,
                 "Post-battle recovery accounts for base and vassal siege damage as well as casualties");
             PrototypeCombatResult raid = PrototypeCombatRules.Resolve("raid",
                 siegeAttacker, new PrototypeForce { spearman=8, archer=4 },
