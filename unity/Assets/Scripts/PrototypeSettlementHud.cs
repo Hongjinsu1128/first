@@ -102,7 +102,7 @@ namespace Eldoria.WorldPrototype
             float scale = Mathf.Clamp(Screen.width / 1500f, 0.72f, 1.15f);
             float width = Screen.width / scale;
             float height = Screen.height / scale;
-            float panelHeight = 356f;
+            float panelHeight = 374f;
             float panelWidth = Mathf.Min(1040f, width - 32f);
             Rect panel = new Rect(16f, height - panelHeight - 16f, panelWidth, panelHeight);
             Rect resourceBar = new Rect(12f, 12f, width - 24f, 48f);
@@ -175,14 +175,14 @@ namespace Eldoria.WorldPrototype
 
             GUI.Label(new Rect(left + 14, top + 8, panelWidth - 28, 24),
                 "SETTLEMENT MANAGEMENT", titleStyle);
-            GUI.Label(new Rect(left + 14, top + 34, panelWidth - 28, 42),
+            GUI.Label(new Rect(left + 14, top + 34, panelWidth - 28, 60),
                 world.GetSelectedTerritorySummary(), bodyStyle);
 
             string owner = world.GetSelectedTerritoryFactionId();
             bool playerSettlement = owner == "PLAYER";
             float gap = 7f;
             float buttonWidth = (panelWidth - 28f - gap * 5f) / 6f;
-            float buttonTop = top + 82f;
+            float buttonTop = top + 100f;
             for (int i = 0; i < FacilityNames.Length; i++)
             {
                 int level = world.GetSelectedFacilityLevel(i);
