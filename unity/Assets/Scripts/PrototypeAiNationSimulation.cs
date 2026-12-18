@@ -980,12 +980,12 @@ namespace Eldoria
                         {
                             switch (economicFacility)
                             {
-                                case 0: return "Expanded farmland to cover the realm's food and army-upkeep demand.";
-                                case 1: return "Expanded timber production to support regional construction.";
-                                case 2: return "Expanded quarry output to strengthen stone reserves.";
-                                case 3: return "Expanded mining output to support iron-dependent industry.";
-                                case 4: return "Expanded market output to strengthen treasury income.";
-                                case 5: return "Expanded pasture output to reinforce food security.";
+                                case 0: return "Expanded farmland at " + economicSite.settlementId + " to cover food and army-upkeep demand.";
+                                case 1: return "Expanded timber production at " + economicSite.settlementId + " to support regional construction.";
+                                case 2: return "Expanded quarry output at " + economicSite.settlementId + " to strengthen stone reserves.";
+                                case 3: return "Expanded mining output at " + economicSite.settlementId + " to support iron-dependent industry.";
+                                case 4: return "Expanded market output at " + economicSite.settlementId + " to strengthen treasury income.";
+                                case 5: return "Expanded pasture output at " + economicSite.settlementId + " to reinforce food security.";
                             }
                         }
                         return "Reviewed regional production and reserves; no affordable, suitable facility investment is available.";
