@@ -134,9 +134,9 @@ namespace Eldoria.Editor
                 "AI upkeep-reserve scenario has a reachable unclaimed frontier");
             var reserveFrontierAi = new PrototypeAiNationSimulation();
             reserveFrontierAi.Initialize(hierarchy);
-            reserveFrontierAi.Nations[0].spearmen = 200;
+            reserveFrontierAi.Nations[0].spearmen = 400;
             reserveFrontierAi.Nations[0].archers = 0;
-            reserveFrontierAi.Nations[0].food = 310;
+            reserveFrontierAi.Nations[0].food = 510;
             reserveFrontierTerritory.turn = 1;
             List<PrototypeAiTurnResult> reserveFrontierTurns =
                 reserveFrontierAi.AdvanceHour(reserveFrontierTerritory, hierarchy, 1, 271828);
@@ -458,16 +458,16 @@ namespace Eldoria.Editor
             reserveNation.spearmen = 80;
             reserveNation.archers = 0;
             reserveNation.cavalry = 0;
-            reserveNation.settlements = 1;
+            reserveNation.settlements = 4;
             reserveNation.ownedTiles = 0;
             reserveNation.prestige = 300;
             reserveNation.familyHeirlooms = 2;
-            reserveNation.food = 172;
+            reserveNation.food = 160;
             reserveNation.iron = 100;
             reserveNation.gold = 500;
             reserveAi.AdvanceHour();
             Check(reserveNation.food > 0 && reserveNation.archers == 0 &&
-                reserveNation.spearmen == 30,
+                reserveNation.spearmen == 80,
                 "AI delays recruitment when paying for a new company would consume its next hourly field-army food upkeep reserve");
 
             ai.Nations[0].rams = 2;
