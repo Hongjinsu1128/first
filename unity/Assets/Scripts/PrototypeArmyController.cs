@@ -872,7 +872,11 @@ namespace Eldoria.WorldPrototype
                 }
             }
 
-            worldBootstrap.SelectCampaignTile(transform.position);
+            Vector3 resultSelectionPosition = captureSucceeded
+                ? new Vector3((tileX + 0.5f) * worldBootstrap.cellSize,
+                    transform.position.y, (tileZ + 0.5f) * worldBootstrap.cellSize)
+                : transform.position;
+            worldBootstrap.SelectCampaignTile(resultSelectionPosition);
             int garrisonSurvivors = tile.garrisonSpearmen + tile.garrisonArchers;
             int garrisonCasualties = Mathf.Max(0, garrisonBefore - garrisonSurvivors);
             string summary = selectedCommand.ToUpperInvariant() + " vs " + targetFaction +
