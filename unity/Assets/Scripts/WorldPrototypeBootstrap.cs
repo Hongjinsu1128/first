@@ -51,9 +51,30 @@ namespace Eldoria.WorldPrototype
         private Transform generatedRoot;
         private GameObject territoryBorderObject;
         private GameObject selectedTerritoryOutline;
-        private int selectedTerritoryX = -1;
-        private int selectedTerritoryZ = -1;
-        private string selectedTerritorySummary = "Click any land tile to inspect its realm and holdings.";
+        private PrototypeGameSession gameSession;
+        private int fallbackSelectedTerritoryX = -1;
+        private int fallbackSelectedTerritoryZ = -1;
+        private string fallbackSelectedTerritorySummary = "Click any land tile to inspect its realm and holdings.";
+        private int selectedTerritoryX
+        {
+            get { return gameSession != null ? gameSession.Selection.TileX : fallbackSelectedTerritoryX; }
+            set { if (gameSession != null) gameSession.Selection.SelectTile(value, selectedTerritoryZ, selectedTerritorySummary); else fallbackSelectedTerritoryX = value; }
+        }
+        private int selectedTerritoryZ
+        {
+            get { return gameSession != null ? gameSession.Selection.TileZ : fallbackSelectedTerritoryZ; }
+            set { if (gameSession != null) gameSession.Selection.SelectTile(selectedTerritoryX, value, selectedTerritorySummary); else fallbackSelectedTerritoryZ = value; }
+        }
+        private string selectedTerritorySummary
+        {
+            get { return gameSession != null ? gameSession.Selection.Summary : fallbackSelectedTerritorySummary; }
+            set
+            {
+                if (gameSession != null && selectedTerritoryX >= 0 && selectedTerritoryZ >= 0)
+                    gameSession.Selection.SelectTile(selectedTerritoryX, selectedTerritoryZ, value);
+                else fallbackSelectedTerritorySummary = value;
+            }
+        }
         // Legacy settlement/economy overlay remains a fixed 3x3 save schema; campaign territory is stored separately.
         private const int LegacyPrototypeRegionCount = 9;
         private readonly string[] prototypeRegionOwners = new string[LegacyPrototypeRegionCount];
@@ -89,10 +110,13 @@ namespace Eldoria.WorldPrototype
         private void Start()
         {
             ApplyCampaignBalanceSettings();
-            Generate();
-            LoadPrototypeWorld();
             if (GetComponent<PrototypeScreenRouter>() == null)
                 gameObject.AddComponent<PrototypeScreenRouter>();
+            gameSession = GetComponent<PrototypeGameSession>();
+            if (gameSession == null) gameSession = gameObject.AddComponent<PrototypeGameSession>();
+            gameSession.RefreshRuntimeReferences();
+            Generate();
+            LoadPrototypeWorld();
             if (GetComponent<PrototypeSettlementHud>() == null)
                 gameObject.AddComponent<PrototypeSettlementHud>();
         }
