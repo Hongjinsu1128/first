@@ -2707,3 +2707,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Player-initiated campaign encounters now resolve terrain from the target territory tile center through `GetCampaignTileCombatTerrain`, matching the Military panel's battle forecast. Previously, the live battle used the army's current world position, which could be a neighboring tile with a different terrain classification.
 - The completed encounter report now includes the resolved terrain, making the combat modifier context visible after the battle.
 - No combat coefficients, casualty rules, movement, war score, capture rules, resource costs, or save fields changed. Static source checks only; Unity compilation and an in-game forecast-versus-result comparison remain pending.
+
+
+## 2026-12-19 — Keep the captured frontier selected after a successful assault
+
+- After a successful player capture, the World Map now selects the exact tile that changed ownership instead of deriving the selection from the field army's current position. This keeps the newly captured holding's owner, settlement, garrison, walls, and loyalty visible immediately in the territory panel, including when an encounter began from a nearby garrison marker.
+- Failed captures and non-capture battles retain the existing army-position selection behavior. The field army is not teleported or repositioned; ownership, retreat, war score, and capture-recipient rules are unchanged.
+- Static source checks only; Unity compilation, post-capture map inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
