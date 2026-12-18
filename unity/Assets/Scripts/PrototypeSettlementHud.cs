@@ -189,15 +189,17 @@ namespace Eldoria.WorldPrototype
                     buttonWidth, 54f), label, buttonStyle))
                 {
                     bool upgraded = world.TryUpgradeSelectedSettlementFacility(i);
-                    feedback = upgraded ? FacilityNames[i] + " construction queued (24h)." :
+                    feedback = upgraded ? FacilityNames[i] + " construction queued (" + workHours + "h)." :
                         "Construction order failed: check resources, settlement ownership and queue capacity.";
                 }
                 GUI.enabled = true;
             }
 
+            int displayedConstructionHours = PrototypeCampaignFacilityRules.ConstructionWorkHours;
             string stateHint = !playerSettlement ? "Select a player-owned settlement to build." :
                 world.GetSelectedFacilityLevel(0) < 0 ? "This tile has no settlement." :
-                "Orders take 24 campaign hours; production starts after completion.";
+                "Orders take " + displayedConstructionHours +
+                " campaign hours; production starts after completion.";
             float defenseTop = buttonTop + 61f;
             int wallLevel = world.GetSelectedWallLevel();
             int worksLevel = world.GetSelectedDefensiveBuildingLevel();
@@ -205,11 +207,17 @@ namespace Eldoria.WorldPrototype
                 world.CanUpgradeSelectedDefense(true);
             bool canWorks = playerSettlement && worksLevel >= 0 && worksLevel < 10 &&
                 world.CanUpgradeSelectedDefense(false);
+            PrototypeResourceBundle wallCost;
+            PrototypeResourceBundle worksCost;
+            bool hasWallTerms = PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
+                true, wallLevel, out wallCost);
+            bool hasWorksTerms = PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
+                false, worksLevel, out worksCost);
             GUI.enabled = canWall;
             if (GUI.Button(new Rect(left + 14f, defenseTop, 220f, 48f),
                 "Fortify Walls  Lv." + Mathf.Max(0, wallLevel) + "\nW" +
-                (18 + Mathf.Max(0, wallLevel) * 12) + " S" + (22 + Mathf.Max(0, wallLevel) * 14) +
-                " I" + (2 + Mathf.Max(0, wallLevel) * 2) + " G" + (12 + Mathf.Max(0, wallLevel) * 10),
+                (hasWallTerms ? wallCost.wood : 0) + " S" + (hasWallTerms ? wallCost.stone : 0) +
+                " I" + (hasWallTerms ? wallCost.iron : 0) + " G" + (hasWallTerms ? wallCost.gold : 0),
                 buttonStyle))
             {
                 bool upgraded = world.TryUpgradeSelectedDefense(true);
@@ -218,8 +226,8 @@ namespace Eldoria.WorldPrototype
             GUI.enabled = canWorks;
             if (GUI.Button(new Rect(left + 242f, defenseTop, 220f, 48f),
                 "Defensive Works  Lv." + Mathf.Max(0, worksLevel) + "\nW" +
-                (24 + Mathf.Max(0, worksLevel) * 15) + " S" + (14 + Mathf.Max(0, worksLevel) * 10) +
-                " I" + (5 + Mathf.Max(0, worksLevel) * 4) + " G" + (12 + Mathf.Max(0, worksLevel) * 10),
+                (hasWorksTerms ? worksCost.wood : 0) + " S" + (hasWorksTerms ? worksCost.stone : 0) +
+                " I" + (hasWorksTerms ? worksCost.iron : 0) + " G" + (hasWorksTerms ? worksCost.gold : 0),
                 buttonStyle))
             {
                 bool upgraded = world.TryUpgradeSelectedDefense(false);
