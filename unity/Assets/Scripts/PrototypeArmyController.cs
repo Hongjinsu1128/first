@@ -704,8 +704,9 @@ namespace Eldoria.WorldPrototype
                 enemyFieldArmy.spearman + enemyFieldArmy.archer +
                 enemyFieldArmy.cavalry * 2 + enemyFieldArmy.ram * 2 +
                 enemyFieldArmy.catapult * 3;
-            int garrisonStrength = Mathf.Max(0, tile.garrisonSpearmen) +
-                Mathf.Max(0, tile.garrisonArchers);
+            int garrisonSpearmen = Mathf.Max(0, tile.garrisonSpearmen);
+            int garrisonArchers = Mathf.Max(0, tile.garrisonArchers);
+            int garrisonStrength = garrisonSpearmen + garrisonArchers;
             int friendlyStrength = GetStrategicMilitaryStrength();
             int enemyStrength = enemyFieldStrength + garrisonStrength;
             int siegeEngines = Mathf.Max(0, playerForce.ram) +
@@ -716,14 +717,38 @@ namespace Eldoria.WorldPrototype
             string siegeReadiness = tile.wallLevel >= 4 && siegeEngines == 0
                 ? "HEAVY WALLS: NO SIEGE ENGINES"
                 : "SIEGE ENGINES " + siegeEngines;
+
+            PrototypeForce defenderForce = new PrototypeForce
+            {
+                spearman = garrisonSpearmen + (enemyFieldArmy == null ? 0 : Mathf.Max(0, enemyFieldArmy.spearman)),
+                archer = garrisonArchers + (enemyFieldArmy == null ? 0 : Mathf.Max(0, enemyFieldArmy.archer)),
+                cavalry = enemyFieldArmy == null ? 0 : Mathf.Max(0, enemyFieldArmy.cavalry),
+                ram = enemyFieldArmy == null ? 0 : Mathf.Max(0, enemyFieldArmy.ram),
+                catapult = enemyFieldArmy == null ? 0 : Mathf.Max(0, enemyFieldArmy.catapult)
+            };
+            string combatOrder = selectedCommand == "vassal_strike" ? "assault" : selectedCommand;
+            string terrain = worldBootstrap.GetCampaignTileCombatTerrain(tileX, tileZ);
+            PrototypeCombatResult forecast = PrototypeCombatRules.Resolve(
+                combatOrder, playerForce, defenderForce, tile.wallLevel,
+                tile.buildingLevel, tile.loyalty, terrain, garrisonStrength > 0);
+            string captureForecast = forecast.captured
+                ? "CAPTURE CONDITIONS MET"
+                : combatOrder == "assault" ? "CAPTURE NOT CONFIRMED" : "NO CAPTURE ATTEMPT";
             return "BATTLE PLAN vs " + targetFaction + " [" + (tileX + 1) + "," +
                 (tileZ + 1) + "] | OUR POWER " + friendlyStrength +
-                " vs DEFENSE " + enemyStrength + " (FIELD " + enemyFieldStrength +
-                " / GARRISON " + garrisonStrength + ") | WALL " +
-                Mathf.Max(0, tile.wallLevel) + " / WORKS " +
+                " vs LOCAL DEFENSE " + enemyStrength + " (FIELD " + enemyFieldStrength +
+                " / GARRISON " + garrisonStrength + ") | TERRAIN " + terrain.ToUpperInvariant() +
+                " | WALL " + Mathf.Max(0, tile.wallLevel) + " / WORKS " +
                 Mathf.Max(0, tile.buildingLevel) + " / LOYALTY " +
                 Mathf.Clamp(tile.loyalty, 0, 100) + " | " + siegeReadiness +
-                " | " + readiness + " | ORDER " + selectedCommand.ToUpperInvariant();
+                " | EST. LOSSES US " + Mathf.RoundToInt(forecast.attackerLoss * 100f) +
+                "% / THEM " + Mathf.RoundToInt(forecast.defenderLoss * 100f) +
+                "% | WALL DAMAGE " + forecast.wallReduction +
+                " / BUILDING DAMAGE " + forecast.buildingDamage +
+                " / LOYALTY " + forecast.loyaltyDelta +
+                " | " + captureForecast + " | " + readiness +
+                " | ORDER " + selectedCommand.ToUpperInvariant() +
+                " | LOCAL FORCE ESTIMATE: VASSAL LEVIES EXCLUDED";
         }
 
         private void ResolveCampaignTileEncounter(int tileX, int tileZ)
