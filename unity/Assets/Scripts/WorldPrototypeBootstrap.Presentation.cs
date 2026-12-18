@@ -1360,40 +1360,55 @@ namespace Eldoria.WorldPrototype
         {
             if (a == null || b == null || a.ownerFactionId == b.ownerFactionId) return;
             if (string.IsNullOrEmpty(a.ownerFactionId) && string.IsNullOrEmpty(b.ownerFactionId)) return;
+            bool aPlayerRealm = IsPlayerRealmFaction(a.ownerFactionId);
+            bool bPlayerRealm = IsPlayerRealmFaction(b.ownerFactionId);
+            // Vassal holdings are part of the player's political realm. Do not draw
+            // distracting internal borders; make the realm's external frontier unmistakable.
+            if (aPlayerRealm && bPlayerRealm) return;
+            bool playerRealmFrontier = aPlayerRealm != bPlayerRealm;
             string first = string.CompareOrdinal(a.ownerFactionId, b.ownerFactionId) <= 0
                 ? a.ownerFactionId : b.ownerFactionId;
             string second = first == a.ownerFactionId ? b.ownerFactionId : a.ownerFactionId;
-            string key = (string.IsNullOrEmpty(first) ? "NEUTRAL" : first) + "__" +
+            string key = playerRealmFrontier ? "PLAYER_REALM_FRONTIER" :
+                (string.IsNullOrEmpty(first) ? "NEUTRAL" : first) + "__" +
                 (string.IsNullOrEmpty(second) ? "NEUTRAL" : second);
+            float visibleHalfWidth = playerRealmFrontier
+                ? Mathf.Max(halfWidth, Mathf.Clamp(cellSize * 0.095f, 0.12f, 0.22f))
+                : halfWidth;
             List<Vector3> v;
             if (!vertices.TryGetValue(key, out v))
             {
                 v = new List<Vector3>();
                 vertices.Add(key, v);
                 triangles.Add(key, new List<int>());
-                Color ca = string.IsNullOrEmpty(a.ownerFactionId) ? new Color(0.52f,0.59f,0.61f) :
-                    GetCampaignFactionColor(a.ownerFactionId);
-                Color cb = string.IsNullOrEmpty(b.ownerFactionId) ? new Color(0.52f,0.59f,0.61f) :
-                    GetCampaignFactionColor(b.ownerFactionId);
-                colors.Add(key, Color.Lerp(ca, cb, 0.5f) * 1.12f);
+                if (playerRealmFrontier)
+                    colors.Add(key, new Color(1f, 0.72f, 0.20f));
+                else
+                {
+                    Color ca = string.IsNullOrEmpty(a.ownerFactionId) ? new Color(0.52f,0.59f,0.61f) :
+                        GetCampaignFactionColor(a.ownerFactionId);
+                    Color cb = string.IsNullOrEmpty(b.ownerFactionId) ? new Color(0.52f,0.59f,0.61f) :
+                        GetCampaignFactionColor(b.ownerFactionId);
+                    colors.Add(key, Color.Lerp(ca, cb, 0.5f) * 1.12f);
+                }
             }
             if (vertical)
             {
                 float bx = (x + 1) * cellSize;
                 AddTerritoryBorderQuad(v, triangles[key],
-                    new Vector2(bx-halfWidth, z*cellSize),
-                    new Vector2(bx+halfWidth, z*cellSize),
-                    new Vector2(bx-halfWidth, (z+1)*cellSize),
-                    new Vector2(bx+halfWidth, (z+1)*cellSize));
+                    new Vector2(bx-visibleHalfWidth, z*cellSize),
+                    new Vector2(bx+visibleHalfWidth, z*cellSize),
+                    new Vector2(bx-visibleHalfWidth, (z+1)*cellSize),
+                    new Vector2(bx+visibleHalfWidth, (z+1)*cellSize));
             }
             else
             {
                 float bz = (z + 1) * cellSize;
                 AddTerritoryBorderQuad(v, triangles[key],
-                    new Vector2(x*cellSize, bz-halfWidth),
-                    new Vector2(x*cellSize, bz+halfWidth),
-                    new Vector2((x+1)*cellSize, bz-halfWidth),
-                    new Vector2((x+1)*cellSize, bz+halfWidth));
+                    new Vector2(x*cellSize, bz-visibleHalfWidth),
+                    new Vector2(x*cellSize, bz+visibleHalfWidth),
+                    new Vector2((x+1)*cellSize, bz-visibleHalfWidth),
+                    new Vector2((x+1)*cellSize, bz+visibleHalfWidth));
             }
         }
 
