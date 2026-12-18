@@ -2755,5 +2755,6 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - AI peacetime stability now protects timber, stone, iron, and gold reserves as well as food. When a material reserve is below its strategic floor and hourly output cannot recover it, the existing economy planner takes priority over optional growth; construction and recruitment prices remain sourced from the canonical rules.
 - AI frontier cooldowns are now granted only after a successful shared-rules claim. A rejected or unsuccessful expansion attempt no longer consumes the next expansion window.
 - Endgame validation now serializes and restores both victory and defeat outcomes, verifies their end-turn/evaluation metadata, and confirms later campaign ticks cannot overwrite an already terminal result.
+- The realm command HUD now exposes both ordinary peace and the existing decisive-score border-transfer peace action while a player war is active; both paths still use the canonical war and diplomacy transitions.
 - Existing war rules remain authoritative: AI-vs-AI decisive settlements, exhaustion white peace, player-negotiated peace, eliminated-signatory cleanup, and postwar AI recovery are covered by the existing war/diplomacy validations.
 - Unity compilation and the full Editor validation suite still require execution in the Unity project; no Unity pass is claimed here.
