@@ -848,30 +848,30 @@ namespace Eldoria.WorldPrototype
             string owner = string.IsNullOrEmpty(tile.ownerFactionId) ? "Unclaimed" : tile.ownerFactionId;
             PrototypeFaction faction = factionHierarchy == null || string.IsNullOrEmpty(tile.ownerFactionId)
                 ? null : factionHierarchy.Find(tile.ownerFactionId);
-            string rank = faction == null ? string.Empty : "  /  " + faction.rank;
-            string settlement = string.IsNullOrEmpty(tile.settlementId) ? "Open land" : tile.settlementId;
-            string terrain = tile.terrainClass == 3 ? "Snow / Alpine" :
-                tile.terrainClass == 2 ? "Highland" : tile.terrainClass == 1 ? "Forest" : "Lowland";
-            string specialization = tile.settlementSpecialization == 0 ? "Agriculture" :
-                tile.settlementSpecialization == 1 ? "Forestry" :
-                tile.settlementSpecialization == 2 ? "Mining" :
-                tile.settlementSpecialization == 3 ? "Trade" :
-                tile.settlementSpecialization == 4 ? "Pastoral" : "Unassigned";
+            string rank = faction == null ? string.Empty : " · " + faction.rank;
+            string settlement = string.IsNullOrEmpty(tile.settlementId) ? "미개발 영토" : tile.settlementId;
+            string terrain = tile.terrainClass == 3 ? "설원 / 고산" :
+                tile.terrainClass == 2 ? "고지대" : tile.terrainClass == 1 ? "숲" : "평야";
+            string specialization = tile.settlementSpecialization == 0 ? "농업" :
+                tile.settlementSpecialization == 1 ? "임업" :
+                tile.settlementSpecialization == 2 ? "광업" :
+                tile.settlementSpecialization == 3 ? "교역" :
+                tile.settlementSpecialization == 4 ? "목축업" : "미지정";
             string settlementDetails = string.IsNullOrEmpty(tile.settlementId) ? string.Empty :
-                "  /  Settlement tier " + tile.settlementTier + "  /  Population " + tile.settlementPopulation +
-                "  /  " + specialization + "  /  Development " + tile.settlementDevelopmentLevel +
-                "  /  Prosperity " + tile.settlementProsperity +
-                "\nECONOMY FACILITIES (level): Farm " + tile.farmLevel +
-                "  |  Lumberyard " + tile.lumberyardLevel + "  |  Quarry " + tile.quarryLevel +
-                "\nMine " + tile.mineLevel + "  |  Market " + tile.marketLevel +
-                "  |  Pasture " + tile.pastureLevel;
-            string relic = !string.IsNullOrEmpty(tile.imperialHeirloomId) ? "  /  Imperial relic" :
-                !string.IsNullOrEmpty(tile.familyHeirloomId) ? "  /  Family relic" : string.Empty;
-            selectedTerritorySummary = "TILE " + (x + 1) + "," + (z + 1) +
-                "  /  " + terrain + "  /  " + owner + rank + "\n" +
-                settlement + settlementDetails + relic + "  /  Garrison S" + tile.garrisonSpearmen +
-                " A" + tile.garrisonArchers + "  /  Walls " + tile.wallLevel +
-                "  /  Defensive works " + tile.buildingLevel + "  /  Loyalty " + tile.loyalty + "  /  Claimed turn " + tile.claimedTurn;
+                "  ·  정착지 등급 " + tile.settlementTier + "  ·  인구 " + tile.settlementPopulation +
+                "  ·  특화 " + specialization + "  ·  개발도 " + tile.settlementDevelopmentLevel +
+                "  ·  번영도 " + tile.settlementProsperity +
+                "\n경제 시설 레벨 — 농장 " + tile.farmLevel +
+                "  ·  벌목장 " + tile.lumberyardLevel + "  ·  채석장 " + tile.quarryLevel +
+                "\n광산 " + tile.mineLevel + "  ·  시장 " + tile.marketLevel +
+                "  ·  목장 " + tile.pastureLevel;
+            string relic = !string.IsNullOrEmpty(tile.imperialHeirloomId) ? "  ·  제국 유물" :
+                !string.IsNullOrEmpty(tile.familyHeirloomId) ? "  ·  가문 유물" : string.Empty;
+            selectedTerritorySummary = "영토 " + (x + 1) + "," + (z + 1) +
+                "  ·  " + terrain + "  ·  " + owner + rank + "\n" +
+                settlement + settlementDetails + relic + "  ·  주둔군 창병 " + tile.garrisonSpearmen +
+                " 궁병 " + tile.garrisonArchers + "  ·  성벽 " + tile.wallLevel +
+                "  ·  방어 시설 " + tile.buildingLevel + "  ·  충성도 " + tile.loyalty + "  ·  점령 턴 " + tile.claimedTurn;
             UpdateSelectedTerritoryOutline();
         }
 
@@ -988,37 +988,37 @@ namespace Eldoria.WorldPrototype
         public string GetSelectedConstructionQueueSummary()
         {
             if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0)
-                return "CONSTRUCTION QUEUE  |  Select a settlement.";
+                return "건설 대기열  ·  정착지를 선택하세요.";
             PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
             if (tile == null || tile.ownerFactionId != "PLAYER" || string.IsNullOrEmpty(tile.settlementId))
-                return "CONSTRUCTION QUEUE  |  Available at player-owned settlements.";
+                return "건설 대기열  ·  우리 왕국 소유 정착지에서 이용할 수 있습니다.";
             int queueCount = territoryWorld.GetSettlementConstructionQueueCount(
                 "PLAYER", selectedTerritoryX, selectedTerritoryZ);
             int totalHours = territoryWorld.GetSettlementConstructionWorkHoursRemaining(
                 "PLAYER", selectedTerritoryX, selectedTerritoryZ);
             if (queueCount == 0 || tile.constructionQueue == null)
-                return "CONSTRUCTION QUEUE  |  No active orders.";
+                return "건설 대기열  ·  진행 중인 명령이 없습니다.";
 
-            string summary = "CONSTRUCTION QUEUE  |  " + queueCount + " order(s), " +
-                totalHours + "h remaining";
+            string summary = "건설 대기열  ·  " + queueCount + "건, " +
+                totalHours + "시간 남음";
             int displayed = 0;
             for (int i = 0; i < tile.constructionQueue.Count && displayed < 3; i++)
             {
                 PrototypeSettlementConstructionOrder order = tile.constructionQueue[i];
                 if (order == null) continue;
-                string facilityName = order.facilityType == 0 ? "Farm" :
-                    order.facilityType == 1 ? "Lumberyard" :
-                    order.facilityType == 2 ? "Quarry" :
-                    order.facilityType == 3 ? "Mine" :
-                    order.facilityType == 4 ? "Market" :
-                    order.facilityType == 5 ? "Pasture" : "Unknown facility";
-                summary += "\n" + (displayed == 0 ? "In progress: " : "Next: ") +
-                    facilityName + " Lv." + order.targetLevel + " — " +
-                    System.Math.Max(0, order.remainingWorkHours) + "h";
+                string facilityName = order.facilityType == 0 ? "농장" :
+                    order.facilityType == 1 ? "벌목장" :
+                    order.facilityType == 2 ? "채석장" :
+                    order.facilityType == 3 ? "광산" :
+                    order.facilityType == 4 ? "시장" :
+                    order.facilityType == 5 ? "목장" : "알 수 없는 건물";
+                summary += "\n" + (displayed == 0 ? "진행 중: " : "다음: ") +
+                    facilityName + " 레벨 " + order.targetLevel + " — " +
+                    System.Math.Max(0, order.remainingWorkHours) + "시간";
                 displayed++;
             }
             if (queueCount > displayed)
-                summary += "\n… " + (queueCount - displayed) + " more order(s)";
+                summary += "\n… 외 " + (queueCount - displayed) + "건 추가";
             return summary;
         }
 
