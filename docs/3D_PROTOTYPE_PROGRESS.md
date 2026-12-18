@@ -2304,3 +2304,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Replaced compressed facility abbreviations (F/L/Q/M) in the selected-settlement summary with explicit names and level labels: Farm, Lumberyard, Quarry, Mine, Market, Pasture.
 - Expanded the summary area and settlement panel height to fit the additional readable lines without moving the existing facility, defense, garrison, and construction queue controls out of the panel.
 - Preserved facility values, resource costs, construction timing, queue behavior, and save data. Static source checks only; Unity compilation, visual layout review at supported resolutions, and All Campaign Check remain pending.
+
+
+## 2026-12-18 — Open new campaigns on the player's capital
+
+- New campaign generation now automatically selects the player's capital settlement after the territory, settlement, army, and economy systems are initialized. The settlement management panel therefore opens with the player's own site selected, its facility levels and garrison visible, and the gold tile outline already placed.
+- If a migrated or reconstructed map has no tile named `CAPITAL_PLAYER`, selection falls back deterministically to the first valid player-owned settlement. If no player settlement exists, generation safely leaves the current selection unchanged.
+- This is a presentation/usability improvement only: it does not change starting resources, ownership, economy, AI, army orders, or save schema. Static source review only; Unity compilation, new-campaign visual inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
