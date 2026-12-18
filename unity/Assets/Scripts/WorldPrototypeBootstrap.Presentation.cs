@@ -1341,8 +1341,11 @@ namespace Eldoria.WorldPrototype
             if (campaignSettlementDetailRoots.Count == 0) return;
             Camera viewCamera = Camera.main;
             if (viewCamera == null) return;
+            // Keep the campaign map readable at strategic zoom. Dense district,
+            // facility, housing and fortification props appear only when the camera
+            // is deliberately brought close to inspect a settlement.
             // Separate enter/exit thresholds prevent rapid toggling at the LOD boundary.
-            float threshold = settlementDetailsVisible ? 1.12f : 0.88f;
+            float threshold = settlementDetailsVisible ? 0.60f : 0.45f;
             bool showDetails;
             if (viewCamera.orthographic)
                 showDetails = viewCamera.orthographicSize <= settlementDetailMaxOrthographicSize * threshold;
