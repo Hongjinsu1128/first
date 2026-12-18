@@ -208,6 +208,66 @@ namespace Eldoria.Editor
                 inferredSpecializationYield.gold > 0,
                 "Hourly production infers missing settlement specialization without mutating saved world state");
             if (productionProbe != null) productionProbe.settlementSpecialization = savedProductionSpecialization;
+
+            string[] growthActors = { "PLAYER", "AI_001" };
+            for (int growthActorIndex = 0; growthActorIndex < growthActors.Length; growthActorIndex++)
+            {
+                string growthActor = growthActors[growthActorIndex];
+                var growthProbe = new PrototypeTerritoryWorld();
+                bool growthWorldRestored = growthProbe.Restore(world.width, world.height,
+                    world.seed, world.turn, new List<string>(world.factionIds),
+                    world.CreateSaveCopy(), world.CreateEliminatedFactionSaveCopy());
+                PrototypeTerritoryTile growthCapital = growthWorldRestored
+                    ? FindCapital(growthProbe, growthActor) : null;
+                if (growthCapital != null)
+                {
+                    growthCapital.settlementTier = 1;
+                    growthCapital.settlementPopulation = 899;
+                    growthCapital.settlementProsperity = 70;
+                    growthCapital.settlementDevelopmentLevel = 1;
+                    growthCapital.settlementSpecialization = 0;
+                }
+                PrototypeResourceBundle yieldBeforeGrowth = growthCapital == null
+                    ? new PrototypeResourceBundle()
+                    : growthProbe.GetSettlementHourlyProduction(growthActor,
+                        growthCapital.x, growthCapital.z);
+                bool growthAdvanced = growthCapital != null && growthProbe.AdvanceSettlementGrowth();
+                PrototypeResourceBundle yieldAfterGrowth = growthCapital == null
+                    ? new PrototypeResourceBundle()
+                    : growthProbe.GetSettlementHourlyProduction(growthActor,
+                        growthCapital.x, growthCapital.z);
+                bool settlementGrowthIncreasedEconomy = growthCapital != null &&
+                    growthCapital.settlementPopulation > 899 &&
+                    growthCapital.settlementTier == 2 &&
+                    growthCapital.settlementDevelopmentLevel >= 4 &&
+                    yieldAfterGrowth.food + yieldAfterGrowth.wood + yieldAfterGrowth.stone +
+                        yieldAfterGrowth.iron + yieldAfterGrowth.gold >
+                    yieldBeforeGrowth.food + yieldBeforeGrowth.wood + yieldBeforeGrowth.stone +
+                        yieldBeforeGrowth.iron + yieldBeforeGrowth.gold;
+                var growthRoundTrip = new PrototypeTerritoryWorld();
+                bool growthRoundTripRestored = growthAdvanced && growthRoundTrip.Restore(
+                    growthProbe.width, growthProbe.height, growthProbe.seed, growthProbe.turn,
+                    new List<string>(growthProbe.factionIds), growthProbe.CreateSaveCopy(),
+                    growthProbe.CreateEliminatedFactionSaveCopy());
+                PrototypeTerritoryTile restoredGrowthCapital = growthRoundTripRestored
+                    ? growthRoundTrip.GetTile(growthCapital.x, growthCapital.z) : null;
+                PrototypeResourceBundle restoredGrowthYield = restoredGrowthCapital == null
+                    ? new PrototypeResourceBundle()
+                    : growthRoundTrip.GetSettlementHourlyProduction(growthActor,
+                        restoredGrowthCapital.x, restoredGrowthCapital.z);
+                Check(growthWorldRestored && growthAdvanced && settlementGrowthIncreasedEconomy &&
+                    growthRoundTripRestored && restoredGrowthCapital != null &&
+                    restoredGrowthCapital.settlementTier == growthCapital.settlementTier &&
+                    restoredGrowthCapital.settlementDevelopmentLevel == growthCapital.settlementDevelopmentLevel &&
+                    restoredGrowthCapital.settlementPopulation == growthCapital.settlementPopulation &&
+                    restoredGrowthYield.food == yieldAfterGrowth.food &&
+                    restoredGrowthYield.wood == yieldAfterGrowth.wood &&
+                    restoredGrowthYield.stone == yieldAfterGrowth.stone &&
+                    restoredGrowthYield.iron == yieldAfterGrowth.iron &&
+                    restoredGrowthYield.gold == yieldAfterGrowth.gold,
+                    "Daily settlement growth raises " + growthActor +
+                    " population, development, tier and hourly economy; growth and yield survive save/restore");
+            }
             PrototypeTerritoryTile overflowProbe = FindCapital(world, "AI_001");
             int savedSpearmen = overflowProbe.garrisonSpearmen, savedArchers = overflowProbe.garrisonArchers;
             int savedWalls = overflowProbe.wallLevel, savedWorks = overflowProbe.buildingLevel;
