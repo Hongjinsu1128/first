@@ -494,10 +494,12 @@ namespace Eldoria
                     combat.attackerLoss);
                 int siegeBuildingDamage = GetSiegeBuildingDamage(attacker, attackerDispatches,
                     combat.attackerLoss);
+                int totalSiegeWallDamage = SaturatingAdd(combat.wallReduction, siegeWallDamage);
+                int totalSiegeBuildingDamage = SaturatingAdd(combat.buildingDamage, siegeBuildingDamage);
                 battleTile.wallLevel = PrototypeMathf.Max(0, battleTile.wallLevel -
-                    combat.wallReduction - siegeWallDamage);
+                    totalSiegeWallDamage);
                 battleTile.buildingLevel = PrototypeMathf.Max(0, battleTile.buildingLevel -
-                    combat.buildingDamage - siegeBuildingDamage);
+                    totalSiegeBuildingDamage);
                 battleTile.loyalty = PrototypeMathf.Clamp(battleTile.loyalty + combat.loyaltyDelta, 0, 100);
                 int attackerSurvivors = SaturatingAdd(attacker.MilitaryStrength,
                     GetDispatchSurvivorStrength(attackerDispatches, combat.attackerLoss));
@@ -519,7 +521,7 @@ namespace Eldoria
                     garrisonCasualties=PrototypeMathf.Max(0, garrisonBefore -
                         battleTile.garrisonSpearmen - battleTile.garrisonArchers),
                     garrisonSurvivors=GetGarrisonStrength(battleTile),
-                    siegeWallDamage=siegeWallDamage, siegeBuildingDamage=siegeBuildingDamage,
+                    siegeWallDamage=totalSiegeWallDamage, siegeBuildingDamage=totalSiegeBuildingDamage,
                     capturedX=-1, capturedZ=-1
                 };
                 if (combat.winner == "attacker")
@@ -576,7 +578,7 @@ namespace Eldoria
                 attackerArmy.lastBattleTurn = currentTurn;
                 defenderArmy.lastBattleTurn = currentTurn;
                 attackerArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn,
-                    GetPostBattleRecoveryCooldown(combat.attackerLoss, siegeWallDamage + siegeBuildingDamage));
+                    GetPostBattleRecoveryCooldown(combat.attackerLoss, totalSiegeWallDamage + totalSiegeBuildingDamage));
                 defenderArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn,
                     GetPostBattleRecoveryCooldown(combat.defenderLoss, 0));
                 battles.Add(result);
@@ -797,12 +799,14 @@ namespace Eldoria
                     combat.attackerLoss);
                 int siegeBuildingDamage = GetSiegeBuildingDamage(attacker, attackerDispatches,
                     combat.attackerLoss);
+                int totalSiegeWallDamage = SaturatingAdd(combat.wallReduction, siegeWallDamage);
+                int totalSiegeBuildingDamage = SaturatingAdd(combat.buildingDamage, siegeBuildingDamage);
                 playerBorder.wallLevel = PrototypeMathf.Max(0, playerBorder.wallLevel -
-                    combat.wallReduction - siegeWallDamage);
+                    totalSiegeWallDamage);
                 playerBorder.buildingLevel = PrototypeMathf.Max(0, playerBorder.buildingLevel -
-                    combat.buildingDamage - siegeBuildingDamage);
-                result.siegeWallDamage = siegeWallDamage;
-                result.siegeBuildingDamage = siegeBuildingDamage;
+                    totalSiegeBuildingDamage);
+                result.siegeWallDamage = totalSiegeWallDamage;
+                result.siegeBuildingDamage = totalSiegeBuildingDamage;
                 result.garrisonCasualties = PrototypeMathf.Max(0, garrisonBefore -
                     playerBorder.garrisonSpearmen - playerBorder.garrisonArchers);
                 result.garrisonSurvivors = playerBorder.garrisonSpearmen + playerBorder.garrisonArchers;
