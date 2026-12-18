@@ -556,7 +556,23 @@ namespace Eldoria.WorldPrototype
             { "DAMAGE", "피해" },
             { "SURVIVORS", "생존 병력" },
             { "none", "없음" },
-            { "None", "없음" }
+            { "None", "없음" },
+            { "SELECTED TILE", "선택한 영토" },
+            { "MAP KEY", "지도 안내" },
+            { "Losses", "손실" },
+            { "Wall ", "성벽 " },
+            { "Building Damage", "건물 피해" },
+            { "Building ", "건물 " },
+            { "Field ", "야전군 " },
+            { "Order ", "명령 " },
+            { "Vassals ", "봉신 " },
+            { "Vassal ", "봉신 " },
+            { "Rams ", "공성추 " },
+            { "Catapults ", "투석기 " },
+            { "Spear ", "창병 " },
+            { "Archer ", "궁병 " },
+            { "REMAIN", "잔여" },
+            { "SIEGE", "공성" }
         };
 
         private WorldPrototypeBootstrap world;
