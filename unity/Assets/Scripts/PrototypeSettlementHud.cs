@@ -147,7 +147,7 @@ namespace Eldoria.WorldPrototype
             }
             GUI.Label(new Rect(28, 19, Mathf.Max(160f, width - 310f), 34),
                 world.GetPrototypeEconomySummary(), resourceStyle);
-            float controlLeft = width - 350f;
+            float controlLeft = width - 416f;
             if (GUI.Button(new Rect(controlLeft, 20f, 62f, 30f), "SAVE", campaignControlStyle))
                 feedback = world.SavePrototypeWorld() ? "Campaign saved." : "Save failed; see Console.";
             if (GUI.Button(new Rect(controlLeft + 66f, 20f, 62f, 30f), "LOAD", campaignControlStyle))
