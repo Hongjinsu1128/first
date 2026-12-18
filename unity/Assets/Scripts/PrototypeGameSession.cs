@@ -42,6 +42,27 @@ namespace Eldoria.WorldPrototype
     }
 
     /// <summary>
+    /// Fractional player-economy carry between hourly ticks. Whole resource stocks
+    /// remain in the bootstrap for serialized-scene compatibility; these transient
+    /// remainders are owned by the live campaign session and copied to the same save fields.
+    /// </summary>
+    public sealed class PrototypePlayerEconomyState
+    {
+        private readonly float[] fractionalProduction = new float[5];
+        public float[] FractionalProduction => fractionalProduction;
+        public float FractionalFoodUpkeep { get; set; }
+        public int FoodUpkeepPerHour { get; set; }
+
+        public void Reset()
+        {
+            for (int i = 0; i < fractionalProduction.Length; i++)
+                fractionalProduction[i] = 0f;
+            FractionalFoodUpkeep = 0f;
+            FoodUpkeepPerHour = 0;
+        }
+    }
+
+    /// <summary>
     /// Runtime session boundary shared by campaign screens. Existing simulation
     /// authorities remain in their established components during this migration;
     /// this object centralizes screen access and shared presentation selection.
@@ -54,6 +75,8 @@ namespace Eldoria.WorldPrototype
         public PrototypeArmyController PlayerArmy { get; private set; }
         public PrototypeCampaignSelectionState Selection { get; } =
             new PrototypeCampaignSelectionState();
+        public PrototypePlayerEconomyState PlayerEconomy { get; } =
+            new PrototypePlayerEconomyState();
 
         // The fixed-hour accumulator belongs to the live campaign session, not
         // to the screen/bootstrap presenter. It is intentionally not serialized.
