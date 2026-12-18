@@ -1,3 +1,9 @@
+## 2026-12-18 — Move fixed-hour campaign clock state into the shared session
+
+- Moved the live elapsed-time accumulator from WorldPrototypeBootstrap into PrototypeGameSession. The session now owns the accumulator and exposes the single fixed-hour consumption/reset boundary used by the campaign loop.
+- New campaign generation and save restoration both reset the session clock through that boundary. The bounded eight-hour-per-frame catch-up, invalid-time handling, campaign tick order, playback speed, and save format are unchanged; the accumulator remains transient and is not serialized.
+- Extended screen/session validation to cover partial-hour retention, exact one-hour consumption, and reset behavior. Static source checks only; Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
+
 ## 2026-12-18 — Introduce shared campaign session boundary
 
 - Added `PrototypeGameSession` as the shared runtime entry point for campaign screens. It exposes the current world bootstrap, screen router, player army reference, campaign-running state, and current campaign turn.
