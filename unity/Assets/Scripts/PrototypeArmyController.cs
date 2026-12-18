@@ -771,10 +771,20 @@ namespace Eldoria.WorldPrototype
                     if (enemyVassalDispatches[i] != null)
                         enemyVassalFoodSpent += Mathf.Max(0, enemyVassalDispatches[i].foodCost);
 
+            int vassalSiegeWallDamage = supportingVassals > 0
+                ? PrototypeCampaignArmySystem.GetSiegeWallDamage(
+                    playerForce.ram, playerForce.catapult, vassalDispatches, result.attackerLoss)
+                : 0;
+            int vassalSiegeBuildingDamage = supportingVassals > 0
+                ? PrototypeCampaignArmySystem.GetSiegeBuildingDamage(
+                    playerForce.catapult, vassalDispatches, result.attackerLoss)
+                : 0;
             if (assault)
             {
-                tile.wallLevel = Mathf.Max(0, tile.wallLevel - result.wallReduction);
-                tile.buildingLevel = Mathf.Max(0, tile.buildingLevel - result.buildingDamage);
+                tile.wallLevel = Mathf.Max(0, tile.wallLevel -
+                    result.wallReduction - vassalSiegeWallDamage);
+                tile.buildingLevel = Mathf.Max(0, tile.buildingLevel -
+                    result.buildingDamage - vassalSiegeBuildingDamage);
             }
             if (assault || selectedCommand == "skirmish")
                 tile.loyalty = Mathf.Clamp(tile.loyalty + result.loyaltyDelta, 0, 100);
@@ -813,6 +823,9 @@ namespace Eldoria.WorldPrototype
                 " / OUR LOSSES " + result.attackerLoss.ToString("P0") +
                 " / GARRISON -" + garrisonCasualties + " (" + garrisonSurvivors + " REMAIN)" +
                 " / GARRISON LOSSES " + result.defenderLoss.ToString("P0") +
+                (supportingVassals > 0
+                    ? " / VASSAL SIEGE -W" + vassalSiegeWallDamage +
+                        " -WORKS" + vassalSiegeBuildingDamage : string.Empty) +
                 (enemyVassalDispatches != null && enemyVassalDispatches.Count > 0
                     ? " / ENEMY VASSAL LEVIES " + enemyVassalDispatches.Count +
                         " / RATIONS -" + enemyVassalFoodSpent +
