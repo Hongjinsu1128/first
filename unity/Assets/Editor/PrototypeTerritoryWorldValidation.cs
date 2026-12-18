@@ -1245,6 +1245,7 @@ namespace Eldoria.Editor
                 "PLAYER", constructionSite.x, constructionSite.z, 1, 17, out constructionReason);
             bool workloadSecondQueued = constructionWorld.TryEnqueueFacilityConstruction(
                 "PLAYER", constructionSite.x, constructionSite.z, 2, 29, out constructionReason);
+            int partialConstructionCompletions = constructionWorld.AdvanceSettlementConstruction(5);
             int settlementQueueCount = constructionWorld.GetSettlementConstructionQueueCount(
                 "PLAYER", constructionSite.x, constructionSite.z);
             int settlementWorkHours = constructionWorld.GetSettlementConstructionWorkHoursRemaining(
@@ -1252,8 +1253,17 @@ namespace Eldoria.Editor
             int factionWorkHours = constructionWorld.GetFactionConstructionWorkHoursRemaining("PLAYER");
             int regionWorkHours = constructionWorld.GetRegionConstructionWorkHoursRemaining("PLAYER",
                 constructionWorld.GetRegionIndex(constructionSite.x, constructionSite.z));
-            Check(workloadFirstQueued && workloadSecondQueued && settlementQueueCount == 2 &&
-                settlementWorkHours == 46 && factionWorkHours == 46 && regionWorkHours == 46 &&
+            bool queueDetailsMatch = constructionSite.constructionQueue != null &&
+                constructionSite.constructionQueue.Count == 2 &&
+                constructionSite.constructionQueue[0].facilityType == 1 &&
+                constructionSite.constructionQueue[0].targetLevel == constructionSite.lumberyardLevel + 1 &&
+                constructionSite.constructionQueue[0].remainingWorkHours == 12 &&
+                constructionSite.constructionQueue[1].facilityType == 2 &&
+                constructionSite.constructionQueue[1].targetLevel == constructionSite.quarryLevel + 1 &&
+                constructionSite.constructionQueue[1].remainingWorkHours == 29;
+            Check(workloadFirstQueued && workloadSecondQueued && partialConstructionCompletions == 0 &&
+                queueDetailsMatch && settlementQueueCount == 2 &&
+                settlementWorkHours == 41 && factionWorkHours == 41 && regionWorkHours == 41 &&
                 constructionWorld.GetFactionConstructionQueueCount("PLAYER") == 2 &&
                 constructionWorld.GetRegionConstructionQueueCount("PLAYER",
                     constructionWorld.GetRegionIndex(constructionSite.x, constructionSite.z)) == 2 &&
@@ -1262,7 +1272,7 @@ namespace Eldoria.Editor
                 constructionWorld.GetSettlementConstructionWorkHoursRemaining(
                     "AI_001", constructionSite.x, constructionSite.z) == 0 &&
                 constructionWorld.GetRegionConstructionWorkHoursRemaining("PLAYER", -1) == 0,
-                "Settlement, faction, and regional construction workload summaries reconcile without leaking ownership");
+                "Construction queue exposes ordered facility levels and live per-order remaining hours; settlement, faction, and regional totals reconcile without leaking ownership");
         }
 
         private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
