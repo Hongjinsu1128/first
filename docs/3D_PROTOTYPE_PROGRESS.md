@@ -2413,3 +2413,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Campaign chronicle entries for actual AI-vassal and player-vassal tribute transfers now identify the vassal and overlord, list the five resource amounts transferred, and show loyalty before and after the hourly political tick.
 - AI hourly results carry the pre-tick discontent value so the chronicle can report the real loyalty transition (loyalty is 100 minus discontent). Player-vassal entries use the same before/after calculation. Existing rebellion, strike, tribute transfer, simulation order, and balance rules are unchanged.
 - The existing chronicle retention and HUD display are reused; no save schema or new UI panel was introduced. Static source checks only. Unity compilation, AI Nation Administration Checks, Vassal Rule Golden Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Add policy and unrest context to vassal chronicle entries
+
+- Tribute chronicle records now include the applied policy and the vassal's resulting political state in addition to transferred resources and before/after loyalty.
+- Vassal strike refusals and rebellions now record the loyalty transition and resulting unrest state instead of only a generic event. Player and AI vassal paths use their existing hourly tick results; no additional simulation tick or rule change was introduced.
+- Existing chronicle UI, retention, tribute calculations, and save data remain unchanged. Static source checks only; Unity compilation and campaign validations remain pending.
