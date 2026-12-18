@@ -1,3 +1,9 @@
+## 2026-12-18 — Confirmed new-campaign flow in the strategy HUD
+
+- Added a visible NEW control beside the existing save/load and campaign controls. It requires a separate confirmation and cancellation choice before replacing the current in-memory campaign.
+- Confirming generates a fresh campaign and immediately writes it through the existing validated, atomic save path; the previous primary save is retained as the normal backup by that path. The HUD reports whether the new campaign save succeeded.
+- Shifted the top control group to keep the added control within the screen bounds. Static source structure checks only; Unity compilation, HUD interaction, new-campaign save, and reload verification remain pending.
+
 ## 2026-12-18 — Reconstitute a defeated player field army through settlement recruitment
 
 - Player recruitment already accepted a zero-strength field army and charged the normal shared recruitment rules, but the new troops were left at the defeated army's old map position. If that position was hostile or remote, the recovery path could leave the rebuilt force stranded.
