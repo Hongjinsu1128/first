@@ -2481,6 +2481,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Static checks only; rerun War System Checks and All Campaign Check in Unity.
 
 
+## 2026-12-18 — Make AI nation regression fixtures deterministic
+
+- Isolated every PLAYER/AI facility construction parity case in its own freshly generated territory, so prior facility orders or ownership mutations cannot leak between facility types or factions.
+- The production assertion now measures the selected settlement's facility-only hourly yield before, during, and after construction. This keeps the test focused on the exact facility output rather than unrelated settlement production.
+- The frontier reserve regression now creates exactly one hostile-adjacent settlement and derives its treasury from the active canonical level-zero wall/works costs. It verifies that the AI will not cross the 150 wood / 120 stone / 90 iron / 150 gold reserve floors even when the raw treasury can cover the upgrade.
+- No player economy, AI spending rule, construction cost, production formula, war rule, or save schema changed. Static source checks only; rerun AI Nation Administration Checks and All Campaign Check in Unity 6000.6.12f1.
+
 ## 2026-12-18 — Validate facility production activation for players and AI
 
 - Extended the shared six-facility construction regression for both PLAYER and AI_001 to capture faction-wide hourly production before work, one hour before completion, and after the final work hour.
