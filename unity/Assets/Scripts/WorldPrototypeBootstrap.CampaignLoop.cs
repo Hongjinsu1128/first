@@ -13,14 +13,12 @@ namespace Eldoria.WorldPrototype
         private void AdvanceCampaignHour()
         {
             List<PrototypeCompletedSettlementConstruction> completedConstructionOrders =
-                aiNationSimulation == null ? null : new List<PrototypeCompletedSettlementConstruction>();
+                new List<PrototypeCompletedSettlementConstruction>();
             int completedConstruction = territoryWorld == null
                 ? 0 : territoryWorld.AdvanceSettlementConstruction(1, completedConstructionOrders);
             if (completedConstruction > 0)
             {
-                if (aiNationSimulation != null)
-                {
-                    for (int i = 0; i < completedConstructionOrders.Count; i++)
+                for (int i = 0; i < completedConstructionOrders.Count; i++)
                     {
                         PrototypeCompletedSettlementConstruction completedOrder = completedConstructionOrders[i];
                         if (completedOrder != null &&
@@ -32,7 +30,6 @@ namespace Eldoria.WorldPrototype
                             RecordCampaignEvent(completedOrder.factionId +
                                 " completed a market and gained 20 prestige.");
                         }
-                    }
                 }
                 BuildCampaignSettlementMarkers();
                 RecordCampaignEvent(completedConstruction + " settlement construction project(s) completed.");
