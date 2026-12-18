@@ -496,9 +496,14 @@ namespace Eldoria
                     tile.terrainClass == 2 ? 1 : 0;
                 int growth = PrototypeMathf.Max(1, tile.settlementTier * 2 + support * 3 + terrainBonus);
                 if (tile.settlementProsperity < 25) growth = PrototypeMathf.Max(1, growth / 2);
+                int previousPopulation = tile.settlementPopulation;
+                int previousProsperity = tile.settlementProsperity;
                 tile.settlementPopulation += growth;
                 tile.settlementProsperity = PrototypeMathf.Clamp(tile.settlementProsperity +
                     (support >= 2 ? 1 : support == 0 ? -1 : 0), 0, 100);
+                if (tile.settlementPopulation != previousPopulation ||
+                    tile.settlementProsperity != previousProsperity)
+                    changed = true;
 
                 int nextDevelopment = PrototypeMathf.Clamp(1 + tile.settlementTier + tile.settlementProsperity / 35, 1, 5);
                 if (tile.settlementDevelopmentLevel != nextDevelopment)
