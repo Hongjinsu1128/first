@@ -1191,26 +1191,93 @@ namespace Eldoria.WorldPrototype
                 {
                     float wallHeight = 0.12f + defensiveLevel * 0.055f;
                     float wallLength = footprint * (1.45f + defensiveLevel * 0.035f);
-                    Color wallColor = new Color(0.48f, 0.46f, 0.40f);
-                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, "North Palisade",
+                    bool stoneFortification = defensiveLevel >= 5;
+                    float wallThickness = stoneFortification ? 0.14f + defensiveLevel * 0.006f : 0.10f;
+                    Color wallColor = stoneFortification
+                        ? new Color(0.49f, 0.47f, 0.42f)
+                        : new Color(0.48f, 0.39f, 0.29f);
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, stoneFortification ? "North Stone Wall" : "North Palisade",
                         new Vector3(0f, wallHeight, -wallLength * 0.5f),
-                        new Vector3(wallLength, wallHeight * 2f, 0.10f), wallColor);
-                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, "South Palisade",
+                        new Vector3(wallLength, wallHeight * 2f, wallThickness), wallColor);
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, stoneFortification ? "South Stone Wall" : "South Palisade",
                         new Vector3(0f, wallHeight, wallLength * 0.5f),
-                        new Vector3(wallLength, wallHeight * 2f, 0.10f), wallColor);
-                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, "East Palisade",
+                        new Vector3(wallLength, wallHeight * 2f, wallThickness), wallColor);
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, stoneFortification ? "East Stone Wall" : "East Palisade",
                         new Vector3(wallLength * 0.5f, wallHeight, 0f),
-                        new Vector3(0.10f, wallHeight * 2f, wallLength), wallColor);
-                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, "West Palisade",
+                        new Vector3(wallThickness, wallHeight * 2f, wallLength), wallColor);
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, stoneFortification ? "West Stone Wall" : "West Palisade",
                         new Vector3(-wallLength * 0.5f, wallHeight, 0f),
-                        new Vector3(0.10f, wallHeight * 2f, wallLength), wallColor);
+                        new Vector3(wallThickness, wallHeight * 2f, wallLength), wallColor);
+
                     if (defensiveLevel >= 3)
                     {
                         for (int corner = -1; corner <= 1; corner += 2)
                         for (int side = -1; side <= 1; side += 2)
-                            CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Palisade Watch Post",
-                                new Vector3(corner * wallLength * 0.5f, wallHeight * 2f, side * wallLength * 0.5f),
-                                new Vector3(0.12f, wallHeight * 1.4f, 0.12f), wallColor);
+                        {
+                            Vector3 postPosition = new Vector3(
+                                corner * wallLength * 0.5f, wallHeight * 2f, side * wallLength * 0.5f);
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cylinder,
+                                stoneFortification ? "Stone Watchtower" : "Palisade Watch Post",
+                                postPosition,
+                                new Vector3(0.12f + defensiveLevel * 0.006f,
+                                    wallHeight * (stoneFortification ? 1.65f : 1.4f),
+                                    0.12f + defensiveLevel * 0.006f), wallColor);
+                            if (defensiveLevel >= 5)
+                                CreateCone(detailsRoot, "Watchtower Roof",
+                                    postPosition + new Vector3(0f, wallHeight * 1.55f, 0f),
+                                    new Vector3(0.18f, 0.22f, 0.18f), factionColor);
+                        }
+                    }
+
+                    if (defensiveLevel >= 5)
+                    {
+                        // Stone parapets and evenly spaced merlons appear only on mature walls.
+                        float parapetY = wallHeight * 2f + 0.035f;
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, "North Wall Walk",
+                            new Vector3(0f, parapetY, -wallLength * 0.5f),
+                            new Vector3(wallLength, 0.07f, wallThickness * 1.8f), new Color(0.62f, 0.59f, 0.52f));
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, "South Wall Walk",
+                            new Vector3(0f, parapetY, wallLength * 0.5f),
+                            new Vector3(wallLength, 0.07f, wallThickness * 1.8f), new Color(0.62f, 0.59f, 0.52f));
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, "East Wall Walk",
+                            new Vector3(wallLength * 0.5f, parapetY, 0f),
+                            new Vector3(wallThickness * 1.8f, 0.07f, wallLength), new Color(0.62f, 0.59f, 0.52f));
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, "West Wall Walk",
+                            new Vector3(-wallLength * 0.5f, parapetY, 0f),
+                            new Vector3(wallThickness * 1.8f, 0.07f, wallLength), new Color(0.62f, 0.59f, 0.52f));
+
+                        int merlonCount = 2 + defensiveLevel;
+                        for (int i = 0; i < merlonCount; i++)
+                        {
+                            float along = Mathf.Lerp(-wallLength * 0.42f, wallLength * 0.42f,
+                                (i + 0.5f) / merlonCount);
+                            float merlonHeight = 0.10f + defensiveLevel * 0.018f;
+                            Vector3 merlonSize = new Vector3(0.09f, merlonHeight, wallThickness * 1.9f);
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "North Stone Merlon",
+                                new Vector3(along, parapetY + merlonHeight * 0.5f, -wallLength * 0.5f),
+                                merlonSize, wallColor);
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "South Stone Merlon",
+                                new Vector3(along, parapetY + merlonHeight * 0.5f, wallLength * 0.5f),
+                                merlonSize, wallColor);
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "East Stone Merlon",
+                                new Vector3(wallLength * 0.5f, parapetY + merlonHeight * 0.5f, along),
+                                new Vector3(wallThickness * 1.9f, merlonHeight, 0.09f), wallColor);
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "West Stone Merlon",
+                                new Vector3(-wallLength * 0.5f, parapetY + merlonHeight * 0.5f, along),
+                                new Vector3(wallThickness * 1.9f, merlonHeight, 0.09f), wallColor);
+                        }
+                    }
+
+                    if (defensiveLevel >= 7)
+                    {
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Settlement Gatehouse",
+                            new Vector3(0f, wallHeight * 2.25f, wallLength * 0.5f),
+                            new Vector3(footprint * 0.42f, wallHeight * 2.5f, wallThickness * 2.4f),
+                            new Color(0.52f, 0.49f, 0.43f));
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Settlement Gate Door",
+                            new Vector3(0f, wallHeight * 1.05f, wallLength * 0.5f + wallThickness * 1.35f),
+                            new Vector3(footprint * 0.22f, wallHeight * 1.9f, 0.035f),
+                            new Color(0.24f, 0.15f, 0.09f));
                     }
                 }
                 int defensiveWorks = Mathf.Clamp(tile.buildingLevel, 0, 10);
