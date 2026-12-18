@@ -59,6 +59,11 @@ namespace Eldoria.Editor
             PrototypeWarRecord active = wars.GetActiveWar("PLAYER", "AI_001");
             Check(active != null && active.warScore == 25 && active.battleCount == 1,
                 "War score and battle count are retained");
+            bool drawnBattleRecorded = wars.AddWarScore("PLAYER", "AI_001", 0);
+            active = wars.GetActiveWar("PLAYER", "AI_001");
+            Check(drawnBattleRecorded && active != null && active.warScore == 25 &&
+                active.battleCount == 2,
+                "A drawn battle increments battle history without changing war score");
 
             int defenderTilesBefore = territory.CountOwnedTiles("AI_001");
             Check(wars.TryConcludePeaceWithBorderTransfer("PLAYER", "AI_001", territory, 4, out reason),
