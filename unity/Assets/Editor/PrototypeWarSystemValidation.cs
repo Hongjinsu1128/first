@@ -331,6 +331,40 @@ namespace Eldoria.Editor
             Check(independenceDiplomacy.GetRelationScore("PLAYER", "AI_001") ==
                 relationAfterWarConclusion && independenceDiplomacy.Relations.Count == 1,
                 "Repeated reconciliation after the independent victory does not duplicate the diplomatic penalty");
+            int lowScoreSubmission;
+            bool lowScoreRejected = !independenceHierarchy.TryAcceptDefeatedVassal(
+                "PLAYER", "AI_001", 25, true, out lowScoreSubmission, out reason);
+            Check(lowScoreRejected && independenceHierarchy.Find("AI_001").IsIndependent,
+                "A territorial victory below the decisive 35-point threshold does not force the former overlord into vassalage");
+
+            independenceHierarchy.SetFactionProgress("PLAYER", 3, 1, 300, 2, 0);
+            bool secondWarDeclared = independenceWars.DeclareWar(
+                independenceHierarchy, independenceTerritory, "PLAYER", "AI_001", 91, out reason);
+            bool secondVictoryScored = secondWarDeclared &&
+                independenceWars.AddWarScore("PLAYER", "AI_001", 55);
+            bool secondBorderPeace = secondVictoryScored &&
+                independenceWars.TryConcludeRealmPeaceWithBorderTransfer(
+                    independenceHierarchy, "PLAYER", "AI_001",
+                    independenceTerritory, 95, out reason);
+            bool sharesFrontierForSubmission = PrototypeWarSystem.HasSharedRealmFrontier(
+                independenceHierarchy, independenceTerritory, "PLAYER", "AI_001");
+            int submissionAcceptance;
+            List<string> submissionEvents;
+            bool defeatedOverlordSubmitted = secondBorderPeace &&
+                PrototypePoliticalTransitionSystem.TryAcceptDefeatedVassal(
+                    independenceHierarchy, independenceWars, independenceDiplomacy,
+                    "PLAYER", "AI_001", 55, sharesFrontierForSubmission, 95,
+                    out submissionAcceptance, out submissionEvents, out reason);
+            Check(defeatedOverlordSubmitted && submissionAcceptance >= 100 &&
+                independenceHierarchy.Find("AI_001").overlordId == "PLAYER" &&
+                independenceHierarchy.Find("AI_001").vassalTerms != null &&
+                independenceHierarchy.Find("AI_001").vassalTerms.policy == PrototypeTributePolicy.Generous &&
+                independenceHierarchy.GetPoliticalRoot("AI_001") == "PLAYER",
+                "A later decisive victory can bring the former overlord into the player's realm through the canonical defeated-vassal transition");
+            Check(independenceTerritory.CountOwnedTiles("PLAYER") >= playerHoldingsBeforeVictory + 2 &&
+                independenceTerritory.CountOwnedTiles("AI_001") == formerOverlordHoldingsBeforeVictory - 2 &&
+                independenceWars.CountActiveWars() == 0,
+                "The second post-independence settlement preserves both border transfers and closes the sovereign war before vassal integration");
         }
 
         private static bool PrepareTransferFront(PrototypeTerritoryWorld world, string attacker, string defender)
