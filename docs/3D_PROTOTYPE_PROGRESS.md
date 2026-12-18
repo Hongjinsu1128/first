@@ -2231,3 +2231,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Fixed a false-negative in PrototypeRecruitmentValidation: the prior fixture created a new controller with its default starting force, so it never entered the defeated state despite its test label.
 - The fixture now applies a 100% campaign battle loss, explicitly verifies zero total strength and IsDefeated, adds a five-spearman replacement company, rallies the army at the settlement test position, and verifies restored strength and position.
 - Production recruitment and combat code were not changed. Static brace/parenthesis checks are balanced. Unity compile and the Recruitment Rule Checks / All Campaign Check must be rerun in the Editor.
+
+
+## 2026-12-18 — AI stalemate peace and post-war diplomacy regression
+
+- Added a deterministic campaign-war validation for the AI stalemate peace path: two adjacent AI sovereigns declare a zero-score war, reach the 48-hour stalemate threshold, and conclude in white peace without a territorial transfer.
+- The regression verifies the war record is closed with WhitePeace and the expected end turn, post-war diplomacy records the cold-peace relation penalty once, and repeated reconciliation does not duplicate that penalty.
+- No production war, diplomacy, vassal, or territorial rules were changed. Static source balance checks pass; Unity Campaign War Checks and All Campaign Check remain pending Editor execution.
