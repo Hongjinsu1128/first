@@ -289,11 +289,10 @@ namespace Eldoria.Editor
                     var parityTerritory = new PrototypeTerritoryWorld();
                     bool parityWorldGenerated = parityTerritory.Generate(
                         60, 60, 271828, factionIds, land, terrain);
-                    PrototypeTerritoryTile facilitySite;
+                    PrototypeTerritoryTile facilitySite = null;
                     bool siteAvailable = parityWorldGenerated &&
                         parityTerritory.TryFindFacilityConstructionSite(
                             facilityActor, facilityType, out facilitySite);
-                    if (!siteAvailable) facilitySite = null;
                     var parityTreasury = new PrototypeResourceBundle {
                         wood = (canonicalCost == null ? 0 : canonicalCost.wood) + 7,
                         stone = (canonicalCost == null ? 0 : canonicalCost.stone) + 7,
