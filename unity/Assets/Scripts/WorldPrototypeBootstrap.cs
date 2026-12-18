@@ -79,11 +79,19 @@ namespace Eldoria.WorldPrototype
         private const int LegacyPrototypeRegionCount = 9;
         private readonly string[] prototypeRegionOwners = new string[LegacyPrototypeRegionCount];
         private readonly PrototypeRegionEconomy[] regionEconomies = new PrototypeRegionEconomy[LegacyPrototypeRegionCount];
-        private readonly float[] fractionalProduction = new float[5];
+        private float[] fractionalProduction => gameSession.PlayerEconomy.FractionalProduction;
         private const string PrototypeSaveKey = "ELDORIA_PROTOTYPE_SAVE_V1";
         private int lastAutosavedTurn = -1;
-        private float fractionalFoodUpkeep;
-        private int playerFoodUpkeepPerHour;
+        private float fractionalFoodUpkeep
+        {
+            get => gameSession.PlayerEconomy.FractionalFoodUpkeep;
+            set => gameSession.PlayerEconomy.FractionalFoodUpkeep = value;
+        }
+        private int playerFoodUpkeepPerHour
+        {
+            get => gameSession.PlayerEconomy.FoodUpkeepPerHour;
+            set => gameSession.PlayerEconomy.FoodUpkeepPerHour = value;
+        }
         [Min(5f)] public float prototypeHourSeconds = 60f;
         public int woodStock = 100;
         public int stoneStock = 80;
@@ -155,9 +163,7 @@ namespace Eldoria.WorldPrototype
             gameSession.ResetCampaignClock();
             // A newly generated campaign starts a new autosave timeline.
             lastAutosavedTurn = -1;
-            for (int i = 0; i < fractionalProduction.Length; i++) fractionalProduction[i] = 0f;
-            fractionalFoodUpkeep = 0f;
-            playerFoodUpkeepPerHour = 0;
+            gameSession.PlayerEconomy.Reset();
             generatedRoot = new GameObject("Generated World").transform;
             generatedRoot.SetParent(transform, false);
 
@@ -2223,8 +2229,7 @@ namespace Eldoria.WorldPrototype
             // timeline; otherwise a newer in-memory turn can suppress daily saves.
             lastAutosavedTurn = territoryWorld.turn;
             Time.timeScale = campaignEndgame.outcome == PrototypeCampaignOutcome.InProgress ? 1f : 0f;
-            fractionalFoodUpkeep = 0f;
-            for (int i = 0; i < fractionalProduction.Length; i++) fractionalProduction[i] = 0f;
+            gameSession.PlayerEconomy.Reset();
             if (save.saveVersion >= 3)
             {
                 Array.Copy(save.fractionalProduction, fractionalProduction, fractionalProduction.Length);
