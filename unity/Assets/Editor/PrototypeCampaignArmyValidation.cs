@@ -104,13 +104,23 @@ namespace Eldoria.Editor
                     ", status=" + typeof(PrototypeArmyController).GetField(
                         "status", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(routeRestoreController));
                 routeRestoreController.WriteSaveData(resumedMarchSave);
-                Check(terrainField != null && resumedMarchSave.hasArmyDestination &&
+                bool routeRebuilt = destinationField != null &&
+                    (bool)destinationField.GetValue(routeRestoreController) &&
+                    routeField != null && routeField.GetValue(routeRestoreController) is List<Vector3> &&
+                    ((List<Vector3>)routeField.GetValue(routeRestoreController)).Count > 0;
+                routeRestoreController.ReadSaveData(resumedMarchSave);
+                var secondRoundTripSave = new PrototypeWorldSaveData();
+                routeRestoreController.WriteSaveData(secondRoundTripSave);
+                Check(terrainField != null && routeRebuilt && resumedMarchSave.hasArmyDestination &&
                     resumedMarchSave.hasPendingCampaignAttack &&
                     resumedMarchSave.pendingCampaignAttackX == 7 &&
                     resumedMarchSave.pendingCampaignAttackZ == 9 &&
                     Mathf.Abs(resumedMarchSave.armyDestination.x - 3f) < 0.01f &&
-                    Mathf.Abs(resumedMarchSave.armyDestination.z - 3f) < 0.01f,
-                    "An in-flight frontier attack route and its target survive a save/load round trip");
+                    Mathf.Abs(resumedMarchSave.armyDestination.z - 3f) < 0.01f &&
+                    secondRoundTripSave.hasArmyDestination &&
+                    secondRoundTripSave.hasPendingCampaignAttack &&
+                    Mathf.Abs(secondRoundTripSave.armyDestination.y - resumedMarchSave.armyDestination.y) < 0.001f,
+                    "An in-flight frontier attack route and its target survive repeated save/load without vertical drift");
             }
             finally
             {
