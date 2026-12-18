@@ -38,6 +38,17 @@ namespace Eldoria.Editor
                 force.cavalry == 2 && force.ram == 1 && force.catapult == 1,
                 "Unknown unit identifiers leave the treasury and army unchanged");
 
+            GameObject recoveryObject = new GameObject("RecruitmentRecoveryValidation");
+            PrototypeArmyController recoveryArmy = recoveryObject.AddComponent<PrototypeArmyController>();
+            Vector3 rallyPosition = new Vector3(24f, 3f, 36f);
+            recoveryArmy.SetCampaignPosition(rallyPosition);
+            recoveryArmy.AddPlayerUnits(5, 0, 0, 0, 0);
+            Check(!recoveryArmy.IsDefeated &&
+                recoveryArmy.GetForceSnapshot().spearman == 5 &&
+                Vector3.Distance(recoveryArmy.transform.position, rallyPosition) < 0.001f,
+                "A defeated field army can be reconstituted with recruits and rallied at a friendly settlement");
+            Object.DestroyImmediate(recoveryObject);
+
             var woodShort = new PrototypeResourceBundle { wood=9, iron=100, food=500, gold=200 };
             var ironShort = new PrototypeResourceBundle { wood=200, iron=4, food=500, gold=200 };
             var foodShort = new PrototypeResourceBundle { wood=200, iron=100, food=29, gold=200 };
