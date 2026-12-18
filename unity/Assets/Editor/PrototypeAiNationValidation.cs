@@ -561,6 +561,24 @@ namespace Eldoria.Editor
                 postWarRecoveryNation.currentGoal == PrototypeAiStrategicGoal.StrengthenArmy &&
                 postWarRecoveryNation.lastDecision.Contains("Recruited a spear company"),
                 "An AI sovereign with a defeated army prioritizes field-force recovery for 24 campaign hours after peace");
+            var postWarEconomyAi = new PrototypeAiNationSimulation();
+            postWarEconomyAi.Initialize(hierarchy);
+            PrototypeAiNationState postWarEconomyNation = postWarEconomyAi.Nations[0];
+            postWarEconomyNation.spearmen = 70;
+            postWarEconomyNation.archers = 30;
+            postWarEconomyNation.cavalry = 0;
+            postWarEconomyNation.rams = 0;
+            postWarEconomyNation.catapults = 0;
+            postWarEconomyNation.food = 130;
+            postWarEconomyNation.wood = 0;
+            postWarEconomyNation.stone = 0;
+            postWarEconomyNation.iron = 0;
+            postWarEconomyNation.gold = 0;
+            postWarEconomyAi.AdvanceHour(null, hierarchy, 20, 161803,
+                postWarRecoveryWars, 0, postWarRecoveryDiplomacy);
+            Check(postWarEconomyNation.currentGoal == PrototypeAiStrategicGoal.EstablishEconomy,
+                "A post-war AI with a sustainable field army prioritizes rebuilding depleted economic reserves before ordinary expansion");
+
             var expiredPostWarAi = new PrototypeAiNationSimulation();
             expiredPostWarAi.Initialize(hierarchy);
             PrototypeAiNationState expiredPostWarNation = expiredPostWarAi.Nations[0];
