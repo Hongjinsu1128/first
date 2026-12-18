@@ -24,6 +24,7 @@ namespace Eldoria.WorldPrototype
         private GUIStyle campaignControlStyle;
         private GUIStyle diagnosticsStyle;
         private bool showDiagnostics;
+        private bool showChronicle;
         private readonly List<string> reconstructableFactions = new List<string>();
         private int reconstructionSelectionIndex;
         private float nextReconstructionRefreshTime;
@@ -107,10 +108,13 @@ namespace Eldoria.WorldPrototype
             Rect diagnosticsPanel = new Rect(16f, 68f, Mathf.Min(900f, width - 32f), 184f);
             Rect commandPanel = new Rect(Mathf.Max(16f, width - 366f), 68f,
                 Mathf.Min(350f, width - 32f), 520f);
+            Rect chroniclePanel = new Rect(Mathf.Max(16f, width - 366f),
+                height - 196f, Mathf.Min(350f, width - 32f), 180f);
             Vector2 guiPosition = screenPosition / scale;
             return panel.Contains(guiPosition) || resourceBar.Contains(guiPosition) ||
                 commandPanel.Contains(guiPosition) ||
-                (showDiagnostics && diagnosticsPanel.Contains(guiPosition));
+                (showDiagnostics && diagnosticsPanel.Contains(guiPosition)) ||
+                (showChronicle && chroniclePanel.Contains(guiPosition));
         }
 
         private void OnGUI()
@@ -141,7 +145,7 @@ namespace Eldoria.WorldPrototype
             }
             GUI.Label(new Rect(28, 19, Mathf.Max(160f, width - 310f), 34),
                 world.GetPrototypeEconomySummary(), resourceStyle);
-            float controlLeft = width - 288f;
+            float controlLeft = width - 350f;
             if (GUI.Button(new Rect(controlLeft, 20f, 62f, 30f), "SAVE", campaignControlStyle))
                 feedback = world.SavePrototypeWorld() ? "Campaign saved." : "Save failed; see Console.";
             if (GUI.Button(new Rect(controlLeft + 66f, 20f, 62f, 30f), "LOAD", campaignControlStyle))
@@ -155,6 +159,9 @@ namespace Eldoria.WorldPrototype
             if (GUI.Button(new Rect(controlLeft + 206f, 20f, 62f, 30f),
                 showDiagnostics ? "CLOSE" : "CHECK", campaignControlStyle))
                 showDiagnostics = !showDiagnostics;
+            if (GUI.Button(new Rect(controlLeft + 272f, 20f, 62f, 30f),
+                showChronicle ? "HIDE LOG" : "CHRONICLE", campaignControlStyle))
+                showChronicle = !showChronicle;
 
             float panelHeight = 292f;
             float panelWidth = Mathf.Min(1040f, width - 32f);
@@ -265,6 +272,7 @@ namespace Eldoria.WorldPrototype
                 "Select a player-owned settlement on the map. Facility levels are capped at 5.", bodyStyle);
 
             DrawCampaignCommandPanel(width);
+            if (showChronicle) DrawCampaignChroniclePanel(width, height);
             if (!world.IsCampaignRunning())
             {
                 const float resultWidth = 520f;
@@ -279,6 +287,33 @@ namespace Eldoria.WorldPrototype
                     resultWidth - 36f, 58f), world.GetCampaignEndgameSummary(), bodyStyle);
             }
             GUI.matrix = previous;
+        }
+
+        private void DrawCampaignChroniclePanel(float width, float height)
+        {
+            float panelWidth = Mathf.Min(350f, width - 32f);
+            float left = width - panelWidth - 16f;
+            float top = height - 196f;
+            const float panelHeight = 180f;
+            GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
+            GUI.Label(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
+                "CAMPAIGN CHRONICLE", titleStyle);
+
+            IReadOnlyList<string> events = world.GetCampaignChronicle();
+            if (events == null || events.Count == 0)
+            {
+                GUI.Label(new Rect(left + 12f, top + 38f, panelWidth - 24f, 22f),
+                    "No campaign events recorded yet.", bodyStyle);
+                return;
+            }
+
+            int visibleCount = Mathf.Min(6, events.Count);
+            for (int i = 0; i < visibleCount; i++)
+            {
+                string entry = events[i] ?? string.Empty;
+                GUI.Label(new Rect(left + 12f, top + 34f + i * 22f,
+                    panelWidth - 24f, 21f), entry, bodyStyle);
+            }
         }
 
         private void DrawCampaignCommandPanel(float width)
