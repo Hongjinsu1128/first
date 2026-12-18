@@ -2721,3 +2721,9 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The Military panel now lists hostile tiles directly adjacent to the selected player-realm holding when those tiles are valid active-war frontiers. Selecting an entry moves the map's territory selection to that target so the existing battle intelligence and order workflow can be used immediately.
 - The list uses the existing realm-membership, active-war, and connected-frontier checks. It does not declare war, bypass route restrictions, issue an attack automatically, or change ownership/combat rules.
 - Static source checks only; Unity compilation, panel layout inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-19 — Show field-army deployment and active march destination
+
+- The Military tab now reports the field army's current territory coordinates and owner, or its active march destination and destination owner.
+- Pending hostile-frontier orders are explicitly labeled as an attack march; ordinary movement is labeled as a march. The display reads the existing transform, route, and pending-attack state and does not alter movement, targeting, capture, or save behavior.
+- Static source checks only; Unity compilation, route-state UI inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
