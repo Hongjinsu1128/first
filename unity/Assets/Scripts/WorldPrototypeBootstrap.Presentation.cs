@@ -1131,6 +1131,15 @@ namespace Eldoria.WorldPrototype
                 settlement.SetParent(campaignSettlementVisualRoot, false);
                 settlement.localPosition = new Vector3(x, HeightAt(x, z) + 0.06f, z);
                 Color factionColor = GetCampaignFactionColor(tile.ownerFactionId);
+                if (IsPlayerRealmFaction(tile.ownerFactionId))
+                {
+                    // A restrained gold ground ring makes friendly realm settlements
+                    // readable at strategic zoom without adding another building prop.
+                    CreatePrimitive(settlement, PrimitiveType.Cylinder, "Player Realm Settlement Marker",
+                        new Vector3(0f, 0.025f, 0f),
+                        new Vector3(footprint * 1.95f, 0.035f, footprint * 1.95f),
+                        new Color(0.92f, 0.66f, 0.20f));
+                }
                 Color timber = tier >= 3 ? new Color(0.36f, 0.34f, 0.30f) :
                     tier == 2 ? new Color(0.31f, 0.25f, 0.18f) : new Color(0.27f, 0.21f, 0.16f);
                 // A capital remains visually dominant even when its settlement tier is still low.
@@ -1351,6 +1360,13 @@ namespace Eldoria.WorldPrototype
                 if (detailRoot.gameObject.activeSelf != showDetails)
                     detailRoot.gameObject.SetActive(showDetails);
             }
+        }
+
+        private bool IsPlayerRealmFaction(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId)) return false;
+            if (factionId == "PLAYER") return true;
+            return factionHierarchy != null && factionHierarchy.AreInSameRealm("PLAYER", factionId);
         }
 
         private void AddFactionBorderSegment(PrototypeTerritoryTile a, PrototypeTerritoryTile b,
