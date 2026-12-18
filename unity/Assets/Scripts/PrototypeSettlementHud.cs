@@ -596,7 +596,22 @@ namespace Eldoria.WorldPrototype
             { "REMAIN", "잔여" },
             { "SIEGE", "공성" },
             { "YOUR FIELD ARMY", "우리 야전군" },
-            { "YOU ", "우리 왕국 " }
+            { "YOU ", "우리 왕국 " },
+            { "CAMPAIGN CHECK", "캠페인 검사" },
+            { "HIERARCHY", "세력 구조" },
+            { "ISSUES", "문제" },
+            { "MISMATCH", "불일치" },
+            { "INVALID", "무효" },
+            { "AI OVERLOAD", "AI 전쟁 과부하" },
+            { "QUEUED WARS", "대기 중인 전쟁" },
+            { "QUEUE SLOTS", "대기열 슬롯" },
+            { "OLDEST", "최장 대기" },
+            { "CAMPAIGN ARMIES", "야전군" },
+            { "hierarchy unavailable", "세력 계층 정보 없음" },
+            { "Territory ownership, capital, or connected-realm integrity failed.", "영토 소유권, 수도 또는 연결된 왕국 구조 검증에 실패했습니다." },
+            { "AI nation simulation is unavailable.", "AI 국가 시뮬레이션을 사용할 수 없습니다." },
+            { "AI nation entry ", "AI 국가 항목 " },
+            { "AI nation state is invalid: ", "AI 국가 상태 오류: " }
         };
 
         private static readonly Dictionary<string, string> KoreanExactText = BuildKoreanExactText();
