@@ -816,9 +816,8 @@ namespace Eldoria.WorldPrototype
                 string captureMessage;
                 captureSucceeded = worldBootstrap.TryCaptureCampaignTile(
                     targetFaction, tileX, tileZ, out captureMessage);
-                captureText = captureSucceeded
-                    ? " | " + captureMessage
-                    : " | " + captureMessage;
+                captureText = " | " + (captureSucceeded
+                    ? "CAPTURED: " : "CAPTURE BLOCKED: ") + captureMessage;
                 if (captureSucceeded)
                 {
                     hasDestination = false;
