@@ -113,6 +113,45 @@ namespace Eldoria.WorldPrototype
             campaignHourAccumulator = 0f;
         }
 
+        /// <summary>
+        /// Executes a player command against a snapshot of the session-owned treasury.
+        /// Resource balances are committed only after the canonical command succeeds.
+        /// Player and AI continue to share PrototypeCampaignCommandExecutor rules.
+        /// </summary>
+        public bool TryExecutePlayerCommand(PrototypeCampaignCommand command,
+            PrototypeForce force, PrototypeTerritoryWorld territoryWorld, int campaignTurn,
+            out PrototypeTerritoryTile claimedTile, out PrototypeTerritoryTile upgradedTile,
+            out string reason)
+        {
+            claimedTile = null;
+            upgradedTile = null;
+            reason = string.Empty;
+            if (!PlayerEconomy.StocksInitialized)
+            {
+                reason = "Player economy is not initialized.";
+                return false;
+            }
+
+            var treasury = new PrototypeResourceBundle
+            {
+                wood = PlayerEconomy.Wood,
+                stone = PlayerEconomy.Stone,
+                iron = PlayerEconomy.Iron,
+                food = PlayerEconomy.Food,
+                gold = PlayerEconomy.Gold
+            };
+            if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, force,
+                territoryWorld, campaignTurn, out claimedTile, out upgradedTile, out reason))
+                return false;
+
+            PlayerEconomy.Wood = treasury.wood;
+            PlayerEconomy.Stone = treasury.stone;
+            PlayerEconomy.Iron = treasury.iron;
+            PlayerEconomy.Food = treasury.food;
+            PlayerEconomy.Gold = treasury.gold;
+            return true;
+        }
+
         public bool IsCampaignRunning => World != null && World.IsCampaignRunning();
         public int CurrentTurn => World == null ? 0 : World.GetCurrentCampaignTurn();
 
