@@ -917,10 +917,11 @@ namespace Eldoria.WorldPrototype
             PrototypeResourceBundle cost;
             if (!PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(wall, level, out cost) ||
                 !CanUpgradeSelectedDefense(wall)) return false;
+            string spendReason;
+            if (gameSession == null || !gameSession.TrySpendPlayerResources(cost, out spendReason))
+                return false;
             if (wall) tile.wallLevel++;
             else tile.buildingLevel++;
-            woodStock -= cost.wood; stoneStock -= cost.stone;
-            ironStock -= cost.iron; foodStock -= cost.food; goldStock -= cost.gold;
             BuildCampaignSettlementMarkers();
             if (tile.isCapital) RefreshPlayerCapitalFacilityVisuals(tile);
             SelectCampaignTile(new Vector3((tile.x + 0.5f) * cellSize, 0f,
