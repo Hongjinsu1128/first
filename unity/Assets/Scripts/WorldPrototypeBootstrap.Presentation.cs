@@ -900,12 +900,11 @@ namespace Eldoria.WorldPrototype
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
             if (tile == null) return false;
             int level = wall ? tile.wallLevel : tile.buildingLevel;
-            if (level < 0 || level >= 10) return false;
-            int wood = (wall ? 18 : 24) + level * (wall ? 12 : 15);
-            int stone = (wall ? 22 : 14) + level * (wall ? 14 : 10);
-            int iron = (wall ? 2 : 5) + level * (wall ? 2 : 4);
-            int gold = 12 + level * 10;
-            return woodStock >= wood && stoneStock >= stone && ironStock >= iron && goldStock >= gold;
+            PrototypeResourceBundle cost;
+            if (!PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(wall, level, out cost))
+                return false;
+            return woodStock >= cost.wood && stoneStock >= cost.stone &&
+                ironStock >= cost.iron && foodStock >= cost.food && goldStock >= cost.gold;
         }
 
         public bool TryUpgradeSelectedDefense(bool wall)
@@ -914,14 +913,13 @@ namespace Eldoria.WorldPrototype
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
             if (tile == null) return false;
             int level = wall ? tile.wallLevel : tile.buildingLevel;
-            if (level < 0 || level >= 10 || !CanUpgradeSelectedDefense(wall)) return false;
-            int wood = (wall ? 18 : 24) + level * (wall ? 12 : 15);
-            int stone = (wall ? 22 : 14) + level * (wall ? 14 : 10);
-            int iron = (wall ? 2 : 5) + level * (wall ? 2 : 4);
-            int gold = 12 + level * 10;
+            PrototypeResourceBundle cost;
+            if (!PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(wall, level, out cost) ||
+                !CanUpgradeSelectedDefense(wall)) return false;
             if (wall) tile.wallLevel++;
             else tile.buildingLevel++;
-            woodStock -= wood; stoneStock -= stone; ironStock -= iron; goldStock -= gold;
+            woodStock -= cost.wood; stoneStock -= cost.stone;
+            ironStock -= cost.iron; foodStock -= cost.food; goldStock -= cost.gold;
             BuildCampaignSettlementMarkers();
             if (tile.isCapital) RefreshPlayerCapitalFacilityVisuals(tile);
             SelectCampaignTile(new Vector3((tile.x + 0.5f) * cellSize, 0f,
