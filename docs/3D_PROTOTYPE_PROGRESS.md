@@ -2147,3 +2147,9 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The panel reads the existing `GetCampaignChronicle()` snapshot source; it does not create a second event ledger, change event ordering, alter save data, or modify campaign simulation rules.
 - Added the chronicle panel to HUD pointer blocking so map clicks behind the open panel cannot accidentally select or command territory.
 - Static source inspection only. Unity compilation, visual layout review, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-18 — Player frontier battle intelligence
+
+- When the selected field army targets a hostile border holding during an active war, the march order now includes a pre-battle intelligence summary: friendly field power, known enemy field-army power at the target tile, local garrison strength, wall and defensive-works levels, loyalty, available siege engines, and the selected battle order.
+- The preview reads the current territory tile and existing campaign-army force snapshot; it does not reserve resources, change battle calculations, reveal unrelated faction data, or guarantee an outcome. The encounter still revalidates ownership, war status, and border eligibility on arrival before resolving combat.
+- No combat coefficients, casualties, siege damage, war score, territory ownership, or save schema changed. Static source inspection only; Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
