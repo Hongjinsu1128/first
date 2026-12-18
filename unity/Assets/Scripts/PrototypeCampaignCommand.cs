@@ -282,7 +282,9 @@ namespace Eldoria
                         return false;
                     }
                     if (!territoryWorld.TryClaimAdjacent(
-                        command.actorFactionId, campaignTurn, out claimedTile))
+                        command.actorFactionId, campaignTurn,
+                        command.usePreferredFrontierRegion ? command.preferredFrontierRegionIndex : -1,
+                        out claimedTile))
                     {
                         reason = "No eligible adjacent frontier tile is available.";
                         return false;
