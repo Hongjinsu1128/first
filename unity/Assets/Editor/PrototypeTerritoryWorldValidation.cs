@@ -113,6 +113,26 @@ namespace Eldoria.Editor
                 world.GetFactionUnclaimedFrontierRegions("UNKNOWN").Count == 0 &&
                 world.GetFactionUnclaimedFrontierRegions(string.Empty).Count == 0,
                 "Faction frontier region queries match adjacent unowned land and return unique ordered regions");
+            var economicFacilityTreasury = new PrototypeResourceBundle {
+                wood=100, stone=100, iron=100, food=500, gold=100
+            };
+            int economicFacilityChoice = world.GetFactionBestEconomicFacilityType(
+                "PLAYER", economicFacilityTreasury, 0);
+            Check(economicFacilityChoice >= 0 && economicFacilityChoice <= 5 &&
+                world.TryFindFacilityConstructionSite("PLAYER", economicFacilityChoice, out _) &&
+                world.GetFactionBestEconomicFacilityType("UNKNOWN", economicFacilityTreasury, 0) == -1 &&
+                world.GetFactionBestEconomicFacilityType("PLAYER", null, 0) == -1,
+                "Economic facility planning selects an affordable owned settlement site and rejects invalid inputs");
+            PrototypeTerritoryTile queuedEconomicSite;
+            bool economicSiteAvailable = world.TryFindFacilityConstructionSite(
+                "PLAYER", economicFacilityChoice, out queuedEconomicSite);
+            bool economicOrderQueued = economicSiteAvailable && world.TryEnqueueFacilityConstruction(
+                "PLAYER", queuedEconomicSite.x, queuedEconomicSite.z, economicFacilityChoice,
+                PrototypeCampaignFacilityRules.ConstructionWorkHours, out _);
+            Check(economicOrderQueued &&
+                world.GetFactionBestEconomicFacilityType("PLAYER", economicFacilityTreasury, 0) !=
+                    economicFacilityChoice,
+                "Economic facility planning avoids duplicating an investment already in the settlement queue");
             int preferredEconomicRegion = world.GetFactionBestEconomicFrontierRegion("PLAYER");
             Check(preferredEconomicRegion >= 0 && playerFrontierRegions.Contains(preferredEconomicRegion) &&
                 world.GetFactionBestEconomicFrontierRegion("UNKNOWN") == -1 &&
