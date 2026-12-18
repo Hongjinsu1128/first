@@ -490,8 +490,10 @@ namespace Eldoria
                     battleTile.garrisonSpearmen * (1f - combat.defenderLoss));
                 battleTile.garrisonArchers = PrototypeMathf.FloorToInt(
                     battleTile.garrisonArchers * (1f - combat.defenderLoss));
-                int siegeWallDamage = GetSiegeWallDamage(attacker);
-                int siegeBuildingDamage = GetSiegeBuildingDamage(attacker);
+                int siegeWallDamage = GetSiegeWallDamage(attacker, attackerDispatches,
+                    combat.attackerLoss);
+                int siegeBuildingDamage = GetSiegeBuildingDamage(attacker, attackerDispatches,
+                    combat.attackerLoss);
                 battleTile.wallLevel = PrototypeMathf.Max(0, battleTile.wallLevel -
                     combat.wallReduction - siegeWallDamage);
                 battleTile.buildingLevel = PrototypeMathf.Max(0, battleTile.buildingLevel -
@@ -791,8 +793,10 @@ namespace Eldoria
                     playerBorder.garrisonSpearmen * (1f - combat.defenderLoss));
                 playerBorder.garrisonArchers = PrototypeMathf.FloorToInt(
                     playerBorder.garrisonArchers * (1f - combat.defenderLoss));
-                int siegeWallDamage = GetSiegeWallDamage(attacker);
-                int siegeBuildingDamage = GetSiegeBuildingDamage(attacker);
+                int siegeWallDamage = GetSiegeWallDamage(attacker, attackerDispatches,
+                    combat.attackerLoss);
+                int siegeBuildingDamage = GetSiegeBuildingDamage(attacker, attackerDispatches,
+                    combat.attackerLoss);
                 playerBorder.wallLevel = PrototypeMathf.Max(0, playerBorder.wallLevel -
                     combat.wallReduction - siegeWallDamage);
                 playerBorder.buildingLevel = PrototypeMathf.Max(0, playerBorder.buildingLevel -
@@ -923,6 +927,47 @@ namespace Eldoria
         {
             if (attacker == null || attacker.catapults <= 0) return 0;
             return PrototypeMathf.Clamp(1 + (attacker.catapults - 1) / 3, 1, 2);
+        }
+
+        internal static int GetSiegeWallDamage(PrototypeAiNationState attacker,
+            List<PrototypeVassalDispatchRecord> supportingDispatches, float attackerLoss)
+        {
+            int rams = attacker == null ? 0 : PrototypeMathf.Max(0, attacker.rams);
+            int catapults = attacker == null ? 0 : PrototypeMathf.Max(0, attacker.catapults);
+            if (supportingDispatches != null)
+            {
+                for (int i = 0; i < supportingDispatches.Count; i++)
+                {
+                    PrototypeVassalDispatchRecord dispatch = supportingDispatches[i];
+                    if (dispatch == null) continue;
+                    int[] losses = CalculateVassalDispatchLosses(dispatch, attackerLoss);
+                    rams = SaturatingAdd(rams,
+                        PrototypeMathf.Max(0, dispatch.rams - losses[3]));
+                    catapults = SaturatingAdd(catapults,
+                        PrototypeMathf.Max(0, dispatch.catapults - losses[4]));
+                }
+            }
+            return PrototypeMathf.Clamp((rams > 0 ? 1 : 0) +
+                PrototypeMathf.Min(2, catapults), 0, 3);
+        }
+
+        internal static int GetSiegeBuildingDamage(PrototypeAiNationState attacker,
+            List<PrototypeVassalDispatchRecord> supportingDispatches, float attackerLoss)
+        {
+            int catapults = attacker == null ? 0 : PrototypeMathf.Max(0, attacker.catapults);
+            if (supportingDispatches != null)
+            {
+                for (int i = 0; i < supportingDispatches.Count; i++)
+                {
+                    PrototypeVassalDispatchRecord dispatch = supportingDispatches[i];
+                    if (dispatch == null) continue;
+                    int[] losses = CalculateVassalDispatchLosses(dispatch, attackerLoss);
+                    catapults = SaturatingAdd(catapults,
+                        PrototypeMathf.Max(0, dispatch.catapults - losses[4]));
+                }
+            }
+            if (catapults <= 0) return 0;
+            return PrototypeMathf.Clamp(1 + (catapults - 1) / 3, 1, 2);
         }
 
         private static bool FindNearestBorderPairAgainstRealm(
