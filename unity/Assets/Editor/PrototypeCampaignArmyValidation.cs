@@ -111,6 +111,16 @@ namespace Eldoria.Editor
                 PrototypeCampaignArmySystem.GetSiegeBuildingDamage(null,
                     supportingSiegeDispatches, 1f) == 0,
                 "Destroyed vassal siege engines contribute no post-battle siege damage");
+            Check(PrototypeCampaignArmySystem.GetSiegeWallDamage(1, 1,
+                supportingSiegeDispatches, 0f) == 3 &&
+                PrototypeCampaignArmySystem.GetSiegeBuildingDamage(1,
+                    supportingSiegeDispatches, 0f) == 2,
+                "Player survivors and dispatched vassal siege engines share the campaign siege damage rules");
+            Check(PrototypeCampaignArmySystem.GetSiegeWallDamage(1, 1,
+                supportingSiegeDispatches, 1f) == 2 &&
+                PrototypeCampaignArmySystem.GetSiegeBuildingDamage(1,
+                    supportingSiegeDispatches, 1f) == 1,
+                "Player siege damage retains own surviving engines but excludes destroyed vassal engines");
             PrototypeCombatResult raid = PrototypeCombatRules.Resolve("raid",
                 siegeAttacker, new PrototypeForce { spearman=8, archer=4 },
                 1, 1, 100, "forest", true);
