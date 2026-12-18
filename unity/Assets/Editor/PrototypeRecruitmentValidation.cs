@@ -41,12 +41,16 @@ namespace Eldoria.Editor
             GameObject recoveryObject = new GameObject("RecruitmentRecoveryValidation");
             PrototypeArmyController recoveryArmy = recoveryObject.AddComponent<PrototypeArmyController>();
             Vector3 rallyPosition = new Vector3(24f, 3f, 36f);
-            recoveryArmy.SetCampaignPosition(rallyPosition);
+            recoveryArmy.ApplyCampaignBattleLoss(1f, "Validation: field army annihilated.");
+            bool armyWasDefeated = recoveryArmy.IsDefeated &&
+                recoveryArmy.GetForceSnapshot().Total == 0;
             recoveryArmy.AddPlayerUnits(5, 0, 0, 0, 0);
-            Check(!recoveryArmy.IsDefeated &&
+            recoveryArmy.SetCampaignPosition(rallyPosition);
+            Check(armyWasDefeated && !recoveryArmy.IsDefeated &&
                 recoveryArmy.GetForceSnapshot().spearman == 5 &&
+                recoveryArmy.GetForceSnapshot().Total == 5 &&
                 Vector3.Distance(recoveryArmy.transform.position, rallyPosition) < 0.001f,
-                "A defeated field army can be reconstituted with recruits and rallied at a friendly settlement");
+                "A genuinely defeated zero-strength field army can be reconstituted with recruits and rallied at a friendly settlement");
             Object.DestroyImmediate(recoveryObject);
 
             var woodShort = new PrototypeResourceBundle { wood=9, iron=100, food=500, gold=200 };
