@@ -602,8 +602,9 @@ namespace Eldoria.WorldPrototype
             if (campaignControlStyle == null)
                 campaignControlStyle = new GUIStyle(GUI.skin.button ?? new GUIStyle())
                 {
-                    fontSize = 11,
+                    fontSize = 10,
                     fontStyle = FontStyle.Bold,
+                    wordWrap = true,
                     fixedHeight = 30
                 };
             if (diagnosticsStyle == null)
