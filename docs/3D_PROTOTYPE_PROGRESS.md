@@ -2666,3 +2666,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Existing defensive-works levels now add training dummies at higher tiers and a roofed armory from level seven, alongside the existing barracks and drill yard.
 - All visuals rebuild through the existing capital presentation refresh after a successful defense upgrade. No wall/works costs, level limits, defense strength, combat rules, save fields, or AI behavior changed.
 - Static source inspection only; Unity compilation, level-by-level visual inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-19 — Add tiered walls and gatehouses to realm settlements
+
+- Compact non-player-capital settlements now progress from timber palisades at low wall levels to stone perimeter walls from level five. The same saved wall level drives taller walls, corner watch posts/towers, roofed towers, stone wall walks, and increasingly dense crenellations.
+- From wall level seven, settlements gain a distinct gatehouse and visible gate door. These details are kept inside the existing settlement detail root and are rebuilt with the normal campaign settlement marker refresh.
+- The player's larger Hilltop Keep remains on its separate capital presentation path. No wall costs, defense values, combat rules, settlement tier, AI behavior, or save fields changed.
+- Static source inspection only; Unity compilation, strategic-zoom/detail visibility inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
