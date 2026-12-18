@@ -1078,7 +1078,7 @@ namespace Eldoria.WorldPrototype
             campaignStatusStyle = new GUIStyle(campaignBodyStyle) { fontSize=11, wordWrap=true, padding=new RectOffset(9,9,7,7) };
             campaignStatusStyle.normal.background = campaignButtonTexture;
             campaignStatusStyle.normal.textColor = new Color(0.93f, 0.86f, 0.68f);
-            campaignButtonStyle = new GUIStyle(GUI.skin.button) { fontSize=11, fontStyle=FontStyle.Bold, fixedHeight=30, padding=new RectOffset(7,7,4,4) };
+            campaignButtonStyle = new GUIStyle(GUI.skin.button) { fontSize=11, fontStyle=FontStyle.Bold, wordWrap=true, fixedHeight=34, padding=new RectOffset(5,5,3,3) };
             campaignButtonStyle.normal.background = campaignButtonTexture;
             campaignButtonStyle.hover.background = campaignButtonHoverTexture;
             campaignButtonStyle.active.background = campaignAccentTexture;
