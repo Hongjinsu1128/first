@@ -18,6 +18,7 @@ namespace Eldoria
         public PrototypeResourceBundle hourlyProduction;
         public PrototypeResourceBundle tribute;
         public int vassalDiscontent;
+        public int vassalPreviousDiscontent;
         public bool tributePaid, strikeRefused, rebelled;
     }
 
@@ -137,12 +138,14 @@ namespace Eldoria
                 string overlordId = string.Empty;
                 PrototypeResourceBundle tribute = null;
                 int discontent = -1;
+                int previousDiscontent = -1;
                 bool tributePaid = false, strikeRefused = false, rebelled = false;
                 string vassalDecision = string.Empty;
                 PrototypeFaction faction = hierarchy == null ? null : hierarchy.Find(n.factionId);
                 if (faction != null && !string.IsNullOrEmpty(faction.overlordId))
                 {
                     overlordId = faction.overlordId;
+                    previousDiscontent = faction.vassalTerms == null ? -1 : faction.vassalTerms.discontent;
                     PrototypeFaction overlordFaction = hierarchy.Find(overlordId);
                     if (faction.vassalTerms != null && overlordFaction != null)
                     {
@@ -253,7 +256,8 @@ namespace Eldoria
                     territoryClaimed = territoryClaimed, settlementFounded = n.settlements > beforeSettlements,
                     claimedX = claimedX, claimedZ = claimedZ,
                     overlordId = overlordId, hourlyProduction = production, tribute = tribute,
-                    vassalDiscontent = discontent, tributePaid = tributePaid,
+                    vassalDiscontent = discontent, vassalPreviousDiscontent = previousDiscontent,
+                    tributePaid = tributePaid,
                     strikeRefused = strikeRefused, rebelled = rebelled
                 });
             }
