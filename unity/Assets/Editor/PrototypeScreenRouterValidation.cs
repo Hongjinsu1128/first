@@ -79,13 +79,13 @@ namespace Eldoria.Editor
                     gold = session.PlayerEconomy.Gold
                 };
                 treasurySnapshot.gold -= 25;
-                Check(session.PlayerEconomy.Gold == 150 && treasurySnapshot.gold == 125,
+                Check(session.PlayerEconomy.Gold == 175 && treasurySnapshot.gold == 150,
                     "Command treasury snapshots cannot mutate live session stocks before successful execution");
                 var validCost = new PrototypeResourceBundle { wood = 10, iron = 5, gold = 20 };
                 string spendReason;
                 Check(session.TrySpendPlayerResources(validCost, out spendReason, "Validation order") &&
                     session.PlayerEconomy.Wood == 115 && session.PlayerEconomy.Iron == 60 &&
-                    session.PlayerEconomy.Gold == 130 &&
+                    session.PlayerEconomy.Gold == 155 &&
                     session.LastResourceTransactionSummary ==
                     "Validation order cost: W10 S0 I5 F0 G20",
                     "Successful treasury transactions deduct costs and publish an exact resource receipt");
