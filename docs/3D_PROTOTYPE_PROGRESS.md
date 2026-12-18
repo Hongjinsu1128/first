@@ -2140,3 +2140,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Root cause of the two reported AI nation assertions: `PrototypeAiNationState.nextExpansionTurn` is initialized to `1`, but both validation scenarios incorrectly asserted it must remain `0`. The implementation correctly leaves the existing cooldown unchanged when no frontier is available or when the food reserve blocks a claim; it does not reset the state to zero.
 - Updated both scenarios to capture each nation's cooldown immediately before `AdvanceHour` and assert that the value is unchanged afterward. This tests the intended behavior without coupling validation to a particular default cooldown value.
 - No AI decision logic, economy, resource costs, save data, or campaign rules were changed. Static source checks only; Unity compilation and All Campaign Check must still be run in the editor.
+
+## 2026-12-18 — In-game campaign chronicle
+
+- Added a CHRONICLE toggle to the campaign HUD. When opened, it displays the six newest entries from the campaign's existing event history, including construction completions, AI expansion, diplomacy, vassal changes, wars, battles, and territorial captures.
+- The panel reads the existing `GetCampaignChronicle()` snapshot source; it does not create a second event ledger, change event ordering, alter save data, or modify campaign simulation rules.
+- Added the chronicle panel to HUD pointer blocking so map clicks behind the open panel cannot accidentally select or command territory.
+- Static source inspection only. Unity compilation, visual layout review, and All Campaign Check remain pending in Unity 6000.6.12f1.
