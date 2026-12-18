@@ -936,7 +936,6 @@ namespace Eldoria
                         return "Raised " + garrisonUnits + " settlement archers at " + garrisonSite.x + ", " + garrisonSite.z + ".";
                     }
                     PrototypeTerritoryTile defenseSite;
-                    int defenseWood, defenseStone, defenseIron, defenseGold;
                     if (TryUpgradeNationDefenseThroughSharedRules(n, territoryWorld, true, out defenseSite))
                         return "Fortified " + (defenseSite.isCapital ? "the capital" : "a settlement") +
                             " at " + defenseSite.x + ", " + defenseSite.z + ".";
