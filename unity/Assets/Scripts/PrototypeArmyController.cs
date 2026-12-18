@@ -1248,6 +1248,26 @@ namespace Eldoria.WorldPrototype
                 GUILayout.Label("Garrisons defend their own settlements; only the field army marches and campaigns.", campaignMutedStyle);
                 GUILayout.Label(worldBootstrap.GetFactionMilitaryComparisonSummary(12), campaignBodyStyle);
             }
+            if (worldBootstrap != null)
+            {
+                int selectedX, selectedZ;
+                if (worldBootstrap.TryGetSelectedTerritoryCoordinates(out selectedX, out selectedZ))
+                {
+                    PrototypeTerritoryTile selectedTile = worldBootstrap.GetCampaignTile(selectedX, selectedZ);
+                    string selectedOwner = selectedTile == null ? string.Empty : selectedTile.ownerFactionId;
+                    if (selectedTile != null && !string.IsNullOrEmpty(selectedOwner) &&
+                        selectedOwner != "PLAYER" && worldBootstrap.IsPlayerAtWarWith(selectedOwner))
+                    {
+                        GUILayout.Label("FRONTIER INTELLIGENCE", campaignSectionStyle);
+                        if (worldBootstrap.IsPlayerBorderTile(selectedOwner, selectedX, selectedZ))
+                            GUILayout.Label(BuildCampaignBattlePreview(selectedTile, selectedOwner,
+                                selectedX, selectedZ), campaignStatusStyle);
+                        else
+                            GUILayout.Label("This holding is behind the enemy frontier. Capture an adjacent border tile before planning an attack.",
+                                campaignMutedStyle);
+                    }
+                }
+            }
             GUILayout.Label("BATTLE ORDER", campaignSectionStyle);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(selectedCommand == "raid" ? "Raid ✓" : "1 Raid", campaignButtonStyle)) SetCommand("raid");
