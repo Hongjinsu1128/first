@@ -102,7 +102,7 @@ namespace Eldoria.WorldPrototype
             float scale = Mathf.Clamp(Screen.width / 1500f, 0.72f, 1.15f);
             float width = Screen.width / scale;
             float height = Screen.height / scale;
-            float panelHeight = 292f;
+            float panelHeight = 356f;
             float panelWidth = Mathf.Min(1040f, width - 32f);
             Rect panel = new Rect(16f, height - panelHeight - 16f, panelWidth, panelHeight);
             Rect resourceBar = new Rect(12f, 12f, width - 24f, 48f);
@@ -167,7 +167,7 @@ namespace Eldoria.WorldPrototype
             if (GUI.Button(new Rect(controlLeft + 338f, 20f, 62f, 30f), "NEW", campaignControlStyle))
                 confirmNewCampaign = true;
 
-            float panelHeight = 292f;
+            float panelHeight = 356f;
             float panelWidth = Mathf.Min(1040f, width - 32f);
             float left = 16f;
             float top = height - panelHeight - 16f;
@@ -270,7 +270,10 @@ namespace Eldoria.WorldPrototype
                     ? recruited + " archers recruited." : "Recruitment unavailable.";
             }
             GUI.enabled = true;
-            GUI.Label(new Rect(left + 14f, garrisonTop + 34f, panelWidth - 28f, 22f),
+            float queueTop = garrisonTop + 38f;
+            GUI.Label(new Rect(left + 14f, queueTop, panelWidth - 28f, 76f),
+                world.GetSelectedConstructionQueueSummary(), bodyStyle);
+            GUI.Label(new Rect(left + 14f, queueTop + 76f, panelWidth - 28f, 20f),
                 feedback + "  " + stateHint, bodyStyle);
             GUI.Label(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
                 "Select a player-owned settlement on the map. Facility levels are capped at 5.", bodyStyle);
