@@ -594,7 +594,9 @@ namespace Eldoria.WorldPrototype
             { "Spear ", "창병 " },
             { "Archer ", "궁병 " },
             { "REMAIN", "잔여" },
-            { "SIEGE", "공성" }
+            { "SIEGE", "공성" },
+            { "YOUR FIELD ARMY", "우리 야전군" },
+            { "YOU ", "우리 왕국 " }
         };
 
         private WorldPrototypeBootstrap world;
