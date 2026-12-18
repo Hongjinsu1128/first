@@ -2680,3 +2680,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Compact realm settlements now display a faction-colored heraldic standard beside the hall, with a restrained gold hem and a narrow mast. The standard uses the same faction color already applied to the settlement roof ridge, so ownership identity stays consistent.
 - Standards are attached to the existing close-zoom detail root; they do not add clutter to the strategic far-zoom view or change settlement footprints, ownership, map borders, combat, or save data.
 - Static source inspection only; Unity compilation, close/far zoom visibility, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+## 2026-12-19 — Add selected-frontier battle intelligence to the Military panel
+
+- The Military tab now reads the currently selected territory and, when it is a hostile realm at war and directly borders the player's realm, displays the existing battle briefing before the player commits to a march or attack.
+- The briefing reuses the combat preview calculation already shown on map targeting: friendly field strength, enemy field-army and garrison strength, wall/defensive-works levels, loyalty, siege-engine readiness, and the selected battle order. Enemy holdings behind the active frontier are explicitly identified as not yet reachable for attack.
+- Added a read-only selected-territory coordinate accessor to the existing world presentation API. No combat resolution, movement, war rules, resource costs, save data, or AI behavior changed.
+- Static source inspection only; Unity compilation, Military panel visual inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
