@@ -2246,3 +2246,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Recovery is only prioritized when the nation has at least 100 food and remains below the existing settlement-scaled field-force target. Recruitment still executes through the shared campaign command/recruitment rules and existing food-upkeep reserve safeguard.
 - Added AI Nation validation for recovery after white peace and for expiry beyond the recovery window. No player rules, war settlement rules, vassal rules, or recruitment prices were changed.
 - Static braces/parentheses checks pass. Unity AI Nation Checks and All Campaign Check remain pending Editor execution.
+
+## 2026-12-18 — Staged AI post-war economic recovery
+
+- Extended the existing 24-hour post-war recovery window into a staged recovery policy: food security takes priority below 100 food or during a shortage; once food is sustainable, a depleted mobile field army is rebuilt; after the army reaches its existing settlement-scaled target, depleted food/wood/stone/iron/gold reserves trigger the existing economy-development decision path.
+- The policy reuses existing goals, facility rules, recruitment rules, food upkeep, and reserve thresholds. Active-war behavior is unchanged; no new balance values, save fields, or diplomacy/war rules were added.
+- Added an AI Nation regression for a post-war sovereign whose field army is already sustainable but whose economic reserves are depleted.
+- Static source inspection only. Unity AI Nation Checks and All Campaign Check remain pending Editor execution.
