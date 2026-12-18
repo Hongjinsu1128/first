@@ -1887,10 +1887,13 @@ namespace Eldoria.WorldPrototype
 
             PrototypeRulerProfile profile = player.profile ?? new PrototypeRulerProfile();
             string rankRequirements = "KING REQUIREMENTS  Settlements " +
-                player.controlledSettlements + "/8  |  Regions " + player.controlledRegions +
-                "/2  |  Prestige " + player.prestige + "/1200  |  Family heirlooms " +
-                profile.familyHeirlooms + "/5  |  Imperial heirlooms " +
-                profile.imperialHeirlooms + "/2";
+                player.controlledSettlements + "/" + PrototypeVassalRules.KingSettlementsRequired +
+                "  |  Regions " + player.controlledRegions + "/" +
+                PrototypeVassalRules.KingRegionsRequired + "  |  Prestige " + player.prestige +
+                "/" + PrototypeVassalRules.KingPrestigeRequired + "  |  Family heirlooms " +
+                profile.familyHeirlooms + "/" + PrototypeVassalRules.KingFamilyHeirloomsRequired +
+                "  |  Imperial heirlooms " + profile.imperialHeirlooms + "/" +
+                PrototypeVassalRules.KingImperialHeirloomsRequired;
             string nextStep = player.rank != PrototypeRulerRank.King
                 ? "NEXT  Complete the KING rank requirements shown above."
                 : climateZones < 4
