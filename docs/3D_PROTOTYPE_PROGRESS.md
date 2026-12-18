@@ -1,3 +1,9 @@
+## 2026-12-18 — Endgame requires hostile field-army defeat
+
+- Fixed the continental-victory gate: a hostile sovereign with no remaining holdings no longer counts as defeated while its campaign field-army record still exists. This applies to every army order, including regroup, defend, occupy, support, and march; victory now waits for the army to be removed by the existing defeat/elimination flow.
+- Added an endgame validation fixture where the player meets the King rank and all four climate-zone settlement requirements, all hostile holdings are gone, but one hostile army is regrouping. The campaign must remain in progress.
+- Existing elimination, war, capture, vassal, victory requirements, and save schema are unchanged. Static source checks only; Unity compilation and the Endgame/All Campaign Check menus remain pending in Unity 6000.6.12f1.
+
 # ELDORIA 3D Prototype — Implementation Progress
 
 Updated: 2026-12-17  
