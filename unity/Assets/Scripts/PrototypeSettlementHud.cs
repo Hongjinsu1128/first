@@ -33,6 +33,7 @@ namespace Eldoria.WorldPrototype
         private int reconstructionSelectionIndex;
         private float nextReconstructionRefreshTime;
         private string feedback = "Select one of your settlements to manage its facilities.";
+        private int selectedFacilityIndex = -1;
 
         private void Awake()
         {
@@ -263,23 +264,44 @@ namespace Eldoria.WorldPrototype
                         " G" + (hasTerms ? cost.gold : 0) + "  |  " + (hasTerms ? workHours : 0) + "h";
                     int column = i % 3;
                     int row = i / 3;
-                    GUI.enabled = available;
+                    bool selected = selectedFacilityIndex == i;
+                    string selectionLabel = selected ? "SELECTED  |  " + label : label;
+                    GUI.enabled = playerSettlement && level >= 0;
                     if (GUI.Button(new Rect(left + 14f + column * (buttonWidth + gap),
-                        buttonTop + row * 51f, buttonWidth, 48f), label, buttonStyle))
+                        buttonTop + row * 46f, buttonWidth, 42f), selectionLabel, buttonStyle))
                     {
-                        bool upgraded = world.TryUpgradeSelectedSettlementFacility(i);
-                        feedback = upgraded ? FacilityNames[i] + " construction queued (" + workHours + "h)." :
-                            "Construction order failed: check resources, settlement ownership and queue capacity.";
+                        selectedFacilityIndex = i;
+                        world.SetSelectedFacilityForPresentation(i);
+                        feedback = FacilityNames[i] + " selected in the village.";
                     }
                     GUI.enabled = true;
                 }
     
+                int selectedLevel = world.GetSelectedFacilityLevel(selectedFacilityIndex);
+                bool canUpgradeSelected = playerSettlement && selectedLevel >= 0 &&
+                    selectedLevel < 5 && world.CanUpgradeSelectedSettlementFacility(selectedFacilityIndex);
+                string selectedFacilityLabel = selectedFacilityIndex >= 0 &&
+                    selectedFacilityIndex < FacilityNames.Length
+                    ? FacilityNames[selectedFacilityIndex] + "  Lv." + Mathf.Max(0, selectedLevel)
+                    : "Choose a building to inspect its 3D model.";
+                GUI.Label(new Rect(left + 14f, buttonTop + 91f, panelWidth - 270f, 30f),
+                    "SELECTED BUILDING  " + selectedFacilityLabel, bodyStyle);
+                GUI.enabled = canUpgradeSelected;
+                if (GUI.Button(new Rect(left + panelWidth - 242f, buttonTop + 91f, 228f, 30f),
+                    "QUEUE UPGRADE", campaignControlStyle))
+                {
+                    bool upgraded = world.TryUpgradeSelectedSettlementFacility(selectedFacilityIndex);
+                    feedback = upgraded ? FacilityNames[selectedFacilityIndex] +
+                        " construction queued." : "Construction order failed: check resources and queue capacity.";
+                }
+                GUI.enabled = true;
+
                 int displayedConstructionHours = PrototypeCampaignFacilityRules.ConstructionWorkHours;
                 string stateHint = !playerSettlement ? "Select a player-owned settlement to build." :
                     world.GetSelectedFacilityLevel(0) < 0 ? "This tile has no settlement." :
                     "Orders take " + displayedConstructionHours +
                     " campaign hours; production starts after completion.";
-                float defenseTop = buttonTop + 106f;
+                float defenseTop = buttonTop + 128f;
                 int wallLevel = world.GetSelectedWallLevel();
                 int worksLevel = world.GetSelectedDefensiveBuildingLevel();
                 bool canWall = playerSettlement && wallLevel >= 0 && wallLevel < 10 &&
