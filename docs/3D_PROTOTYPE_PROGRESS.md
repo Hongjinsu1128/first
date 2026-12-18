@@ -2355,3 +2355,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Extended Campaign Army Editor validation beyond the first successful border transfer: the campaign advances one additional strategic hour and checks that the attacker remains stationed within its newly expanded realm, the defender is displaced to territory still controlled by its realm, and the full campaign-army roster remains structurally valid.
 - This closes a gap between the existing single-capture check and the longer siege/elimination scenario by explicitly checking the immediate post-capture transition before save/restore validation.
 - No movement, capture, war, diplomacy, elimination, or save rules changed. Static source inspection only; Unity Campaign Army Checks and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Validate elimination of an existing campaign army
+
+- Corrected the final-capital collapse fixture so the campaign army system is initialized before the last capital is captured. The previous fixture initialized armies after territorial elimination, which could not prove that the political transition removed a field army that existed during the war.
+- The regression now requires the defeated sovereign's army record to exist before capture, then verifies the political transition removes that record, releases subordination, preserves valid territorial ownership, and leaves no campaign-army integrity issues.
+- No production capture, war, political transition, movement, or save rules changed. Static source checks only; Unity Campaign Army Checks and All Campaign Check remain pending in Unity 6000.6.12f1.
