@@ -103,28 +103,28 @@ namespace Eldoria.WorldPrototype
         // Keep the established code-facing names while the live balances belong to GameSession.
         public int woodStock
         {
-            get => gameSession != null ? gameSession.PlayerEconomy.Wood : serializedWoodStock;
-            set { if (gameSession != null) gameSession.PlayerEconomy.Wood = value; else serializedWoodStock = value; }
+            get => gameSession != null && gameSession.PlayerEconomy.StocksInitialized ? gameSession.PlayerEconomy.Wood : serializedWoodStock;
+            set { if (gameSession != null && gameSession.PlayerEconomy.StocksInitialized) gameSession.PlayerEconomy.Wood = value; else serializedWoodStock = value; }
         }
         public int stoneStock
         {
-            get => gameSession != null ? gameSession.PlayerEconomy.Stone : serializedStoneStock;
-            set { if (gameSession != null) gameSession.PlayerEconomy.Stone = value; else serializedStoneStock = value; }
+            get => gameSession != null && gameSession.PlayerEconomy.StocksInitialized ? gameSession.PlayerEconomy.Stone : serializedStoneStock;
+            set { if (gameSession != null && gameSession.PlayerEconomy.StocksInitialized) gameSession.PlayerEconomy.Stone = value; else serializedStoneStock = value; }
         }
         public int ironStock
         {
-            get => gameSession != null ? gameSession.PlayerEconomy.Iron : serializedIronStock;
-            set { if (gameSession != null) gameSession.PlayerEconomy.Iron = value; else serializedIronStock = value; }
+            get => gameSession != null && gameSession.PlayerEconomy.StocksInitialized ? gameSession.PlayerEconomy.Iron : serializedIronStock;
+            set { if (gameSession != null && gameSession.PlayerEconomy.StocksInitialized) gameSession.PlayerEconomy.Iron = value; else serializedIronStock = value; }
         }
         public int foodStock
         {
-            get => gameSession != null ? gameSession.PlayerEconomy.Food : serializedFoodStock;
-            set { if (gameSession != null) gameSession.PlayerEconomy.Food = value; else serializedFoodStock = value; }
+            get => gameSession != null && gameSession.PlayerEconomy.StocksInitialized ? gameSession.PlayerEconomy.Food : serializedFoodStock;
+            set { if (gameSession != null && gameSession.PlayerEconomy.StocksInitialized) gameSession.PlayerEconomy.Food = value; else serializedFoodStock = value; }
         }
         public int goldStock
         {
-            get => gameSession != null ? gameSession.PlayerEconomy.Gold : serializedGoldStock;
-            set { if (gameSession != null) gameSession.PlayerEconomy.Gold = value; else serializedGoldStock = value; }
+            get => gameSession != null && gameSession.PlayerEconomy.StocksInitialized ? gameSession.PlayerEconomy.Gold : serializedGoldStock;
+            set { if (gameSession != null && gameSession.PlayerEconomy.StocksInitialized) gameSession.PlayerEconomy.Gold = value; else serializedGoldStock = value; }
         }
         private readonly List<string> campaignChronicle = new List<string>();
         private readonly List<Vector2> mainRiverPath = new List<Vector2>();
