@@ -779,12 +779,12 @@ namespace Eldoria.WorldPrototype
                 ? PrototypeCampaignArmySystem.GetSiegeBuildingDamage(
                     playerForce.catapult, vassalDispatches, result.attackerLoss)
                 : 0;
+            int totalSiegeWallDamage = result.wallReduction + vassalSiegeWallDamage;
+            int totalSiegeBuildingDamage = result.buildingDamage + vassalSiegeBuildingDamage;
             if (assault)
             {
-                tile.wallLevel = Mathf.Max(0, tile.wallLevel -
-                    result.wallReduction - vassalSiegeWallDamage);
-                tile.buildingLevel = Mathf.Max(0, tile.buildingLevel -
-                    result.buildingDamage - vassalSiegeBuildingDamage);
+                tile.wallLevel = Mathf.Max(0, tile.wallLevel - totalSiegeWallDamage);
+                tile.buildingLevel = Mathf.Max(0, tile.buildingLevel - totalSiegeBuildingDamage);
             }
             if (assault || selectedCommand == "skirmish")
                 tile.loyalty = Mathf.Clamp(tile.loyalty + result.loyaltyDelta, 0, 100);
@@ -823,9 +823,13 @@ namespace Eldoria.WorldPrototype
                 " / OUR LOSSES " + result.attackerLoss.ToString("P0") +
                 " / GARRISON -" + garrisonCasualties + " (" + garrisonSurvivors + " REMAIN)" +
                 " / GARRISON LOSSES " + result.defenderLoss.ToString("P0") +
-                (supportingVassals > 0
-                    ? " / VASSAL SIEGE -W" + vassalSiegeWallDamage +
-                        " -WORKS" + vassalSiegeBuildingDamage : string.Empty) +
+                (totalSiegeWallDamage > 0 || totalSiegeBuildingDamage > 0
+                    ? " / SIEGE -W" + totalSiegeWallDamage +
+                        " -WORKS" + totalSiegeBuildingDamage +
+                        (supportingVassals > 0
+                            ? " (VASSAL +" + vassalSiegeWallDamage + "/+" +
+                                vassalSiegeBuildingDamage + ")" : string.Empty)
+                    : string.Empty) +
                 (enemyVassalDispatches != null && enemyVassalDispatches.Count > 0
                     ? " / ENEMY VASSAL LEVIES " + enemyVassalDispatches.Count +
                         " / RATIONS -" + enemyVassalFoodSpent +
