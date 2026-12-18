@@ -97,6 +97,20 @@ namespace Eldoria.Editor
             }
             Check(siegeCaptured && siegeRounds >= 2 && siegeLoyalty == 0,
                 "Repeated assaults can reduce a defended capital's loyalty to zero and capture it");
+            var supportingSiegeDispatches = new List<PrototypeVassalDispatchRecord>
+            {
+                new PrototypeVassalDispatchRecord { factionId="AI_003", rams=1, catapults=3 }
+            };
+            Check(PrototypeCampaignArmySystem.GetSiegeWallDamage(null,
+                supportingSiegeDispatches, 0f) == 3 &&
+                PrototypeCampaignArmySystem.GetSiegeBuildingDamage(null,
+                    supportingSiegeDispatches, 0f) == 1,
+                "Surviving vassal rams and catapults contribute to wall and building siege damage");
+            Check(PrototypeCampaignArmySystem.GetSiegeWallDamage(null,
+                supportingSiegeDispatches, 1f) == 0 &&
+                PrototypeCampaignArmySystem.GetSiegeBuildingDamage(null,
+                    supportingSiegeDispatches, 1f) == 0,
+                "Destroyed vassal siege engines contribute no post-battle siege damage");
             PrototypeCombatResult raid = PrototypeCombatRules.Resolve("raid",
                 siegeAttacker, new PrototypeForce { spearman=8, archer=4 },
                 1, 1, 100, "forest", true);
