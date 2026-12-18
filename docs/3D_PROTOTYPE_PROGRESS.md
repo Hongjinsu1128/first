@@ -2275,3 +2275,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The display reads the existing persisted tile queue and ownership-scoped workload getters; it does not create a duplicate queue, reveal foreign settlement queues, alter construction timing, change resource charges, or modify save data. The settlement panel and pointer-blocking bounds were expanded together to keep map input from passing through the new UI area.
 - Extended Territory World validation to advance a two-order queue partially and verify the exact order sequence, target levels, per-order remaining work (12h and 29h), and reconciled 41h settlement/faction/region totals.
 - Queue cancellation was not added because the project has no established refund rule for already-paid construction costs. Static brace/parenthesis checks pass; Unity compilation, HUD layout review, Territory World checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Make the player's realm readable on the campaign map
+
+- The campaign map previously rendered all faction frontiers with similar visual weight, and it drew borders between the player's sovereign holdings and its own vassal holdings even though both belong to the player's political realm.
+- Territory frontier rendering now treats the player and its vassals as one political realm for map readability: internal player-realm borders are hidden, while the external realm boundary receives a thicker gold highlight. Other faction borders retain their existing faction-color treatment.
+- Added a compact map key to the settlement management HUD: gold border = player realm, city marker = settlement, click a tile to inspect.
+- No ownership, diplomacy, vassal, war, economy, or save rules changed. Static source review only; Unity compilation, visual map inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
