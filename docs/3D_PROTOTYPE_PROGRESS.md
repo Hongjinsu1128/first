@@ -2216,3 +2216,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Confirmed the hourly campaign army system reconciles and retains a living AI faction's existing map record, moves it toward the nearest legal border pair after its recovery cooldown, and resolves combat using the current nation force ledger. A defeated/retreating force therefore returns to the existing front through normal movement rather than being teleported or duplicated.
 - No production-code change was made because the inspected flow already preserves this behavior; adding a second AI respawn path would risk desynchronizing army positions and troop counts. The next targeted regression should exercise the full sequence (zero-strength retreat → shared AI recruitment → cooldown → frontier march → combat) in Unity Editor validation.
 - Static source trace only. Unity compilation and AI Nation Administration / Campaign Army / All Campaign checks remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — End-to-end AI field-army recovery regression
+
+- Added a deterministic Campaign Army Editor validation scenario with a living AI sovereign at zero field strength, an active war, and sufficient resources for recovery.
+- The scenario runs the AI administration tick through the shared recruitment rules, verifies the existing campaign-army record is retained without duplication, advances the campaign battle system through the recovery/march cycle, and requires the rebuilt force to enter an actual sovereign-vs-sovereign battle.
+- The final assertion also checks campaign-army integrity after re-engagement. No production combat, recruitment, cooldown, or save rules were changed.
+- Static checks: modified validation source has balanced braces and parentheses and the expected end-to-end assertions are present. Unity compilation and the Campaign Army / AI Nation Administration / All Campaign validation menus remain pending in Unity 6000.6.12f1.
