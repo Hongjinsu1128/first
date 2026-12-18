@@ -1366,13 +1366,6 @@ namespace Eldoria.WorldPrototype
             }
         }
 
-        private bool IsPlayerRealmFaction(string factionId)
-        {
-            if (string.IsNullOrEmpty(factionId)) return false;
-            if (factionId == "PLAYER") return true;
-            return factionHierarchy != null && factionHierarchy.AreInSameRealm("PLAYER", factionId);
-        }
-
         private void AddFactionBorderSegment(PrototypeTerritoryTile a, PrototypeTerritoryTile b,
             int x, int z, bool vertical, float halfWidth,
             Dictionary<string, List<Vector3>> vertices,
