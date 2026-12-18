@@ -50,6 +50,8 @@ namespace Eldoria.WorldPrototype
         private void LateUpdate()
         {
             if (target == null) return;
+            PrototypeScreenRouter router = FindFirstObjectByType<PrototypeScreenRouter>();
+            if (router != null && !router.IsWorldMap) return;
             if (Input.GetKeyDown(KeyCode.H)) FocusHome();
 
             float dt = Time.unscaledDeltaTime;
