@@ -55,6 +55,22 @@ namespace Eldoria.WorldPrototype
         public PrototypeCampaignSelectionState Selection { get; } =
             new PrototypeCampaignSelectionState();
 
+        // The fixed-hour accumulator belongs to the live campaign session, not
+        // to the screen/bootstrap presenter. It is intentionally not serialized.
+        private float campaignHourAccumulator;
+        public float CampaignHourAccumulator => campaignHourAccumulator;
+
+        public bool TryConsumeCampaignHour(float elapsedSeconds, float hourDurationSeconds)
+        {
+            return PrototypeCampaignClock.TryConsumeHour(
+                ref campaignHourAccumulator, elapsedSeconds, hourDurationSeconds);
+        }
+
+        public void ResetCampaignClock()
+        {
+            campaignHourAccumulator = 0f;
+        }
+
         public bool IsCampaignRunning => World != null && World.IsCampaignRunning();
         public int CurrentTurn => World == null ? 0 : World.GetCurrentCampaignTurn();
 
