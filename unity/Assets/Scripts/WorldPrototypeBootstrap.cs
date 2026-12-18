@@ -2916,7 +2916,7 @@ namespace Eldoria.WorldPrototype
                 foodStock, ironStock, goldStock, out recruited, out food, out iron, out gold)) return false;
             var garrisonCost = new PrototypeResourceBundle { food = food, iron = iron, gold = gold };
             string spendReason;
-            if (gameSession == null || !gameSession.TrySpendPlayerResources(garrisonCost, out spendReason))
+            if (gameSession == null || !gameSession.TrySpendPlayerResources(garrisonCost, out spendReason, archers ? "Settlement archer recruitment" : "Settlement spearman recruitment"))
                 return false;
             BuildCampaignSettlementMarkers();
             PrototypeArmyController playerArmy = FindFirstObjectByType<PrototypeArmyController>();
