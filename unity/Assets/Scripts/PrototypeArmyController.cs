@@ -84,6 +84,7 @@ namespace Eldoria.WorldPrototype
                 reason = "No safe land route to the selected tile.";
                 return false;
             }
+            pendingSavedRouteRestore = false;
             selected = true;
             hasPendingCampaignAttack = false;
             reason = "Marching to the selected friendly tile.";
@@ -96,6 +97,7 @@ namespace Eldoria.WorldPrototype
             transform.position = position;
             hasDestination = false;
             hasPendingCampaignAttack = false;
+            pendingSavedRouteRestore = false;
             route.Clear();
             routeIndex = 0;
             status = "Army rallied at a friendly settlement.";
@@ -200,7 +202,7 @@ namespace Eldoria.WorldPrototype
             pendingSavedRouteRestore = false;
             route.Clear();
             routeIndex = 0;
-            if (save.hasArmyDestination)
+            if (save.hasArmyDestination && !IsDefeated)
             {
                 pendingSavedRouteRestore = true;
                 pendingSavedRouteDestination = save.armyDestination;
