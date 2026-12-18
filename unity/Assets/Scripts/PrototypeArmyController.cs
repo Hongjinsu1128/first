@@ -810,12 +810,17 @@ namespace Eldoria.WorldPrototype
             }
 
             string captureText = string.Empty;
+            bool captureSucceeded = false;
             if (assault && result.captured && result.winner == "attacker")
             {
                 string captureMessage;
-                if (worldBootstrap.TryCaptureCampaignTile(targetFaction, tileX, tileZ, out captureMessage))
+                captureSucceeded = worldBootstrap.TryCaptureCampaignTile(
+                    targetFaction, tileX, tileZ, out captureMessage);
+                captureText = captureSucceeded
+                    ? " | " + captureMessage
+                    : " | " + captureMessage;
+                if (captureSucceeded)
                 {
-                    captureText = " | " + captureMessage;
                     hasDestination = false;
                     route.Clear();
                     routeIndex = 0;
@@ -846,7 +851,7 @@ namespace Eldoria.WorldPrototype
             RecordCampaignDefenseResult(summary);
             worldBootstrap.RecordPlayerCampaignEvent(summary);
 
-            if (string.IsNullOrEmpty(captureText) && !IsDefeated)
+            if (!captureSucceeded && !IsDefeated)
             {
                 hasDestination = false;
                 route.Clear();
