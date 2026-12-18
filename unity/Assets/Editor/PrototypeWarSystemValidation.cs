@@ -158,6 +158,35 @@ namespace Eldoria.Editor
             bool aiFrontPrepared = PrepareTransferFront(aiTerritory, "AI_001", "AI_002");
             Check(aiFrontPrepared, "AI sovereigns can establish a connected shared border");
             if (!aiFrontPrepared) return;
+
+            var exhaustionWars = new PrototypeWarSystem();
+            bool exhaustionWarDeclared = exhaustionWars.DeclareWar(
+                hierarchy, aiTerritory, "AI_001", "AI_002", 0, out reason);
+            var exhaustionDiplomacy = new PrototypeDiplomacySystem();
+            List<string> exhaustionPeaceEvents = exhaustionWarDeclared
+                ? exhaustionWars.EvaluateAiPeace(hierarchy, aiTerritory, 48, exhaustionDiplomacy)
+                : new List<string>();
+            PrototypeWarRecord exhaustionRecord = exhaustionWars.Wars.Count > 0
+                ? exhaustionWars.Wars[0] : null;
+            List<string> exhaustionDiplomacyEvents =
+                PrototypePoliticalTransitionSystem.ReconcileWarDiplomacy(
+                    hierarchy, exhaustionWars, exhaustionDiplomacy, 48);
+            int relationAfterPeace = exhaustionDiplomacy.GetRelationScore("AI_001", "AI_002");
+            Check(exhaustionWarDeclared && exhaustionPeaceEvents.Count == 1 &&
+                exhaustionRecord != null && !exhaustionRecord.isActive &&
+                exhaustionRecord.outcome == PrototypeWarOutcome.WhitePeace &&
+                exhaustionRecord.endedTurn == 48,
+                "AI stalemate peace ends a long-running zero-score war without transferring territory");
+            Check(exhaustionDiplomacyEvents.Count == 1 && relationAfterPeace == -8 &&
+                exhaustionDiplomacy.Relations.Count == 1 &&
+                exhaustionDiplomacy.Relations[0].lastWarConclusionTurn == 48,
+                "AI white peace records its diplomatic cost exactly once");
+            PrototypePoliticalTransitionSystem.ReconcileWarDiplomacy(
+                hierarchy, exhaustionWars, exhaustionDiplomacy, 48);
+            Check(exhaustionDiplomacy.Relations.Count == 1 &&
+                exhaustionDiplomacy.GetRelationScore("AI_001", "AI_002") == relationAfterPeace,
+                "Repeated post-peace reconciliation does not duplicate diplomatic penalties");
+
             var aiSimulation = new PrototypeAiNationSimulation();
             aiSimulation.Initialize(hierarchy);
             for (int i = 0; i < aiSimulation.Nations.Count; i++)
