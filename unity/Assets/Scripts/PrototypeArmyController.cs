@@ -1561,9 +1561,14 @@ namespace Eldoria.WorldPrototype
             {
                 if (!adjacent.Contains(selectedDiplomacyTarget)) selectedDiplomacyTarget = adjacent[0];
                 var visible = new string[adjacent.Count];
-                for (int i = 0; i < visible.Length; i++) visible[i] = PrototypeSettlementHud.LocalizeUiText(adjacent[i]);
+                var visibleLabels = new GUIContent[adjacent.Count];
+                for (int i = 0; i < visible.Length; i++)
+                {
+                    visible[i] = adjacent[i];
+                    visibleLabels[i] = new GUIContent(PrototypeSettlementHud.LocalizeUiText(adjacent[i]));
+                }
                 int selectedIndex = Mathf.Clamp(VisibleIndex(selectedDiplomacyTarget, visible), 0, visible.Length - 1);
-                selectedIndex = GUILayout.SelectionGrid(selectedIndex, visible, 3, campaignButtonStyle,
+                selectedIndex = GUILayout.SelectionGrid(selectedIndex, visibleLabels, 3, campaignButtonStyle,
                     GUILayout.Height(Mathf.Ceil(visible.Length / 3f) * 32f));
                 selectedDiplomacyTarget = visible[selectedIndex];
                 CampaignLabel("TARGET  " + selectedDiplomacyTarget + "  •  RELATION " +
