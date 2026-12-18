@@ -2161,6 +2161,13 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Extended war-system editor validation to verify that a zero-score battle increments the battle count without changing the accumulated war score. No peace thresholds, combat outcomes, territory rules, balance values, or save schema changed.
 - Static source checks only. Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
 
+## 2026-12-18 — Player-led vassal siege support
+
+- Connected the player's direct vassal-strike encounter to the shared campaign siege-damage calculation. After combat casualties are applied, surviving player-owned siege engines and casualty-adjusted vassal dispatch engines both contribute to persistent wall and defensive-works damage.
+- The existing assault result damage remains intact; vassal siege damage is additive and uses the same damage caps/formulas as AI campaign battles. The battle summary now reports the additional wall and works damage from vassal support.
+- Added deterministic checks for combined player/vassal engines and fully destroyed vassal engines. No dispatch size, food cost, casualty ratio, combat outcome, capture rule, or save schema changed.
+- Static source checks only. Unity compilation, in-game siege review, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
 ## 2026-12-18 — Vassal siege-engine contribution
 
 - Fixed a siege calculation gap in campaign battles: vassal support rams and catapults were included in the battle force and siege-readiness check, but only the sovereign army's surviving siege engines contributed persistent wall/building damage.
