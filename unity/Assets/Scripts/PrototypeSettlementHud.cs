@@ -167,10 +167,21 @@ namespace Eldoria.WorldPrototype
                 GUI.Label(new Rect(diagnostics.x + 14f, diagnostics.y + 38f, diagnostics.width - 28f, 136f),
                     world.GetCampaignDiagnosticsSummary(), diagnosticsStyle);
             }
-            // Stop before the control buttons (which start at width - 500) so text never runs under them.
-            GUI.Label(new Rect(28, 19, Mathf.Max(160f, width - 740f), 34),
-                world.GetPrototypeEconomySummary(), resourceStyle);
+            // Travian-inspired resource strip: five readable stock/production cards.
             float controlLeft = width - 500f;
+            string[] resourceCards = world.GetPrototypeResourceCardSummaries();
+            float resourceAreaWidth = Mathf.Max(360f, controlLeft - 220f - 42f);
+            float resourceGap = 5f;
+            float resourceCardWidth = (resourceAreaWidth - resourceGap * 4f) / 5f;
+            for (int resourceIndex = 0; resourceIndex < resourceCards.Length; resourceIndex++)
+            {
+                Rect resourceRect = new Rect(24f + resourceIndex * (resourceCardWidth + resourceGap),
+                    7f, resourceCardWidth, 40f);
+                GUI.Box(resourceRect, GUIContent.none, panelStyle);
+                GUI.Label(new Rect(resourceRect.x + 3f, resourceRect.y + 2f,
+                    resourceRect.width - 6f, resourceRect.height - 4f),
+                    resourceCards[resourceIndex], resourceStyle);
+            }
             if (screenRouter != null)
             {
                 if (GUI.Button(new Rect(controlLeft - 190f, 20f, 90f, 30f),
@@ -236,7 +247,7 @@ namespace Eldoria.WorldPrototype
                 string owner = world.GetSelectedTerritoryFactionId();
                 bool playerSettlement = owner == "PLAYER";
                 float gap = 7f;
-                float buttonWidth = (panelWidth - 28f - gap * 5f) / 6f;
+                float buttonWidth = (panelWidth - 28f - gap * 2f) / 3f;
                 float buttonTop = top + 100f;
                 for (int i = 0; i < FacilityNames.Length; i++)
                 {
@@ -246,13 +257,15 @@ namespace Eldoria.WorldPrototype
                     Eldoria.PrototypeResourceBundle cost;
                     int workHours;
                     bool hasTerms = Eldoria.PrototypeCampaignFacilityRules.TryGetTerms(i, out cost, out workHours);
-                    string label = level < 0 ? FacilityNames[i] + "\n—" :
+                    string label = level < 0 ? FacilityNames[i] + "\nNO FACILITY" :
                         FacilityNames[i] + "  Lv." + level + "\nW" + (hasTerms ? cost.wood : 0) +
                         " S" + (hasTerms ? cost.stone : 0) + " I" + (hasTerms ? cost.iron : 0) +
-                        " G" + (hasTerms ? cost.gold : 0) + "\n" + (hasTerms ? workHours : 0) + "h";
+                        " G" + (hasTerms ? cost.gold : 0) + "  |  " + (hasTerms ? workHours : 0) + "h";
+                    int column = i % 3;
+                    int row = i / 3;
                     GUI.enabled = available;
-                    if (GUI.Button(new Rect(left + 14f + i * (buttonWidth + gap), buttonTop,
-                        buttonWidth, 54f), label, buttonStyle))
+                    if (GUI.Button(new Rect(left + 14f + column * (buttonWidth + gap),
+                        buttonTop + row * 51f, buttonWidth, 48f), label, buttonStyle))
                     {
                         bool upgraded = world.TryUpgradeSelectedSettlementFacility(i);
                         feedback = upgraded ? FacilityNames[i] + " construction queued (" + workHours + "h)." :
@@ -266,7 +279,7 @@ namespace Eldoria.WorldPrototype
                     world.GetSelectedFacilityLevel(0) < 0 ? "This tile has no settlement." :
                     "Orders take " + displayedConstructionHours +
                     " campaign hours; production starts after completion.";
-                float defenseTop = buttonTop + 61f;
+                float defenseTop = buttonTop + 106f;
                 int wallLevel = world.GetSelectedWallLevel();
                 int worksLevel = world.GetSelectedDefensiveBuildingLevel();
                 bool canWall = playerSettlement && wallLevel >= 0 && wallLevel < 10 &&
