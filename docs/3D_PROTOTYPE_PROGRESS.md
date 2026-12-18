@@ -2714,3 +2714,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - After a successful player capture, the World Map now selects the exact tile that changed ownership instead of deriving the selection from the field army's current position. This keeps the newly captured holding's owner, settlement, garrison, walls, and loyalty visible immediately in the territory panel, including when an encounter began from a nearby garrison marker.
 - Failed captures and non-capture battles retain the existing army-position selection behavior. The field army is not teleported or repositioned; ownership, retreat, war score, and capture-recipient rules are unchanged.
 - Static source checks only; Unity compilation, post-capture map inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-19 — Show the next hostile frontier from a selected realm holding
+
+- The Military panel now lists hostile tiles directly adjacent to the selected player-realm holding when those tiles are valid active-war frontiers. Selecting an entry moves the map's territory selection to that target so the existing battle intelligence and order workflow can be used immediately.
+- The list uses the existing realm-membership, active-war, and connected-frontier checks. It does not declare war, bypass route restrictions, issue an attack automatically, or change ownership/combat rules.
+- Static source checks only; Unity compilation, panel layout inspection, and All Campaign Check remain pending in Unity 6000.6.12f1.
