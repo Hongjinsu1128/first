@@ -1854,6 +1854,54 @@ namespace Eldoria.WorldPrototype
                 "  |  TURN " + campaignEndgame.elapsedTurns + "  |  " + campaignEndgame.message;
         }
 
+        public string GetPlayerCampaignObjectiveSummary()
+        {
+            if (campaignEndgame != null && campaignEndgame.outcome != PrototypeCampaignOutcome.InProgress)
+                return "CAMPAIGN RESULT  " + campaignEndgame.message;
+            if (factionHierarchy == null || territoryWorld == null)
+                return "VICTORY PATH  Campaign state is unavailable.";
+
+            PrototypeFaction player = factionHierarchy.Find("PLAYER");
+            if (player == null || player.isEliminated)
+                return "VICTORY PATH  Your realm has fallen.";
+            var coalition = new List<string>();
+            for (int i = 0; i < factionHierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = factionHierarchy.Factions[i];
+                if (faction != null && !faction.isEliminated &&
+                    factionHierarchy.GetPoliticalRoot(faction.factionId) == "PLAYER")
+                    coalition.Add(faction.factionId);
+            }
+
+            int climateZones = territoryWorld.CountCoalitionSettledClimateZones(coalition);
+            int rivalRealms = 0;
+            for (int i = 0; i < factionHierarchy.Factions.Count; i++)
+            {
+                PrototypeFaction faction = factionHierarchy.Factions[i];
+                if (faction == null || faction.isEliminated || coalition.Contains(faction.factionId))
+                    continue;
+                if (territoryWorld.CountOwnedTiles(faction.factionId) > 0 ||
+                    (campaignArmySystem != null && campaignArmySystem.FindArmy(faction.factionId) != null))
+                    rivalRealms++;
+            }
+
+            string independence = string.IsNullOrEmpty(player.overlordId)
+                ? "SECURED" : "PENDING — OVERLORD " + player.overlordId;
+            string nextStep = !string.IsNullOrEmpty(player.overlordId)
+                ? "NEXT  Secure independence before pursuing the crown."
+                : player.rank != PrototypeRulerRank.King
+                    ? "NEXT  Raise your ruler rank to KING."
+                    : climateZones < 4
+                        ? "NEXT  Establish settlements across all four climate zones."
+                        : rivalRealms > 0
+                            ? "NEXT  Defeat every rival realm and its remaining field armies."
+                            : "NEXT  All victory conditions are met; the campaign will conclude on its next evaluation.";
+            return "VICTORY PATH  Independence " + independence +
+                "  |  RANK " + player.rank.ToString().ToUpperInvariant() +
+                " / KING  |  CLIMATE " + climateZones + "/4  |  RIVAL REALMS " + rivalRealms +
+                "\\n" + nextStep;
+        }
+
         public string GetPlayerClimateCoverage()
         {
             if (territoryWorld == null || factionHierarchy == null) return "CLIMATE: unavailable";
