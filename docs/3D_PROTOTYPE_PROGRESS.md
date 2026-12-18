@@ -2133,3 +2133,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Removed duplicated wall and defensive-works price formulas from the settlement HUD. Their displayed wood, stone, iron, and gold costs now come from the same `PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms` calculation used by the command rules, so balance edits are reflected in both eligibility and presentation.
 - Facility construction feedback and the settlement panel's construction-time hint now read the configured `ConstructionWorkHours` instead of displaying a fixed 24-hour value.
 - This is a presentation/feedback consistency fix only: no prices, construction durations, campaign state, save schema, or AI/player command behavior were changed. Static source review only; Unity compilation and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Correct AI expansion cooldown regression expectations
+
+- Root cause of the two reported AI nation assertions: `PrototypeAiNationState.nextExpansionTurn` is initialized to `1`, but both validation scenarios incorrectly asserted it must remain `0`. The implementation correctly leaves the existing cooldown unchanged when no frontier is available or when the food reserve blocks a claim; it does not reset the state to zero.
+- Updated both scenarios to capture each nation's cooldown immediately before `AdvanceHour` and assert that the value is unchanged afterward. This tests the intended behavior without coupling validation to a particular default cooldown value.
+- No AI decision logic, economy, resource costs, save data, or campaign rules were changed. Static source checks only; Unity compilation and All Campaign Check must still be run in the editor.
