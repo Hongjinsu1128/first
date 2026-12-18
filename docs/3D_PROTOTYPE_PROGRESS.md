@@ -1,3 +1,10 @@
+## 2026-12-18 — Unify player and AI market completion rewards
+
+- Corrected a campaign parity gap: AI markets granted 20 prestige when their shared construction order completed, while player markets granted no prestige through the territory-backed queue.
+- Added one completion-event reward path for both player and AI. A completed market grants 20 prestige, updates the player's ruler rank/profile immediately, and records the same chronicle event; non-market orders and eliminated player factions receive no market reward.
+- Added AI Nation Administration regression coverage for player/AI reward parity, non-market rejection, profile/rank synchronization, and eliminated-player rejection. Existing prices, work duration, queue order, save schema, and AI strategy remain unchanged.
+- Static source checks only; Unity compilation, AI Nation Administration Checks, Territory World Checks, and All Campaign Check remain pending.
+
 ## 2026-12-18 — Verify defeated-vassal submission after independent victories
 
 - Extended the former-vassal campaign scenario beyond its first territorial victory. A modest 25-point victory must not force submission; after the player's realm reaches the existing Grand Lord progression threshold, a later decisive 55-point victory can use the canonical defeated-vassal transition.
