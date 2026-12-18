@@ -222,6 +222,92 @@ namespace Eldoria.Editor
             Check(campaignFrontPrepared, "Two AI sovereigns receive a connected non-capital frontier");
             if (!campaignFrontPrepared) return;
 
+            // Full recovery loop: a zero-strength AI sovereign recruits through its
+            // wartime administration, keeps its existing campaign-army record, marches
+            // after the recovery cooldown, and re-enters the shared battle resolver.
+            var recoveryHierarchy = new PrototypeFactionHierarchy();
+            recoveryHierarchy.CreateStartingFactions(45);
+            var recoveryIds = new List<string>();
+            for (int i = 0; i < recoveryHierarchy.Factions.Count; i++)
+                recoveryIds.Add(recoveryHierarchy.Factions[i].factionId);
+            var recoveryTerritory = new PrototypeTerritoryWorld();
+            bool recoveryWorldReady = recoveryTerritory.Generate(
+                width, height, 77397, recoveryIds, land, terrain) &&
+                PrepareBorder(recoveryTerritory, "AI_001", "AI_002");
+            Check(recoveryWorldReady,
+                "AI field-army recovery fixture creates a legal sovereign war frontier");
+            if (recoveryWorldReady)
+            {
+                var recoveryAi = new PrototypeAiNationSimulation();
+                recoveryAi.Initialize(recoveryHierarchy);
+                PrototypeAiNationState recoveryAttacker = null;
+                PrototypeAiNationState recoveryDefender = null;
+                for (int i = 0; i < recoveryAi.Nations.Count; i++)
+                {
+                    if (recoveryAi.Nations[i].factionId == "AI_001")
+                        recoveryAttacker = recoveryAi.Nations[i];
+                    else if (recoveryAi.Nations[i].factionId == "AI_002")
+                        recoveryDefender = recoveryAi.Nations[i];
+                }
+                if (recoveryAttacker != null && recoveryDefender != null)
+                {
+                    recoveryAttacker.spearmen = 0;
+                    recoveryAttacker.archers = 0;
+                    recoveryAttacker.cavalry = 0;
+                    recoveryAttacker.rams = 0;
+                    recoveryAttacker.catapults = 0;
+                    recoveryAttacker.food = 500;
+                    recoveryAttacker.wood = 100;
+                    recoveryAttacker.iron = 50;
+                    recoveryAttacker.gold = 100;
+                    recoveryDefender.spearmen = 1;
+                    recoveryDefender.archers = 0;
+                    recoveryDefender.cavalry = 0;
+                    recoveryDefender.rams = 0;
+                    recoveryDefender.catapults = 0;
+
+                    var recoveryWars = new PrototypeWarSystem();
+                    bool recoveryWarDeclared = recoveryWars.DeclareWar(
+                        recoveryHierarchy, recoveryTerritory, "AI_001", "AI_002",
+                        0, out reason);
+                    var recoveryArmies = new PrototypeCampaignArmySystem();
+                    recoveryArmies.Initialize(recoveryHierarchy, recoveryTerritory);
+                    PrototypeCampaignArmyState existingRecoveryArmy =
+                        recoveryArmies.FindArmy("AI_001");
+                    int initialRecoveryArmyCount = recoveryArmies.Armies.Count;
+                    recoveryAi.AdvanceHour(recoveryTerritory, recoveryHierarchy, 1,
+                        recoveryTerritory.seed, recoveryWars, 0);
+                    bool recoveredThroughSharedRules = recoveryWarDeclared &&
+                        recoveryAttacker.MilitaryStrength > 0 &&
+                        recoveryAttacker.currentGoal == PrototypeAiStrategicGoal.StrengthenArmy &&
+                        recoveryAttacker.lastDecision.Contains("Recruited a spear company");
+                    bool armyRecordPreserved = existingRecoveryArmy != null &&
+                        recoveryArmies.FindArmy("AI_001") == existingRecoveryArmy &&
+                        recoveryArmies.Armies.Count == initialRecoveryArmyCount;
+                    Check(recoveredThroughSharedRules && armyRecordPreserved,
+                        "A defeated AI rebuilds through wartime recruitment without duplicating its campaign army");
+
+                    bool recoveryBattleResolved = false;
+                    for (int turn = 1; turn <= 24 && !recoveryBattleResolved; turn++)
+                    {
+                        List<PrototypeCampaignBattleResult> recoveryBattles =
+                            recoveryArmies.AdvanceHour(recoveryHierarchy, recoveryTerritory,
+                                recoveryAi.Nations, recoveryWars, turn);
+                        for (int battle = 0; battle < recoveryBattles.Count; battle++)
+                            if (recoveryBattles[battle].attackerId == "AI_001" &&
+                                recoveryBattles[battle].defenderId == "AI_002")
+                            { recoveryBattleResolved = true; break; }
+                    }
+                    Check(recoveryBattleResolved && existingRecoveryArmy != null &&
+                        recoveryArmies.FindArmy("AI_001") == existingRecoveryArmy &&
+                        recoveryArmies.GetArmyIntegrityIssues(
+                            recoveryHierarchy, recoveryTerritory).Count == 0,
+                        "A reconstituted AI field army returns to the frontier and participates in campaign combat");
+                }
+                else Check(false,
+                    "AI field-army recovery fixture resolves both sovereign administration records");
+            }
+
             // A player-led invasion must cause the defending sovereign's field army
             // to leave its capital and occupy a legal frontier tile.
             var playerWarHierarchy = new PrototypeFactionHierarchy();
