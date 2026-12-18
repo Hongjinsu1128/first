@@ -224,19 +224,24 @@ namespace Eldoria.WorldPrototype
             if (worldBootstrap == null) worldBootstrap = FindFirstObjectByType<WorldPrototypeBootstrap>();
             if (worldBootstrap != null && playerForce != null)
                 worldBootstrap.SetPlayerFoodUpkeep(playerForce.spearman + playerForce.archer + playerForce.cavalry * 2 + playerForce.ram * 2 + playerForce.catapult * 3);
-            if (IsDefeated)
+            bool armyDefeated = IsDefeated;
+            if (armyDefeated)
             {
                 hasDestination = false;
-                status = "Your field army has been defeated.";
-                return;
+                hasPendingCampaignAttack = false;
+                selected = false;
+                status = "Your field army has been defeated. Select a friendly settlement and recruit troops to reconstitute it.";
             }
             if (worldCamera == null) worldCamera = Camera.main;
             if (terrainCollider == null) FindTerrain();
             if (worldBootstrap != null && !worldBootstrap.IsCampaignRunning()) return;
-            if (Input.GetKeyDown(KeyCode.Alpha1)) { selectedCommand = "raid"; status = "Command: Raid"; }
-            if (Input.GetKeyDown(KeyCode.Alpha2)) { selectedCommand = "skirmish"; status = "Command: Skirmish"; }
-            if (Input.GetKeyDown(KeyCode.Alpha3)) { selectedCommand = "assault"; status = "Command: Full assault"; }
-            if (Input.GetKeyDown(KeyCode.Alpha4)) { selectedCommand = "vassal_strike"; status = "Command: Vassal strike"; }
+            if (!armyDefeated)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1)) { selectedCommand = "raid"; status = "Command: Raid"; }
+                if (Input.GetKeyDown(KeyCode.Alpha2)) { selectedCommand = "skirmish"; status = "Command: Skirmish"; }
+                if (Input.GetKeyDown(KeyCode.Alpha3)) { selectedCommand = "assault"; status = "Command: Full assault"; }
+                if (Input.GetKeyDown(KeyCode.Alpha4)) { selectedCommand = "vassal_strike"; status = "Command: Vassal strike"; }
+            }
             if (worldCamera == null || !Input.GetMouseButtonDown(0)) return;
             Vector2 guiMouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
             if (GetCampaignPanelRect().Contains(guiMouse / PrototypeHudLayout.Scale)) return;
@@ -299,6 +304,13 @@ namespace Eldoria.WorldPrototype
                         0, Mathf.Max(0, worldBootstrap.GetCampaignTileHeight() - 1));
                 string tileOwner = worldBootstrap == null ? string.Empty :
                     worldBootstrap.GetSelectedTerritoryFactionId();
+
+                // Defeat disables field-army orders, not map inspection or settlement recovery.
+                if (armyDefeated)
+                {
+                    status = "Your field army has been defeated. Select a friendly settlement and recruit troops to reconstitute it.";
+                    return;
+                }
 
                 if (selected && !string.IsNullOrEmpty(tileOwner) && tileOwner != "PLAYER")
                 {
