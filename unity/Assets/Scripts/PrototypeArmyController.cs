@@ -1247,6 +1247,48 @@ namespace Eldoria.WorldPrototype
             GUILayout.EndHorizontal();
         }
 
+        private void DrawAdjacentWarFrontierOrders()
+        {
+            if (worldBootstrap == null) return;
+            int selectedX, selectedZ;
+            if (!worldBootstrap.TryGetSelectedTerritoryCoordinates(out selectedX, out selectedZ))
+                return;
+            PrototypeTerritoryTile selectedTile = worldBootstrap.GetCampaignTile(selectedX, selectedZ);
+            if (selectedTile == null || !worldBootstrap.IsPlayerRealmFaction(selectedTile.ownerFactionId))
+                return;
+
+            int[,] offsets = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+            var targets = new List<PrototypeTerritoryTile>(4);
+            for (int i = 0; i < 4; i++)
+            {
+                int x = selectedX + offsets[i, 0];
+                int z = selectedZ + offsets[i, 1];
+                PrototypeTerritoryTile neighbor = worldBootstrap.GetCampaignTile(x, z);
+                if (neighbor == null || string.IsNullOrEmpty(neighbor.ownerFactionId) ||
+                    worldBootstrap.IsPlayerRealmFaction(neighbor.ownerFactionId) ||
+                    !worldBootstrap.IsPlayerAtWarWith(neighbor.ownerFactionId) ||
+                    !worldBootstrap.IsPlayerBorderTile(neighbor.ownerFactionId, x, z))
+                    continue;
+                targets.Add(neighbor);
+            }
+
+            if (targets.Count == 0) return;
+            GUILayout.Label("NEXT HOSTILE FRONTIER", campaignSectionStyle);
+            GUILayout.Label("Adjacent war targets reachable from this realm holding:", campaignMutedStyle);
+            for (int i = 0; i < targets.Count; i++)
+            {
+                PrototypeTerritoryTile target = targets[i];
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(target.ownerFactionId + "  /  TILE " +
+                    (target.x + 1) + "," + (target.z + 1), campaignBodyStyle);
+                if (GUILayout.Button("Select", campaignButtonStyle, GUILayout.Width(82f)))
+                    worldBootstrap.SelectCampaignTile(new Vector3(
+                        (target.x + 0.5f) * worldBootstrap.cellSize, 0f,
+                        (target.z + 0.5f) * worldBootstrap.cellSize));
+                GUILayout.EndHorizontal();
+            }
+        }
+
         private void DrawMilitaryTab()
         {
             GUILayout.Label("FIELD COMMAND", campaignSectionStyle);
@@ -1267,6 +1309,7 @@ namespace Eldoria.WorldPrototype
                 }
                 GUILayout.EndHorizontal();
                 GUILayout.Label("SELECTED TILE  /  " + worldBootstrap.GetSelectedTerritorySummary(), campaignMutedStyle);
+                DrawAdjacentWarFrontierOrders();
             }
             GUILayout.Label("YOUR FIELD ARMY  S:" + playerForce.spearman + "  A:" + playerForce.archer +
                 "  C:" + playerForce.cavalry + "  R:" + playerForce.ram + "  T:" + playerForce.catapult, campaignBodyStyle);
