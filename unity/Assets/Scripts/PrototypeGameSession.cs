@@ -101,6 +101,13 @@ namespace Eldoria.WorldPrototype
         // to the screen/bootstrap presenter. It is intentionally not serialized.
         private float campaignHourAccumulator;
         public float CampaignHourAccumulator => campaignHourAccumulator;
+        public string LastResourceTransactionSummary { get; private set; } = string.Empty;
+
+        private void RecordResourceTransaction(string label, int wood, int stone, int iron, int food, int gold)
+        {
+            LastResourceTransactionSummary = (string.IsNullOrEmpty(label) ? "Order" : label) +
+                " cost: W" + wood + " S" + stone + " I" + iron + " F" + food + " G" + gold;
+        }
 
         public bool TryConsumeCampaignHour(float elapsedSeconds, float hourDurationSeconds)
         {
@@ -144,16 +151,25 @@ namespace Eldoria.WorldPrototype
                 territoryWorld, campaignTurn, out claimedTile, out upgradedTile, out reason))
                 return false;
 
+            int woodSpent = PlayerEconomy.Wood - treasury.wood;
+            int stoneSpent = PlayerEconomy.Stone - treasury.stone;
+            int ironSpent = PlayerEconomy.Iron - treasury.iron;
+            int foodSpent = PlayerEconomy.Food - treasury.food;
+            int goldSpent = PlayerEconomy.Gold - treasury.gold;
             PlayerEconomy.Wood = treasury.wood;
             PlayerEconomy.Stone = treasury.stone;
             PlayerEconomy.Iron = treasury.iron;
             PlayerEconomy.Food = treasury.food;
             PlayerEconomy.Gold = treasury.gold;
+            if (woodSpent != 0 || stoneSpent != 0 || ironSpent != 0 ||
+                foodSpent != 0 || goldSpent != 0)
+                RecordResourceTransaction(command.type.ToString(), woodSpent, stoneSpent,
+                    ironSpent, foodSpent, goldSpent);
             return true;
         }
 
         /// <summary>Charges a player treasury cost without allowing a negative balance.</summary>
-        public bool TrySpendPlayerResources(PrototypeResourceBundle cost, out string reason)
+        public bool TrySpendPlayerResources(PrototypeResourceBundle cost, out string reason, string transactionLabel = "Settlement order")
         {
             reason = string.Empty;
             if (cost == null || !PlayerEconomy.StocksInitialized)
@@ -175,6 +191,8 @@ namespace Eldoria.WorldPrototype
             PlayerEconomy.Iron -= cost.iron;
             PlayerEconomy.Food -= cost.food;
             PlayerEconomy.Gold -= cost.gold;
+            RecordResourceTransaction(transactionLabel, cost.wood, cost.stone, cost.iron,
+                cost.food, cost.gold);
             return true;
         }
 
