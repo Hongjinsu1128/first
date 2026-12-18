@@ -232,7 +232,7 @@ namespace Eldoria
                     CanAffordFrontierClaim(n, territoryWorld))
                 {
                     PrototypeTerritoryTile tile;
-                    if (TryClaimAdjacentThroughSharedRules(n, territoryWorld, currentTurn, out tile))
+                    int preferredFrontierRegion = territoryWorld.GetFactionBestEconomicFrontierRegion(n.factionId);\n                    if (TryClaimAdjacentThroughSharedRules(n, territoryWorld, currentTurn,\n                        preferredFrontierRegion, out tile))
                     {
                         territoryClaimed = true;
                         claimedX = tile.x; claimedZ = tile.z;
