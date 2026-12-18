@@ -918,7 +918,7 @@ namespace Eldoria.WorldPrototype
             if (!PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(wall, level, out cost) ||
                 !CanUpgradeSelectedDefense(wall)) return false;
             string spendReason;
-            if (gameSession == null || !gameSession.TrySpendPlayerResources(cost, out spendReason))
+            if (gameSession == null || !gameSession.TrySpendPlayerResources(cost, out spendReason, wall ? "Wall fortification" : "Defensive works upgrade"))
                 return false;
             if (wall) tile.wallLevel++;
             else tile.buildingLevel++;
