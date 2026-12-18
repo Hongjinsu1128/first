@@ -173,7 +173,11 @@ namespace Eldoria.WorldPrototype
             if (GUI.Button(new Rect(controlLeft, 20f, 48f, 30f), "SAVE", campaignControlStyle))
                 feedback = world.SavePrototypeWorld() ? "Campaign saved." : "Save failed; see Console.";
             if (GUI.Button(new Rect(controlLeft + 52f, 20f, 48f, 30f), "LOAD", campaignControlStyle))
-                feedback = world.LoadPrototypeWorld() ? "Campaign loaded." : "Load failed; no valid save was restored.";
+            {
+                bool loaded = world.LoadPrototypeWorld();
+                feedback = loaded ? "Campaign loaded." : "Load failed; no valid save was restored.";
+                if (loaded) Time.timeScale = selectedCampaignSpeed;
+            }
 
             bool canPause = world.IsCampaignRunning();
             GUI.enabled = canPause;
@@ -353,6 +357,7 @@ namespace Eldoria.WorldPrototype
             {
                 confirmNewCampaign = false;
                 world.Generate();
+                Time.timeScale = selectedCampaignSpeed;
                 feedback = world.SavePrototypeWorld()
                     ? "New campaign started and saved."
                     : "New campaign started, but saving failed; check Console before closing the game.";
