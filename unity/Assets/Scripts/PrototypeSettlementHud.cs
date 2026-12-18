@@ -393,7 +393,7 @@ namespace Eldoria.WorldPrototype
             }
         }
 
-        private static string Localize(string value)
+        public static string LocalizeUiText(string value)
         {
             if (string.IsNullOrEmpty(value)) return value;
             string localized = value;
@@ -416,7 +416,7 @@ namespace Eldoria.WorldPrototype
 
         private static void DrawLabel(Rect rect, string text, GUIStyle style)
         {
-            GUI.Label(rect, Localize(text), style);
+            GUI.Label(rect, LocalizeUiText(text), style);
         }
 
         private static bool DrawButton(Rect rect, string text, GUIStyle style)
