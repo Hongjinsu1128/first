@@ -125,10 +125,11 @@ namespace Eldoria.WorldPrototype
         {
             PrototypeHudRects rects = PrototypeHudLayout.Current(showChronicle);
             Vector2 guiPosition = screenPosition / rects.scale;
+            bool domesticScreen = screenRouter == null || screenRouter.IsDomestic;
             return rects.topBar.Contains(guiPosition) ||
-                rects.settlementPanel.Contains(guiPosition) ||
+                (domesticScreen && rects.settlementPanel.Contains(guiPosition)) ||
                 rects.leftPanel.Contains(guiPosition) ||
-                rects.commandPanel.Contains(guiPosition) ||
+                (domesticScreen && rects.commandPanel.Contains(guiPosition)) ||
                 (showDiagnostics && rects.diagnosticsPanel.Contains(guiPosition)) ||
                 (showChronicle && rects.chroniclePanel.Contains(guiPosition)) ||
                 (confirmNewCampaign && new Rect(rects.width * 0.5f - 250f,
