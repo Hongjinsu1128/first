@@ -2514,3 +2514,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added an opt-in preferred-region target to the shared settlement-establishment command. The existing player/default command path still selects globally as before; AI settlement projects reserve and found in the region chosen by the planner.
 - AI expansion decisions now explain which strategic region is being funded and founded. Settlement project costs, the two-stage funding requirement, founding rewards, growth rules, and save fields are unchanged.
 - Added AI administration regression coverage that checks invalid faction rejection and verifies the actual new settlement is founded inside the planner-selected region. Static source checks only; Unity compilation, AI Nation Administration Checks, Territory Expansion Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-18 — Prioritize mature specialist settlements for AI facility investment
+
+- Facility construction-site scoring now strongly prioritizes the settlement's geographic specialization, then compares town tier, population, prosperity, and built-up development. Existing facility level and active queue load reduce repeated concentration on a single site.
+- AI economic investment chronicle text now identifies the exact settlement receiving the facility, making its regional development choices observable during play.
+- Added territory validation probes proving that a matching specialist settlement wins over a more mature non-specialist settlement, and that maturity decides the site when specialization is equal.
+- Facility costs, production rates, construction duration, player command behavior, and save schema are unchanged. Static source checks only; Unity compile and validation menu checks remain pending.
