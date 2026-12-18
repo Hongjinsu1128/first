@@ -1132,6 +1132,8 @@ namespace Eldoria.WorldPrototype
                 settlement.SetParent(campaignSettlementVisualRoot, false);
                 settlement.localPosition = new Vector3(x, HeightAt(x, z) + 0.06f, z);
                 Color factionColor = GetCampaignFactionColor(tile.ownerFactionId);
+                // Shared settlement footprint is needed by both the realm marker and hall.
+                float footprint = capital ? 1.42f : tier == 3 ? 1.0f : tier == 2 ? 0.82f : 0.62f;
                 if (IsPlayerRealmFaction(tile.ownerFactionId))
                 {
                     // A restrained gold ground ring makes friendly realm settlements
@@ -1144,7 +1146,6 @@ namespace Eldoria.WorldPrototype
                 Color timber = tier >= 3 ? new Color(0.36f, 0.34f, 0.30f) :
                     tier == 2 ? new Color(0.31f, 0.25f, 0.18f) : new Color(0.27f, 0.21f, 0.16f);
                 // A capital remains visually dominant even when its settlement tier is still low.
-                float footprint = capital ? 1.42f : tier == 3 ? 1.0f : tier == 2 ? 0.82f : 0.62f;
                 float height = capital ? 1.28f : tier == 3 ? 0.82f : tier == 2 ? 0.62f : 0.46f;
                 Vector3 hallSize = new Vector3(footprint, height, footprint * 0.90f);
                 CreatePrimitive(settlement, PrimitiveType.Cube, capital ? "Keep" :
