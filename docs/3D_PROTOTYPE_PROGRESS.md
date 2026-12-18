@@ -2333,3 +2333,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added persistent player-realm war visibility to the command panel: active opponents with the player's relative war score, plus the sovereign realm's queued fronts and next opponent.
 - The display uses the existing war-system summaries, so it reflects political-root membership, queued-front ordering, and the same war-score values used by peace/victory resolution. It does not alter declarations, AI mobilization, battle resolution, siege, diplomacy, or save data.
 - Expanded the command panel to fit the additional status lines without overlapping the existing diplomacy, recruitment, expansion, and field-army controls. Static source checks only; Unity compilation, narrow-resolution HUD layout review, and All Campaign Check remain pending in Unity.
+
+
+## 2026-12-18 — Selected-frontline military intelligence
+
+- Added a selected-territory frontline readout to the realm command panel. It reports actual stationed spearmen/archers, wall level, defensive works level, and hostile sovereign campaign armies at Manhattan distance one, including strategic order and map coordinates.
+- Hostile army detection uses existing active-war and political-root queries; proximity is not mislabeled as a siege and no movement/combat/war rules are modified.
+- Expanded and repositioned the command panel to preserve existing controls. No save schema changes. Static source checks only; Unity compilation, UI fit at target resolutions, and All Campaign Check remain pending.
