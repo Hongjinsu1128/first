@@ -26,6 +26,32 @@ namespace Eldoria.Editor
                 "Army movement rejects invalid destinations before changing its active order");
             Object.DestroyImmediate(movementProbe);
 
+            var armySaveProbe = new GameObject("Eldoria Army Save Validation");
+            PrototypeArmyController armySaveController =
+                armySaveProbe.AddComponent<PrototypeArmyController>();
+            Vector3 savedArmyPosition = new Vector3(12.5f, 3.25f, 18.5f);
+            armySaveController.SetCampaignPosition(savedArmyPosition);
+            armySaveController.AddPlayerUnits(3, 2, 1, 0, 1);
+            var armySave = new PrototypeWorldSaveData();
+            armySaveController.WriteSaveData(armySave);
+
+            var armyRestoreProbe = new GameObject("Eldoria Army Restore Validation");
+            PrototypeArmyController armyRestoreController =
+                armyRestoreProbe.AddComponent<PrototypeArmyController>();
+            armyRestoreController.ReadSaveData(armySave);
+            PrototypeForce restoredPlayerForce = armyRestoreController.GetForceSnapshot();
+            Check(armySave.hasArmyState && armySave.armyPosition == savedArmyPosition &&
+                armySave.playerSpearman == 23 && armySave.playerArcher == 12 &&
+                armySave.playerCavalry == 5 && armySave.playerRam == 1 &&
+                armySave.playerCatapult == 2 &&
+                armyRestoreProbe.transform.position == savedArmyPosition &&
+                restoredPlayerForce.spearman == 23 && restoredPlayerForce.archer == 12 &&
+                restoredPlayerForce.cavalry == 5 && restoredPlayerForce.ram == 1 &&
+                restoredPlayerForce.catapult == 2,
+                "Player field-army roster and deployment position survive save-data capture and restore");
+            Object.DestroyImmediate(armySaveProbe);
+            Object.DestroyImmediate(armyRestoreProbe);
+
             var realmHierarchy = new PrototypeFactionHierarchy();
             realmHierarchy.CreateStartingFactions(45);
             realmHierarchy.Find("AI_001").overlordId = "PLAYER";
