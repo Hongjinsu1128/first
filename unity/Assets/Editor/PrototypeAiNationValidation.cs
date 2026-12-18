@@ -81,6 +81,10 @@ namespace Eldoria.Editor
                     foodPolicyNation, foodDeficitProduction, 35),
                 "AI defers additional recurring military upkeep during a low-reserve food deficit");
             foodPolicyNation.food = 900;
+            foodPolicyNation.wood = 500;
+            foodPolicyNation.stone = 500;
+            foodPolicyNation.iron = 500;
+            foodPolicyNation.gold = 500;
             var stableFoodProduction = new PrototypeResourceBundle {
                 food = 40, wood = 12, stone = 8, iron = 8, gold = 10
             };
@@ -89,6 +93,20 @@ namespace Eldoria.Editor
                 !PrototypeAiNationSimulation.ShouldDeferOptionalMilitaryGrowth(
                     foodPolicyNation, stableFoodProduction, 35),
                 "A resource-rich AI with sustainable food output remains eligible for normal military growth");
+            foodPolicyNation.wood = 0;
+            foodPolicyNation.stone = 0;
+            foodPolicyNation.iron = 0;
+            foodPolicyNation.gold = 0;
+            var weakMaterialProduction = new PrototypeResourceBundle {
+                food = 40, wood = 0, stone = 0, iron = 0, gold = 0
+            };
+            Check(PrototypeAiNationSimulation.ShouldPrioritizeEconomicStability(
+                    foodPolicyNation, weakMaterialProduction, 35),
+                "AI restores depleted timber, stone, iron, or gold production before optional growth even when food is sustainable");
+            foodPolicyNation.wood = 500;
+            foodPolicyNation.stone = 500;
+            foodPolicyNation.iron = 500;
+            foodPolicyNation.gold = 500;
             foodPolicyNation.food = 180;
             foodPolicyNation.foodShortageHours = 2;
             Check(PrototypeAiNationSimulation.ShouldPrioritizeEconomicStability(
