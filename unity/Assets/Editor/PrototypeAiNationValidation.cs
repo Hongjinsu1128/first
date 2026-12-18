@@ -619,7 +619,8 @@ namespace Eldoria.Editor
                     defenseCommandWorld.GetTile(defenseCommandSite.x, defenseCommandSite.z + 1)
                 };
                 for (int i = 0; i < neighbors.Length; i++)
-                    if (neighbors[i] != null) { neighbors[i].ownerFactionId = "AI_002"; break; }
+                    if (neighbors[i] != null && neighbors[i].isLand)
+                    { neighbors[i].ownerFactionId = "AI_002"; break; }
             }
             var defenseCommandTreasury = new PrototypeResourceBundle {
                 wood=500, stone=500, iron=500, food=500, gold=500
