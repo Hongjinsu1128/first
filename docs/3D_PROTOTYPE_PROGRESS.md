@@ -2693,3 +2693,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Renamed the compact-settlement merlon loop index to `merlonIndex` to avoid colliding with the enclosing settlement iteration variable.
 - Replaced the capital armory roof's out-of-scope `roof` local with the same explicit dark roof color used by the capital keep presentation.
 - No gameplay rules, resource costs, save data, or visual progression thresholds changed. Static source checks confirm both reported references are corrected and delimiters are balanced; Unity compilation and All Campaign Check still need to be run locally.
+
+## 2026-12-19 — Add terrain-aware battle outcome forecasts
+
+- The Military panel's selected-frontier briefing now runs the existing pure `PrototypeCombatRules.Resolve` calculation against a read-only snapshot of the player's field army, the target's local field army, and its settlement garrison.
+- The forecast shows the selected tile's generated combat terrain, estimated attacker/defender loss percentages, wall and building damage, loyalty change, and whether the current assault order meets the capture conditions. A vassal strike is forecast using its assault combat mode.
+- Added a read-only tile-center terrain accessor so the forecast uses the same height/moisture classification as campaign combat. The briefing explicitly marks this as a local-force estimate because dispatched sovereign/vassal levies are not included; it does not dispatch troops or mutate campaign state.
+- No combat balance, war rules, resource costs, save data, or AI behavior changed. Static source checks only; Unity compilation, forecast-vs-resolution play testing, and All Campaign Check remain pending in Unity 6000.6.12f1.
