@@ -1,3 +1,9 @@
+## 2026-12-18 — Verify diplomacy and war after vassal independence
+
+- Extended the former-vassal independence regression beyond the initial war-declaration check: after release, the faction rebuilds positive relations with its former overlord, negotiates a non-aggression pact as an independent sovereign, and is correctly blocked from declaring war while that pact is active.
+- The scenario then breaks its own treaty, verifies the normal diplomatic relation penalty, and successfully declares war along the same valid shared frontier. This exercises the existing diplomacy and war APIs without adding a special former-vassal exception.
+- No production diplomacy, war, independence, balance, or save rules changed. Static source checks only; Unity compilation, Campaign War Checks, Campaign Diplomacy Checks, and All Campaign Check remain pending in Unity 6000.6.12f1.
+
 ## 2026-12-18 — Verify vassal succession after overlord elimination
 
 - Extended the final-capital collapse regression with a direct vassal and a nested vassal, each retaining its own territorial holdings and campaign-army record before the overlord falls.
