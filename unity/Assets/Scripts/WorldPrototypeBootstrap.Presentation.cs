@@ -1388,7 +1388,7 @@ namespace Eldoria.WorldPrototype
                 return;
 
             selectedFacilityHighlight = CreatePrimitive(facilityVisual, PrimitiveType.Cylinder,
-                "Selected Facility Highlight", new Vector3(0f, -0.42f, 0f),
+                "Selected Facility Highlight", new Vector3(0f, -0.08f, 0f),
                 new Vector3(1.65f, 0.025f, 1.65f), new Color(0.96f, 0.76f, 0.24f));
         }
 
