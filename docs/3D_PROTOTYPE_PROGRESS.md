@@ -4,7 +4,7 @@
 - Domestic presentation now owns the settlement management and campaign administration panels. World Map presentation shows selected-tile and field-army guidance; map click-to-select and army orders are routed only while World Map is active.
 - Strategy camera keyboard/mouse navigation is active only on World Map. The bootstrap, campaign clock, AI simulation, army movement, territory data, colliders, and save data remain active and unchanged across screen switches. Existing selected territory remains in the bootstrap, so selection is preserved.
 - This is the first UI-routing stage, not the completed visual hierarchy split: map renderers and physics objects remain in the existing generated-world hierarchy until they can be separated without breaking pathfinding, combat targeting, or generated-world cleanup.
-- Static source delimiter and integration-anchor checks passed. Unity compilation, screen interaction, map input, campaign tick continuity, and All Campaign Check remain pending in Unity 6000.6.12f1.
+- Added an Editor regression routine to All Campaign Check for default screen, navigation events, duplicate transitions, invalid values, listener unsubscribe, and unchanged `Time.timeScale`. Static source delimiter and integration-anchor checks passed; the Editor routine has not yet been run in Unity. Unity compilation, screen interaction, map input, campaign tick continuity, and All Campaign Check remain pending in Unity 6000.6.12f1.
 
 ## 2026-12-18 — Balance AI food production against military upkeep
 
