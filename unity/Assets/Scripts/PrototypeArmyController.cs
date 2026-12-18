@@ -238,7 +238,7 @@ namespace Eldoria.WorldPrototype
             if (Input.GetKeyDown(KeyCode.Alpha4)) { selectedCommand = "vassal_strike"; status = "Command: Vassal strike"; }
             if (worldCamera == null || !Input.GetMouseButtonDown(0)) return;
             Vector2 guiMouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
-            if (GetCampaignPanelRect().Contains(guiMouse)) return;
+            if (GetCampaignPanelRect().Contains(guiMouse / PrototypeHudLayout.Scale)) return;
             PrototypeSettlementHud settlementHud = FindFirstObjectByType<PrototypeSettlementHud>();
             if (settlementHud != null && settlementHud.IsPointerOverHud(guiMouse)) return;
 
@@ -903,11 +903,10 @@ namespace Eldoria.WorldPrototype
             status = queued ? "Construction order queued. " + reason : reason;
         }
 
+        // Left column below the top bar, in the same scaled GUI space as PrototypeSettlementHud.
         private Rect GetCampaignPanelRect()
         {
-            float width = Mathf.Min(610f, Mathf.Max(320f, Screen.width - 24f));
-            float height = Mathf.Min(900f, Mathf.Max(420f, Screen.height - 24f));
-            return new Rect(12f, 12f, width, height);
+            return PrototypeHudLayout.Current(false).leftPanel;
         }
 
         private static Texture2D MakeCampaignTexture(Color color)
@@ -955,6 +954,9 @@ namespace Eldoria.WorldPrototype
         private void OnGUI()
         {
             EnsureCampaignStyles();
+            float guiScale = PrototypeHudLayout.Scale;
+            Matrix4x4 previousMatrix = GUI.matrix;
+            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(guiScale, guiScale, 1f));
             Rect panel = GetCampaignPanelRect();
             GUI.BeginGroup(panel);
             GUI.DrawTexture(new Rect(0, 0, panel.width, panel.height), campaignPanelTexture);
@@ -999,12 +1001,17 @@ namespace Eldoria.WorldPrototype
             if (GUILayout.Button("1x", campaignButtonStyle, GUILayout.Width(42))) SetSimulationSpeed(1f);
             if (GUILayout.Button("2x", campaignButtonStyle, GUILayout.Width(42))) SetSimulationSpeed(2f);
             if (GUILayout.Button("3x", campaignButtonStyle, GUILayout.Width(42))) SetSimulationSpeed(3f);
-            GUILayout.FlexibleSpace();
-            GUILayout.Label("SPACE  PAUSE   /   F5  QUICK SAVE", campaignMutedStyle, GUILayout.Width(190));
+            // The key hint only fits in a wide panel; the top bar already carries the same controls.
+            if (panel.width >= 520f)
+            {
+                GUILayout.FlexibleSpace();
+                GUILayout.Label("SPACE  PAUSE   /   F5  QUICK SAVE", campaignMutedStyle, GUILayout.Width(190));
+            }
             GUILayout.EndHorizontal();
             GUILayout.EndVertical();
             GUILayout.EndArea();
             GUI.EndGroup();
+            GUI.matrix = previousMatrix;
         }
 
         private void DrawCampaignTabButton(string label, CampaignScreenTab tab)
