@@ -60,6 +60,23 @@ namespace Eldoria.Editor
                 Check(Mathf.Approximately(session.CampaignHourAccumulator, 0f),
                     "New campaigns and restored saves can reset the session-owned clock backlog");
 
+                session.PlayerEconomy.FractionalProduction[0] = 0.75f;
+                session.PlayerEconomy.FractionalProduction[3] = 0.5f;
+                session.PlayerEconomy.FractionalFoodUpkeep = 0.25f;
+                session.PlayerEconomy.FoodUpkeepPerHour = 7;
+                Check(session.PlayerEconomy.FractionalProduction.Length == 5 &&
+                    Mathf.Approximately(session.PlayerEconomy.FractionalProduction[0], 0.75f) &&
+                    Mathf.Approximately(session.PlayerEconomy.FractionalProduction[3], 0.5f) &&
+                    Mathf.Approximately(session.PlayerEconomy.FractionalFoodUpkeep, 0.25f) &&
+                    session.PlayerEconomy.FoodUpkeepPerHour == 7,
+                    "The shared session retains all five fractional production streams and food upkeep carry");
+                session.PlayerEconomy.Reset();
+                Check(Mathf.Approximately(session.PlayerEconomy.FractionalProduction[0], 0f) &&
+                    Mathf.Approximately(session.PlayerEconomy.FractionalProduction[3], 0f) &&
+                    Mathf.Approximately(session.PlayerEconomy.FractionalFoodUpkeep, 0f) &&
+                    session.PlayerEconomy.FoodUpkeepPerHour == 0,
+                    "The session resets transient player-economy carry for a new campaign");
+
                 session.Selection.SelectTile(12, 8, "Shared selected settlement");
                 router.ShowDomestic();
                 router.ShowWorldMap();
