@@ -1483,7 +1483,7 @@ namespace Eldoria
                     upgradeWalls, level, out candidateCost) ||
                     availableWood < candidateCost.wood || availableStone < candidateCost.stone ||
                     availableIron < candidateCost.iron || availableGold < candidateCost.gold) continue;
-                int score = GetSettlementStrategicDefensePriority(tile, factionId) +
+                int score = GetSettlementStrategicDefensePriority(tile, factionId, level) +
                     tile.settlementTier * 12 + tile.settlementProsperity / 5 - level * 18;
                 if (score > bestScore) { bestScore = score; upgraded = tile; }
             }
@@ -1622,8 +1622,8 @@ namespace Eldoria
                 int capacity = GetSettlementGarrisonCapacity(tile);
                 long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
                 if (total + company > capacity) continue;
-                long priority = (long)GetSettlementStrategicDefensePriority(tile, factionId) -
-                    total * 4L + PrototypeMathf.Clamp(tile.settlementTier, 1, 4) * 2;
+                long priority = (long)GetSettlementStrategicDefensePriority(tile, factionId,
+                    PrototypeMathf.Min(tile.wallLevel, tile.buildingLevel)) - total * 4L + PrototypeMathf.Clamp(tile.settlementTier, 1, 4) * 2;
                 if (priority <= bestPriority) continue;
                 recruitedAt = tile;
                 bestPriority = priority;
@@ -1645,14 +1645,13 @@ namespace Eldoria
 
         // Shared strategic weighting keeps garrison placement and permanent fortification
         // focused on the same capitals, exposed borders, and narrow defensive approaches.
-        private int GetSettlementStrategicDefensePriority(PrototypeTerritoryTile tile, string factionId)
+        private int GetSettlementStrategicDefensePriority(PrototypeTerritoryTile tile, string factionId, int currentLevel)
         {
             if (tile == null) return int.MinValue;
             int hostileEdges = CountHostileAdjacentEdges(tile, factionId);
             int friendlyEdges = CountFriendlyAdjacentEdges(tile, factionId);
             int hostileFactions = CountHostileAdjacentFactions(tile, factionId);
-            int fortificationGap = PrototypeMathf.Max(0,
-                10 - PrototypeMathf.Max(tile.wallLevel, tile.buildingLevel));
+            int fortificationGap = PrototypeMathf.Max(0, 10 - currentLevel);
             int score = hostileEdges * 100 + hostileFactions * 24 +
                 (tile.isCapital ? 80 + fortificationGap * 8 : 0) +
                 (hostileEdges >= 2 && friendlyEdges <= 1 ? 120 : 0) +
