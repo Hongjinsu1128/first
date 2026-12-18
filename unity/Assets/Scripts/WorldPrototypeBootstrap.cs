@@ -146,11 +146,35 @@ namespace Eldoria.WorldPrototype
             BuildArmy();
             BuildEnemyGarrison();
             InitializePrototypeEconomy();
+            SelectInitialPlayerSettlement();
             BuildTerritoryBorders();
             BuildCampaignArmyMarkers();
             campaignChronicle.Clear();
             RecordCampaignEvent("A new campaign begins with " + factionHierarchy.Factions.Count +
                 " independent sovereign realms.");
+        }
+
+        private void SelectInitialPlayerSettlement()
+        {
+            if (territoryWorld == null) return;
+            PrototypeTerritoryTile selected = null;
+            // Prefer the sovereign capital; fall back to the first valid player
+            // settlement so reconstructed or migrated maps still open usefully.
+            for (int i = 0; i < territoryWorld.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territoryWorld.tiles[i];
+                if (tile == null || tile.ownerFactionId != "PLAYER" ||
+                    string.IsNullOrEmpty(tile.settlementId)) continue;
+                if (tile.settlementId == "CAPITAL_PLAYER")
+                {
+                    selected = tile;
+                    break;
+                }
+                if (selected == null) selected = tile;
+            }
+            if (selected == null) return;
+            SelectCampaignTile(new Vector3((selected.x + 0.5f) * cellSize, 0f,
+                (selected.z + 0.5f) * cellSize));
         }
 
         private void ApplyCanonicalStartingResources()
