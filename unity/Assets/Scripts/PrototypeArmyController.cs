@@ -525,7 +525,9 @@ namespace Eldoria.WorldPrototype
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
                 selectedCommand == "vassal_strike" ? "assault" : selectedCommand,
                 attackingForce, enemy.force, enemy.wallLevel, enemy.buildingLevel,
-                enemy.loyalty, combatTerrain, true);
+                enemy.loyalty, combatTerrain, true, -1f,
+                worldBootstrap.GetFactionSmithyLevel("PLAYER"),
+                worldBootstrap.GetFactionSmithyLevel(enemy.factionId));
             playerForce.ApplyLoss(result.attackerLoss);
             if (supportingVassals > 0)
                 worldBootstrap.ApplyPlayerVassalStrikeLosses(vassalDispatches, result.attackerLoss);
@@ -590,7 +592,9 @@ namespace Eldoria.WorldPrototype
             }
             PrototypeCombatResult result = PrototypeCombatRules.Resolve(
                 "assault", enemy.force, defendingForce, 0, 0, 100,
-                worldBootstrap != null ? worldBootstrap.GetCombatTerrainAt(transform.position) : "plains", true);
+                worldBootstrap != null ? worldBootstrap.GetCombatTerrainAt(transform.position) : "plains", true,
+                -1f, worldBootstrap == null ? 0 : worldBootstrap.GetFactionSmithyLevel(enemy.factionId),
+                worldBootstrap == null ? 0 : worldBootstrap.GetFactionSmithyLevel("PLAYER"));
             enemy.force.ApplyLoss(result.attackerLoss);
             playerForce.ApplyLoss(result.defenderLoss);
             if (supportingVassals > 0)
@@ -865,7 +869,9 @@ namespace Eldoria.WorldPrototype
             string terrain = worldBootstrap.GetCampaignTileCombatTerrain(tileX, tileZ);
             PrototypeCombatResult forecast = PrototypeCombatRules.Resolve(
                 combatOrder, playerForce, defenderForce, tile.wallLevel,
-                tile.buildingLevel, tile.loyalty, terrain, garrisonStrength > 0);
+                tile.buildingLevel, tile.loyalty, terrain, garrisonStrength > 0, -1f,
+                worldBootstrap.GetFactionSmithyLevel("PLAYER"),
+                worldBootstrap.GetFactionSmithyLevel(tile.ownerFactionId));
             string readiness = forecast.winner == "attacker"
                 ? "FORECAST FAVORS ATTACKER"
                 : forecast.winner == "defender" ? "FORECAST FAVORS DEFENDER" : "FORECAST EVEN";
