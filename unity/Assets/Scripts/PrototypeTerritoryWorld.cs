@@ -303,7 +303,7 @@ namespace Eldoria
                 }
                 if (best < 0)
                 {
-                    generationFailureReason = "No unclaimed land tile with three free orthogonal land neighbors remained for capital " +
+                    generationFailureReason = "No eligible unclaimed land tile remained for capital " +
                         factionIds[factionIndex] + " (faction index " + factionIndex + ").";
                     return false;
                 }
