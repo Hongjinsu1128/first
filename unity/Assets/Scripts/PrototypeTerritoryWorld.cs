@@ -523,23 +523,9 @@ namespace Eldoria
                 }
                 if (holdings.Count != 4) return false;
 
-                PrototypeTerritoryTile town = holdings[1];
-                town.settlementId = "TOWN_" + factionId;
-                town.settlementTier = PrototypeCampaignBalanceSettings.Current.generatedTownTier;
-                town.settlementPopulation = PrototypeCampaignBalanceSettings.Current.generatedTownPopulation;
-                town.settlementProsperity = PrototypeCampaignBalanceSettings.Current.generatedTownProsperity;
-                town.settlementSpecialization = DetermineSettlementSpecialization(town);
-                town.settlementDevelopmentLevel = PrototypeCampaignBalanceSettings.Current.generatedTownDevelopment;
-                SetInitialSpecialistFacility(town, 1);
-                town.garrisonSpearmen = PrototypeCampaignBalanceSettings.Current.generatedTownSpearmen;
-                town.garrisonArchers = PrototypeCampaignBalanceSettings.Current.generatedTownArchers;
-                town.wallLevel = PrototypeCampaignBalanceSettings.Current.generatedTownWallLevel;
-                town.buildingLevel = PrototypeCampaignBalanceSettings.Current.generatedTownBuildingLevel;
-                for (int h = 2; h < holdings.Count; h++)
-                {
-                    holdings[h].garrisonSpearmen = PrototypeCampaignBalanceSettings.Current.generatedOuterSettlementSpearmen;
-                    holdings[h].garrisonArchers = PrototypeCampaignBalanceSettings.Current.generatedOuterSettlementArchers;
-                }
+                // A sovereign begins with one visible settlement: its capital.
+                // The other three owned tiles form its starting territory, not extra towns.
+                // Neutral villages are generated separately across unclaimed land.
             }
             return true;
         }
