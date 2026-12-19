@@ -1328,12 +1328,15 @@ namespace Eldoria.WorldPrototype
                         new Vector3(footprint * 0.42f, 0.36f, footprint * 0.42f),
                         new Color(0.43f, 0.34f, 0.22f));
                 int defensiveLevel = Mathf.Clamp(tile.wallLevel, 0, 10);
-                if (defensiveLevel > 0)
+                // The sovereign capital always has a visible stone curtain wall.
+                // This is a map landmark only; combat and wallLevel remain unchanged.
+                if (defensiveLevel > 0 || capital)
                 {
-                    float wallHeight = 0.12f + defensiveLevel * 0.055f;
-                    float wallLength = footprint * (1.45f + defensiveLevel * 0.035f);
-                    bool stoneFortification = defensiveLevel >= 5;
-                    float wallThickness = stoneFortification ? 0.14f + defensiveLevel * 0.006f : 0.10f;
+                    int visualDefenseLevel = Mathf.Max(defensiveLevel, capital ? 2 : 0);
+                    float wallHeight = 0.12f + visualDefenseLevel * 0.055f;
+                    float wallLength = footprint * (capital ? 1.72f : 1.45f + defensiveLevel * 0.035f);
+                    bool stoneFortification = capital || defensiveLevel >= 5;
+                    float wallThickness = stoneFortification ? 0.14f + visualDefenseLevel * 0.006f : 0.10f;
                     Color wallColor = stoneFortification
                         ? new Color(0.49f, 0.47f, 0.42f)
                         : new Color(0.48f, 0.39f, 0.29f);
