@@ -485,7 +485,7 @@ namespace Eldoria
                 if (!string.IsNullOrEmpty(factionId))
                     for (int i = 0; i < factionId.Length; i++) hash = hash * 31 + factionId[i];
                 uint stable = (uint)hash;
-                return 0.35f + (stable % 1000u) / 1000f * 0.65f;
+                return PrototypeMathf.Clamp(PrototypeCampaignBalanceSettings.Current.aiWarAggressionBase + (stable % 1000u) / 1000f * PrototypeCampaignBalanceSettings.Current.aiWarAggressionSpread, 0f, 1f);
             }
         }
 
