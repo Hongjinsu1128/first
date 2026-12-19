@@ -222,8 +222,8 @@ namespace Eldoria
                         n.currentGoal = PrototypeAiStrategicGoal.SecureFood;
                     else if (n.MilitaryStrength < wartimeRecoveryTarget)
                         n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
-                    else if (n.food < 220 || n.wood < 150 || n.stone < 120 ||
-                        n.iron < 90 || n.gold < 150)
+                    else if (n.food < PrototypeCampaignBalanceSettings.Current.aiFoodEconomicReserve || n.wood < PrototypeCampaignBalanceSettings.Current.aiWoodEconomicReserve || n.stone < PrototypeCampaignBalanceSettings.Current.aiStoneEconomicReserve ||
+                        n.iron < PrototypeCampaignBalanceSettings.Current.aiIronEconomicReserve || n.gold < PrototypeCampaignBalanceSettings.Current.aiGoldEconomicReserve)
                         n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
                 }
                 long totalFoodUpkeep = GetFieldArmyHourlyFoodUpkeep(n) +
@@ -374,11 +374,16 @@ namespace Eldoria
             // Keep the abstract ledger only for isolated simulation/tests without a map.
             var production = territoryWorld == null
                 ? new PrototypeResourceBundle {
-                    food = SaturatingScaledYield(land, 8, n.farms, 6),
-                    wood = SaturatingScaledYield(land, 1, n.lumberyards, 2),
-                    stone = SaturatingScaledYield(land, 1, n.quarries, 1),
-                    iron = SaturatingScaledYield(land, 1, n.mines, 1),
-                    gold = SaturatingScaledYield(land, 1, n.markets, 1)
+                    food = SaturatingScaledYield(land, PrototypeCampaignBalanceSettings.Current.aiFoodBaseYieldPerLand,
+                        n.farms, PrototypeCampaignBalanceSettings.Current.aiFoodYieldPerFarm),
+                    wood = SaturatingScaledYield(land, PrototypeCampaignBalanceSettings.Current.aiWoodBaseYieldPerLand,
+                        n.lumberyards, PrototypeCampaignBalanceSettings.Current.aiWoodYieldPerLumberyard),
+                    stone = SaturatingScaledYield(land, PrototypeCampaignBalanceSettings.Current.aiStoneBaseYieldPerLand,
+                        n.quarries, PrototypeCampaignBalanceSettings.Current.aiStoneYieldPerQuarry),
+                    iron = SaturatingScaledYield(land, PrototypeCampaignBalanceSettings.Current.aiIronBaseYieldPerLand,
+                        n.mines, PrototypeCampaignBalanceSettings.Current.aiIronYieldPerMine),
+                    gold = SaturatingScaledYield(land, PrototypeCampaignBalanceSettings.Current.aiGoldBaseYieldPerLand,
+                        n.markets, PrototypeCampaignBalanceSettings.Current.aiGoldYieldPerMarket)
                 }
                 : territoryWorld.GetHourlyProduction(n.factionId);
             if (diplomacySystem != null)
@@ -851,17 +856,25 @@ namespace Eldoria
             if (nation == null || hourlyProduction == null) return false;
             long requiredProduction = Math.Max(0L, totalFoodUpkeep) + PrototypeCampaignBalanceSettings.Current.aiMinimumFoodProductionReserve;
             bool foodReserveLow = nation.foodShortageHours > 0 ||
-                (hourlyProduction.food < requiredProduction && nation.food < 220);
+                (hourlyProduction.food < requiredProduction && nation.food < PrototypeCampaignBalanceSettings.Current.aiFoodTreasuryReserve);
             if (foodReserveLow) return true;
 
             // A healthy food balance alone is not a healthy treasury. When a
             // strategic material falls below its reserve floor and its current
             // output cannot rebuild that reserve, pause optional growth and let
             // the normal economy planner restore that production chain.
-            return HasWeakMaterialReserve(nation.wood, hourlyProduction.wood, 120, 3) ||
-                HasWeakMaterialReserve(nation.stone, hourlyProduction.stone, 90, 2) ||
-                HasWeakMaterialReserve(nation.iron, hourlyProduction.iron, 60, 2) ||
-                HasWeakMaterialReserve(nation.gold, hourlyProduction.gold, 100, 2);
+            return HasWeakMaterialReserve(nation.wood, hourlyProduction.wood,
+                    PrototypeCampaignBalanceSettings.Current.aiMaterialWoodReserve,
+                    PrototypeCampaignBalanceSettings.Current.aiMaterialWoodRecoveryOutput) ||
+                HasWeakMaterialReserve(nation.stone, hourlyProduction.stone,
+                    PrototypeCampaignBalanceSettings.Current.aiMaterialStoneReserve,
+                    PrototypeCampaignBalanceSettings.Current.aiMaterialStoneRecoveryOutput) ||
+                HasWeakMaterialReserve(nation.iron, hourlyProduction.iron,
+                    PrototypeCampaignBalanceSettings.Current.aiMaterialIronReserve,
+                    PrototypeCampaignBalanceSettings.Current.aiMaterialIronRecoveryOutput) ||
+                HasWeakMaterialReserve(nation.gold, hourlyProduction.gold,
+                    PrototypeCampaignBalanceSettings.Current.aiMaterialGoldReserve,
+                    PrototypeCampaignBalanceSettings.Current.aiMaterialGoldRecoveryOutput);
         }
 
         private static bool HasWeakMaterialReserve(int stock, int hourlyOutput,
@@ -1137,38 +1150,44 @@ namespace Eldoria
                             }
                         }
                         PrototypeTerritoryTile defenseInvestmentSite;
-                        if (n.wood >= 80 && n.stone >= 70 && n.iron >= 35 && n.gold >= 60 &&
+                        if (n.wood >= PrototypeCampaignBalanceSettings.Current.aiDefenseWallWoodReserve &&
+                            n.stone >= PrototypeCampaignBalanceSettings.Current.aiDefenseWallStoneReserve &&
+                            n.iron >= PrototypeCampaignBalanceSettings.Current.aiDefenseWallIronReserve &&
+                            n.gold >= PrototypeCampaignBalanceSettings.Current.aiDefenseWallGoldReserve &&
                             TryUpgradeNationDefenseThroughSharedRules(n, territoryWorld, true, out defenseInvestmentSite))
                             return "Raised frontier walls at " + defenseInvestmentSite.settlementId + ".";
-                        if (n.wood >= 90 && n.stone >= 65 && n.iron >= 35 && n.gold >= 60 &&
+                        if (n.wood >= PrototypeCampaignBalanceSettings.Current.aiDefenseWorksWoodReserve &&
+                            n.stone >= PrototypeCampaignBalanceSettings.Current.aiDefenseWorksStoneReserve &&
+                            n.iron >= PrototypeCampaignBalanceSettings.Current.aiDefenseWallIronReserve &&
+                            n.gold >= PrototypeCampaignBalanceSettings.Current.aiDefenseWallGoldReserve &&
                             TryUpgradeNationDefenseThroughSharedRules(n, territoryWorld, false, out defenseInvestmentSite))
                             return "Expanded frontier defensive works at " + defenseInvestmentSite.settlementId + ".";
                         return "Reviewed regional production and reserves; no affordable, suitable facility or threatened frontier defense investment is available.";
                     }
                     int doctrine = GetEconomicDoctrine(n.factionId);
                     PrototypeTerritoryTile doctrineSite;
-                    if (doctrine == 0 && n.food < 260 && CanAffordFacility(n, 0) &&
+                    if (doctrine == 0 && n.food < PrototypeCampaignBalanceSettings.Current.aiAgrarianFoodReserve && CanAffordFacility(n, 0) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 0, out doctrineSite))
                     {
                         if (territoryWorld == null)
                             n.farms = SaturatingResourceAdd(n.farms, 1);
                         return "Agrarian doctrine invested in expanded farmland.";
                     }
-                    if (doctrine == 1 && n.gold < 190 && CanAffordFacility(n, 4) &&
+                    if (doctrine == 1 && n.gold < PrototypeCampaignBalanceSettings.Current.aiMercantileGoldReserve && CanAffordFacility(n, 4) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 4, out doctrineSite))
                     {
                         if (territoryWorld == null)
                             n.markets = SaturatingResourceAdd(n.markets, 1);
                         return "Mercantile doctrine expanded market infrastructure.";
                     }
-                    if (doctrine == 2 && n.iron < 120 && CanAffordFacility(n, 3) &&
+                    if (doctrine == 2 && n.iron < PrototypeCampaignBalanceSettings.Current.aiIndustrialIronReserve && CanAffordFacility(n, 3) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 3, out doctrineSite))
                     {
                         if (territoryWorld == null)
                             n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Industrial doctrine developed an iron mine.";
                     }
-                    if (doctrine == 3 && n.iron < 100 && CanAffordFacility(n, 3) &&
+                    if (doctrine == 3 && n.iron < PrototypeCampaignBalanceSettings.Current.aiMartialIronReserve && CanAffordFacility(n, 3) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 3, out doctrineSite))
                     {
                         if (territoryWorld == null)
