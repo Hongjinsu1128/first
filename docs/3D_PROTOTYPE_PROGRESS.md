@@ -2826,3 +2826,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Facility construction help reads the live `PrototypeCampaignFacilityRules.ConstructionWorkHours` value. Recruitment cost lines use `PrototypeRecruitmentRules.TryGetTerms`; settlement founding displays both canonical settlement-project stages; frontier claim display reads the command executor's canonical claim costs.
 - Promoted frontier claim resource quantities to named constants in `PrototypeCampaignCommandExecutor` and reused them for both affordability checks and treasury deductions, preventing UI/rule drift.
 - Added Screen Router validation for default costs and a changed balance-settings fixture to confirm displayed facility cost/work time follows live settings. Unity compilation and validation are pending; static source checks only.
+
+
+## 2026-12-19 — Show resource shortages before player commands
+
+- Recruitment, settlement founding, and frontier-claim controls now disable themselves when the live session treasury cannot cover their canonical resource costs.
+- Disabled controls display exact Korean shortages by resource and missing amount. Recruitment uses `PrototypeRecruitmentRules.TryGetTerms`; settlement founding uses the two canonical project stages; frontier expansion uses the shared command executor's named cost constants.
+- The availability check reads the session-owned treasury and is presentation-only: successful commands still pass through the existing shared player/AI command executor, which remains authoritative. No costs, prerequisites, AI behavior, or save fields changed.
+- Added Screen Router validation for exact shortage arithmetic and the fully-funded case. Unity compilation and Screen Router Checks remain pending in Unity 6000.6.12f1.
