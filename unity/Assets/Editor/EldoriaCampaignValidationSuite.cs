@@ -29,6 +29,7 @@ namespace Eldoria.Editor
             RunRoutine("Market exchange and population-based gold income", PrototypeMarketExchangeValidation.Run, ref routineFailures);
             RunRoutine("Territory world", PrototypeTerritoryWorldValidation.Run, ref routineFailures);
             RunRoutine("Campaign war", PrototypeWarSystemValidation.Run, ref routineFailures);
+            RunRoutine("Village march lifecycle primitives", PrototypeVillageMarchValidation.Run, ref routineFailures);
             RunRoutine("Campaign diplomacy", PrototypeDiplomacySystemValidation.Run, ref routineFailures);
             RunRoutine("AI nation administration", PrototypeAiNationValidation.Run, ref routineFailures);
             RunRoutine("AI diplomacy", PrototypeAiDiplomacyValidation.Run, ref routineFailures);
@@ -41,7 +42,7 @@ namespace Eldoria.Editor
             Application.logMessageReceived -= captureFailures;
 
             if (routineFailures == 0 && loggedFailures == 0)
-                Debug.Log("ELDORIA VALIDATION SUITE: PASS — all 18 routines completed with zero failed assertions or logged errors.");
+                Debug.Log("ELDORIA VALIDATION SUITE: PASS — all 19 routines completed with zero failed assertions or logged errors.");
             else
                 Debug.LogError("ELDORIA VALIDATION SUITE: FAIL — " + routineFailures +
                     " routine exception(s), " + loggedFailures +
