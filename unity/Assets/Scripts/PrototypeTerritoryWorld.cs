@@ -380,7 +380,73 @@ namespace Eldoria
                 generationFailureReason = "Imperial heirloom placement failed: insufficient eligible unclaimed land for all 6 sites.";
                 return false;
             }
+            if (!PlaceNeutralVillages(factionIds.Count))
+            {
+                generationFailureReason = "Neutral village placement failed: insufficient separated unclaimed land for the world population.";
+                return false;
+            }
             return true;
+        }
+
+        private bool PlaceNeutralVillages(int targetCount)
+        {
+            if (targetCount <= 0) return true;
+            var placed = new List<PrototypeTerritoryTile>();
+            var random = new System.Random(seed ^ 0x4E455554);
+            int minimumSpacingSquared = 16;
+            for (int village = 1; village <= targetCount; village++)
+            {
+                int bestIndex = -1;
+                double bestScore = double.NegativeInfinity;
+                for (int i = 0; i < tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = tiles[i];
+                    if (candidate == null || !candidate.isLand ||
+                        !string.IsNullOrEmpty(candidate.ownerFactionId) ||
+                        !string.IsNullOrEmpty(candidate.settlementId) ||
+                        !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
+                        !string.IsNullOrEmpty(candidate.imperialHeirloomId))
+                        continue;
+
+                    int nearestSquared = int.MaxValue;
+                    bool spaced = true;
+                    for (int t = 0; t < tiles.Count; t++)
+                    {
+                        PrototypeTerritoryTile existing = tiles[t];
+                        if (existing == null || string.IsNullOrEmpty(existing.settlementId)) continue;
+                        int dx = candidate.x - existing.x;
+                        int dz = candidate.z - existing.z;
+                        int distanceSquared = dx * dx + dz * dz;
+                        if (distanceSquared < nearestSquared) nearestSquared = distanceSquared;
+                        if (distanceSquared < minimumSpacingSquared) { spaced = false; break; }
+                    }
+                    if (!spaced) continue;
+                    double score = nearestSquared + random.NextDouble() * 0.001;
+                    if (score > bestScore) { bestScore = score; bestIndex = i; }
+                }
+                if (bestIndex < 0) return false;
+
+                PrototypeTerritoryTile site = tiles[bestIndex];
+                site.settlementId = "NEUTRAL_VILLAGE_" + village.ToString("D3");
+                site.settlementTier = 1;
+                site.settlementPopulation = PrototypeCampaignBalanceSettings.Current.generatedTownPopulation;
+                site.settlementProsperity = PrototypeCampaignBalanceSettings.Current.generatedTownProsperity;
+                site.settlementSpecialization = DetermineSettlementSpecialization(site);
+                site.settlementDevelopmentLevel = 1;
+                site.loyalty = 100;
+                placed.Add(site);
+            }
+            return placed.Count == targetCount;
+        }
+
+        public int CountNeutralSettlements()
+        {
+            int count = 0;
+            if (tiles == null) return count;
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && !string.IsNullOrEmpty(tiles[i].settlementId) &&
+                    string.IsNullOrEmpty(tiles[i].ownerFactionId)) count++;
+            return count;
         }
 
         private int CountAvailableLandNeighbors(PrototypeTerritoryTile tile)
