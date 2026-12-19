@@ -8,11 +8,11 @@ namespace Eldoria
     /// </summary>
     public static class PrototypeStartingKit
     {
-        public const int Wood = 100;
-        public const int Stone = 80;
-        public const int Iron = 50;
-        public const int Food = 1000;
-        public const int Gold = 100;
+        public static int Wood => PrototypeCampaignBalanceSettings.Current.startingWood;
+        public static int Stone => PrototypeCampaignBalanceSettings.Current.startingStone;
+        public static int Iron => PrototypeCampaignBalanceSettings.Current.startingIron;
+        public static int Food => PrototypeCampaignBalanceSettings.Current.startingFood;
+        public static int Gold => PrototypeCampaignBalanceSettings.Current.startingGold;
 
         public static PrototypeResourceBundle CreateResources()
         {
