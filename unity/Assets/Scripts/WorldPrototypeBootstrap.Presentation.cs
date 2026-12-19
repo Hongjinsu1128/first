@@ -1664,7 +1664,7 @@ namespace Eldoria.WorldPrototype
 
         public void SetSelectedFacilityForPresentation(int facility)
         {
-            selectedFacilityForPresentation = facility >= 0 && facility < 6 ? facility : -1;
+            selectedFacilityForPresentation = facility >= 0 && facility < 11 ? facility : -1;
             if (selectedFacilityHighlight != null)
             {
                 if (Application.isPlaying) Destroy(selectedFacilityHighlight.gameObject);
