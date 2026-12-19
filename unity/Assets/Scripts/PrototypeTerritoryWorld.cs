@@ -2146,9 +2146,9 @@ namespace Eldoria
                 tile.resourceFood=(int)Math.Min(foodCap,(long)tile.resourceFood+foodGain);
                 long upkeep=(long)Math.Max(0,tile.garrisonSpearmen)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonSpearmenHourlyFoodUpkeep)+
                     (long)Math.Max(0,tile.garrisonArchers)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonArchersHourlyFoodUpkeep)+
-                    (long)Math.Max(0,tile.garrisonCavalry)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonCavalryHourlyFoodUpkeep)+
-                    (long)Math.Max(0,tile.garrisonRams)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonRamsHourlyFoodUpkeep)+
-                    (long)Math.Max(0,tile.garrisonCatapults)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonCatapultsHourlyFoodUpkeep);
+                    (long)Math.Max(0,tile.garrisonCavalry)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.aiCavalryFoodUpkeep)+
+                    (long)Math.Max(0,tile.garrisonRams)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.aiRamFoodUpkeep)+
+                    (long)Math.Max(0,tile.garrisonCatapults)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.aiCatapultFoodUpkeep);
                 tile.resourceFood=(int)Math.Max(0L,(long)tile.resourceFood-upkeep);
             }
             AdvanceMarketTransportOrders();
