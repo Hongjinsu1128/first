@@ -98,8 +98,19 @@ namespace Eldoria.WorldPrototype
             DrawLabel(new Rect(contentLeft, top + 9f, contentWidth, 28f),
                 "마을 관리", titleStyle);
             DrawSettlementNavigation(left + 8f, top + 38f, width - 16f);
-            DrawLabel(new Rect(contentLeft, top + 72f, contentWidth, 40f),
+            DrawLabel(new Rect(contentLeft, top + 72f, contentWidth * 0.62f, 40f),
                 world.GetSelectedTerritorySummary(), bodyStyle);
+            string heraldrySummary = world.GetPlayerCapitalHeraldrySummary();
+            DrawLabel(new Rect(contentLeft + contentWidth * 0.63f, top + 72f,
+                contentWidth * 0.37f, 20f), heraldrySummary, bodyStyle);
+            GUI.enabled = !heraldrySummary.Contains("미발견");
+            if (DrawButton(new Rect(contentLeft + contentWidth * 0.63f, top + 94f,
+                contentWidth * 0.37f, 25f), "가문 문양 선택", campaignControlStyle))
+            {
+                if (world.TryCyclePlayerCapitalHeraldry())
+                    feedback = "수도 배너의 가문 문양을 변경했습니다.";
+            }
+            GUI.enabled = true;
 
             bool playerSettlement = world.GetSelectedTerritoryFactionId() == "PLAYER";
             float y = top + 118f;
