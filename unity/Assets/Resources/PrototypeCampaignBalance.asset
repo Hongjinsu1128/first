@@ -296,6 +296,17 @@ MonoBehaviour:
   aiWarStalemateManyBattleThreshold: 6
   aiWarPlayerRelationDeclarationThreshold: 35
   aiWarAggressionDeclarationThreshold: 0.82
+  politicalInfluencePerSettlement: 100
+  politicalInfluencePerRegion: 35
+  politicalInfluencePrestigeDivisor: 5
+  politicalInfluencePerVassal: 75
+  kingPoliticalInfluenceBonus: 500
+  grandLordPoliticalInfluenceBonus: 180
+  vassalGenerousPolicyDiscontentThreshold: 55
+  vassalStandardPolicyDiscontentThreshold: 20
+  vassalPeacefulReleasePowerRatioThreshold: 0.8
+  vassalPeacefulReleaseInfluenceRatioThreshold: 1.15
+  vassalPeacefulReleaseDiscontentThreshold: 85
   constructionWorkHours: 1
   farmWood: 20
   farmGold: 15
