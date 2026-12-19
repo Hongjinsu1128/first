@@ -126,6 +126,15 @@ namespace Eldoria
         public int startingSettlementPopulation = 420, startingSettlementProsperity = 50;
         public int startingSettlementTier = 1, startingSettlementDevelopment = 1;
         public int settlementStartingSpearmen = 6, settlementStartingArchers = 3;
+        public int generatedCapitalProsperity = 72, generatedCapitalDevelopment = 4;
+        public int generatedTownTier = 2, generatedTownPopulation = 2800;
+        public int generatedTownDevelopment = 2, generatedTownSpearmen = 6, generatedTownArchers = 3;
+        public int generatedTownWallLevel = 1, generatedTownBuildingLevel = 1;
+        public int generatedOuterSettlementSpearmen = 2, generatedOuterSettlementArchers = 1;
+        public int neutralSettlementTier = 1, neutralSettlementPopulation = 420;
+        public int neutralSettlementProsperity = 50, neutralSettlementDevelopment = 1;
+        public int hamletToTownPopulation = 900, townToCityPopulation = 4500;
+        public int capitalToMetropolisPopulation = 18000;
         public int successorCapitalMinimumProsperity = 72, successorCapitalMinimumDevelopment = 4;
         public int successorCapitalMinimumSpearmen = 12, successorCapitalMinimumArchers = 6;
         public int newSettlementMinimumSpearmen = 6, newSettlementMinimumArchers = 3;
