@@ -2137,7 +2137,7 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile tile=tiles[i];
                 if (tile == null || !IsValidOwnedSettlement(tile,tile.ownerFactionId)) continue;
-                PrototypeResourceBundle production=GetSettlementFacilityHourlyProduction(
+                PrototypeResourceBundle production=GetSettlementHourlyProduction(
                     tile.ownerFactionId,tile.x,tile.z);
                 int woodCap=GetSettlementStorageCapacity(tile,false);
                 int foodCap=GetSettlementStorageCapacity(tile,true);
