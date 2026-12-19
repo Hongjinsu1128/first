@@ -527,7 +527,7 @@ namespace Eldoria.Editor
                 {
                     growthCapital.settlementTier = 1;
                     growthCapital.settlementPopulation = 999;
-                    growthCapital.settlementProsperity = 70;
+                    growthCapital.settlementProsperity = 80;
                     growthCapital.settlementDevelopmentLevel = 1;
                     growthCapital.settlementSpecialization = -1;
                 }
