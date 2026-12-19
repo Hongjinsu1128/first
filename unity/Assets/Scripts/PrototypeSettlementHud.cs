@@ -803,6 +803,64 @@ namespace Eldoria.WorldPrototype
             }
         }
 
+        public static string FormatCampaignResourceCost(int wood, int stone, int iron, int food, int gold)
+        {
+            var parts = new List<string>(5);
+            if (wood > 0) parts.Add("목재 " + wood);
+            if (stone > 0) parts.Add("석재 " + stone);
+            if (iron > 0) parts.Add("철 " + iron);
+            if (food > 0) parts.Add("식량 " + food);
+            if (gold > 0) parts.Add("금화 " + gold);
+            return parts.Count == 0 ? "무료" : string.Join(" · ", parts.ToArray());
+        }
+
+        public static string GetRecruitmentCostSummary(string unitType)
+        {
+            Eldoria.PrototypeResourceBundle cost;
+            int amount;
+            if (!Eldoria.PrototypeRecruitmentRules.TryGetTerms(unitType, out cost, out amount))
+                return "알 수 없는 병종";
+            string unitName;
+            switch ((unitType ?? string.Empty).Trim().ToLowerInvariant())
+            {
+                case "spearmen": unitName = "창병"; break;
+                case "archers": unitName = "궁병"; break;
+                case "cavalry": unitName = "기병"; break;
+                case "ram": unitName = "공성추"; break;
+                case "catapult": unitName = "투석기"; break;
+                default: unitName = unitType; break;
+            }
+            return unitName + " " + amount + "명 모집 · 비용: " +
+                FormatCampaignResourceCost(cost.wood, cost.stone, cost.iron, cost.food, cost.gold);
+        }
+
+        public static string GetSettlementFoundationCostSummary()
+        {
+            return "정착지 건설 총비용: " + FormatCampaignResourceCost(
+                Eldoria.PrototypeCampaignCommandExecutor.SettlementProjectWoodCost * 2,
+                Eldoria.PrototypeCampaignCommandExecutor.SettlementProjectStoneCost * 2,
+                0, 0,
+                Eldoria.PrototypeCampaignCommandExecutor.SettlementProjectGoldCost * 2);
+        }
+
+        public static string GetFrontierClaimCostSummary()
+        {
+            return FormatCampaignResourceCost(
+                Eldoria.PrototypeCampaignCommandExecutor.FrontierClaimWoodCost, 0, 0,
+                Eldoria.PrototypeCampaignCommandExecutor.FrontierClaimFoodCost,
+                Eldoria.PrototypeCampaignCommandExecutor.FrontierClaimGoldCost);
+        }
+
+        public static string GetFacilityConstructionCostSummary(int facilityType)
+        {
+            Eldoria.PrototypeResourceBundle cost;
+            int workHours;
+            if (!Eldoria.PrototypeCampaignFacilityRules.TryGetTerms(facilityType, out cost, out workHours))
+                return "건설 조건을 확인할 수 없습니다.";
+            return FormatCampaignResourceCost(cost.wood, cost.stone, cost.iron, cost.food, cost.gold) +
+                " · 작업 " + workHours + "시간";
+        }
+
         public static string LocalizeUiText(string value)
         {
             if (string.IsNullOrEmpty(value)) return value;
