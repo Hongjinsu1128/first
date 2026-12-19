@@ -1485,6 +1485,7 @@ namespace Eldoria.Editor
             PrototypeTerritoryTile tunedGarrisonSite = tunedGarrisonWorldRestored
                 ? FindCapital(tunedGarrisonProbe, "PLAYER") : null;
             int tunedGarrisonUnits = 0, tunedGarrisonFood = 0, tunedGarrisonIron = 0, tunedGarrisonGold = 0;
+            if (tunedGarrisonSite != null) tunedGarrisonSite.barracksLevel = 1;
             bool tunedGarrisonSucceeded = tunedGarrisonSite != null &&
                 tunedGarrisonProbe.TryRecruitSettlementGarrison("PLAYER", tunedGarrisonSite.x,
                     tunedGarrisonSite.z, false, 8, 2, 3, out tunedGarrisonUnits,
@@ -1569,6 +1570,9 @@ namespace Eldoria.Editor
             // same configurable campaign-hour construction duration.
             PrototypeCampaignBalanceSettings constructionBalance = PrototypeCampaignBalanceSettings.CreateDefaults();
             constructionBalance.constructionWorkHours = 7;
+            // Isolate queue carry-over from the separate lord-castle speed mechanic.
+            constructionBalance.lordCastleConstructionSpeedPerLevel = 0;
+            constructionBalance.lordCastleConstructionSpeedMaximum = 0;
             PrototypeCampaignBalanceSettings.Current = constructionBalance;
             if (constructionSiteFound) constructionSite.constructionQueue.Clear();
             var constructionTreasury = new PrototypeResourceBundle {
@@ -1625,6 +1629,9 @@ namespace Eldoria.Editor
                 constructionSite.constructionQueue.Count == originalQueueCount &&
                 !constructionWorld.HasQueuedFacilityConstruction("PLAYER", 0),
                 "Completed construction upgrades the facility, removes its queue order, clears queued state, and emits one ownership-scoped completion event");
+            // This fixture tests consecutive level upgrades, so provide the required
+            // lord-castle progression rather than bypassing the campaign unlock rule.
+            constructionSite.lordCastleLevel = 2;
             int facilityLevelBeforeBatch = constructionSite.farmLevel;
             bool firstBatchOrderQueued = constructionWorld.TryEnqueueFacilityConstruction(
                 "PLAYER", constructionSite.x, constructionSite.z, 0, 24, out constructionReason);
