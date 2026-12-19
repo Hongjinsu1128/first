@@ -1092,10 +1092,10 @@ namespace Eldoria.WorldPrototype
                 GUI.enabled = true;
 
                 int displayedConstructionHours = PrototypeCampaignFacilityRules.ConstructionWorkHours;
-                string stateHint = !playerSettlement ? "Select a player-owned settlement to build." :
-                    world.GetSelectedFacilityLevel(0) < 0 ? "This tile has no settlement." :
-                    "Orders take " + displayedConstructionHours +
-                    " campaign hours; production starts after completion.";
+                string stateHint = !playerSettlement ? "우리 소유 정착지를 선택하세요." :
+                    world.GetSelectedFacilityLevel(0) < 0 ? "이 지역에는 정착지가 없습니다." :
+                    "첫 시설 개선은 30초, 이후 개선은 " + displayedConstructionHours +
+                    " 캠페인 시간이 걸립니다. 생산은 완공 후 시작됩니다.";
                 float defenseTop = buttonTop + 128f;
                 int wallLevel = world.GetSelectedWallLevel();
                 int worksLevel = world.GetSelectedDefensiveBuildingLevel();
