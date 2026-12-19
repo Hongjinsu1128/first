@@ -134,6 +134,12 @@ namespace Eldoria
                             n.prestige, n.familyHeirlooms, n.imperialHeirlooms);
                 }
 
+                if (territoryWorld != null)
+                {
+                    PrototypeResourceBundle localStock = territoryWorld.GetFactionLocalResourceTotal(n.factionId);
+                    n.wood = localStock.wood; n.stone = localStock.stone;
+                    n.iron = localStock.iron; n.food = localStock.food;
+                }
                 int beforeFood = n.food;
                 int beforeArmy = n.MilitaryStrength;
                 int beforeSettlements = n.settlements;
@@ -306,6 +312,15 @@ namespace Eldoria
                 }
                 else decision = MakeDecision(n, territoryWorld, currentTurn, prioritizeFrontierDefense);
                 if (!string.IsNullOrEmpty(vassalDecision)) decision = vassalDecision + " " + decision;
+                if (territoryWorld != null)
+                {
+                    PrototypeResourceBundle reconciledStock = territoryWorld.SetFactionLocalResourceTotal(
+                        n.factionId, new PrototypeResourceBundle {
+                            wood=n.wood, stone=n.stone, iron=n.iron, food=n.food
+                        });
+                    n.wood=reconciledStock.wood; n.stone=reconciledStock.stone;
+                    n.iron=reconciledStock.iron; n.food=reconciledStock.food;
+                }
                 // AI decisions can change settlement counts, prestige, and heirloom
                 // progress after the opening-of-hour reconciliation (for example,
                 // founding a settlement grants prestige). Commit the final AI ledger
@@ -416,12 +431,21 @@ namespace Eldoria
             if (diplomacySystem != null)
                 production.gold = SaturatingResourceAdd(production.gold,
                     diplomacySystem.GetTradeIncomeBonus(n.factionId, currentTurn));
-            n.food = SaturatingResourceAdd(n.food, production.food);
-            n.wood = SaturatingResourceAdd(n.wood, production.wood);
-            n.stone = SaturatingResourceAdd(n.stone, production.stone);
-            n.iron = SaturatingResourceAdd(n.iron, production.iron);
+            if (territoryWorld == null)
+            {
+                n.food = SaturatingResourceAdd(n.food, production.food);
+                n.wood = SaturatingResourceAdd(n.wood, production.wood);
+                n.stone = SaturatingResourceAdd(n.stone, production.stone);
+                n.iron = SaturatingResourceAdd(n.iron, production.iron);
+            }
+            else
+            {
+                PrototypeResourceBundle localStock = territoryWorld.GetFactionLocalResourceTotal(n.factionId);
+                n.food=localStock.food; n.wood=localStock.wood;
+                n.stone=localStock.stone; n.iron=localStock.iron;
+            }
             n.gold = SaturatingResourceAdd(n.gold, production.gold);
-            TryAutoMarketExchange(n, territoryWorld);
+            if (territoryWorld == null) TryAutoMarketExchange(n, territoryWorld);
             return production;
         }
 
@@ -574,8 +598,10 @@ namespace Eldoria
             // troops recruited into the separate mobile field-army ledger are real
             // additional units and must retain their own upkeep alongside garrisons.
             long upkeep = GetFieldArmyHourlyFoodUpkeep(n);
-            if (territoryWorld != null)
-                upkeep += Math.Max(0, territoryWorld.GetFactionGarrisonUpkeep(n.factionId));
+            // Settlement garrisons consume food directly from their own granaries
+            // in PrototypeTerritoryWorld.AdvanceSettlementEconomyHour.
+            if (territoryWorld == null)
+                upkeep += Math.Max(0, PrototypeMathf.Max(0, 0));
             n.food = (int)Math.Max(0L, (long)Math.Max(0, n.food) - upkeep);
             if (n.food == 0) n.foodShortageHours = AddCampaignTurns(n.foodShortageHours, 1);
             else n.foodShortageHours = 0;
