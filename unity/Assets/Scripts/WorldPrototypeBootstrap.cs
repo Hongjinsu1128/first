@@ -256,6 +256,14 @@ namespace Eldoria.WorldPrototype
             SelectCampaignTile(new Vector3((selected.x + 0.5f) * cellSize, 0f,
                 (selected.z + 0.5f) * cellSize));
             FocusCameraOnPlayerCapital();
+            PrototypeScreenRouter router = GetComponent<PrototypeScreenRouter>();
+            if (router != null && router.IsDomestic)
+            {
+                StrategyCameraController cameraController = FindFirstObjectByType<StrategyCameraController>();
+                Vector3 domesticPosition;
+                if (cameraController != null && TryGetDomesticFocusPosition(out domesticPosition))
+                    cameraController.EnterDomesticView(domesticPosition);
+            }
         }
 
         private void FocusCameraOnPlayerCapital()
@@ -830,6 +838,36 @@ namespace Eldoria.WorldPrototype
         public PrototypeTerritoryTile GetCampaignTile(int x, int z)
         {
             return territoryWorld == null ? null : territoryWorld.GetTile(x, z);
+        }
+
+        public bool TryGetDomesticFocusPosition(out Vector3 position)
+        {
+            position = Vector3.zero;
+            if (territoryWorld == null || territoryWorld.tiles == null) return false;
+
+            PrototypeTerritoryTile selected = selectedTerritoryX >= 0 && selectedTerritoryZ >= 0
+                ? territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ) : null;
+            if (selected == null || selected.ownerFactionId != "PLAYER" ||
+                string.IsNullOrEmpty(selected.settlementId))
+            {
+                selected = null;
+                for (int i = 0; i < territoryWorld.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = territoryWorld.tiles[i];
+                    if (candidate != null && candidate.ownerFactionId == "PLAYER" &&
+                        candidate.isCapital && !string.IsNullOrEmpty(candidate.settlementId))
+                    {
+                        selected = candidate;
+                        break;
+                    }
+                }
+            }
+            if (selected == null) return false;
+
+            float x = (selected.x + 0.5f) * cellSize;
+            float z = (selected.z + 0.5f) * cellSize;
+            position = new Vector3(x, HeightAt(x, z), z);
+            return true;
         }
 
         public List<string> GetReconstructableFactionIds()
