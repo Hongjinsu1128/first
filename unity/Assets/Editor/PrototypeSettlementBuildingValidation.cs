@@ -50,6 +50,16 @@ namespace Eldoria.Editor
                 wood=100000, stone=100000, iron=100000, food=100000, gold=100000
             };
             var force = new PrototypeForce();
+
+            // Economic development is independent from the military/castle tier.
+            capital.farmLevel = 2;
+            Check(Queue(world, treasury, capital, 0),
+                "Economic facilities can advance beyond level one without a lord castle");
+            world.AdvanceSettlementConstruction(
+                PrototypeCampaignFacilityRules.GetConstructionWorkHours(3));
+            Check(capital.farmLevel == 3,
+                "Economic facility level three completes without a lord castle");
+
             Check(Queue(world, treasury, capital, 6),
                 "Barracks can be queued through the canonical campaign command");
             world.AdvanceSettlementConstruction(1);
