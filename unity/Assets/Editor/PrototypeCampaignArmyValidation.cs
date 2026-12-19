@@ -106,16 +106,23 @@ namespace Eldoria.Editor
                 if (terrainField != null)
                     terrainField.SetValue(routeRestoreController, routeTerrain.GetComponent<Collider>());
                 MethodInfo resumeMethod = typeof(PrototypeArmyController).GetMethod(
-                    "TryResumePendingSavedRouteRestore", BindingFlags.Instance | BindingFlags.NonPublic);
+                    "TryResumePendingSavedRouteRestore", BindingFlags.Instance | BindingFlags.NonPublic,
+                    null, new[] { typeof(bool) }, null);
+                MethodInfo readinessGateMethod = typeof(PrototypeArmyController).GetMethod(
+                    "TryResumePendingSavedRouteRestore", BindingFlags.Instance | BindingFlags.NonPublic,
+                    null, System.Type.EmptyTypes, null);
+                bool readinessGateDeferred = readinessGateMethod != null &&
+                    !(bool)readinessGateMethod.Invoke(routeRestoreController, null) &&
+                    pendingRestoreField != null && (bool)pendingRestoreField.GetValue(routeRestoreController);
                 bool resumedAfterTerrainReady = resumeMethod != null &&
-                    (bool)resumeMethod.Invoke(routeRestoreController, null);
+                    (bool)resumeMethod.Invoke(routeRestoreController, new object[] { true });
                 bool routeRebuilt = destinationField != null &&
                     (bool)destinationField.GetValue(routeRestoreController) &&
                     routeField != null && routeField.GetValue(routeRestoreController) is List<Vector3> &&
                     ((List<Vector3>)routeField.GetValue(routeRestoreController)).Count > 0;
                 Debug.Log("ELDORIA ARMY ROUTE RESTORE DIAGNOSTIC: deferred=" + deferredOrderPreserved +
                     ", terrain=" + (terrainField != null && terrainField.GetValue(routeRestoreController) != null) +
-                    ", resumed=" + resumedAfterTerrainReady + ", destination=" + routeRebuilt +
+                    ", gateDeferred=" + readinessGateDeferred + ", resumed=" + resumedAfterTerrainReady + ", destination=" + routeRebuilt +
                     ", pending=" + (pendingField != null && (bool)pendingField.GetValue(routeRestoreController)) +
                     ", routeCount=" + (routeField != null && routeField.GetValue(routeRestoreController) is List<Vector3>
                         ? ((List<Vector3>)routeField.GetValue(routeRestoreController)).Count : -1) +
@@ -126,7 +133,7 @@ namespace Eldoria.Editor
                 routeRestoreController.WriteSaveData(resumedMarchSave);
                 routeRestoreController.ReadSaveData(resumedMarchSave);
                 bool secondRouteRebuilt = resumeMethod != null &&
-                    (bool)resumeMethod.Invoke(routeRestoreController, null);
+                    (bool)resumeMethod.Invoke(routeRestoreController, new object[] { true });
                 var secondRoundTripSave = new PrototypeWorldSaveData();
                 routeRestoreController.WriteSaveData(secondRoundTripSave);
                 Debug.Log("ELDORIA ARMY ROUTE ROUND-TRIP DIAGNOSTIC: secondResume=" + secondRouteRebuilt +
@@ -156,7 +163,7 @@ namespace Eldoria.Editor
                     ", applicationPlaying=" + Application.isPlaying +
                     ", campaignReady=" + (routeRestoreController.worldBootstrap != null &&
                         routeRestoreController.worldBootstrap.IsCampaignRunning()));
-                Check(deferredOrderPreserved && resumedAfterTerrainReady && secondRouteRebuilt &&
+                Check(deferredOrderPreserved && readinessGateDeferred && resumedAfterTerrainReady && secondRouteRebuilt &&
                     terrainField != null && routeRebuilt && resumedMarchSave.hasArmyDestination &&
                     resumedMarchSave.hasPendingCampaignAttack &&
                     resumedMarchSave.pendingCampaignAttackX == 7 &&
