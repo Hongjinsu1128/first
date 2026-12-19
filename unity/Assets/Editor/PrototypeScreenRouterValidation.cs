@@ -58,6 +58,14 @@ namespace Eldoria.Editor
                     Eldoria.PrototypeCampaignBalanceSettings.CreateDefaults();
                 try
                 {
+                    var shortageFixture = new Eldoria.PrototypeResourceBundle {
+                        wood = 10, stone = 5, iron = 3, food = 30, gold = 15
+                    };
+                    Check(PrototypeSettlementHud.GetResourceShortageSummary(shortageFixture,
+                        4, 5, 1, 12, 15) == "목재 6 부족 · 철 2 부족 · 식량 18 부족" &&
+                        PrototypeSettlementHud.GetResourceShortageSummary(shortageFixture,
+                            10, 5, 3, 30, 15) == string.Empty,
+                        "Player command availability reports exact missing resources and clears when affordable");
                     Check(PrototypeSettlementHud.GetRecruitmentCostSummary("spearmen") ==
                         "창병 5명 모집 · 비용: 목재 10 · 철 5 · 식량 30 · 금화 15" &&
                         PrototypeSettlementHud.GetFrontierClaimCostSummary() ==
