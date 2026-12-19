@@ -17,6 +17,7 @@ namespace Eldoria.Editor
         [MenuItem("Eldoria/Validation/Run Campaign Flow Checks")]
         public static void Run()
         {
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             var hierarchy = new PrototypeFactionHierarchy();
             hierarchy.CreateStartingFactions(45);
             var factionIds = new List<string>();
@@ -66,7 +67,9 @@ namespace Eldoria.Editor
                 claim, treasury, playerForce, territory, territory.turn,
                 out claimedTile, out upgradedTile, out reason);
             Check(claimed && claimedTile != null && claimedTile.ownerFactionId == "PLAYER" &&
-                treasury.wood == 490 && treasury.food == 1995 && treasury.gold == 495,
+                treasury.wood == 500 - PrototypeCampaignCommandExecutor.FrontierClaimWoodCost &&
+                treasury.food == 2000 - PrototypeCampaignCommandExecutor.FrontierClaimFoodCost &&
+                treasury.gold == 500 - PrototypeCampaignCommandExecutor.FrontierClaimGoldCost,
                 "The new campaign can expand through the canonical player frontier command");
 
             var recruit = new PrototypeCampaignCommand
