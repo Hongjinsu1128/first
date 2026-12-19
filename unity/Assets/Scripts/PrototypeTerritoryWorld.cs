@@ -2683,6 +2683,48 @@ namespace Eldoria
             return match == null ? null : CreateSettlementOverview(factionId, match);
         }
 
+        public int GetFactionMarketLevel(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || tiles == null || IsFactionEliminated(factionId)) return 0;
+            int total = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (!IsValidOwnedSettlement(tile, factionId)) continue;
+                total = total > int.MaxValue - Math.Max(0, tile.marketLevel)
+                    ? int.MaxValue : total + Math.Max(0, tile.marketLevel);
+            }
+            return total;
+        }
+
+        public bool TryExchangeAtFactionMarket(string factionId, PrototypeResourceBundle treasury,
+            string resourceType, int lots, out int received, out string reason)
+        {
+            received = 0;
+            reason = string.Empty;
+            if (string.IsNullOrEmpty(factionId) || treasury == null || tiles == null || IsFactionEliminated(factionId))
+            {
+                reason = "The faction or treasury is unavailable.";
+                return false;
+            }
+            PrototypeTerritoryTile best = null;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (!IsValidOwnedSettlement(tile, factionId) || tile.marketLevel < 1) continue;
+                if (best == null || tile.marketLevel > best.marketLevel ||
+                    (tile.marketLevel == best.marketLevel && string.CompareOrdinal(tile.settlementId, best.settlementId) < 0))
+                    best = tile;
+            }
+            if (best == null)
+            {
+                reason = "A completed market is required.";
+                return false;
+            }
+            return PrototypeMarketExchangeRules.TryExchange(treasury, best.marketLevel,
+                resourceType, lots, out received, out reason);
+        }
+
         public PrototypeFactionSettlementSummary GetFactionSettlementSummary(string factionId,
             int regionIndex = -1)
         {
