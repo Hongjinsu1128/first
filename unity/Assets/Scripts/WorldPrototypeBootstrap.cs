@@ -3250,7 +3250,7 @@ namespace Eldoria.WorldPrototype
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
             if (tile == null) return new[] { "마을을 선택하세요", "마을을 선택하세요",
                 "마을을 선택하세요", "마을을 선택하세요", "왕국 공용 금화  " + goldStock };
-            PrototypeResourceBundle production = territoryWorld.GetSettlementFacilityHourlyProduction(
+            PrototypeResourceBundle production = territoryWorld.GetSettlementHourlyProduction(
                 "PLAYER", tile.x, tile.z);
             int capacity = PrototypeTerritoryWorld.GetSettlementStorageCapacity(tile, false);
             int granary = PrototypeTerritoryWorld.GetSettlementStorageCapacity(tile, true);
