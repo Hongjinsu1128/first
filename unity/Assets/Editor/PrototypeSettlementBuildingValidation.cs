@@ -26,6 +26,25 @@ namespace Eldoria.Editor
             Check(capital != null, "Player capital exists for building construction checks");
             if (capital == null) return;
 
+            capital.garrisonSpearmen = 7;
+            capital.garrisonArchers = 3;
+            int expectedGarrisonSpearmen = capital.garrisonSpearmen;
+            int expectedGarrisonArchers = capital.garrisonArchers;
+            for (int i = 0; i < world.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile other = world.tiles[i];
+                if (other == null || other == capital || other.ownerFactionId != "PLAYER") continue;
+                other.garrisonSpearmen = 4;
+                other.garrisonArchers = 2;
+                expectedGarrisonSpearmen += other.garrisonSpearmen;
+                expectedGarrisonArchers += other.garrisonArchers;
+                break;
+            }
+            PrototypeForce garrisonSnapshot = world.GetFactionGarrisonForceSnapshot("PLAYER");
+            Check(garrisonSnapshot.spearman == expectedGarrisonSpearmen &&
+                garrisonSnapshot.archer == expectedGarrisonArchers,
+                "Domestic overview garrison totals match unit counts across owned territory");
+
             var treasury = new PrototypeResourceBundle {
                 wood=100000, stone=100000, iron=100000, food=100000, gold=100000
             };
