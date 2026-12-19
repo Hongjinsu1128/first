@@ -138,7 +138,7 @@ namespace Eldoria.Editor
 
             var save = new PrototypeWorldSaveData
             {
-                saveVersion = 5,
+                saveVersion = 7,
                 fractionalProduction = new float[5],
                 fractionalFoodUpkeep = 0.25f,
                 wood = treasury.wood,
@@ -165,6 +165,7 @@ namespace Eldoria.Editor
                 wars = wars.CreateSaveCopy(),
                 diplomacy = diplomacy.CreateSaveCopy(),
                 campaignArmies = armies.CreateSaveCopy(),
+                villageMarchOrders = new PrototypeVillageMarchSystem().CreateSaveCopy(),
                 campaignEndgame = new PrototypeCampaignEndgameState()
             };
             string json = JsonUtility.ToJson(save);
@@ -176,6 +177,7 @@ namespace Eldoria.Editor
             var restoredWars = new PrototypeWarSystem();
             var restoredDiplomacy = new PrototypeDiplomacySystem();
             var restoredArmies = new PrototypeCampaignArmySystem();
+            var restoredMarches = new PrototypeVillageMarchSystem();
             bool factionsRestored = loaded != null && restoredHierarchy.Restore(loaded.factions);
             if (loaded != null && !factionsRestored)
                 Debug.LogError("ELDORIA CAMPAIGN FLOW RESTORE FAILURE: " +
@@ -202,12 +204,15 @@ namespace Eldoria.Editor
                 loaded.wars, restoredHierarchy);
             bool diplomacyRestored = factionsRestored && restoredDiplomacy.Restore(
                 loaded.diplomacy, restoredHierarchy);
+            bool marchesRestored = territoryRestored && restoredMarches.Restore(
+                loaded.villageMarchOrders, restoredTerritory);
             bool armiesRestored = territoryRestored && restoredArmies.Restore(
                 loaded.campaignArmies, restoredHierarchy, restoredTerritory);
             Debug.Log("ELDORIA CAMPAIGN FLOW DIAGNOSTIC: loaded=" + (loaded != null) +
                 ", factions=" + factionsRestored + ", territory=" + territoryRestored +
                 ", ai=" + aiRestored + ", wars=" + warsRestored +
                 ", diplomacy=" + diplomacyRestored + ", armies=" + armiesRestored +
+                ", marches=" + marchesRestored +
                 ", turn=" + (loaded != null ? loaded.territoryTurn : -1) +
                 ", playerTiles=" + (loaded != null && restoredTerritory.width > 0
                     ? restoredTerritory.CountOwnedTiles("PLAYER") : -1) +
@@ -227,7 +232,8 @@ namespace Eldoria.Editor
             Check(territoryRestored, "Campaign JSON restores the complete connected territory map");
             Check(aiRestored, "Campaign JSON restores every AI economy and strategic state");
             Check(warsRestored && diplomacyRestored, "Campaign JSON restores war and diplomatic ledgers");
-            Check(armiesRestored, "Campaign JSON restores all active realm field-army records");
+            Check(armiesRestored, "Campaign JSON restores legacy army compatibility data");
+            Check(marchesRestored, "Campaign JSON restores village march orders");
             Check(loaded != null && restoredTerritory.turn == territory.turn &&
                 restoredTerritory.CountOwnedTiles("PLAYER") == territory.CountOwnedTiles("PLAYER"),
                 "Campaign JSON preserves turn and player territorial holdings");
