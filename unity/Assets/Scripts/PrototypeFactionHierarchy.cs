@@ -877,8 +877,8 @@ namespace Eldoria
         public bool Restore(List<PrototypeFaction> savedFactions)
         {
             LastRestoreFailureReason = string.Empty;
-            if (savedFactions == null || savedFactions.Count < 45 || savedFactions.Count > 54)
-                return RejectRestore("Saved faction roster count is outside the supported 45–54 range.");
+            if (savedFactions == null || savedFactions.Count < 2 || savedFactions.Count > 100)
+                return RejectRestore("Saved faction roster count must be between 2 and 100.");
             var ids = new HashSet<string>();
             for (int i = 0; i < savedFactions.Count; i++)
             {
