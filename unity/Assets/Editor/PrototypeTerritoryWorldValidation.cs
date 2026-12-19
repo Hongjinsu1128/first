@@ -593,21 +593,25 @@ namespace Eldoria.Editor
                 regionalClaimTreasury.gold == 0,
                 "Shared campaign claim command honors an AI-selected economic frontier region while charging canonical costs");
 
-            // Keep every resource exactly affordable except wood, which is one unit short
-            // of the currently configured canonical claim cost.
+            // Keep every resource exactly affordable except one configured positive cost.
             var insufficientClaimTreasury = new PrototypeResourceBundle {
-                wood=System.Math.Max(0, claimWoodCost - 1),
-                food=claimFoodCost, gold=claimGoldCost
+                wood=claimWoodCost, food=claimFoodCost, gold=claimGoldCost
             };
+            if (claimWoodCost > 0) insufficientClaimTreasury.wood--;
+            else if (claimFoodCost > 0) insufficientClaimTreasury.food--;
+            else if (claimGoldCost > 0) insufficientClaimTreasury.gold--;
+            bool hasClaimShortage = claimWoodCost > 0 || claimFoodCost > 0 || claimGoldCost > 0;
             int ownershipBeforeRejectedCommand = claimCommandWorldA.CountOwnedTiles("PLAYER");
-            bool rejectedInsufficientClaim = !PrototypeCampaignCommandExecutor.TryExecute(
-                claimCommand, insufficientClaimTreasury, null, claimCommandWorldA, world.turn + 2,
-                out commandClaimA, out claimCommandReasonA);
+            bool rejectedInsufficientClaim = hasClaimShortage &&
+                !PrototypeCampaignCommandExecutor.TryExecute(
+                    claimCommand, insufficientClaimTreasury, null, claimCommandWorldA, world.turn + 2,
+                    out commandClaimA, out claimCommandReasonA);
             Check(rejectedInsufficientClaim && commandClaimA == null &&
                 claimCommandWorldA.CountOwnedTiles("PLAYER") == ownershipBeforeRejectedCommand &&
-                insufficientClaimTreasury.wood == 9 && insufficientClaimTreasury.food == 5 &&
-                insufficientClaimTreasury.gold == 5,
-                "Shared frontier claim rejects insufficient funds without changing ownership or treasury");
+                insufficientClaimTreasury.wood == (claimWoodCost > 0 && claimWoodCost == insufficientClaimTreasury.wood + 1 ? claimWoodCost - 1 : claimWoodCost) &&
+                insufficientClaimTreasury.food == (claimWoodCost == 0 && claimFoodCost > 0 ? claimFoodCost - 1 : claimFoodCost) &&
+                insufficientClaimTreasury.gold == (claimWoodCost == 0 && claimFoodCost == 0 && claimGoldCost > 0 ? claimGoldCost - 1 : claimGoldCost),
+                "Shared frontier claim rejects a configured resource shortage without changing ownership or treasury");
 
             bool nonAdjacentRejected = false;
             for (int z = 0; z < world.height && !nonAdjacentRejected; z++)
