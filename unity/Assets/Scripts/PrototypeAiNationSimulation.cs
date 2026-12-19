@@ -136,6 +136,7 @@ namespace Eldoria
 
                 if (territoryWorld != null)
                 {
+                    territoryWorld.AdvanceSettlementEconomyHour(n.factionId);
                     PrototypeResourceBundle localStock = territoryWorld.GetFactionLocalResourceTotal(n.factionId);
                     if (localStock.wood + (long)localStock.stone + localStock.iron + localStock.food == 0 &&
                         n.wood + (long)n.stone + n.iron + n.food > 0)
