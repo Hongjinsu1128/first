@@ -1101,10 +1101,29 @@ namespace Eldoria.Editor
             int vassalTroopsBeforeBattle = dispatchedVassalNation.spearmen +
                 dispatchedVassalNation.archers + dispatchedVassalNation.cavalry +
                 dispatchedVassalNation.rams + dispatchedVassalNation.catapults;
-            var supportBattles = supportArmies.AdvanceHour(supportHierarchy, supportTerritory,
-                supportSimulation.Nations, supportWars, 1);
+            List<PrototypeCampaignBattleResult> supportBattles =
+                new List<PrototypeCampaignBattleResult>();
+            int supportBattleTurn = 0;
+            // Both sovereign armies begin at their own capitals. Advance the campaign
+            // clock until they reach the prepared frontier instead of expecting a
+            // battle before either army has marched.
+            for (int turn = 1; turn <= 24 && supportBattleTurn == 0; turn++)
+            {
+                List<PrototypeCampaignBattleResult> hourlySupportBattles =
+                    supportArmies.AdvanceHour(supportHierarchy, supportTerritory,
+                        supportSimulation.Nations, supportWars, turn);
+                for (int battleIndex = 0; battleIndex < hourlySupportBattles.Count; battleIndex++)
+                {
+                    PrototypeCampaignBattleResult hourlyBattle = hourlySupportBattles[battleIndex];
+                    if (hourlyBattle == null || hourlyBattle.winner != "attacker" ||
+                        hourlyBattle.supportingVassals != 1) continue;
+                    supportBattles = hourlySupportBattles;
+                    supportBattleTurn = turn;
+                    break;
+                }
+            }
             PrototypeCampaignArmyState vassalArmy = supportArmies.FindArmy("AI_003");
-            bool vassalDispatched = supportBattles.Count == 1 &&
+            bool vassalDispatched = supportBattleTurn > 0 && supportBattles.Count == 1 &&
                 supportBattles[0].winner == "attacker" &&
                 supportBattles[0].supportingVassals == 1 && vassalArmy != null &&
                 vassalArmy.order == PrototypeCampaignArmyOrder.Support;
