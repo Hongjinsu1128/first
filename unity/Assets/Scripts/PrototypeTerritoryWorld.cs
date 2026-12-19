@@ -2109,6 +2109,22 @@ namespace Eldoria
             }
         }
 
+        public PrototypeTerritoryTile GetFactionCapitalSettlement(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || tiles == null) return null;
+            for (int i=0;i<tiles.Count;i++)
+            {
+                PrototypeTerritoryTile tile=tiles[i];
+                if (IsValidOwnedSettlement(tile,factionId) && tile.isCapital) return tile;
+            }
+            for (int i=0;i<tiles.Count;i++)
+            {
+                PrototypeTerritoryTile tile=tiles[i];
+                if (IsValidOwnedSettlement(tile,factionId)) return tile;
+            }
+            return null;
+        }
+
         public PrototypeResourceBundle GetFactionLocalResourceTotal(string factionId)
         {
             var total = new PrototypeResourceBundle();
