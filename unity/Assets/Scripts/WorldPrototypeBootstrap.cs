@@ -473,39 +473,55 @@ namespace Eldoria.WorldPrototype
         {
             received = 0;
             reason = string.Empty;
-            if (!IsCampaignRunning() || territoryWorld == null)
+            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
+            if (!IsCampaignRunning() || territoryWorld == null || tile == null || tile.marketLevel < 1)
             {
-                reason = "캠페인이 진행 중이 아닙니다.";
+                reason = "선택한 마을에 완공된 시장이 필요합니다.";
                 return false;
             }
             var treasury = new PrototypeResourceBundle {
-                wood = Mathf.Max(0, woodStock), stone = Mathf.Max(0, stoneStock),
-                iron = Mathf.Max(0, ironStock), food = Mathf.Max(0, foodStock),
-                gold = Mathf.Max(0, goldStock)
+                wood=tile.resourceWood, stone=tile.resourceStone, iron=tile.resourceIron,
+                food=tile.resourceFood, gold=Mathf.Max(0,goldStock)
             };
-            if (!territoryWorld.TryExchangeAtFactionMarket("PLAYER", treasury,
+            if (!PrototypeMarketExchangeRules.TryExchange(treasury, tile.marketLevel,
                 resourceType, lots, out received, out reason)) return false;
-            woodStock = treasury.wood; stoneStock = treasury.stone;
-            ironStock = treasury.iron; foodStock = treasury.food; goldStock = treasury.gold;
+            tile.resourceWood=treasury.wood; tile.resourceStone=treasury.stone;
+            tile.resourceIron=treasury.iron; tile.resourceFood=treasury.food;
+            goldStock=treasury.gold;
             string resourceLabel = resourceType == "wood" ? "목재" : resourceType == "stone" ? "석재" :
                 resourceType == "iron" ? "철" : "식량";
             long goldSpent = (long)lots * Math.Max(1, PrototypeCampaignBalanceSettings.Current.marketGoldPerLot);
-            RecordCampaignEvent("시장 교환: 금화 " + goldSpent + "개 지불, " + resourceLabel + " " + received + "개 획득.");
+            RecordCampaignEvent(tile.settlementId + " 시장 교환: 금화 " + goldSpent +
+                "개 지불, " + resourceLabel + " " + received + "개 획득.");
             return true;
         }
 
         private PrototypeResourceBundle RemovePlayerResources(PrototypeResourceBundle requested)
         {
             if (requested == null) return new PrototypeResourceBundle();
-            var removed = new PrototypeResourceBundle {
-                wood = Mathf.Min(Mathf.FloorToInt(woodStock), requested.wood),
-                stone = Mathf.Min(Mathf.FloorToInt(stoneStock), requested.stone),
-                iron = Mathf.Min(Mathf.FloorToInt(ironStock), requested.iron),
-                food = Mathf.Min(Mathf.FloorToInt(foodStock), requested.food),
-                gold = Mathf.Min(Mathf.FloorToInt(goldStock), requested.gold)
-            };
-            woodStock -= removed.wood; stoneStock -= removed.stone; ironStock -= removed.iron;
-            foodStock -= removed.food; goldStock -= removed.gold;
+            var removed = new PrototypeResourceBundle();
+            if (territoryWorld != null)
+            {
+                PrototypeResourceBundle local = territoryWorld.GetFactionLocalResourceTotal("PLAYER");
+                removed.wood=Math.Min(local.wood,Math.Max(0,requested.wood));
+                removed.stone=Math.Min(local.stone,Math.Max(0,requested.stone));
+                removed.iron=Math.Min(local.iron,Math.Max(0,requested.iron));
+                removed.food=Math.Min(local.food,Math.Max(0,requested.food));
+                local.wood-=removed.wood; local.stone-=removed.stone;
+                local.iron-=removed.iron; local.food-=removed.food;
+                territoryWorld.SetFactionLocalResourceTotal("PLAYER",local);
+            }
+            else
+            {
+                removed.wood=Mathf.Min(Mathf.FloorToInt(woodStock),requested.wood);
+                removed.stone=Mathf.Min(Mathf.FloorToInt(stoneStock),requested.stone);
+                removed.iron=Mathf.Min(Mathf.FloorToInt(ironStock),requested.iron);
+                removed.food=Mathf.Min(Mathf.FloorToInt(foodStock),requested.food);
+                woodStock-=removed.wood; stoneStock-=removed.stone;
+                ironStock-=removed.iron; foodStock-=removed.food;
+            }
+            removed.gold=Mathf.Min(Mathf.FloorToInt(goldStock),Mathf.Max(0,requested.gold));
+            goldStock-=removed.gold;
             return removed;
         }
 
@@ -2175,20 +2191,22 @@ namespace Eldoria.WorldPrototype
         private void TickPrototypeEconomy()
         {
             PrototypeResourceBundle production = GetPlayerHourlyProduction();
-            fractionalProduction[0] += production.wood;
-            fractionalProduction[1] += production.stone;
-            fractionalProduction[2] += production.iron;
-            fractionalProduction[3] += production.food;
+            // Wood, stone, iron and food are now settled into each village store by
+            // PrototypeTerritoryWorld.AdvanceSettlementEconomyHour. Only gold remains
+            // a realm-wide treasury balance.
             fractionalProduction[4] += production.gold;
-            woodStock += Mathf.FloorToInt(fractionalProduction[0]); fractionalProduction[0] %= 1f;
-            stoneStock += Mathf.FloorToInt(fractionalProduction[1]); fractionalProduction[1] %= 1f;
-            ironStock += Mathf.FloorToInt(fractionalProduction[2]); fractionalProduction[2] %= 1f;
-            foodStock += Mathf.FloorToInt(fractionalProduction[3]); fractionalProduction[3] %= 1f;
+            goldStock += Mathf.FloorToInt(fractionalProduction[4]);
+            fractionalProduction[4] %= 1f;
+
             fractionalFoodUpkeep += playerFoodUpkeepPerHour;
-            int foodConsumed = Mathf.FloorToInt(fractionalFoodUpkeep);
+            int fieldFoodConsumed = Mathf.FloorToInt(fractionalFoodUpkeep);
             fractionalFoodUpkeep %= 1f;
-            foodStock = Mathf.Max(0, foodStock - foodConsumed);
-            goldStock += Mathf.FloorToInt(fractionalProduction[4]); fractionalProduction[4] %= 1f;
+            if (fieldFoodConsumed > 0 && territoryWorld != null)
+            {
+                PrototypeTerritoryTile capital = territoryWorld.GetFactionCapitalSettlement("PLAYER");
+                if (capital != null)
+                    capital.resourceFood = Mathf.Max(0, capital.resourceFood - fieldFoodConsumed);
+            }
         }
 
         public bool SavePrototypeWorld()
