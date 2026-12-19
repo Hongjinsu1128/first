@@ -2042,8 +2042,11 @@ namespace Eldoria
         {
             if (tile == null) return 0;
             int level = granary ? tile.farmLevel : tile.lumberyardLevel + tile.quarryLevel + tile.mineLevel;
-            long capacity = 800L + Math.Max(0, level) * 500L +
-                Math.Max(0, tile.settlementTier - 1) * 400L;
+            // The capital's canonical starting kit must fit before its first
+            // production tick. A tiny empty-village baseline used to clamp the
+            // starting treasury down before AI/player decisions could spend it.
+            long capacity = 5000L + Math.Max(0, level) * 1000L +
+                Math.Max(0, tile.settlementTier - 1) * 800L;
             return capacity > int.MaxValue ? int.MaxValue : (int)capacity;
         }
 
