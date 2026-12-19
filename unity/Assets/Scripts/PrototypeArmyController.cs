@@ -165,6 +165,27 @@ namespace Eldoria.WorldPrototype
             return playerForce == null ? new PrototypeForce() : CopyForce(playerForce);
         }
 
+        public string GetDomesticMovementSummary()
+        {
+            float cell = worldBootstrap == null ? 1f : Mathf.Max(0.01f, worldBootstrap.cellSize);
+            if (pendingSavedRouteRestore)
+            {
+                int pendingX = Mathf.FloorToInt(pendingSavedRouteDestination.x / cell) + 1;
+                int pendingZ = Mathf.FloorToInt(pendingSavedRouteDestination.z / cell) + 1;
+                return "이동 명령 복원 대기 · 목적지 (" + pendingX + ", " + pendingZ + ")";
+            }
+            if (hasDestination && route.Count > 0 && routeIndex < route.Count)
+            {
+                Vector3 destination = route[route.Count - 1];
+                int targetX = Mathf.FloorToInt(destination.x / cell) + 1;
+                int targetZ = Mathf.FloorToInt(destination.z / cell) + 1;
+                return "출정 중 · 목적지 (" + targetX + ", " + targetZ + ")";
+            }
+            int x = Mathf.FloorToInt(transform.position.x / cell) + 1;
+            int z = Mathf.FloorToInt(transform.position.z / cell) + 1;
+            return IsDefeated ? "야전군 전멸" : "이동 명령 없음 · 현재 위치 (" + x + ", " + z + ")";
+        }
+
         public void ApplyCampaignBattleLoss(float lossRatio, string battleSummary)
         {
             if (playerForce == null) return;
