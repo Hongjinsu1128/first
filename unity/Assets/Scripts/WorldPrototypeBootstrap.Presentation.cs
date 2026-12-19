@@ -1426,17 +1426,47 @@ namespace Eldoria.WorldPrototype
                 new Vector3(0.59f, baseY + topY, poleZ),
                 new Vector3(0.09f, 0.09f, 0.09f), gold, Vector3.zero);
 
-            // A single broad cloth panel with a deep heraldic point at its lower edge.
-            Vector3[] clothVertices =
+            // One broad, subtly folded cloth panel. The pointed lower silhouette
+            // keeps the clean royal-standard design while the shallow depth waves
+            // make the banner read as fabric rather than a flat colored board.
+            const int clothColumns = 12;
+            const int clothRows = 18;
+            var clothVertices = new Vector3[(clothColumns + 1) * (clothRows + 1)];
+            var clothTriangles = new List<int>(clothColumns * clothRows * 12);
+            for (int row = 0; row <= clothRows; row++)
             {
-                new Vector3(-clothWidth * 0.5f, baseY + topY - 0.035f, frontZ),
-                new Vector3(clothWidth * 0.5f, baseY + topY - 0.035f, frontZ),
-                new Vector3(clothWidth * 0.5f, baseY + bottomY + 0.20f, frontZ),
-                new Vector3(0f, baseY + bottomY - 0.12f, frontZ),
-                new Vector3(-clothWidth * 0.5f, baseY + bottomY + 0.20f, frontZ)
-            };
+                float v = row / (float)clothRows;
+                for (int column = 0; column <= clothColumns; column++)
+                {
+                    float u = column / (float)clothColumns;
+                    float x = Mathf.Lerp(-clothWidth * 0.5f, clothWidth * 0.5f, u);
+                    float edgeInset = Mathf.Abs(u - 0.5f) * 2f;
+                    float bottom = baseY + bottomY + 0.20f - edgeInset * 0.20f;
+                    float y = Mathf.Lerp(baseY + topY - 0.035f, bottom, v);
+                    if (v > 0.985f)
+                        y = Mathf.Lerp(y, baseY + bottomY - 0.12f, 1f - edgeInset);
+                    float fold = Mathf.Sin(u * Mathf.PI * 8f + 0.35f) * 0.018f +
+                        Mathf.Sin(u * Mathf.PI * 17f) * 0.006f;
+                    float depth = frontZ - fold * Mathf.Sin(v * Mathf.PI * 0.92f) -
+                        0.012f * Mathf.Sin(v * Mathf.PI * 2f + u * 3f);
+                    clothVertices[row * (clothColumns + 1) + column] = new Vector3(x, y, depth);
+                }
+            }
+            for (int row = 0; row < clothRows; row++)
+            {
+                for (int column = 0; column < clothColumns; column++)
+                {
+                    int a = row * (clothColumns + 1) + column;
+                    int b = a + 1;
+                    int d = (row + 1) * (clothColumns + 1) + column;
+                    int e = d + 1;
+                    // Both sides are rendered so the banner remains readable from
+                    // either approach direction on the strategic map.
+                    clothTriangles.AddRange(new[] { a, d, b, b, d, e, b, d, a, e, d, b });
+                }
+            }
             CreateBannerMesh(parent, "Single Long Faction Cloth Banner", clothVertices,
-                new[] { 0, 4, 3, 0, 3, 2, 0, 2, 1 }, cloth);
+                clothTriangles.ToArray(), cloth);
 
             // Gold edging follows the cloth silhouette and emphasizes the long shape.
             float leftX = -clothWidth * 0.5f;
@@ -1881,19 +1911,20 @@ namespace Eldoria.WorldPrototype
                         new Vector3(0f, 0.24f, footprint * 0.72f),
                         new Vector3(footprint * 0.62f, 0.48f, 0.18f),
                         new Color(0.43f, 0.39f, 0.32f));
-                float bannerHeight = capital ? 1.78f : tier == 3 ? 1.12f :
-                    tier == 2 ? 0.90f : 0.72f;
-                CreatePrimitive(settlement, PrimitiveType.Cylinder, capital ? "Capital Standard Pole" : "Settlement Banner Pole",
-                    new Vector3(-footprint * 0.48f, bannerHeight * 0.72f, footprint * 0.34f),
-                    new Vector3(capital ? 0.038f : 0.025f, bannerHeight * 0.62f, 0.025f),
-                    new Color(0.62f, 0.49f, 0.30f));
-                CreatePrimitive(settlement, PrimitiveType.Cube, capital ? "Capital Standard" : "Settlement Banner",
-                    new Vector3(-footprint * 0.35f, bannerHeight, footprint * 0.34f),
-                    new Vector3(capital ? 0.38f : 0.25f, capital ? 0.30f : 0.22f, 0.035f), factionColor);
-                if (capital)
-                    CreatePrimitive(settlement, PrimitiveType.Cube, "Capital Standard Emblem",
-                        new Vector3(-footprint * 0.35f, bannerHeight, footprint * 0.34f + 0.021f),
-                        new Vector3(0.10f, 0.10f, 0.012f), new Color(0.96f, 0.82f, 0.48f));
+                // Non-capital settlements retain a small ownership marker.
+                // The capital uses the single large heraldic banner above; do not
+                // generate a second, conflicting miniature standard there.
+                if (!capital)
+                {
+                    float bannerHeight = tier == 3 ? 1.12f : tier == 2 ? 0.90f : 0.72f;
+                    CreatePrimitive(settlement, PrimitiveType.Cylinder, "Settlement Banner Pole",
+                        new Vector3(-footprint * 0.48f, bannerHeight * 0.72f, footprint * 0.34f),
+                        new Vector3(0.025f, bannerHeight * 0.62f, 0.025f),
+                        new Color(0.62f, 0.49f, 0.30f));
+                    CreatePrimitive(settlement, PrimitiveType.Cube, "Settlement Banner",
+                        new Vector3(-footprint * 0.35f, bannerHeight, footprint * 0.34f),
+                        new Vector3(footprint * 0.30f, 0.22f, 0.035f), factionColor);
+                }
             }
 
             // Economic facilities are deliberately absent from the strategic map.
