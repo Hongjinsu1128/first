@@ -33,14 +33,16 @@ namespace Eldoria.Editor
             PrototypeTerritoryTile[] fallbackConnectors = null;
             List<PrototypeTerritoryTile> fallbackFrontier = null;
             PrototypeTerritoryTile fallbackTownRelocation = null;
-
+            // Starting realms now contain only their capital. Validation fixtures that
+            // need a war front explicitly construct a connected adjacent realm here.
             for (int i = 0; i < world.tiles.Count; i++)
             {
                 PrototypeTerritoryTile candidate = world.tiles[i];
-                if (candidate == null || candidate.ownerFactionId != attackerId || candidate.isCapital ||
+                if (candidate == null || !candidate.isLand ||
+                    !string.IsNullOrEmpty(candidate.ownerFactionId) || candidate.isCapital ||
+                    !string.IsNullOrEmpty(candidate.settlementId) ||
                     !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
-                    !string.IsNullOrEmpty(candidate.imperialHeirloomId) ||
-                    !IsConnectedWithoutTile(world, attackerId, candidate))
+                    !string.IsNullOrEmpty(candidate.imperialHeirloomId))
                     continue;
 
                 PrototypeTerritoryTile[] neighbors = {
@@ -49,19 +51,12 @@ namespace Eldoria.Editor
                     world.GetTile(candidate.x, candidate.z - 1),
                     world.GetTile(candidate.x, candidate.z + 1)
                 };
-                bool touchesCapital = false;
-                int capitalNeighborIndex = -1;
                 bool available = true;
-                var frontier = new List<PrototypeTerritoryTile>(3);
+                int attackerDirection = -1;
+                var frontier = new List<PrototypeTerritoryTile>(1);
                 for (int n = 0; n < neighbors.Length; n++)
                 {
                     PrototypeTerritoryTile neighbor = neighbors[n];
-                    if (neighbor == attackerCapital)
-                    {
-                        touchesCapital = true;
-                        capitalNeighborIndex = n;
-                        continue;
-                    }
                     if (neighbor == null || !neighbor.isLand ||
                         !string.IsNullOrEmpty(neighbor.ownerFactionId) ||
                         !string.IsNullOrEmpty(neighbor.settlementId) ||
@@ -72,46 +67,21 @@ namespace Eldoria.Editor
                         break;
                     }
                     if (TouchesFactionExcept(world, neighbor, attackerId, candidate))
+                    {
                         frontier.Add(neighbor);
+                        attackerDirection = n;
+                    }
                 }
-                if (!available || !touchesCapital || frontier.Count < 2) continue;
+                if (!available || frontier.Count == 0) continue;
                 PrototypeTerritoryTile[] connectors = GetCapitalSuccessorConnectors(
-                    world, candidate, capitalNeighborIndex);
+                    world, candidate, attackerDirection);
                 if (connectors == null) continue;
 
-                PrototypeTerritoryTile townRelocation = null;
-                if (!string.IsNullOrEmpty(candidate.settlementId))
-                {
-                    for (int t = 0; t < world.tiles.Count; t++)
-                    {
-                        PrototypeTerritoryTile possibleTown = world.tiles[t];
-                        if (possibleTown != null && possibleTown.ownerFactionId == attackerId &&
-                            possibleTown != candidate && !possibleTown.isCapital &&
-                            string.IsNullOrEmpty(possibleTown.settlementId))
-                        {
-                            townRelocation = possibleTown;
-                            break;
-                        }
-                    }
-                    if (townRelocation == null) continue;
-                }
-
-                if (string.IsNullOrEmpty(candidate.settlementId))
-                {
-                    chosenCapital = candidate;
-                    chosenNeighbors = neighbors;
-                    chosenConnectors = connectors;
-                    chosenFrontier = frontier;
-                    break;
-                }
-                if (fallbackCapital == null)
-                {
-                    fallbackCapital = candidate;
-                    fallbackNeighbors = neighbors;
-                    fallbackConnectors = connectors;
-                    fallbackFrontier = frontier;
-                    fallbackTownRelocation = townRelocation;
-                }
+                chosenCapital = candidate;
+                chosenNeighbors = neighbors;
+                chosenConnectors = connectors;
+                chosenFrontier = frontier;
+                break;
             }
 
             if (chosenCapital == null)
@@ -123,12 +93,8 @@ namespace Eldoria.Editor
                 chosenTownRelocation = fallbackTownRelocation;
             }
             if (chosenCapital == null || chosenNeighbors == null || chosenConnectors == null ||
-                chosenFrontier == null || chosenFrontier.Count < 2)
+                chosenFrontier == null || chosenFrontier.Count < 1)
                 return false;
-
-            // Preserve the attacker's second settlement if its tile becomes the new capital.
-            if (!string.IsNullOrEmpty(chosenCapital.settlementId))
-                CopySettlement(chosenCapital, chosenTownRelocation);
 
             // Remove the defender's old core without touching any other sovereign.
             for (int i = 0; i < world.tiles.Count; i++)
