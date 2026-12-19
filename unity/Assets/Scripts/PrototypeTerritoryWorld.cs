@@ -427,7 +427,14 @@ namespace Eldoria
                     double score = nearestSquared + random.NextDouble() * 0.001;
                     if (score > bestScore) { bestScore = score; bestIndex = i; }
                 }
-                if (bestIndex < 0) return false;
+                if (bestIndex < 0)
+                {
+                    // Preserve broad spacing where possible, then relax only if the
+                    // generated continent cannot fit the full neutral village population.
+                    if (minimumSpacingSquared == 9) { minimumSpacingSquared = 4; village--; continue; }
+                    if (minimumSpacingSquared == 4) { minimumSpacingSquared = 1; village--; continue; }
+                    return false;
+                }
 
                 PrototypeTerritoryTile site = tiles[bestIndex];
                 site.settlementId = "NEUTRAL_VILLAGE_" + village.ToString("D3");
