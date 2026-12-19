@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a4e2f0d7c6b4a1e9f3d5c7b2a6e1f40, type: 3}
+  m_Name: PrototypeCampaignBalance
+  m_EditorClassIdentifier:
+  constructionWorkHours: 2
+  farmWood: 20
+  farmGold: 15
+  lumberyardWood: 30
+  lumberyardGold: 25
+  quarryWood: 25
+  quarryGold: 25
+  mineWood: 35
+  mineStone: 15
+  mineGold: 30
+  marketWood: 25
+  marketStone: 25
+  marketGold: 35
+  pastureWood: 30
+  pastureStone: 15
+  pastureGold: 25
+  spearmenWood: 10
+  spearmenIron: 5
+  spearmenFood: 30
+  spearmenGold: 15
+  spearmenAmount: 5
+  archersWood: 15
+  archersIron: 3
+  archersFood: 30
+  archersGold: 15
+  archersAmount: 5
+  cavalryWood: 10
+  cavalryIron: 15
+  cavalryFood: 50
+  cavalryGold: 35
+  cavalryAmount: 2
+  ramWood: 30
+  ramIron: 10
+  ramFood: 30
+  ramGold: 25
+  ramAmount: 1
+  catapultWood: 40
+  catapultIron: 15
+  catapultFood: 40
+  catapultGold: 35
+  catapultAmount: 1
+  garrisonSpearmenFood: 20
+  garrisonSpearmenIron: 6
+  garrisonSpearmenGold: 14
+  garrisonSpearmenAmount: 4
+  garrisonArchersFood: 24
+  garrisonArchersIron: 9
+  garrisonArchersGold: 18
+  garrisonArchersAmount: 3
+  settlementProjectWood: 30
+  settlementProjectStone: 15
+  settlementProjectGold: 20
+  wallWoodBase: 18
+  wallWoodPerLevel: 12
+  wallStoneBase: 22
+  wallStonePerLevel: 14
+  wallIronBase: 2
+  wallIronPerLevel: 2
+  defenseWoodBase: 24
+  defenseWoodPerLevel: 15
+  defenseStoneBase: 14
+  defenseStonePerLevel: 10
+  defenseIronBase: 5
+  defenseIronPerLevel: 4
+  fortificationGoldBase: 12
+  fortificationGoldPerLevel: 10
