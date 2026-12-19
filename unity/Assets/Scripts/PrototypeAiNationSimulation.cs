@@ -1050,6 +1050,11 @@ namespace Eldoria
                         return "Queued a barracks; infantry recruitment unlocks when it is complete.";
                     if (territoryWorld != null && territoryWorld.HasFacilityLevel(n.factionId, 6) &&
                         !territoryWorld.HasFacilityLevel(n.factionId, 10) &&
+                        n.MilitaryStrength >= PrototypeMathf.Clamp(
+                            PrototypeCampaignBalanceSettings.Current.aiWartimeMilitaryBase +
+                            n.settlements * PrototypeCampaignBalanceSettings.Current.aiWartimeMilitaryPerSettlement,
+                            PrototypeCampaignBalanceSettings.Current.aiWartimeMilitaryMinimum,
+                            PrototypeCampaignBalanceSettings.Current.aiWartimeMilitaryMaximum) &&
                         TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 10))
                         return "Queued a lord castle; higher building levels and faster construction will unlock.";
                     if (territoryWorld != null && militaryDoctrine == 3 &&
