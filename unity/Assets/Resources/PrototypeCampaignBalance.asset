@@ -309,9 +309,14 @@ MonoBehaviour:
   aiCavalryStrengthWeight: 2
   aiRamStrengthWeight: 2
   aiCatapultStrengthWeight: 3
+  aiInfantryFoodUpkeep: 1
   aiCavalryFoodUpkeep: 2
   aiRamFoodUpkeep: 2
   aiCatapultFoodUpkeep: 3
+  aiExpansionCooldownBaseHours: 4
+  aiExpansionCooldownVariationHours: 4
+  aiProductionLandDivisor: 6
+  aiMaximumLootShare: 0.25
   aiWarSubmissionScoreThreshold: 35
   aiWarPeaceBorderTransferScoreThreshold: 20
   aiWarProlongedPeaceDuration: 72
