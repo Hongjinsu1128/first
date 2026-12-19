@@ -92,6 +92,15 @@ namespace Eldoria.Editor
             armies.ReconcilePoliticalOrders(hierarchy, wars, territory.turn);
             armies.ReconcilePositions(territory, hierarchy);
 
+            List<string> hierarchyIssues = hierarchy.GetIntegrityIssues();
+            if (hierarchyIssues.Count > 0)
+            {
+                for (int issueIndex = 0; issueIndex < hierarchyIssues.Count; issueIndex++)
+                    Debug.LogError("ELDORIA CAMPAIGN FLOW HIERARCHY ISSUE: " + hierarchyIssues[issueIndex]);
+            }
+            Check(hierarchyIssues.Count == 0,
+                "AI hour leaves canonical ruler progress synchronized before campaign save");
+
             var save = new PrototypeWorldSaveData
             {
                 saveVersion = 5,
