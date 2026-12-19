@@ -1038,7 +1038,7 @@ namespace Eldoria.WorldPrototype
                     "VILLAGE OVERVIEW", titleStyle);
                 DrawSettlementNavigation(left, top, panelWidth);
                 DrawLabel(new Rect(left + 14, top + 34, panelWidth - 28, 60),
-                    world.GetSelectedTerritorySummary() + "\\n" +
+                    world.GetSelectedTerritorySummary() + "\n" +
                     world.GetSelectedSettlementEconomySummary(), bodyStyle);
     
                 string owner = world.GetSelectedTerritoryFactionId();
