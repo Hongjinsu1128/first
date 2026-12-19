@@ -993,24 +993,29 @@ namespace Eldoria.WorldPrototype
             }
             // Travian-inspired resource strip: five readable stock/production cards.
             float controlLeft = width - 512f;
-            string[] resourceCards = world.GetPrototypeResourceCardSummaries();
             float resourceAreaWidth = Mathf.Max(360f, controlLeft - 220f - 42f);
-            float resourceGap = 5f;
-            float resourceCardWidth = (resourceAreaWidth - resourceGap * 4f) / 5f;
-            for (int resourceIndex = 0; resourceIndex < resourceCards.Length; resourceIndex++)
+            if (domesticScreen)
+                DrawDomesticResourceCards(resourceAreaWidth);
+            else
             {
-                Rect resourceRect = new Rect(24f + resourceIndex * (resourceCardWidth + resourceGap),
-                    16f, resourceCardWidth, 40f);
-                GUI.Box(resourceRect, GUIContent.none, panelStyle);
-                if (resourceIndex == 3)
-                    GUI.Label(new Rect(resourceRect.x + 3f, resourceRect.y + 2f,
-                        resourceRect.width - 6f, resourceRect.height - 4f),
-                        new GUIContent(resourceCards[resourceIndex],
-                            world.GetPrototypeFoodFlowTooltip()), resourceStyle);
-                else
-                    DrawLabel(new Rect(resourceRect.x + 3f, resourceRect.y + 2f,
-                        resourceRect.width - 6f, resourceRect.height - 4f),
-                        resourceCards[resourceIndex], resourceStyle);
+                string[] resourceCards = world.GetPrototypeResourceCardSummaries();
+                float resourceGap = 5f;
+                float resourceCardWidth = (resourceAreaWidth - resourceGap * 4f) / 5f;
+                for (int resourceIndex = 0; resourceIndex < resourceCards.Length; resourceIndex++)
+                {
+                    Rect resourceRect = new Rect(24f + resourceIndex * (resourceCardWidth + resourceGap),
+                        16f, resourceCardWidth, 40f);
+                    GUI.Box(resourceRect, GUIContent.none, panelStyle);
+                    if (resourceIndex == 3)
+                        GUI.Label(new Rect(resourceRect.x + 3f, resourceRect.y + 2f,
+                            resourceRect.width - 6f, resourceRect.height - 4f),
+                            new GUIContent(resourceCards[resourceIndex],
+                                world.GetPrototypeFoodFlowTooltip()), resourceStyle);
+                    else
+                        DrawLabel(new Rect(resourceRect.x + 3f, resourceRect.y + 2f,
+                            resourceRect.width - 6f, resourceRect.height - 4f),
+                            resourceCards[resourceIndex], resourceStyle);
+                }
             }
             if (screenRouter != null)
             {
@@ -1068,7 +1073,10 @@ namespace Eldoria.WorldPrototype
                 confirmNewCampaign = true;
 
             if (domesticScreen)
+            {
                 DrawDomesticVillagePanel(rects.settlementPanel);
+                DrawDomesticMilitaryOverview(width, rects.scale);
+            }
             rects = PrototypeHudLayout.Current(showChronicle, domesticScreen);
             if (PrototypeScreenPresentation.ShouldShowRealmCommandPanel(screenRouter))
                 DrawCampaignCommandPanel(rects.commandPanel);
