@@ -169,7 +169,7 @@ namespace Eldoria
         public int aiWoodBaseYieldPerLand = 1, aiWoodYieldPerLumberyard = 2;
         public int aiStoneBaseYieldPerLand = 1, aiStoneYieldPerQuarry = 1;
         public int aiIronBaseYieldPerLand = 1, aiIronYieldPerMine = 1;
-        public int aiGoldBaseYieldPerLand = 1, aiGoldYieldPerMarket = 1;
+        public int aiGoldBaseYieldPerLand = 0, aiGoldYieldPerMarket = 0;
         public int aiFoodEconomicReserve = 220, aiWoodEconomicReserve = 150, aiStoneEconomicReserve = 120;
         public int aiIronEconomicReserve = 90, aiGoldEconomicReserve = 150;
         public int aiAgrarianFoodReserve = 260, aiMercantileGoldReserve = 190;
@@ -256,11 +256,11 @@ namespace Eldoria
         public int aiFrontierNeighborBonus = 10, aiFrontierSettlementBonus = 300;
         public int aiFrontierSettlementGoldWeight = 2, aiFrontierHeirloomBonus = 150;
         public int aiFoodProductionTarget = 12, aiWoodProductionTarget = 8;
-        public int aiStoneProductionTarget = 5, aiIronProductionTarget = 5, aiGoldProductionTarget = 8;
+        public int aiStoneProductionTarget = 5, aiIronProductionTarget = 5, aiGoldProductionTarget = 0;
         public int aiEconomicNeedProductionWeight = 4, aiEconomicNeedReserveDivisor = 10;
         public int aiFacilityFoodPriorityWeight = 2, aiFacilityWoodPriorityWeight = 2;
         public int aiFacilityStonePriorityWeight = 1, aiFacilityIronPriorityWeight = 1;
-        public int aiFacilityGoldPriorityWeight = 2, aiFacilityPasturePriorityWeight = 1;
+        public int aiFacilityGoldPriorityWeight = 0, aiFacilityPasturePriorityWeight = 1;
         public int garrisonSpearmenHourlyFoodUpkeep = 1, garrisonArchersHourlyFoodUpkeep = 1;
         public int facilityFarmHourlyYield = 2, facilityPastureHourlyYield = 1;
         public int facilityLumberyardHourlyYield = 2, facilityQuarryHourlyYield = 1;
