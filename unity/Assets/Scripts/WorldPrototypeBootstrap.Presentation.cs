@@ -1886,7 +1886,7 @@ namespace Eldoria.WorldPrototype
             Vector2 westHamlet = FindSettlementSite(new Vector2(size * 0.43f, size * 0.42f), cellSize * 3.5f);
             Vector2 northHamlet = FindSettlementSite(new Vector2(size * 0.61f, size * 0.23f), cellSize * 3.5f);
             Vector2 eastHamlet = FindSettlementSite(new Vector2(size * 0.86f, size * 0.73f), cellSize * 3.5f);
-            Vector2 westernCity = FindSettlementSite(new Vector2(size * 0.22f, size * 0.55f), cellSize * 3.0f);
+            Vector2 westernCity = FindSettlementSite(new Vector2(size * 0.24f, size * 0.76f), cellSize * 3.0f);
             Vector2 southernMarket = FindSettlementSite(new Vector2(size * 0.55f, size * 0.86f), cellSize * 3.5f);
             CreateTerrainRoad("West Trade Road", westHamlet, keep, cellSize * 0.34f);
             CreateTerrainRoad("North Ridge Road", northHamlet, keep, cellSize * 0.30f);
@@ -2257,8 +2257,8 @@ namespace Eldoria.WorldPrototype
         {
             // Two larger regional settlements make the world read as a lived-in realm.
             float size = mapSize * cellSize;
-            Vector2 westernCity = FindSettlementSite(new Vector2(size * 0.22f, size * 0.55f), cellSize * 3.0f);
-            Vector2 northernTown = FindSettlementSite(new Vector2(size * 0.49f, size * 0.16f), cellSize * 3.0f);
+            Vector2 westernCity = FindSettlementSite(new Vector2(size * 0.24f, size * 0.76f), cellSize * 3.0f);
+            Vector2 northernTown = FindSettlementSite(new Vector2(size * 0.78f, size * 0.16f), cellSize * 3.0f);
             CreateHamlet("Western Walled Borough", westernCity, 14);
             CreateHamlet("Northern Highland Borough", northernTown, 10);
             CreateTownLandmark("Western Guildhall", westernCity, new Color(0.55f, 0.48f, 0.34f));
@@ -2383,7 +2383,7 @@ namespace Eldoria.WorldPrototype
 
             // Coastal port district, connected visually to the western borough by a trade road.
             Vector2 port = new Vector2(coastX, coastZ);
-            Vector2 borough = new Vector2(size * 0.22f, size * 0.55f);
+            Vector2 borough = new Vector2(size * 0.24f, size * 0.76f);
             CreateTerrainRoad("Western Harbor Road", port, borough, cellSize * 0.34f);
             CreateHamlet("Saltwind Harbor", port, 9);
 
