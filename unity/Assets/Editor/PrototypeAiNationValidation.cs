@@ -106,7 +106,7 @@ namespace Eldoria.Editor
             };
             Check(PrototypeAiNationSimulation.ShouldPrioritizeEconomicStability(
                     foodPolicyNation, weakMaterialProduction, 35),
-                "AI prioritizes economic stability when its gold reserve is depleted, even while food production remains sustainable");
+                "AI restores depleted timber, stone, or iron production before optional growth even when food is sustainable");
             foodPolicyNation.wood = 500;
             foodPolicyNation.stone = 500;
             foodPolicyNation.iron = 500;
