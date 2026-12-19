@@ -177,9 +177,17 @@ namespace Eldoria.WorldPrototype
             if (hasDestination && route.Count > 0 && routeIndex < route.Count)
             {
                 Vector3 destination = route[route.Count - 1];
-                int targetX = Mathf.FloorToInt(destination.x / cell) + 1;
-                int targetZ = Mathf.FloorToInt(destination.z / cell) + 1;
-                return "출정 중 · 목적지 (" + targetX + ", " + targetZ + ")";
+                int targetTileX = Mathf.FloorToInt(destination.x / cell);
+                int targetTileZ = Mathf.FloorToInt(destination.z / cell);
+                int targetX = targetTileX + 1;
+                int targetZ = targetTileZ + 1;
+                PrototypeTerritoryTile targetTile = worldBootstrap == null
+                    ? null : worldBootstrap.GetCampaignTile(targetTileX, targetTileZ);
+                string movementLabel = hasPendingCampaignAttack ? "전선 출정 중" :
+                    targetTile != null && targetTile.ownerFactionId == "PLAYER" &&
+                    !string.IsNullOrEmpty(targetTile.settlementId) ? "정착지 귀환 중" :
+                    "아군 영토 이동 중";
+                return movementLabel + " · 목적지 (" + targetX + ", " + targetZ + ")";
             }
             int x = Mathf.FloorToInt(transform.position.x / cell) + 1;
             int z = Mathf.FloorToInt(transform.position.z / cell) + 1;
