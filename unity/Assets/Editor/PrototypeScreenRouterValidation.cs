@@ -47,6 +47,7 @@ namespace Eldoria.Editor
                     "Unsubscribed screen listeners receive no further events");
 
                 PrototypeGameSession session = host.AddComponent<PrototypeGameSession>();
+                session.RefreshRuntimeReferences();
                 Check(Mathf.Approximately(session.CampaignHourAccumulator, 0f),
                     "A new game session starts with an empty campaign-hour accumulator");
                 Check(!session.TryConsumeCampaignHour(29f, 60f) &&
