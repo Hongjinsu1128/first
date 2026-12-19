@@ -58,7 +58,28 @@ namespace Eldoria.Editor
                 bool goldIncomeValid = capital != null;
                 if (goldIncomeValid)
                 {
-                    capital.settlementPopulation = 2500;
+                    PrototypeTerritoryTile extraSettlement = null;
+                    PrototypeTerritoryTile[] adjacent = {
+                        world.GetTile(capital.x - 1, capital.z), world.GetTile(capital.x + 1, capital.z),
+                        world.GetTile(capital.x, capital.z - 1), world.GetTile(capital.x, capital.z + 1)
+                    };
+                    for (int i = 0; i < adjacent.Length; i++)
+                    {
+                        PrototypeTerritoryTile candidate = adjacent[i];
+                        if (candidate == null || !candidate.isLand ||
+                            !string.IsNullOrEmpty(candidate.ownerFactionId) ||
+                            !string.IsNullOrEmpty(candidate.settlementId) ||
+                            !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
+                            !string.IsNullOrEmpty(candidate.imperialHeirloomId)) continue;
+                        if (world.TryClaimTile("PLAYER", candidate.x, candidate.z, world.turn))
+                        { extraSettlement = candidate; break; }
+                    }
+                    if (extraSettlement != null)
+                    {
+                        extraSettlement.settlementId = "MARKET_TEST_TOWN";
+                        extraSettlement.settlementPopulation = 500;
+                    }
+                    capital.settlementPopulation = 500;
                     capital.lordCastleLevel = 2;
                     capital.marketLevel = 2;
                     PrototypeResourceBundle production = world.GetHourlyProduction("PLAYER");
@@ -67,10 +88,10 @@ namespace Eldoria.Editor
                     var marketTreasury = new PrototypeResourceBundle { gold = 1000 };
                     bool realmMarketTrade = world.TryExchangeAtFactionMarket("PLAYER", marketTreasury,
                         "food", 6, out received, out reason);
-                    goldIncomeValid = production.gold == 8 && facilityProduction.gold == 0 &&
+                    goldIncomeValid = extraSettlement != null && production.gold == 7 && facilityProduction.gold == 0 &&
                         realmMarketTrade && received == 180 && marketTreasury.gold == 940;
                     capital.marketLevel = 0;
-                    goldIncomeValid = goldIncomeValid && world.GetHourlyProduction("PLAYER").gold == 8;
+                    goldIncomeValid = goldIncomeValid && world.GetHourlyProduction("PLAYER").gold == 7;
                 }
                 Check(goldIncomeValid,
                     "Gold income comes from total owned population and lord castle levels, never market levels");
