@@ -76,11 +76,14 @@ namespace Eldoria.Editor
             PrototypeTerritoryTile foundingPreview = foundingPreviewGenerated
                 ? foundingPreviewWorld.GetSettlementEstablishmentCandidate("PLAYER", -1,
                     foundingPreviewWorld.turn) : null;
+            int predictedSpecialization = foundingPreviewWorld.GetSettlementSpecializationPreview(
+                foundingPreview);
             PrototypeTerritoryTile foundedPreview = null;
             bool foundingPreviewMatches = foundingPreview != null &&
                 foundingPreviewWorld.TryEstablishSettlement("PLAYER", foundingPreviewWorld.turn,
                     out foundedPreview) && ReferenceEquals(foundingPreview, foundedPreview) &&
-                foundedPreview.settlementTier == 1 && foundedPreview.settlementPopulation == 420;
+                foundedPreview.settlementTier == 1 && foundedPreview.settlementPopulation == 420 &&
+                foundedPreview.settlementSpecialization == predictedSpecialization;
             Check(foundingPreviewMatches,
                 "Player settlement preview identifies the exact deterministic tile used by the founding command");
             Check(foundingPreviewWorld.GetSettlementEstablishmentCandidate("UNKNOWN") == null &&
