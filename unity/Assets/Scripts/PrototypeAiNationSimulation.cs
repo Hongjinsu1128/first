@@ -1052,11 +1052,11 @@ namespace Eldoria
                         !territoryWorld.HasFacilityLevel(n.factionId, 10) &&
                         TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 10))
                         return "Queued a lord castle; higher building levels and faster construction will unlock.";
-                    if (militaryDoctrine == 3 &&
+                    if (territoryWorld != null && militaryDoctrine == 3 &&
                         !territoryWorld.HasFacilityLevel(n.factionId, 7) &&
                         TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 7))
                         return "Queued a cavalry stable for mounted recruitment.";
-                    if (militaryDoctrine == 2 &&
+                    if (territoryWorld != null && militaryDoctrine == 2 &&
                         !territoryWorld.HasFacilityLevel(n.factionId, 8) &&
                         TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 8))
                         return "Queued a workshop for siege-engine recruitment.";
