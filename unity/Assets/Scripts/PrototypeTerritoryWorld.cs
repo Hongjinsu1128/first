@@ -46,6 +46,8 @@ namespace Eldoria
         public int settlementDevelopmentLevel = 1;
         // Persistent specialist facilities; each level adds a local production bonus.
         public int farmLevel, lumberyardLevel, quarryLevel, mineLevel, marketLevel, pastureLevel;
+        // Military and realm-development buildings are persistent settlement data.
+        public int barracksLevel, cavalryStableLevel, workshopLevel, smithyLevel, lordCastleLevel;
         // Null is treated as an empty queue for saves created before construction queues existed.
         public List<PrototypeSettlementConstructionOrder> constructionQueue =
             new List<PrototypeSettlementConstructionOrder>();
@@ -108,6 +110,8 @@ namespace Eldoria
         public int specialization;
         public int developmentLevel;
         public int farmLevel, lumberyardLevel, quarryLevel, mineLevel, marketLevel, pastureLevel;
+        // Military and realm-development buildings are persistent settlement data.
+        public int barracksLevel, cavalryStableLevel, workshopLevel, smithyLevel, lordCastleLevel;
         public int garrisonSpearmen, garrisonArchers;
         public int wallLevel, buildingLevel, loyalty;
         public int constructionQueueCount;
@@ -1386,9 +1390,23 @@ namespace Eldoria
             }
         }
 
+        public bool HasFacilityLevel(string factionId, int facilityType, int minimumLevel = 1)
+        {
+            if (string.IsNullOrEmpty(factionId) || tiles == null || facilityType < 0 ||
+                facilityType > 10 || minimumLevel < 1) return false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId ||
+                    string.IsNullOrEmpty(tile.settlementId)) continue;
+                if (GetFacilityLevel(tile, facilityType) >= minimumLevel) return true;
+            }
+            return false;
+        }
+
         public bool HasQueuedFacilityConstruction(string factionId, int facilityType)
         {
-            if (string.IsNullOrEmpty(factionId) || facilityType < 0 || facilityType > 5 || tiles == null)
+            if (string.IsNullOrEmpty(factionId) || facilityType < 0 || facilityType > 10 || tiles == null)
                 return false;
             for (int i = 0; i < tiles.Count; i++)
             {
@@ -1409,7 +1427,7 @@ namespace Eldoria
         {
             selectedTile = null;
             if (string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
-                facilityType < 0 || facilityType > 5 || tiles == null) return false;
+                facilityType < 0 || facilityType > 10 || tiles == null) return false;
             int bestScore = int.MinValue;
             for (int i = 0; i < tiles.Count; i++)
             {
@@ -1458,7 +1476,7 @@ namespace Eldoria
                 reason = "Construction requires an owned settlement.";
                 return false;
             }
-            if (facilityType < 0 || facilityType > 5 || workHours <= 0)
+            if (facilityType < 0 || facilityType > 10 || workHours <= 0)
             {
                 reason = "Construction facility or work duration is invalid.";
                 return false;
@@ -1482,11 +1500,21 @@ namespace Eldoria
                 reason = "Facility is already at maximum level or fully queued.";
                 return false;
             }
+            int targetLevel = currentLevel + 1;
+            if (facilityType != 10 && targetLevel > 1 &&
+                tile.lordCastleLevel < targetLevel - 1)
+            {
+                reason = "영주성 레벨 " + (targetLevel - 1) +
+                    "이 필요합니다. 영주성을 먼저 건설하세요.";
+                return false;
+            }
+            int effectiveWorkHours = workHours == PrototypeCampaignFacilityRules.ConstructionWorkHours
+                ? PrototypeCampaignFacilityRules.GetConstructionWorkHours(targetLevel) : workHours;
+            effectiveWorkHours = Math.Max(1, (int)Math.Ceiling(effectiveWorkHours *
+                (1f - Math.Min(4, Math.Max(0, tile.lordCastleLevel)) * 0.10f)));
             tile.constructionQueue.Add(new PrototypeSettlementConstructionOrder {
-                facilityType=facilityType, targetLevel=currentLevel + 1,
-                remainingWorkHours=workHours == PrototypeCampaignFacilityRules.ConstructionWorkHours
-                    ? PrototypeCampaignFacilityRules.GetConstructionWorkHours(currentLevel + 1)
-                    : workHours
+                facilityType=facilityType, targetLevel=targetLevel,
+                remainingWorkHours=effectiveWorkHours
             });
             return true;
         }
@@ -1516,7 +1544,7 @@ namespace Eldoria
                 {
                     PrototypeSettlementConstructionOrder order = tile.constructionQueue[0];
                     if (order == null || order.remainingWorkHours <= 0 ||
-                        order.facilityType < 0 || order.facilityType > 5 ||
+                        order.facilityType < 0 || order.facilityType > 10 ||
                         order.targetLevel != GetFacilityLevel(tile, order.facilityType) + 1)
                         break;
 
@@ -1875,7 +1903,7 @@ namespace Eldoria
         {
             PrototypeTerritoryTile tile = GetTile(x, z);
             if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId) ||
-                facility < 0 || facility > 5) return false;
+                facility < 0 || facility > 10) return false;
             int level = GetFacilityLevel(tile, facility);
             if (level >= 5) return false;
             SetFacilityLevel(tile, facility, level + 1);
@@ -1893,7 +1921,12 @@ namespace Eldoria
                 case 2: return tile.quarryLevel;
                 case 3: return tile.mineLevel;
                 case 4: return tile.marketLevel;
-                default: return tile.pastureLevel;
+                case 5: return tile.pastureLevel;
+                case 6: return tile.barracksLevel;
+                case 7: return tile.cavalryStableLevel;
+                case 8: return tile.workshopLevel;
+                case 9: return tile.smithyLevel;
+                default: return tile.lordCastleLevel;
             }
         }
 
@@ -1907,7 +1940,12 @@ namespace Eldoria
                 case 2: tile.quarryLevel = value; break;
                 case 3: tile.mineLevel = value; break;
                 case 4: tile.marketLevel = value; break;
-                default: tile.pastureLevel = value; break;
+                case 5: tile.pastureLevel = value; break;
+                case 6: tile.barracksLevel = value; break;
+                case 7: tile.cavalryStableLevel = value; break;
+                case 8: tile.workshopLevel = value; break;
+                case 9: tile.smithyLevel = value; break;
+                default: tile.lordCastleLevel = value; break;
             }
         }
 
@@ -3017,7 +3055,7 @@ namespace Eldoria
             {
                 PrototypeSettlementConstructionOrder order = tile.constructionQueue[i];
                 if (order == null || string.IsNullOrEmpty(tile.settlementId) ||
-                    order.facilityType < 0 || order.facilityType > 5 ||
+                    order.facilityType < 0 || order.facilityType > 10 ||
                     order.targetLevel < 1 || order.targetLevel > 5 ||
                     (order.remainingWorkHours == 0 || order.remainingWorkHours < -30) ||
                     (order.remainingWorkHours < 0 && order.targetLevel != 1) ||
@@ -3044,6 +3082,8 @@ namespace Eldoria
                     settlementSpecialization=t.settlementSpecialization,
                     settlementDevelopmentLevel=t.settlementDevelopmentLevel,
                     farmLevel=t.farmLevel, lumberyardLevel=t.lumberyardLevel, quarryLevel=t.quarryLevel,
+                    barracksLevel=t.barracksLevel, cavalryStableLevel=t.cavalryStableLevel,
+                    workshopLevel=t.workshopLevel, smithyLevel=t.smithyLevel, lordCastleLevel=t.lordCastleLevel,
                     mineLevel=t.mineLevel, marketLevel=t.marketLevel, pastureLevel=t.pastureLevel,
                     constructionQueue=CopyConstructionQueue(t.constructionQueue),
                     familyHeirloomId=t.familyHeirloomId,
@@ -3102,6 +3142,9 @@ namespace Eldoria
                     t.farmLevel < 0 || t.farmLevel > 5 || t.lumberyardLevel < 0 || t.lumberyardLevel > 5 ||
                     t.quarryLevel < 0 || t.quarryLevel > 5 || t.mineLevel < 0 || t.mineLevel > 5 ||
                     t.marketLevel < 0 || t.marketLevel > 5 || t.pastureLevel < 0 || t.pastureLevel > 5 ||
+                    t.barracksLevel < 0 || t.barracksLevel > 5 || t.cavalryStableLevel < 0 || t.cavalryStableLevel > 5 ||
+                    t.workshopLevel < 0 || t.workshopLevel > 5 || t.smithyLevel < 0 || t.smithyLevel > 5 ||
+                    t.lordCastleLevel < 0 || t.lordCastleLevel > 5 ||
                     !IsValidConstructionQueue(t) ||
                     (!string.IsNullOrEmpty(t.ownerFactionId) && !ids.Contains(t.ownerFactionId)) ||
                     (t.isCapital && (!t.isLand || string.IsNullOrEmpty(t.ownerFactionId) ||
@@ -3124,6 +3167,8 @@ namespace Eldoria
                     settlementSpecialization=t.settlementSpecialization,
                     settlementDevelopmentLevel=t.settlementDevelopmentLevel,
                     farmLevel=t.farmLevel, lumberyardLevel=t.lumberyardLevel, quarryLevel=t.quarryLevel,
+                    barracksLevel=t.barracksLevel, cavalryStableLevel=t.cavalryStableLevel,
+                    workshopLevel=t.workshopLevel, smithyLevel=t.smithyLevel, lordCastleLevel=t.lordCastleLevel,
                     mineLevel=t.mineLevel, marketLevel=t.marketLevel, pastureLevel=t.pastureLevel,
                     constructionQueue=CopyConstructionQueue(t.constructionQueue),
                     familyHeirloomId=t.familyHeirloomId,
