@@ -178,6 +178,43 @@ namespace Eldoria.Editor
             attackFront.garrisonArchers = 0;
             attackFront.garrisonCavalry = attackFront.garrisonRams = attackFront.garrisonCatapults = 0;
 
+            // Add a second connected attacker-owned front tile beside one of the
+            // defender's non-capital holdings. Without this elbow in the frontier,
+            // the realms are adjacent only at the capital and no legal border holding
+            // can be transferred in a peace treaty.
+            PrototypeTerritoryTile secondaryAttackFront = null;
+            PrototypeTerritoryTile[] attackFrontNeighbors = {
+                world.GetTile(attackFront.x - 1, attackFront.z),
+                world.GetTile(attackFront.x + 1, attackFront.z),
+                world.GetTile(attackFront.x, attackFront.z - 1),
+                world.GetTile(attackFront.x, attackFront.z + 1)
+            };
+            for (int n = 0; n < attackFrontNeighbors.Length && secondaryAttackFront == null; n++)
+            {
+                PrototypeTerritoryTile candidate = attackFrontNeighbors[n];
+                if (candidate == null || !candidate.isLand ||
+                    !string.IsNullOrEmpty(candidate.ownerFactionId) ||
+                    !string.IsNullOrEmpty(candidate.settlementId) ||
+                    !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
+                    !string.IsNullOrEmpty(candidate.imperialHeirloomId)) continue;
+                for (int d = 0; d < chosenNeighbors.Length; d++)
+                {
+                    PrototypeTerritoryTile defenderHolding = chosenNeighbors[d];
+                    if (defenderHolding != null && defenderHolding != attackFront &&
+                        (PrototypeMathf.Abs(candidate.x - defenderHolding.x) +
+                         PrototypeMathf.Abs(candidate.z - defenderHolding.z)) == 1)
+                    {
+                        secondaryAttackFront = candidate;
+                        break;
+                    }
+                }
+            }
+            if (secondaryAttackFront != null)
+            {
+                secondaryAttackFront.ownerFactionId = attackerId;
+                secondaryAttackFront.claimedTurn = world.turn;
+            }
+
             // Keep a separate surviving settlement in the defender realm so capital
             // succession and non-capital peace transfers exercise real holdings.
             PrototypeTerritoryTile town = null;
@@ -197,8 +234,16 @@ namespace Eldoria.Editor
             town.buildingLevel = 1;
             town.farmLevel = 1;
 
+            bool hasTransferableBorder = false;
+            for (int i = 0; i < world.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = world.tiles[i];
+                if (tile != null && tile.ownerFactionId == defenderId && !tile.isCapital &&
+                    world.CanTransferBorderTile(defenderId, attackerId, tile.x, tile.z))
+                { hasTransferableBorder = true; break; }
+            }
             return world.AreFactionsAdjacent(attackerId, defenderId) &&
-                world.HasValidTerritoryOwnership();
+                hasTransferableBorder && world.HasValidTerritoryOwnership();
         }
 
         private static bool IsConnectedWithoutTile(PrototypeTerritoryWorld world,
