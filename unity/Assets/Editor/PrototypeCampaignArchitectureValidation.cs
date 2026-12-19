@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using System.Reflection;
 using Eldoria;
 using Eldoria.WorldPrototype;
 using UnityEditor;
@@ -63,6 +64,23 @@ namespace Eldoria.Editor
 
             Check(everyAiHasOnlySettlementGarrisonForce,
                 "AI starting troops exist only in capital settlement garrisons; the AI nation ledger owns no duplicate field army");
+
+            PrototypeAiNationState upkeepProbe = ai.Nations.Count > 0 ? ai.Nations[0] : null;
+            MethodInfo payUpkeep = typeof(PrototypeAiNationSimulation).GetMethod(
+                "PayUpkeep", BindingFlags.NonPublic | BindingFlags.Static);
+            if (upkeepProbe != null && payUpkeep != null)
+            {
+                int foodBeforeUpkeep = upkeepProbe.food;
+                int expectedGarrisonUpkeep = territory.GetFactionGarrisonUpkeep(upkeepProbe.factionId);
+                payUpkeep.Invoke(null, new object[] { upkeepProbe, territory });
+                int actualFoodSpent = foodBeforeUpkeep - upkeepProbe.food;
+                Check(actualFoodSpent == expectedGarrisonUpkeep,
+                    "AI hourly food upkeep is charged once from settlement garrisons, with no separate field-army upkeep");
+            }
+            else
+            {
+                Check(false, "AI upkeep path is available for the single-source garrison accounting check");
+            }
 
             // The march model is deliberately tested separately from the campaign
             // loop. Keep this explicit until the campaign-hour integration is complete.
