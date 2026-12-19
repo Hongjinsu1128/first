@@ -213,7 +213,7 @@ namespace Eldoria
         {
             generationFailureReason = string.Empty;
             if (mapWidth < 8 || mapHeight < 8 || mapWidth > int.MaxValue / mapHeight ||
-                ids == null || ids.Count < 45 || ids.Count > 54 ||
+                ids == null || ids.Count < 2 || ids.Count > 100 ||
                 landMask == null || terrainClasses == null ||
                 landMask.Length != mapWidth * mapHeight || terrainClasses.Length != landMask.Length)
             {
