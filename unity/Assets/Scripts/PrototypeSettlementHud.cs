@@ -1086,6 +1086,7 @@ namespace Eldoria.WorldPrototype
             if (PrototypeScreenPresentation.ShouldShowRealmCommandPanel(screenRouter))
                 DrawCampaignCommandPanel(rects.commandPanel);
             if (showChronicle) DrawCampaignChroniclePanel(rects.chroniclePanel);
+            if (world.GetPlayerMarketLevel() <= 0) showMarketPanel = false;
             if (showMarketPanel) DrawMarketExchangePanel(width, height);
             if (confirmNewCampaign) DrawNewCampaignConfirmation(width, height);
             if (GUI.tooltip == world.GetPrototypeFoodFlowTooltip() && Event.current != null &&
