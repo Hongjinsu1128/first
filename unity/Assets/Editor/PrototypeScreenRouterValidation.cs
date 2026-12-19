@@ -234,7 +234,9 @@ namespace Eldoria.Editor
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(5, 3) ==
                         "시간당 +" + (3 * System.Math.Max(0, productionBalance.facilityPastureHourlyYield)) + " 식량" &&
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(5, 0) == "시간당 +0 식량" &&
-                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(6, 1) == "생산 없음",
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(6, 1) == "보병 모집 해금" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(7, 1) == "기병 모집 해금" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(8, 1) == "공성 병기 모집 해금",
                     "Domestic facility cards report hourly output using the active per-level production balance");
                 Check(WorldPrototypeBootstrap.FormatSettlementEconomySummary(
                     28, 14, 6, 4, 3) ==
