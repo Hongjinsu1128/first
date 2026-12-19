@@ -733,6 +733,32 @@ namespace Eldoria.WorldPrototype
                 territoryWorld.CountOwnedImperialHeirlooms("PLAYER"));
         }
 
+        public bool TryGetPlayerSettlementFoundingSite(out PrototypeTerritoryTile site,
+            out string reason)
+        {
+            site = null;
+            if (!IsCampaignRunning() || territoryWorld == null || factionHierarchy == null ||
+                factionHierarchy.Find("PLAYER") == null || factionHierarchy.Find("PLAYER").isEliminated)
+            {
+                reason = "캠페인 또는 플레이어 왕국을 불러오는 중입니다.";
+                return false;
+            }
+            site = territoryWorld.GetSettlementEstablishmentCandidate("PLAYER",
+                -1, territoryWorld.turn);
+            if (site == null)
+            {
+                reason = "정착지를 세울 수 있는 미개발 영토가 없습니다. 먼저 인접 영토를 점령하세요.";
+                return false;
+            }
+            string specialization = site.settlementSpecialization == 0 ? "농업" :
+                site.settlementSpecialization == 1 ? "임업" :
+                site.settlementSpecialization == 2 ? "광업" :
+                site.settlementSpecialization == 4 ? "목축" : "교역";
+            reason = "건설 후보 위치: 타일 (" + site.x + ", " + site.z + ") · " +
+                specialization + " 특화";
+            return true;
+        }
+
         public bool TryEstablishPlayerSettlement(out string reason)
         {
             if (!IsCampaignRunning() || territoryWorld == null || factionHierarchy == null ||
