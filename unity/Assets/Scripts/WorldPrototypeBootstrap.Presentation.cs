@@ -1257,19 +1257,20 @@ namespace Eldoria.WorldPrototype
                         new Vector3(footprint * 1.95f, 0.035f, footprint * 1.95f),
                         new Color(0.92f, 0.66f, 0.20f));
                 }
-                Color timber = tier >= 3 ? new Color(0.36f, 0.34f, 0.30f) :
+                Color timber = capital ? new Color(0.57f, 0.54f, 0.46f) :
+                    tier >= 3 ? new Color(0.46f, 0.45f, 0.41f) :
                     tier == 2 ? new Color(0.31f, 0.25f, 0.18f) : new Color(0.27f, 0.21f, 0.16f);
                 // A capital remains visually dominant even when its settlement tier is still low.
                 float height = capital ? 1.28f : tier >= 3 ? 0.90f : tier == 2 ? 0.62f : 0.46f;
                 Vector3 hallSize = new Vector3(footprint, height, footprint * 0.90f);
                 CreatePrimitive(settlement, PrimitiveType.Cube, capital ? "Keep" :
-                    tier >= 3 ? "City Hall" : tier == 2 ? "Town Hall" : "Village Hall",
+                    tier >= 3 ? "Stone City Hall" : tier == 2 ? "Timber Town Hall" : "Timber Village Hall",
                     new Vector3(0f, hallSize.y * 0.5f, 0f), hallSize, timber);
-                // Timber roofs carry the settlement silhouette; faction identity is
-                // restricted to a narrow ridge strip so dozens of towns do not become neon dots.
+                // Capitals keep their dark keep roof; cities use slate, villages use timber.
                 Color roofColor = capital ? new Color(0.29f, 0.22f, 0.17f) :
-                    tier >= 3 ? new Color(0.39f, 0.37f, 0.33f) : new Color(0.31f, 0.23f, 0.17f);
-                CreatePrimitive(settlement, PrimitiveType.Cube, "Roof",
+                    tier >= 3 ? new Color(0.25f, 0.29f, 0.31f) : new Color(0.31f, 0.23f, 0.17f);
+                CreatePrimitive(settlement, PrimitiveType.Cube, capital ? "Keep Roof" :
+                    tier >= 3 ? "Slate City Roof" : "Timber Hall Roof",
                     new Vector3(0f, hallSize.y + 0.08f, 0f),
                     new Vector3(footprint * 1.18f, 0.16f, footprint * 1.04f), roofColor);
                 CreatePrimitive(settlement, PrimitiveType.Cube, "Heraldic Roof Ridge",
@@ -1278,6 +1279,23 @@ namespace Eldoria.WorldPrototype
                 var detailsRoot = new GameObject("Zoom Detail").transform;
                 detailsRoot.SetParent(settlement, false);
                 campaignSettlementDetailRoots.Add(detailsRoot);
+                if (!capital)
+                {
+                    // A visible entrance and paired windows make civic halls read as buildings,
+                    // while the sovereign capital remains the only full keep silhouette.
+                    float frontZ = footprint * 0.46f;
+                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Hall Entrance",
+                        new Vector3(0f, height * 0.19f, frontZ + 0.012f),
+                        new Vector3(footprint * 0.16f, height * 0.38f, 0.025f),
+                        new Color(0.20f, 0.13f, 0.08f));
+                    for (int windowSide = -1; windowSide <= 1; windowSide += 2)
+                    {
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Hall Front Window",
+                            new Vector3(windowSide * footprint * 0.27f, height * 0.66f, frontZ + 0.014f),
+                            new Vector3(footprint * 0.13f, height * 0.18f, 0.022f),
+                            tier >= 3 ? new Color(0.12f, 0.18f, 0.22f) : new Color(0.16f, 0.12f, 0.08f));
+                    }
+                }
                 // A compact faction standard gives every realm settlement a readable
                 // political identity at close zoom without cluttering the far map.
                 float standardX = footprint * 0.43f;
