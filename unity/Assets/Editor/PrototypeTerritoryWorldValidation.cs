@@ -246,13 +246,21 @@ namespace Eldoria.Editor
             PrototypeTerritoryTile specialistTown = null;
             if (specialistPlanningGenerated && specialistCapital != null)
             {
+                // The generator no longer grants a free second holding. This fixture
+                // explicitly supplies the additional owned settlement used by the test.
                 for (int i = 0; i < specialistPlanningWorld.tiles.Count; i++)
                 {
                     PrototypeTerritoryTile candidate = specialistPlanningWorld.tiles[i];
-                    if (candidate != null && candidate.ownerFactionId == "PLAYER" && candidate != specialistCapital)
-                    {
-                        specialistTown = candidate;
-                        specialistTown.settlementId = "TEST_PLAYER_FARM_TOWN";
+                    if (candidate == null || !candidate.isLand ||
+                        !string.IsNullOrEmpty(candidate.ownerFactionId) ||
+                        !string.IsNullOrEmpty(candidate.settlementId)) continue;
+                    int distance = PrototypeMathf.Abs(candidate.x - specialistCapital.x) +
+                        PrototypeMathf.Abs(candidate.z - specialistCapital.z);
+                    if (distance > 3) continue;
+                    specialistTown = candidate;
+                    specialistTown.ownerFactionId = "PLAYER";
+                    specialistTown.claimedTurn = specialistPlanningWorld.turn;
+                    specialistTown.settlementId = "TEST_PLAYER_FARM_TOWN";
                         specialistTown.settlementTier = 2;
                         specialistTown.settlementPopulation = 2500;
                         specialistTown.settlementProsperity = 65;
