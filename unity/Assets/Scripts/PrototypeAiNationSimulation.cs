@@ -796,26 +796,66 @@ namespace Eldoria
             PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld, string unitType)
         {
             if (nation == null) return false;
+            PrototypeTerritoryTile site = null;
+            PrototypeResourceBundle cost;
+            int amount;
+            if (!PrototypeRecruitmentRules.TryGetTerms(unitType, out cost, out amount)) return false;
+            int requiredBuilding = PrototypeRecruitmentRules.GetRequiredBuilding(unitType);
+            if (territoryWorld != null)
+            {
+                for (int i=0;i<territoryWorld.tiles.Count;i++)
+                {
+                    PrototypeTerritoryTile candidate=territoryWorld.tiles[i];
+                    if(candidate==null || candidate.ownerFactionId!=nation.factionId ||
+                        string.IsNullOrEmpty(candidate.settlementId)) continue;
+                    int localLevel=requiredBuilding==6?candidate.barracksLevel:
+                        requiredBuilding==7?candidate.cavalryStableLevel:
+                        requiredBuilding==8?candidate.workshopLevel:
+                        requiredBuilding==9?candidate.smithyLevel:
+                        requiredBuilding==10?candidate.lordCastleLevel:0;
+                    if(localLevel<1 || candidate.resourceWood<cost.wood ||
+                        candidate.resourceStone<cost.stone || candidate.resourceIron<cost.iron ||
+                        candidate.resourceFood<cost.food) continue;
+                    site=candidate; break;
+                }
+                if(site==null) return false;
+            }
             var treasury = new PrototypeResourceBundle {
-                wood=nation.wood, stone=nation.stone, iron=nation.iron,
-                food=nation.food, gold=nation.gold
+                wood=site==null?nation.wood:site.resourceWood,
+                stone=site==null?nation.stone:site.resourceStone,
+                iron=site==null?nation.iron:site.resourceIron,
+                food=site==null?nation.food:site.resourceFood,
+                gold=nation.gold
             };
             var force = new PrototypeForce {
                 spearman=nation.spearmen, archer=nation.archers,
                 cavalry=nation.cavalry, ram=nation.rams, catapult=nation.catapults
             };
             var command = new PrototypeCampaignCommand {
-                actorFactionId = nation.factionId,
-                type = PrototypeCampaignCommandType.Recruit,
-                unitType = unitType
+                actorFactionId=nation.factionId, type=PrototypeCampaignCommandType.Recruit,
+                unitType=unitType, settlementX=site==null?0:site.x, settlementZ=site==null?0:site.z
             };
             string reason;
             if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, force,
-                territoryWorld, territoryWorld == null ? 0 : territoryWorld.turn,
-                out _, out reason))
-                return false;
-            nation.wood=treasury.wood; nation.stone=treasury.stone;
-            nation.iron=treasury.iron; nation.food=treasury.food; nation.gold=treasury.gold;
+                territoryWorld, territoryWorld==null?0:territoryWorld.turn,
+                out _, out reason)) return false;
+            if(site!=null)
+            {
+                site.resourceWood=treasury.wood; site.resourceStone=treasury.stone;
+                site.resourceIron=treasury.iron; site.resourceFood=treasury.food;
+            }
+            nation.gold=treasury.gold;
+            if(site==null)
+            {
+                nation.wood=treasury.wood; nation.stone=treasury.stone;
+                nation.iron=treasury.iron; nation.food=treasury.food;
+            }
+            else
+            {
+                PrototypeResourceBundle total=territoryWorld.GetFactionLocalResourceTotal(nation.factionId);
+                nation.wood=total.wood; nation.stone=total.stone;
+                nation.iron=total.iron; nation.food=total.food;
+            }
             nation.spearmen=force.spearman; nation.archers=force.archer;
             nation.cavalry=force.cavalry; nation.rams=force.ram; nation.catapults=force.catapult;
             return true;
@@ -976,42 +1016,41 @@ namespace Eldoria
             upgradedTile = null;
             if (nation == null) return false;
             PrototypeResourceBundle cost;
-            if (!PrototypeCampaignFacilityRules.TryGetTerms(facilityType, out cost, out _) ||
-                !CanAffordFacility(nation, facilityType)) return false;
+            if (!PrototypeCampaignFacilityRules.TryGetTerms(facilityType, out cost, out _))
+                return false;
             if (territoryWorld == null)
             {
-                // The isolated legacy AI path uses the same tunable facility terms.
-                nation.wood -= cost.wood; nation.stone -= cost.stone;
-                nation.iron -= cost.iron; nation.food -= cost.food; nation.gold -= cost.gold;
+                if (!CanAffordFacility(nation, facilityType)) return false;
+                nation.wood-=cost.wood; nation.stone-=cost.stone; nation.iron-=cost.iron;
+                nation.food-=cost.food; nation.gold-=cost.gold;
                 return true;
             }
-            // A facility order is an investment already in progress. Do not let
-            // the hourly AI planner spend the same reserve on duplicate queued work.
-            // This applies to every facility type, not only prestige markets.
-            if (territoryWorld.HasQueuedFacilityConstruction(nation.factionId, facilityType))
+            if (territoryWorld.HasQueuedFacilityConstruction(nation.factionId, facilityType) ||
+                !territoryWorld.TryFindFacilityConstructionSite(nation.factionId,facilityType,out upgradedTile))
                 return false;
-            if (!territoryWorld.TryFindFacilityConstructionSite(nation.factionId,
-                facilityType, out upgradedTile)) return false;
+            if(upgradedTile.resourceWood<cost.wood || upgradedTile.resourceStone<cost.stone ||
+                upgradedTile.resourceIron<cost.iron || upgradedTile.resourceFood<cost.food ||
+                nation.gold<cost.gold) { upgradedTile=null; return false; }
             var treasury = new PrototypeResourceBundle {
-                wood=nation.wood, stone=nation.stone, iron=nation.iron,
-                food=nation.food, gold=nation.gold
+                wood=upgradedTile.resourceWood, stone=upgradedTile.resourceStone,
+                iron=upgradedTile.resourceIron, food=upgradedTile.resourceFood, gold=nation.gold
             };
             var command = new PrototypeCampaignCommand {
                 actorFactionId=nation.factionId,
                 type=PrototypeCampaignCommandType.EnqueueFacilityConstruction,
-                facilityType=facilityType,
-                settlementX=upgradedTile.x, settlementZ=upgradedTile.z
+                facilityType=facilityType, settlementX=upgradedTile.x, settlementZ=upgradedTile.z
             };
             PrototypeTerritoryTile ignoredClaim;
             string reason;
-            if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, null,
-                territoryWorld, territoryWorld.turn, out ignoredClaim, out reason))
-            {
-                upgradedTile = null;
-                return false;
-            }
-            nation.wood=treasury.wood; nation.stone=treasury.stone;
-            nation.iron=treasury.iron; nation.food=treasury.food; nation.gold=treasury.gold;
+            if (!PrototypeCampaignCommandExecutor.TryExecute(command,treasury,null,
+                territoryWorld,territoryWorld.turn,out ignoredClaim,out reason))
+            { upgradedTile=null; return false; }
+            upgradedTile.resourceWood=treasury.wood; upgradedTile.resourceStone=treasury.stone;
+            upgradedTile.resourceIron=treasury.iron; upgradedTile.resourceFood=treasury.food;
+            nation.gold=treasury.gold;
+            PrototypeResourceBundle total=territoryWorld.GetFactionLocalResourceTotal(nation.factionId);
+            nation.wood=total.wood; nation.stone=total.stone;
+            nation.iron=total.iron; nation.food=total.food;
             return true;
         }
 
