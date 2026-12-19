@@ -46,7 +46,7 @@ namespace Eldoria
                 PrototypeAiNationState nation = nations[i];
                 if (nation == null || nation.factionId != factionId) continue;
                 nation.markets = SaturatingResourceAdd(nation.markets, 1);
-                nation.prestige = SaturatingResourceAdd(nation.prestige, PrototypeCampaignBalanceSettings.Current.aiMarketCompletionPrestigeReward);
+                nation.prestige = SaturatingResourceAdd(nation.prestige, PrototypeCampaignBalanceSettings.Current.campaignMarketCompletionPrestigeReward);
                 return true;
             }
             return false;
@@ -975,7 +975,7 @@ namespace Eldoria
                             // Keep the isolated legacy simulation immediate; campaign-world
                             // rewards are applied by the shared construction completion event.
                             n.markets = SaturatingResourceAdd(n.markets, 1);
-                            n.prestige = SaturatingResourceAdd(n.prestige, PrototypeCampaignBalanceSettings.Current.aiMarketCompletionPrestigeReward);
+                            n.prestige = SaturatingResourceAdd(n.prestige, PrototypeCampaignBalanceSettings.Current.campaignMarketCompletionPrestigeReward);
                             return "Improved the market quarter and ruler prestige.";
                         }
                         return "Queued market construction; prestige is awarded when the market opens.";
@@ -1373,8 +1373,8 @@ namespace Eldoria
             {
                 PrototypeFaction player = hierarchy == null ? null : hierarchy.Find("PLAYER");
                 if (player == null || player.isEliminated) return false;
-                player.prestige = player.prestige > int.MaxValue - PrototypeCampaignBalanceSettings.Current.aiMarketCompletionPrestigeReward
-                    ? int.MaxValue : Math.Max(0, player.prestige) + PrototypeCampaignBalanceSettings.Current.aiMarketCompletionPrestigeReward;
+                player.prestige = player.prestige > int.MaxValue - PrototypeCampaignBalanceSettings.Current.campaignMarketCompletionPrestigeReward
+                    ? int.MaxValue : Math.Max(0, player.prestige) + PrototypeCampaignBalanceSettings.Current.campaignMarketCompletionPrestigeReward;
                 if (hierarchy != null) hierarchy.RefreshRank("PLAYER");
                 return true;
             }
