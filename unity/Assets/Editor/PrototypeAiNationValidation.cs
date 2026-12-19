@@ -1280,7 +1280,7 @@ namespace Eldoria.Editor
                 "Enemy pursuit and retreat state survives campaign JSON serialization");
 
             var fullSave = new PrototypeWorldSaveData {
-                saveVersion = 5, fractionalProduction = new[] { 0.1f, 0.2f, 0.3f, 0.4f, 0.5f },
+                saveVersion = 7, fractionalProduction = new[] { 0.1f, 0.2f, 0.3f, 0.4f, 0.5f },
                 fractionalFoodUpkeep = 0.75f, campaignChronicle = new[] { "Founded", "Won a battle" },
                 owners = new[] { "Player", "Hostile", "Unclaimed", "Unclaimed", "Unclaimed",
                     "Unclaimed", "Unclaimed", "Unclaimed", "Unclaimed" },
@@ -1309,7 +1309,7 @@ namespace Eldoria.Editor
             };
             PrototypeWorldSaveData fullSaveRoundTrip = JsonUtility.FromJson<PrototypeWorldSaveData>(
                 JsonUtility.ToJson(fullSave));
-            Check(fullSaveRoundTrip != null && fullSaveRoundTrip.saveVersion == 5 &&
+            Check(fullSaveRoundTrip != null && fullSaveRoundTrip.saveVersion == 7 &&
                 fullSaveRoundTrip.fractionalProduction.Length == 5 &&
                 Mathf.Approximately(fullSaveRoundTrip.fractionalProduction[4], 0.5f) &&
                 Mathf.Approximately(fullSaveRoundTrip.fractionalFoodUpkeep, 0.75f) &&
@@ -1327,7 +1327,7 @@ namespace Eldoria.Editor
                 fullSaveRoundTrip.enemyRetreating && fullSaveRoundTrip.enemyHasRetreatDestination &&
                 fullSaveRoundTrip.retreatDestination == fullSave.retreatDestination &&
                 fullSaveRoundTrip.enemyInitialForceTotal == 62,
-                "Version 5 campaign DTO preserves economy, chronology, map, army, battle, garrison and endgame data");
+                "Version 7 campaign DTO preserves economy, chronology, map, legacy army compatibility, battle, garrison and endgame data");
 
             copy[0].factionId = "PLAYER";
             var rejected = new PrototypeAiNationSimulation();
