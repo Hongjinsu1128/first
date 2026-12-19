@@ -20,8 +20,8 @@ namespace Eldoria.WorldPrototype
         [Range(0, 99999)] public int seed = 271828;
         [Min(0)] public int treeCount = 720;
 
-        [Header("Campaign balance settings — provisional values")]
-        [SerializeField] private PrototypeCampaignBalanceSettings campaignBalanceSettings = PrototypeCampaignBalanceSettings.CreateDefaults();
+        [Header("Campaign balance settings")]
+        [SerializeField] private PrototypeCampaignBalanceSettings campaignBalanceSettings;
 
         [Header("Campaign faction setup")]
         [Range(45, 54)] public int startingFactionCount = 50;
@@ -164,12 +164,13 @@ namespace Eldoria.WorldPrototype
 
         private void ApplyCampaignBalanceSettings()
         {
+            // The Resources asset is the single source of truth. Existing scenes do
+            // not carry independent copies of campaign tuning values.
+            if (campaignBalanceSettings == null)
+                campaignBalanceSettings = Resources.Load<PrototypeCampaignBalanceSettings>("PrototypeCampaignBalance");
             if (campaignBalanceSettings == null)
                 campaignBalanceSettings = PrototypeCampaignBalanceSettings.CreateDefaults();
 
-            // Apply the two-hour construction balance even to scenes whose serialized
-            // prototype settings still contain the former 24-hour default.
-            campaignBalanceSettings.constructionWorkHours = 2;
             PrototypeCampaignBalanceSettings.Current = campaignBalanceSettings;
         }
 
