@@ -290,7 +290,7 @@ namespace Eldoria.WorldPrototype
                     y += 25f;
                     DrawLabel(new Rect(contentLeft, y, contentWidth, 16f), "목재      석재      철        식량", bodyStyle);
                     y += 17f;
-                    int wood, stone, iron, food;
+                    int wood = 0, stone = 0, iron = 0, food = 0;
                     bool validCargo = int.TryParse(marketWoodInput, out wood) &&
                         int.TryParse(marketStoneInput, out stone) && int.TryParse(marketIronInput, out iron) &&
                         int.TryParse(marketFoodInput, out food) && wood >= 0 && stone >= 0 && iron >= 0 && food >= 0 &&
