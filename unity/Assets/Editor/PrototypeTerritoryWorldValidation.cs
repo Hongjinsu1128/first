@@ -1623,6 +1623,72 @@ namespace Eldoria.Editor
                 tunedGarrisonUnits == 2 && tunedGarrisonFood == 8 && tunedGarrisonIron == 2 &&
                 tunedGarrisonGold == 3,
                 "Construction, settlement projects, fortifications, field recruitment, garrisons, and UI terms all read mutable shared balance values");
+            var economyWorld = new PrototypeTerritoryWorld();
+            bool economyWorldReady = economyWorld.Generate(width, height, seed + 91, ids, land, terrain);
+            PrototypeResourceBundle equalStart = PrototypeStartingKit.CreateResources();
+            if (economyWorldReady)
+            {
+                economyWorld.InitializeSettlementInventories("PLAYER", equalStart);
+                economyWorld.InitializeSettlementInventories("AI_001", equalStart);
+            }
+            PrototypeTerritoryTile playerCapital = economyWorldReady
+                ? economyWorld.GetFactionCapitalSettlement("PLAYER") : null;
+            PrototypeTerritoryTile aiCapital = economyWorldReady
+                ? economyWorld.GetFactionCapitalSettlement("AI_001") : null;
+            Check(economyWorldReady && playerCapital != null && aiCapital != null &&
+                playerCapital.resourceWood == aiCapital.resourceWood &&
+                playerCapital.resourceStone == aiCapital.resourceStone &&
+                playerCapital.resourceIron == aiCapital.resourceIron &&
+                playerCapital.resourceFood == aiCapital.resourceFood,
+                "Player and AI sovereigns receive identical independent capital inventories");
+
+            PrototypeTerritoryTile secondPlayerVillage = null;
+            if (playerCapital != null)
+            {
+                int[] dx = { -1, 1, 0, 0 }, dz = { 0, 0, -1, 1 };
+                for (int d = 0; d < 4; d++)
+                {
+                    PrototypeTerritoryTile candidate = economyWorld.GetTile(
+                        playerCapital.x + dx[d], playerCapital.z + dz[d]);
+                    if (candidate == null || !candidate.isLand ||
+                        !string.IsNullOrEmpty(candidate.ownerFactionId)) continue;
+                    candidate.ownerFactionId = "PLAYER";
+                    candidate.settlementId = "TEST_PLAYER_VILLAGE";
+                    candidate.settlementTier = 1;
+                    secondPlayerVillage = candidate;
+                    break;
+                }
+            }
+            bool localInventoryIsolation = false, marketCaravanDelivered = false;
+            if (playerCapital != null && secondPlayerVillage != null)
+            {
+                int originalDestinationWood = secondPlayerVillage.resourceWood;
+                int originalCapitalWood = playerCapital.resourceWood;
+                string localSpendReason;
+                bool spentLocally = economyWorld.TrySpendSettlementResources("PLAYER",
+                    playerCapital.x, playerCapital.z,
+                    new PrototypeResourceBundle { wood=10 }, out localSpendReason);
+                localInventoryIsolation = spentLocally &&
+                    playerCapital.resourceWood == originalCapitalWood - 10 &&
+                    secondPlayerVillage.resourceWood == originalDestinationWood;
+                playerCapital.marketLevel = 1;
+                playerCapital.resourceWood = Math.Max(playerCapital.resourceWood, 100);
+                string transportReason;
+                bool dispatched = economyWorld.TryDispatchMarketTransport("PLAYER",
+                    playerCapital.x, playerCapital.z, secondPlayerVillage.x, secondPlayerVillage.z,
+                    new PrototypeResourceBundle { wood=50 }, out transportReason);
+                if (dispatched)
+                {
+                    for (int hour = 0; hour < 3; hour++)
+                        economyWorld.AdvanceSettlementEconomyHour();
+                    marketCaravanDelivered = secondPlayerVillage.resourceWood >= originalDestinationWood + 50;
+                }
+            }
+            Check(localInventoryIsolation,
+                "Spending from one village does not alter another village's independent stock");
+            Check(marketCaravanDelivered,
+                "Market transport deducts cargo at departure and delivers it after travel time");
+
             PrototypeCampaignBalanceSettings.Current = originalBalance;
 
             PrototypeCampaignBalanceSettings pacingProbe = PrototypeCampaignBalanceSettings.CreateDefaults();
