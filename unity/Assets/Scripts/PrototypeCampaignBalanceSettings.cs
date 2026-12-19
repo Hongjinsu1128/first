@@ -145,6 +145,22 @@ namespace Eldoria
         public int settlementSitePopulationDivisor = 100, settlementSitePopulationCap = 150;
         public int settlementSiteQueueOrderPenalty = 15, settlementSiteQueuedLevelPenalty = 12;
 
+        [Header("Diplomacy and treaties")]
+        public int allianceDurationHours = 36, otherTreatyDurationHours = 24;
+        public int treatyBaseAcceptanceScore = 20, treatyPrestigeDivisor = 20;
+        public int treatyPrestigeBonusMinimum = -10, treatyPrestigeBonusMaximum = 10, treatySharedEnemyAcceptanceBonus = 20;
+        public int nonAggressionAcceptanceThreshold = 30, tradePactAcceptanceThreshold = 45, allianceAcceptanceThreshold = 65;
+        public int rejectedTreatyRelationPenalty = 3, formedTreatyRelationBonus = 10, brokenTreatyRelationPenalty = 30;
+        public int expiredTreatyRelationPenalty = 5, sovereignRelationBonus = 5;
+        public int wartimeRelationDriftInterval = 6, adjacentRelationDriftInterval = 6, distantRelationDriftInterval = 24;
+        public int wartimeRelationDrift = -2, adjacentRelationDrift = 1, distantRelationDrift = -1;
+        public int independenceRelationBonus = 10;
+        public int whitePeaceRelationImpact = 8, costlyPeaceBaseImpact = 18, costlyPeacePerBattleImpact = 2, costlyPeaceMaximumImpact = 40;
+        public int aiAllianceThresholdMartial = 36, aiAllianceThresholdNormal = 42;
+        public int aiTradeThresholdMercantile = 20, aiTradeThresholdMartial = 32, aiTradeThresholdNormal = 25;
+        public int aiNonAggressionThresholdMartial = 20, aiNonAggressionThresholdNormal = 15;
+        public int tradeIncomePerPact = 2;
+
         [Header("Construction")]
         [Min(1)] [Tooltip("Campaign hours required for normal facility construction. At the default 60 real seconds per campaign hour, 1 = about 1 minute.")]
         public int constructionWorkHours = 1;
