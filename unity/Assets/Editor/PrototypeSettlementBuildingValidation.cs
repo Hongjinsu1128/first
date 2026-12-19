@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using Eldoria.WorldPrototype;
 using UnityEngine;
 
 namespace Eldoria.Editor
