@@ -20,8 +20,6 @@ namespace Eldoria
         public int targetLevel;
         // Work is measured in campaign hours; the campaign clock consumes it.
         public int remainingWorkHours;
-        // Optional real-time work for the one-time player onboarding upgrade.
-        public int remainingWorkSeconds;
     }
 
     [Serializable]
@@ -1397,8 +1395,7 @@ namespace Eldoria
                 !HasAnyCompletedPlayerFacilityUpgrade() && !HasPendingFirstPlayerUpgrade();
             tile.constructionQueue.Add(new PrototypeSettlementConstructionOrder {
                 facilityType=facilityType, targetLevel=currentLevel + 1,
-                remainingWorkHours=firstPlayerUpgrade ? 0 : workHours,
-                remainingWorkSeconds=firstPlayerUpgrade ? 30 : 0
+                remainingWorkHours=firstPlayerUpgrade ? -30 : workHours
             });
             return true;
         }
@@ -1453,15 +1450,14 @@ namespace Eldoria
                 while (remainingSeconds > 0 && tile.constructionQueue.Count > 0)
                 {
                     PrototypeSettlementConstructionOrder order = tile.constructionQueue[0];
-                    if (order == null || order.remainingWorkSeconds <= 0 ||
-                        order.remainingWorkHours > 0 || order.facilityType < 0 ||
+                    if (order == null || order.remainingWorkHours >= 0 || order.facilityType < 0 ||
                         order.facilityType > 5 ||
                         order.targetLevel != GetFacilityLevel(tile, order.facilityType) + 1)
                         break;
-                    int applied = Math.Min(remainingSeconds, order.remainingWorkSeconds);
-                    order.remainingWorkSeconds -= applied;
+                    int applied = Math.Min(remainingSeconds, -order.remainingWorkHours);
+                    order.remainingWorkHours += applied;
                     remainingSeconds -= applied;
-                    if (order.remainingWorkSeconds > 0) break;
+                    if (order.remainingWorkHours < 0) break;
                     if (completedOrders != null)
                         completedOrders.Add(new PrototypeCompletedSettlementConstruction {
                             factionId=tile.ownerFactionId, settlementId=tile.settlementId,
@@ -1959,7 +1955,8 @@ namespace Eldoria
             long remaining = 0;
             for (int i = 0; i < tile.constructionQueue.Count; i++)
                 if (tile.constructionQueue[i] != null)
-                    remaining += Math.Max(0, tile.constructionQueue[i].remainingWorkHours);
+                    remaining += tile.constructionQueue[i].remainingWorkHours < 0 ? 1 :
+                        tile.constructionQueue[i].remainingWorkHours;
             return ClampLongToInt(remaining);
         }
 
@@ -2013,7 +2010,8 @@ namespace Eldoria
                     tile.constructionQueue == null) continue;
                 for (int q = 0; q < tile.constructionQueue.Count; q++)
                     if (tile.constructionQueue[q] != null)
-                        remaining += Math.Max(0, tile.constructionQueue[q].remainingWorkHours);
+                        remaining += tile.constructionQueue[q].remainingWorkHours < 0 ? 1 :
+                            tile.constructionQueue[q].remainingWorkHours;
             }
             return ClampLongToInt(remaining);
         }
@@ -2976,8 +2974,7 @@ namespace Eldoria
                 PrototypeSettlementConstructionOrder order = source[i];
                 copy.Add(order == null ? null : new PrototypeSettlementConstructionOrder {
                     facilityType=order.facilityType, targetLevel=order.targetLevel,
-                    remainingWorkHours=order.remainingWorkHours,
-                    remainingWorkSeconds=order.remainingWorkSeconds
+                    remainingWorkHours=order.remainingWorkHours
                 });
             }
             return copy;
@@ -2998,8 +2995,8 @@ namespace Eldoria
                 if (order == null || string.IsNullOrEmpty(tile.settlementId) ||
                     order.facilityType < 0 || order.facilityType > 5 ||
                     order.targetLevel < 1 || order.targetLevel > 5 ||
-                    order.remainingWorkHours < 0 || order.remainingWorkSeconds < 0 ||
-                    (order.remainingWorkHours == 0 && order.remainingWorkSeconds == 0) ||
+                    (order.remainingWorkHours == 0 || order.remainingWorkHours < -30) ||
+                    (order.remainingWorkHours < 0 && order.targetLevel != 1) ||
                     order.targetLevel != lastTargetByFacility[order.facilityType] + 1)
                     return false;
                 lastTargetByFacility[order.facilityType] = order.targetLevel;
