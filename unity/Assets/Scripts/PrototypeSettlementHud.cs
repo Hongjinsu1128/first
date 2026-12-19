@@ -1210,16 +1210,17 @@ namespace Eldoria.WorldPrototype
 
         private void DrawCampaignCommandPanel(Rect rect)
         {
-            float panelWidth = rect.width;
             float left = rect.x;
             float top = rect.y;
-            float panelHeight = rect.height;
-            Color commandPanelBackground = GUI.backgroundColor;
+            float width = rect.width;
+            float height = rect.height;
+            Color oldBackground = GUI.backgroundColor;
             GUI.backgroundColor = new Color(0.08f, 0.10f, 0.09f, 0.98f);
-            GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
-            GUI.backgroundColor = commandPanelBackground;
-            DrawLabel(new Rect(left + 12f, top + 8f, panelWidth - 24f, 28f),
-                "왕국 명령", titleStyle);
+            GUI.Box(rect, GUIContent.none, panelStyle);
+            GUI.backgroundColor = oldBackground;
+
+            DrawLabel(new Rect(left + 12f, top + 8f, width - 24f, 28f),
+                "외교 · 전쟁", titleStyle);
 
             string targetId = world.GetSelectedTerritoryFactionId();
             PrototypeFactionHierarchy hierarchy = world.GetFactionHierarchy();
@@ -1230,172 +1231,96 @@ namespace Eldoria.WorldPrototype
                 target.IsIndependent;
             bool atWar = targetIsForeign && world.IsPlayerAtWarWith(targetId);
             bool directVassal = target != null && target.overlordId == "PLAYER";
-            DrawLabel(new Rect(left + 12f, top + 34f, panelWidth - 24f, 42f),
-                "TARGET  " + (string.IsNullOrEmpty(targetId) ? "Select a territory" : targetId) +
-                (target == null ? string.Empty : "  /  " + target.rank +
-                    (target.isEliminated ? "  /  FALLEN" : string.Empty)) +
-                "\nRELATION  " + (target == null ? "—" :
-                    world.IsPlayerRealmFaction(targetId) ? "Your realm" :
-                    atWar ? "AT WAR" : "Independent / Foreign"),
-                bodyStyle);
+            bool playerIsVassal = player != null && !string.IsNullOrEmpty(player.overlordId);
 
-            DrawLabel(new Rect(left + 12f, top + 78f, panelWidth - 24f, 58f),
-                "REALM WAR  " + world.GetPlayerWarSummary() +
-                "\nFRONT QUEUE  " + world.GetFactionWarQueueSummary("PLAYER") +
-                "\n" + GetPlayerRealmVassalSummary(hierarchy, player, target),
-                bodyStyle);
-            DrawLabel(new Rect(left + 12f, top + 138f, panelWidth - 24f, 42f),
-                world.GetSelectedFrontlineSummary(), bodyStyle);
+            string relation = target == null ? "대상을 선택하세요." :
+                world.IsPlayerRealmFaction(targetId) ? "우리 왕국" :
+                target.isEliminated ? "멸망한 세력" :
+                atWar ? "전쟁 중" :
+                directVassal ? "우리 왕국의 봉신" :
+                target.IsIndependent ? "독립 왕국 · 평화" : "외교 관계 확인 필요";
+            DrawLabel(new Rect(left + 12f, top + 38f, width - 24f, 44f),
+                "선택 세력  " + (string.IsNullOrEmpty(targetId) ? "없음" : targetId) +
+                (target == null ? string.Empty : " · " + target.rank) +
+                "\n관계  " + relation, bodyStyle);
 
-            float gap = 6f;
-            float buttonWidth = (panelWidth - 30f - gap) * 0.5f;
-            float x1 = left + 12f;
-            float x2 = x1 + buttonWidth + gap;
-            float y = top + 174f;
-            GUI.enabled = world.IsCampaignRunning() && targetIsForeign;
-            if (DrawButton(new Rect(x1, y, buttonWidth, 28f),
-                atWar ? "BORDER PEACE" : "DECLARE WAR", campaignControlStyle))
+            DrawLabel(new Rect(left + 12f, top + 88f, width - 24f, 60f),
+                "우리 왕국의 전쟁  " + world.GetPlayerWarSummary() +
+                "\n전쟁 대기열  " + world.GetFactionWarQueueSummary("PLAYER") +
+                "\n" + GetPlayerRealmVassalSummary(hierarchy, player, target), bodyStyle);
+
+            float buttonX = left + 12f;
+            float buttonWidth = width - 24f;
+            float y = top + 156f;
+            GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar;
+            if (DrawButton(new Rect(buttonX, y, buttonWidth, 34f),
+                "선전포고  ·  " + (targetIsForeign ? targetId : "독립 왕국 선택"), campaignControlStyle))
             {
                 string reason;
-                bool ok = atWar
-                    ? world.TryPlayerMakePeaceWithBorderTransfer(targetId, out reason)
-                    : world.TryPlayerDeclareWar(targetId, out reason);
-                feedback = ok
-                    ? (atWar ? "Border peace concluded with " : "War declared against ") + targetId + "."
-                    : reason;
+                bool ok = world.TryPlayerDeclareWar(targetId, out reason);
+                feedback = ok ? targetId + "에 선전포고했습니다. 이제 전쟁 상태입니다." : reason;
             }
             GUI.enabled = world.IsCampaignRunning() && atWar;
-            if (DrawButton(new Rect(x2, y, buttonWidth, 28f), "OFFER PEACE", campaignControlStyle))
+            y += 40f;
+            if (DrawButton(new Rect(buttonX, y, buttonWidth, 32f),
+                "평화 협상", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryPlayerMakePeace(targetId, out reason);
-                feedback = ok ? "Peace concluded with " + targetId + "." : reason;
+                feedback = ok ? targetId + "와 평화 협정을 맺었습니다." : reason;
             }
 
-            y += 32f;
+            y += 38f;
+            float half = (buttonWidth - 6f) * 0.5f;
             GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar &&
                 world.GetPlayerAdjacentFactionIds().Contains(targetId);
-            if (DrawButton(new Rect(x1, y, buttonWidth, 28f), "OFFER VASSALAGE", campaignControlStyle))
+            if (DrawButton(new Rect(buttonX, y, half, 30f),
+                "봉신 제안", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryPlayerOfferVassalage(targetId, out reason);
-                feedback = ok ? "Vassalage accepted: " + targetId + "." : reason;
+                feedback = ok ? targetId + "이(가) 봉신이 되었습니다." : reason;
             }
             GUI.enabled = world.IsCampaignRunning() && directVassal;
-            if (DrawButton(new Rect(x2, y, buttonWidth, 28f), "RELEASE VASSAL", campaignControlStyle))
+            if (DrawButton(new Rect(buttonX + half + 6f, y, half, 30f),
+                "봉신 해방", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryPlayerReleaseVassal(targetId, out reason);
-                feedback = ok ? targetId + " released." : reason;
+                feedback = ok ? targetId + "을(를) 해방했습니다." : reason;
             }
 
-            y += 32f;
-            bool playerIsVassal = player != null && !string.IsNullOrEmpty(player.overlordId);
+            y += 36f;
             GUI.enabled = world.IsCampaignRunning() &&
                 (playerIsVassal || (targetIsForeign && !atWar));
-            if (DrawButton(new Rect(x1, y, buttonWidth, 28f),
-                playerIsVassal ? "DECLARE INDEPENDENCE" : "NON-AGGRESSION", campaignControlStyle))
+            if (DrawButton(new Rect(buttonX, y, half, 30f),
+                playerIsVassal ? "독립 선언" : "불가침 조약", campaignControlStyle))
             {
                 string reason;
                 bool ok = playerIsVassal
                     ? world.TryPlayerDeclareIndependence(out reason)
                     : world.TryPlayerOfferTreaty(targetId, PrototypeTreatyType.NonAggression, out reason);
-                feedback = ok ? (playerIsVassal ? "Independence declared." :
-                    "Non-aggression treaty: " + targetId + ".") : reason;
+                feedback = ok ? (playerIsVassal ? "독립을 선언했습니다." :
+                    targetId + "와 불가침 조약을 맺었습니다.") : reason;
             }
             GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar;
-            if (DrawButton(new Rect(x2, y, buttonWidth, 28f), "TRADE PACT", campaignControlStyle))
+            if (DrawButton(new Rect(buttonX + half + 6f, y, half, 30f),
+                "교역 조약", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryPlayerOfferTreaty(targetId, PrototypeTreatyType.TradePact, out reason);
-                feedback = ok ? "Trade pact: " + targetId + "." : reason;
+                feedback = ok ? targetId + "와 교역 조약을 맺었습니다." : reason;
             }
             GUI.enabled = true;
 
-            y += 32f;
-            DrawLabel(new Rect(x1, y, panelWidth - 24f, 26f),
-                "AI ARMIES  " + world.GetCampaignArmySummary(), bodyStyle);
-            y += 26f;
-            string[] unitTypes = { "spearmen", "archers", "cavalry", "ram", "catapult" };
-            string[] unitLabels = { "SPEARMEN +5", "ARCHERS +5", "CAVALRY +2", "RAM +1", "CATAPULT +1" };
-            for (int i = 0; i < unitTypes.Length; i++)
-            {
-                int column = i % 2;
-                int row = i / 2;
-                GUI.enabled = world.IsCampaignRunning();
-                if (DrawButton(new Rect(column == 0 ? x1 : x2, y + row * 29f,
-                    buttonWidth, 27f), unitLabels[i], campaignControlStyle))
-                {
-                    string reason;
-                    bool ok = world.TryRecruitPlayerUnit(unitTypes[i], out reason);
-                    feedback = reason;
-                }
-            }
-            GUI.enabled = true;
-
-            y += 90f; // three compact unit-button rows
-            GUI.enabled = world.IsCampaignRunning();
-            if (DrawButton(new Rect(x1, y, buttonWidth, 27f), "CLAIM FRONTIER", campaignControlStyle))
-                feedback = world.TryPlayerClaimAdjacent() ? "Frontier tile claimed." :
-                    "Claim failed: requires connected land and W10 F5 G5.";
-            if (DrawButton(new Rect(x2, y, buttonWidth, 30f), "FOUND SETTLEMENT", campaignControlStyle))
-            {
-                string reason;
-                bool ok = world.TryEstablishPlayerSettlement(out reason);
-                feedback = reason;
-            }
-            y += 30f;
-            GUI.enabled = world.IsCampaignRunning() && world.IsPlayerRealmFaction(targetId);
-            if (DrawButton(new Rect(x1, y, panelWidth - 24f, 27f), "MOVE FIELD ARMY TO SELECTED TILE", campaignControlStyle))
-            {
-                string reason;
-                bool ok = world.TryMovePlayerArmyToSelectedTile(out reason);
-                feedback = ok ? "Field army movement order issued." : reason;
-            }
-            GUI.enabled = true;
-
-            if (Time.unscaledTime >= nextReconstructionRefreshTime)
-            {
-                reconstructableFactions.Clear();
-                reconstructableFactions.AddRange(world.GetReconstructableFactionIds());
-                nextReconstructionRefreshTime = Time.unscaledTime + 1f;
-                if (reconstructionSelectionIndex >= reconstructableFactions.Count)
-                    reconstructionSelectionIndex = Mathf.Max(0, reconstructableFactions.Count - 1);
-            }
-            // Follow the move button (it used to sit at a fixed offset on top of it) and
-            // skip the block instead of drawing outside the panel when space runs out.
-            float legacyLabelTop = y + 30f;
-            if (legacyLabelTop + 56f > top + panelHeight - 6f) return;
-            if (reconstructableFactions.Count > 0)
-            {
-                string legacyId = reconstructableFactions[reconstructionSelectionIndex];
-                DrawLabel(new Rect(x1, legacyLabelTop, panelWidth - 24f, 22f),
-                    "HISTORIC LEGACY  /  " + legacyId, bodyStyle);
-                float legacyButtonTop = legacyLabelTop + 24f;
-                GUI.enabled = reconstructableFactions.Count > 1;
-                if (DrawButton(new Rect(x1, legacyButtonTop, 42f, 30f), "<", campaignControlStyle))
-                    reconstructionSelectionIndex = (reconstructionSelectionIndex +
-                        reconstructableFactions.Count - 1) % reconstructableFactions.Count;
-                if (DrawButton(new Rect(x1 + 46f, legacyButtonTop, 42f, 30f), ">", campaignControlStyle))
-                    reconstructionSelectionIndex = (reconstructionSelectionIndex + 1) %
-                        reconstructableFactions.Count;
-                GUI.enabled = world.IsCampaignRunning();
-                if (DrawButton(new Rect(x1 + 94f, legacyButtonTop, panelWidth - 118f, 30f),
-                    "RECONSTRUCT FALLEN REALM", campaignControlStyle))
-                {
-                    string reason;
-                    bool ok = world.TryReconstructFaction(legacyId, out reason);
-                    feedback = reason;
-                    nextReconstructionRefreshTime = 0f;
-                }
-                GUI.enabled = true;
-            }
-            else
-            {
-                DrawLabel(new Rect(x1, legacyLabelTop, panelWidth - 24f, 42f),
-                    "HISTORIC LEGACY  /  No fallen realm currently has a valid neutral enclave.",
-                    bodyStyle);
-            }
+            y += 44f;
+            DrawLabel(new Rect(buttonX, y, buttonWidth, 56f),
+                "선전포고가 성공하면 대상과 전쟁 상태가 됩니다. 이후 세계지도에서 적 영토를 선택해 야전군으로 공격할 수 있습니다.",
+                bodyStyle);
+            y += 62f;
+            DrawLabel(new Rect(buttonX, y, buttonWidth,
+                Mathf.Max(24f, Mathf.Min(72f, top + height - y - 8f))),
+                feedback, bodyStyle);
         }
     }
 }
