@@ -59,6 +59,25 @@ namespace Eldoria.WorldPrototype
         private string lastBattleSummary = "No battles yet.";
         public bool IsDefeated => playerForce == null || playerForce.Total <= 0;
 
+        public static string GetBattleRiskGuidance(string command,
+            PrototypeCombatResult forecast)
+        {
+            string order = command ?? string.Empty;
+            if (order == "raid")
+                return "약탈은 자원 확보용이며 영토를 점령하지 않습니다. 점령하려면 강습을 선택하세요.";
+            if (order == "skirmish")
+                return "견제전은 전면 강습보다 피해를 제한하며, 수비대 사기 저하를 노립니다.";
+            if (forecast.winner == "defender")
+                return "위험: 현재 표시 전력 기준으로 수비 측 우세입니다. 병력을 보충하거나 견제전을 먼저 고려하세요.";
+            if (forecast.attackerLoss >= 0.95f)
+                return "위험: 공격군 전멸이 예상됩니다. 강습을 보류하고 병력을 보충하거나 견제전을 고려하세요.";
+            if (forecast.attackerLoss >= 0.70f)
+                return "주의: 공격군의 큰 피해가 예상됩니다. 공성 장비와 병력을 보강한 뒤 강습하는 편이 안전합니다.";
+            if (order == "assault" && !forecast.captured)
+                return "승리하더라도 현재 예상으로는 점령 조건이 충족되지 않습니다. 충성도를 낮춘 뒤 강습하세요.";
+            return "현재 예상 전력으로 작전을 진행할 수 있습니다. 실제 결과는 도착 시점의 수비 상태에 따라 달라집니다.";
+        }
+
         public static string GetPlayerNextActionGuidance(bool campaignRunning,
             bool armyDefeated, bool hasActiveWar, bool hasDiplomaticContact)
         {
@@ -856,7 +875,8 @@ namespace Eldoria.WorldPrototype
                 " / LOYALTY " + forecast.loyaltyDelta +
                 " | " + captureForecast + " | " + readiness +
                 " | ORDER " + selectedCommand.ToUpperInvariant() +
-                " | LOCAL FORCE ESTIMATE: VASSAL LEVIES EXCLUDED";
+                " | LOCAL FORCE ESTIMATE: VASSAL LEVIES EXCLUDED" +
+                "\\n전술 조언: " + GetBattleRiskGuidance(combatOrder, forecast);
         }
 
         private void ResolveCampaignTileEncounter(int tileX, int tileZ)
