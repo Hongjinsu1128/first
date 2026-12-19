@@ -15,22 +15,14 @@ namespace Eldoria.WorldPrototype
                 string.IsNullOrEmpty(tile.settlementId))
                 return "우리 왕국 정착지를 선택하면 생산 현황이 표시됩니다.";
 
-            int regionIndex = territoryWorld.GetRegionIndex(tile.x, tile.z);
-            PrototypeTerritoryRegionOverview region = territoryWorld.GetRegionOverview(regionIndex);
-            if (region == null || region.settlements == null)
+            PrototypeSettlementOverview settlement =
+                territoryWorld.GetFactionSettlementOverview("PLAYER", tile.settlementId);
+            if (settlement == null)
                 return "정착지 생산 정보를 불러올 수 없습니다.";
 
-            for (int i = 0; i < region.settlements.Count; i++)
-            {
-                PrototypeSettlementOverview settlement = region.settlements[i];
-                if (settlement == null || settlement.factionId != "PLAYER" ||
-                    settlement.settlementId != tile.settlementId) continue;
-
-                return FormatSettlementEconomySummary(settlement.hourlyFood,
-                    settlement.hourlyWood, settlement.hourlyStone,
-                    settlement.hourlyIron, settlement.hourlyGold);
-            }
-            return "정착지 생산 정보를 불러올 수 없습니다.";
+            return FormatSettlementEconomySummary(settlement.hourlyFood,
+                settlement.hourlyWood, settlement.hourlyStone,
+                settlement.hourlyIron, settlement.hourlyGold);
         }
 
         public static string FormatSettlementEconomySummary(
