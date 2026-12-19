@@ -934,6 +934,22 @@ namespace Eldoria.WorldPrototype
                     rects.height * 0.5f - 75f, 500f, 150f).Contains(guiPosition));
         }
 
+        private void FocusDomesticSettlementCamera()
+        {
+            if (world == null) world = GetComponent<WorldPrototypeBootstrap>();
+            if (world == null) return;
+            Vector3 position;
+            if (!world.TryGetDomesticFocusPosition(out position)) return;
+            StrategyCameraController cameraController = FindFirstObjectByType<StrategyCameraController>();
+            if (cameraController != null) cameraController.EnterDomesticView(position);
+        }
+
+        private void RestoreWorldMapCamera()
+        {
+            StrategyCameraController cameraController = FindFirstObjectByType<StrategyCameraController>();
+            if (cameraController != null) cameraController.ExitDomesticView();
+        }
+
         private void OnGUI()
         {
             if (world == null) world = GetComponent<WorldPrototypeBootstrap>();
@@ -989,10 +1005,16 @@ namespace Eldoria.WorldPrototype
             {
                 if (DrawButton(new Rect(controlLeft - 190f, 20f, 90f, 30f),
                     screenRouter.IsDomestic ? "DOMESTIC *" : "DOMESTIC", campaignControlStyle))
+                {
                     screenRouter.ShowDomestic();
+                    FocusDomesticSettlementCamera();
+                }
                 if (DrawButton(new Rect(controlLeft - 96f, 20f, 90f, 30f),
                     screenRouter.IsWorldMap ? "WORLD MAP *" : "WORLD MAP", campaignControlStyle))
+                {
                     screenRouter.ShowWorldMap();
+                    RestoreWorldMapCamera();
+                }
             }
             if (DrawButton(new Rect(controlLeft, 20f, 54f, 30f), "SAVE", campaignControlStyle))
                 feedback = world.SavePrototypeWorld() ? "Campaign saved." : "Save failed; see Console.";
