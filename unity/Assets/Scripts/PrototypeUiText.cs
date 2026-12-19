@@ -181,7 +181,6 @@ namespace Eldoria.WorldPrototype
                 .Replace("INDEPENDENT", "독립")
                 .Replace("ELIMINATED", "멸망")
                 .Replace("VASSAL OF", "봉신:")
-                .Replace("SELECT", "선택")
                 .Replace("TILE", "타일")
                 .Replace("OWNED", "소유")
                 .Replace("PAUSE", "일시정지")
@@ -196,7 +195,8 @@ namespace Eldoria.WorldPrototype
                 .Replace("RAID", "약탈")
                 .Replace("SKIRMISH", "견제전")
                 .Replace("ASSAULT", "강습")
-                .Replace("VASSAL STRIKE", "봉신 출전");
+                .Replace("VASSAL STRIKE", "봉신 출전")
+                .Replace("VASSAL_STRIKE", "봉신 출전");
             return localized;
         }
     }
