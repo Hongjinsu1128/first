@@ -1576,19 +1576,33 @@ namespace Eldoria.WorldPrototype
             if (worldBootstrap != null)
             {
                 GUILayout.BeginHorizontal();
-                if (CampaignButton("March to Selected Friendly Tile", campaignButtonStyle))
+                string selectedOwner = worldBootstrap.GetSelectedTerritoryFactionId();
+                bool validMarchTarget = worldBootstrap.IsCampaignRunning() &&
+                    !armyDefeated && worldBootstrap.IsPlayerRealmFaction(selectedOwner);
+                bool previousMoveEnabled = GUI.enabled;
+                GUI.enabled = previousMoveEnabled && validMarchTarget;
+                if (CampaignButton("선택한 아군 영토로 행군", campaignButtonStyle))
                 {
                     string reason;
                     worldBootstrap.TryMovePlayerArmyToSelectedTile(out reason);
                     status = reason;
                 }
-                if (CampaignButton("Select Army", campaignButtonStyle))
+                GUI.enabled = previousMoveEnabled;
+                if (CampaignButton("야전군 위치 선택", campaignButtonStyle))
                 {
                     selected = true;
-                    status = "Field army selected. Choose a destination on the map.";
+                    string reason;
+                    worldBootstrap.TrySelectPlayerArmyPosition(out reason);
+                    status = reason;
                 }
                 GUILayout.EndHorizontal();
-                CampaignLabel("SELECTED TILE  /  " + worldBootstrap.GetSelectedTerritorySummary(), campaignMutedStyle);
+                if (!validMarchTarget)
+                    CampaignLabel("행군 목적지: 플레이어 왕국 또는 봉신의 육지 타일을 지도에서 선택하세요.",
+                        campaignMutedStyle);
+                else
+                    CampaignLabel("행군 목적지 확인 · " + worldBootstrap.GetSelectedTerritorySummary(),
+                        campaignStatusStyle);
+                CampaignLabel("선택한 타일  /  " + worldBootstrap.GetSelectedTerritorySummary(), campaignMutedStyle);
                 DrawAdjacentWarFrontierOrders();
             }
             CampaignLabel("YOUR FIELD ARMY  S:" + playerForce.spearman + "  A:" + playerForce.archer +
