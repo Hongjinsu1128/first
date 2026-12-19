@@ -120,12 +120,14 @@ namespace Eldoria.WorldPrototype
                     var command = new PrototypeCampaignCommand {
                         actorFactionId = "PLAYER",
                         type = PrototypeCampaignCommandType.Recruit,
-                        unitType = unitType
+                        unitType = unitType,
+                        settlementX = rally.x,
+                        settlementZ = rally.z
                     };
                     PrototypeTerritoryTile ignoredClaim;
                     PrototypeTerritoryTile ignoredUpgrade;
-                    if (!gameSession.TryExecutePlayerCommand(command, force, null, 0,
-                        out ignoredClaim, out ignoredUpgrade, out reason)) return false;
+                    if (!gameSession.TryExecutePlayerCommand(command, force, territoryWorld,
+                        territoryWorld.turn, out ignoredClaim, out ignoredUpgrade, out reason)) return false;
                     army.AddPlayerUnits(force.spearman-oldSpearmen, force.archer-oldArchers,
                         force.cavalry-oldCavalry, force.ram-oldRams, force.catapult-oldCatapults);
                     if (reconstitutingDefeatedArmy)
