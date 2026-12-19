@@ -214,9 +214,6 @@ namespace Eldoria.Editor
             var closedFrontierTerritory = new PrototypeTerritoryWorld();
             Check(closedFrontierTerritory.Generate(60, 60, 271828, factionIds, land, terrain),
                 "AI closed-frontier scenario receives a deterministic territory fixture");
-            // This regression exercises the post-expansion settlement-project branch.
-            // Give AI_003 the minimum owned land needed for that branch before closing
-            // every remaining frontier tile with AI_002.
             // This test targets AI behavior after its first expansion. Build two
             // legal connected holdings from the capital instead of assigning arbitrary
             // same-region tiles that could create an impossible disconnected realm.
