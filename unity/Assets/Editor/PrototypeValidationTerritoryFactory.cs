@@ -72,7 +72,7 @@ namespace Eldoria.Editor
                         attackerDirection = n;
                     }
                 }
-                if (!available || frontier.Count == 0) continue;
+                if (!available || frontier.Count < 2) continue;
                 PrototypeTerritoryTile[] connectors = GetCapitalSuccessorConnectors(
                     world, candidate, attackerDirection);
                 if (connectors == null) continue;
@@ -217,10 +217,10 @@ namespace Eldoria.Editor
 
             // Keep a separate surviving settlement in the defender realm so capital
             // succession and non-capital peace transfers exercise real holdings.
-            PrototypeTerritoryTile town = null;
-            for (int i = 0; i < chosenNeighbors.Length; i++)
-                if (chosenNeighbors[i] != null && chosenNeighbors[i] != attackFront)
-                { town = chosenNeighbors[i]; break; }
+            // A second defender-owned tile from the same frontier set remains
+            // directly adjacent to the attacker. This gives peace-transfer checks
+            // a legal non-capital border holding while keeping the realm connected.
+            PrototypeTerritoryTile town = chosenFrontier.Count > 1 ? chosenFrontier[1] : null;
             if (town == null) return false;
             town.settlementId = "TOWN_" + defenderId;
             town.settlementTier = 2;
