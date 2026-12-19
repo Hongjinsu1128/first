@@ -46,6 +46,7 @@ namespace Eldoria.WorldPrototype
                 float cell = Mathf.Max(0.2f, world.cellSize);
                 world.SelectCampaignTile(new Vector3((x + 0.5f) * cell, 0f,
                     (z + 0.5f) * cell));
+                FocusDomesticSettlementCamera();
                 return true;
             }
             return false;
