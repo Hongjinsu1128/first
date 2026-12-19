@@ -60,7 +60,7 @@ namespace Eldoria.Editor
                 {
                     capital.settlementPopulation = 2500;
                     capital.lordCastleLevel = 2;
-                    capital.marketLevel = 5;
+                    capital.marketLevel = 2;
                     PrototypeResourceBundle production = world.GetHourlyProduction("PLAYER");
                     PrototypeResourceBundle facilityProduction = world.GetSettlementFacilityHourlyProduction(
                         "PLAYER", capital.x, capital.z);
