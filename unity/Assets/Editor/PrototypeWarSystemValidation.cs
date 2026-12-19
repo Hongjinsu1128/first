@@ -140,16 +140,23 @@ namespace Eldoria.Editor
                 realmTerritory.CountOwnedTiles("AI_002") == vassalHoldingsBeforePeace + 1 &&
                 realmTerritory.CountOwnedTiles("AI_001") == enemyHoldingsBeforePeace - 1,
                 "A realm-wide border peace transfers the defeated holding to the adjacent victorious vassal");
+            // Use an independent front: the explicit treaty above consumes the
+            // only prepared loser-to-vassal border tile in its fixture.
+            var autonomousRealmTerritory = new PrototypeTerritoryWorld();
+            bool autonomousRealmFrontPrepared = autonomousRealmTerritory.Generate(
+                width, height, 7125, ids, land, terrain) &&
+                PrepareTransferFront(autonomousRealmTerritory, "AI_001", "AI_002");
             var autonomousRealmPeaceWars = new PrototypeWarSystem();
-            bool autonomousRealmWar = autonomousRealmPeaceWars.DeclareWar(
-                realmHierarchy, realmTerritory, "PLAYER", "AI_001", 9, out reason);
-            int autonomousVassalHoldingsBefore = realmTerritory.CountOwnedTiles("AI_002");
+            bool autonomousRealmWar = autonomousRealmFrontPrepared &&
+                autonomousRealmPeaceWars.DeclareWar(
+                    realmHierarchy, autonomousRealmTerritory, "PLAYER", "AI_001", 9, out reason);
+            int autonomousVassalHoldingsBefore = autonomousRealmTerritory.CountOwnedTiles("AI_002");
             autonomousRealmPeaceWars.AddWarScore("PLAYER", "AI_001", 25);
             bool autonomousRealmPeace = autonomousRealmWar &&
                 autonomousRealmPeaceWars.TryConcludeRealmPeaceWithBorderTransfer(
-                    realmHierarchy, "PLAYER", "AI_001", realmTerritory, 16, out reason);
+                    realmHierarchy, "PLAYER", "AI_001", autonomousRealmTerritory, 16, out reason);
             Check(autonomousRealmPeace &&
-                realmTerritory.CountOwnedTiles("AI_002") == autonomousVassalHoldingsBefore + 1,
+                autonomousRealmTerritory.CountOwnedTiles("AI_002") == autonomousVassalHoldingsBefore + 1,
                 "Autonomous AI peace settlements can transfer territory to the victorious realm's vassal");
 
             var aiTerritory = new PrototypeTerritoryWorld();
