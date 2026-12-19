@@ -308,6 +308,10 @@ MonoBehaviour:
   vassalPeacefulReleaseInfluenceRatioThreshold: 1.15
   vassalPeacefulReleaseDiscontentThreshold: 85
   constructionWorkHours: 1
+  constructionLevel2WorkHours: 2
+  constructionLevel3WorkHours: 5
+  constructionLevel4WorkHours: 10
+  constructionLevel5WorkHours: 20
   farmWood: 20
   farmGold: 15
   lumberyardWood: 30
