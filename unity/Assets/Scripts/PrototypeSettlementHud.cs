@@ -954,6 +954,8 @@ namespace Eldoria.WorldPrototype
             if (cameraController != null) cameraController.ExitDomesticView();
         }
 
+        private bool showMarketPanel;
+
         private void OnGUI()
         {
             if (world == null) world = GetComponent<WorldPrototypeBootstrap>();
@@ -1071,6 +1073,8 @@ namespace Eldoria.WorldPrototype
                 showChronicle = !showChronicle;
             if (DrawButton(new Rect(controlLeft + 446f, 20f, 54f, 30f), "NEW", campaignControlStyle))
                 confirmNewCampaign = true;
+            if (DrawButton(new Rect(controlLeft - 252f, 20f, 56f, 30f), "시장", campaignControlStyle))
+                showMarketPanel = !showMarketPanel;
 
             if (domesticScreen)
             {
@@ -1081,6 +1085,7 @@ namespace Eldoria.WorldPrototype
             if (PrototypeScreenPresentation.ShouldShowRealmCommandPanel(screenRouter))
                 DrawCampaignCommandPanel(rects.commandPanel);
             if (showChronicle) DrawCampaignChroniclePanel(rects.chroniclePanel);
+            if (showMarketPanel) DrawMarketExchangePanel(width, height);
             if (confirmNewCampaign) DrawNewCampaignConfirmation(width, height);
             if (GUI.tooltip == world.GetPrototypeFoodFlowTooltip() && Event.current != null &&
                 Event.current.type == EventType.Repaint)
@@ -1113,6 +1118,33 @@ namespace Eldoria.WorldPrototype
                 GUI.matrix = previous;
                 GUI.depth = previousDepth;
             }
+        }
+
+        private void DrawMarketExchangePanel(float width, float height)
+        {
+            const float panelWidth = 390f;
+            const float panelHeight = 238f;
+            float left = (width - panelWidth) * 0.5f;
+            float top = (height - panelHeight) * 0.5f;
+            GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
+            DrawLabel(new Rect(left + 16f, top + 12f, panelWidth - 32f, 26f), "MARKET EXCHANGE", titleStyle);
+            DrawLabel(new Rect(left + 16f, top + 42f, panelWidth - 32f, 40f),
+                "금화 10개를 지불하고 원하는 자원으로 교환합니다. 시장 레벨에 따라 한 번에 교환할 수 있는 양이 늘어납니다.", bodyStyle);
+            string[] resources = { "wood", "stone", "iron", "food" };
+            string[] labels = { "목재 +15", "석재 +12", "철 +8", "식량 +30" };
+            for (int i = 0; i < resources.Length; i++)
+            {
+                int col = i % 2, row = i / 2;
+                Rect button = new Rect(left + 16f + col * 180f, top + 94f + row * 42f, 168f, 34f);
+                if (DrawButton(button, labels[i] + " / 금화 -10", buttonStyle))
+                {
+                    int received; string reason;
+                    bool success = world.TryExchangePlayerResourcesAtMarket(resources[i], 1, out received, out reason);
+                    feedback = success ? "시장 교환 완료: " + labels[i] : reason;
+                }
+            }
+            if (DrawButton(new Rect(left + 16f, top + 190f, panelWidth - 32f, 32f), "CLOSE", campaignControlStyle))
+                showMarketPanel = false;
         }
 
         private void DrawNewCampaignConfirmation(float width, float height)
