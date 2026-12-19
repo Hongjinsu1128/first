@@ -1896,8 +1896,7 @@ namespace Eldoria
             long remaining = 0;
             for (int i = 0; i < tile.constructionQueue.Count; i++)
                 if (tile.constructionQueue[i] != null)
-                    remaining += tile.constructionQueue[i].remainingWorkHours < 0 ? 1 :
-                        tile.constructionQueue[i].remainingWorkHours;
+                    remaining += Math.Max(0, tile.constructionQueue[i].remainingWorkHours);
             return ClampLongToInt(remaining);
         }
 
@@ -1951,8 +1950,7 @@ namespace Eldoria
                     tile.constructionQueue == null) continue;
                 for (int q = 0; q < tile.constructionQueue.Count; q++)
                     if (tile.constructionQueue[q] != null)
-                        remaining += tile.constructionQueue[q].remainingWorkHours < 0 ? 1 :
-                            tile.constructionQueue[q].remainingWorkHours;
+                        remaining += Math.Max(0, tile.constructionQueue[q].remainingWorkHours);
             }
             return ClampLongToInt(remaining);
         }
