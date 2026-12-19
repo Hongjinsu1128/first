@@ -992,7 +992,11 @@ namespace Eldoria.Editor
             {
                 List<PrototypeCampaignBattleResult> hourly = armies.AdvanceHour(
                     hierarchy, territory, simulation.Nations, wars, turn);
-                if (hourly.Count <= 0) continue;
+                bool attackerWonThisHour = false;
+                for (int battleIndex = 0; battleIndex < hourly.Count; battleIndex++)
+                    if (hourly[battleIndex].winner == "attacker")
+                    { attackerWonThisHour = true; break; }
+                if (!attackerWonThisHour) continue;
                 battles = hourly;
                 firstBattleTurn = turn;
             }
