@@ -398,11 +398,29 @@ namespace Eldoria.Editor
                         parityTreasury.wood == 7 && parityTreasury.stone == 7 &&
                         parityTreasury.iron == 7 && parityTreasury.food == 7 &&
                         parityTreasury.gold == 7;
+                    int beforeLevel = 0;
+                    if (facilityBefore != null)
+                    {
+                        switch (facilityType)
+                        {
+                            case 0: beforeLevel = facilityBefore.farmLevel; break;
+                            case 1: beforeLevel = facilityBefore.lumberyardLevel; break;
+                            case 2: beforeLevel = facilityBefore.quarryLevel; break;
+                            case 3: beforeLevel = facilityBefore.mineLevel; break;
+                            case 4: beforeLevel = facilityBefore.marketLevel; break;
+                            case 5: beforeLevel = facilityBefore.pastureLevel; break;
+                        }
+                    }
+                    // TryGetTerms returns the canonical command duration sentinel;
+                    // the shared territory queue resolves it to the target-level duration.
+                    int expectedConstructionHours = parityQueued
+                        ? PrototypeCampaignFacilityRules.GetConstructionWorkHours(beforeLevel + 1)
+                        : canonicalWorkHours;
                     PrototypeResourceBundle productionBefore = parityQueued
                         ? parityTerritory.GetSettlementFacilityHourlyProduction(facilityActor, facilitySite.x, facilitySite.z) : new PrototypeResourceBundle();
                     var completionEvents = new List<PrototypeCompletedSettlementConstruction>();
                     int incompleteHours = parityQueued
-                        ? parityTerritory.AdvanceSettlementConstruction(canonicalWorkHours - 1, completionEvents) : 0;
+                        ? parityTerritory.AdvanceSettlementConstruction(expectedConstructionHours - 1, completionEvents) : 0;
                     PrototypeResourceBundle productionBeforeCompletion = parityQueued
                         ? parityTerritory.GetSettlementFacilityHourlyProduction(facilityActor, facilitySite.x, facilitySite.z) : new PrototypeResourceBundle();
                     bool productionWaitedForCompletion = parityQueued && incompleteHours == 0 &&
@@ -430,17 +448,17 @@ namespace Eldoria.Editor
                         productionAfter.gold - productionBefore.gold == expectedGoldDelta;
                     PrototypeSettlementOverview facilityAfter = facilitySite == null ? null :
                         parityTerritory.GetFactionSettlementOverview(facilityActor, facilitySite.settlementId);
-                    int beforeLevel = 0, afterLevel = 0;
-                    if (facilityBefore != null && facilityAfter != null)
+                    int afterLevel = 0;
+                    if (facilityAfter != null)
                     {
                         switch (facilityType)
                         {
-                            case 0: beforeLevel = facilityBefore.farmLevel; afterLevel = facilityAfter.farmLevel; break;
-                            case 1: beforeLevel = facilityBefore.lumberyardLevel; afterLevel = facilityAfter.lumberyardLevel; break;
-                            case 2: beforeLevel = facilityBefore.quarryLevel; afterLevel = facilityAfter.quarryLevel; break;
-                            case 3: beforeLevel = facilityBefore.mineLevel; afterLevel = facilityAfter.mineLevel; break;
-                            case 4: beforeLevel = facilityBefore.marketLevel; afterLevel = facilityAfter.marketLevel; break;
-                            case 5: beforeLevel = facilityBefore.pastureLevel; afterLevel = facilityAfter.pastureLevel; break;
+                            case 0: afterLevel = facilityAfter.farmLevel; break;
+                            case 1: afterLevel = facilityAfter.lumberyardLevel; break;
+                            case 2: afterLevel = facilityAfter.quarryLevel; break;
+                            case 3: afterLevel = facilityAfter.mineLevel; break;
+                            case 4: afterLevel = facilityAfter.marketLevel; break;
+                            case 5: afterLevel = facilityAfter.pastureLevel; break;
                         }
                     }
                     Check(parityQueued && exactCostCharged && productionWaitedForCompletion &&
