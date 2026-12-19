@@ -188,7 +188,7 @@ namespace Eldoria.WorldPrototype
             {
                 bool queued = world.TryUpgradeSelectedSettlementFacility(selectedFacilityIndex);
                 feedback = queued ? FacilityNames[selectedFacilityIndex] +
-                    " 건설 대기열에 추가했습니다." : "건설 실패 · 자원, 영주성 레벨, 대기열을 확인하세요.";
+                    " 건설 대기열에 추가했습니다." : "건설 실패 · 자원, 건물 해금 조건, 대기열을 확인하세요.";
             }
             GUI.enabled = true;
             y += 40f;
