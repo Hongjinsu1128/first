@@ -90,9 +90,9 @@ namespace Eldoria
     /// </summary>
     public static class PrototypeCampaignCommandExecutor
     {
-        public const int FrontierClaimWoodCost = 10;
-        public const int FrontierClaimFoodCost = 5;
-        public const int FrontierClaimGoldCost = 5;
+        public static int FrontierClaimWoodCost => System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.frontierClaimWood);
+        public static int FrontierClaimFoodCost => System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.frontierClaimFood);
+        public static int FrontierClaimGoldCost => System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.frontierClaimGold);
 
         public static int SettlementProjectWoodCost => System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.settlementProjectWood);
         public static int SettlementProjectStoneCost => System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.settlementProjectStone);
