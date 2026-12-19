@@ -2291,7 +2291,7 @@ namespace Eldoria
             if (string.IsNullOrEmpty(factionId) || regionIndex < 0 ||
                 regionIndex >= StrategicRegionCount || tiles == null || IsFactionEliminated(factionId))
                 return strength;
-            long spearmen = 0, archers = 0;
+            long spearmen = 0, archers = 0, cavalry = 0, rams = 0, catapults = 0;
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
@@ -2299,9 +2299,15 @@ namespace Eldoria
                     GetRegionIndex(tile.x, tile.z) != regionIndex) continue;
                 spearmen += PrototypeMathf.Max(0, tile.garrisonSpearmen);
                 archers += PrototypeMathf.Max(0, tile.garrisonArchers);
+                cavalry += PrototypeMathf.Max(0, tile.garrisonCavalry);
+                rams += PrototypeMathf.Max(0, tile.garrisonRams);
+                catapults += PrototypeMathf.Max(0, tile.garrisonCatapults);
             }
             strength.spearmen = spearmen > int.MaxValue ? int.MaxValue : (int)spearmen;
             strength.archers = archers > int.MaxValue ? int.MaxValue : (int)archers;
+            strength.cavalry = cavalry > int.MaxValue ? int.MaxValue : (int)cavalry;
+            strength.rams = rams > int.MaxValue ? int.MaxValue : (int)rams;
+            strength.catapults = catapults > int.MaxValue ? int.MaxValue : (int)catapults;
             return strength;
         }
 
