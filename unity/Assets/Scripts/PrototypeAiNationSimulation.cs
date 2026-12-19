@@ -245,13 +245,27 @@ namespace Eldoria
                 bool protectsInitialCoreExpansion =
                     n.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings &&
                     n.ownedTiles == 1;
+                // Once the realm has enough connected land for a town, do not let
+                // the low-material reserve heuristic cancel an affordable settlement
+                // project. An empty frontier is precisely when this development path
+                // must continue instead of repeatedly reconsidering expansion.
+                bool protectsAffordableSettlementDevelopment =
+                    territoryWorld != null &&
+                    n.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings &&
+                    n.ownedTiles >= n.settlements + 2 &&
+                    n.settlementProjects < 2 &&
+                    n.wood >= PrototypeCampaignCommandExecutor.SettlementProjectWoodCost &&
+                    n.stone >= PrototypeCampaignCommandExecutor.SettlementProjectStoneCost &&
+                    n.gold >= PrototypeCampaignCommandExecutor.SettlementProjectGoldCost;
                 bool prioritizeEconomicStability = !currentlyAtWar && !recentlyConcludedWar &&
                     !protectsFoodRecovery && !protectsInitialCoreExpansion &&
+                    !protectsAffordableSettlementDevelopment &&
                     ShouldPrioritizeEconomicStability(n, production, safeFoodUpkeep);
                 if (prioritizeEconomicStability)
                     n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
                 bool prioritizeFrontierDefense = !currentlyAtWar && !recentlyConcludedWar &&
                     !prioritizeEconomicStability && !protectsInitialCoreExpansion &&
+                    !protectsAffordableSettlementDevelopment &&
                     ShouldPrioritizeFrontierDefense(n, territoryWorld, wartimeRecoveryTarget);
                 if (prioritizeFrontierDefense)
                     n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
