@@ -380,6 +380,11 @@ MonoBehaviour:
   aiRealmTargetDistanceWeight: 12
   aiRealmTargetSiegeWallLevel: 4
   aiRealmTargetSiegePenalty: 18
+  aiPlayerBattleEngagementDistance: 2
+  aiCaptureWarScoreBase: 8
+  aiCaptureWarScoreTierWeight: 2
+  aiCaptureWarScoreCapitalBonus: 10
+  aiCaptureWarScoreSettlementBonus: 2
   aiVassalDispatchMinimumMilitaryStrength: 18
   aiVassalDispatchMaximumPolicyShare: 0.32
   aiVassalDispatchDisloyalThreshold: 70
