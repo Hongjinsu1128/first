@@ -203,6 +203,8 @@ namespace Eldoria.Editor
                         "건설 중 · 7초 남음 · 23/30초" &&
                     WorldPrototypeBootstrap.FormatFacilityConstructionStatus(24, 1) ==
                         "건설 대기 2번째 · 24 캠페인 시간" &&
+                    WorldPrototypeBootstrap.FormatFacilityConstructionStatus(-30, 1) ==
+                        "건설 대기 2번째 · 30초 작업" &&
                     WorldPrototypeBootstrap.FormatFacilityConstructionStatus(24, 0) ==
                         "건설 중 · 24 캠페인 시간 남음",
                     "Domestic facility status distinguishes the real-time first upgrade, later campaign-hour work, and queued orders");
