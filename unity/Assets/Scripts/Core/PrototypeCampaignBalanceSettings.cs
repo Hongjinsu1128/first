@@ -323,6 +323,13 @@ namespace Eldoria
         public int marketWood = 25, marketStone = 25, marketGold = 35;
         public int pastureWood = 30, pastureStone = 15, pastureGold = 25;
 
+        [Header("Military and realm buildings")]
+        public int barracksWood = 35, barracksStone = 15, barracksGold = 25;
+        public int cavalryStableWood = 45, cavalryStableStone = 15, cavalryStableGold = 35;
+        public int workshopWood = 50, workshopStone = 25, workshopIron = 10, workshopGold = 40;
+        public int smithyWood = 35, smithyStone = 20, smithyIron = 20, smithyGold = 35;
+        public int lordCastleWood = 80, lordCastleStone = 60, lordCastleIron = 20, lordCastleGold = 70;
+
         [Header("Field army recruitment")]
         public int spearmenWood = 10, spearmenIron = 5, spearmenFood = 30, spearmenGold = 15, spearmenAmount = 5;
         public int archersWood = 15, archersIron = 3, archersFood = 30, archersGold = 15, archersAmount = 5;
