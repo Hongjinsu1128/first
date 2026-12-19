@@ -298,13 +298,19 @@ namespace Eldoria.Editor
                     "screenRouter", BindingFlags.Instance | BindingFlags.NonPublic);
                 if (routerField != null) routerField.SetValue(hud, router);
 
-                float scale = Mathf.Clamp(Screen.width / 1500f, 0.72f, 1.15f);
-                Vector2 resourceBarPoint = new Vector2(Screen.width * 0.5f, 24f * scale);
-                Vector2 managementPanelPoint = new Vector2(Screen.width * 0.5f,
-                    Screen.height - 162f * scale);
-                Vector2 commandPanelPoint = new Vector2(Screen.width - 180f * scale,
-                    318f * scale);
-                Vector2 worldPoint = new Vector2(Screen.width - 4f, Screen.height * 0.5f);
+                PrototypeHudRects layout = PrototypeHudLayout.Current(false);
+                // Hit-test inputs are screen-space (bottom-left origin); derive them
+                // from the exact GUI-space rectangles used by drawing, then convert.
+                Vector2 ToScreenPoint(Vector2 guiPoint)
+                {
+                    return new Vector2(guiPoint.x * layout.scale,
+                        Screen.height - guiPoint.y * layout.scale);
+                }
+                Vector2 resourceBarPoint = ToScreenPoint(layout.topBar.center);
+                Vector2 managementPanelPoint = ToScreenPoint(layout.settlementPanel.center);
+                Vector2 commandPanelPoint = ToScreenPoint(layout.commandPanel.center);
+                Vector2 worldPoint = ToScreenPoint(new Vector2(
+                    layout.width - 2f, layout.height * 0.5f));
 
                 bool domesticHitTests = routerField != null &&
                     hud.IsPointerOverHud(resourceBarPoint) &&
