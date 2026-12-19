@@ -1590,9 +1590,9 @@ namespace Eldoria.WorldPrototype
                 GUI.enabled = previousMoveEnabled;
                 if (CampaignButton("야전군 위치 선택", campaignButtonStyle))
                 {
-                    selected = true;
                     string reason;
-                    worldBootstrap.TrySelectPlayerArmyPosition(out reason);
+                    bool located = worldBootstrap.TrySelectPlayerArmyPosition(out reason);
+                    if (located) selected = true;
                     status = reason;
                 }
                 GUILayout.EndHorizontal();
