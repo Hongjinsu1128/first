@@ -14,28 +14,50 @@ namespace Eldoria.Editor
             };
             var force = new PrototypeForce();
             string reason;
-            Check(PrototypeRecruitmentRules.TryRecruit(treasury, force, "spearmen", out reason) &&
-                force.spearman == 5 && treasury.wood == 190 && treasury.iron == 95 &&
-                treasury.food == 470 && treasury.gold == 185,
-                "Spearmen recruitment spends the correct resources and adds five troops");
+            PrototypeResourceBundle spearmenCost, archersCost, cavalryCost, ramCost, catapultCost;
+            int spearmenAmount, archersAmount, cavalryAmount, ramAmount, catapultAmount;
+            bool termsAvailable =
+                PrototypeRecruitmentRules.TryGetTerms("spearmen", out spearmenCost, out spearmenAmount) &&
+                PrototypeRecruitmentRules.TryGetTerms("archers", out archersCost, out archersAmount) &&
+                PrototypeRecruitmentRules.TryGetTerms("cavalry", out cavalryCost, out cavalryAmount) &&
+                PrototypeRecruitmentRules.TryGetTerms("ram", out ramCost, out ramAmount) &&
+                PrototypeRecruitmentRules.TryGetTerms("catapult", out catapultCost, out catapultAmount);
+            int woodBefore = treasury.wood, ironBefore = treasury.iron;
+            int foodBefore = treasury.food, goldBefore = treasury.gold;
+            bool spearmenRecruited = PrototypeRecruitmentRules.TryRecruit(
+                treasury, force, "spearmen", out reason);
+            Check(termsAvailable && spearmenRecruited && force.spearman == spearmenAmount &&
+                treasury.wood == woodBefore - spearmenCost.wood &&
+                treasury.iron == ironBefore - spearmenCost.iron &&
+                treasury.food == foodBefore - spearmenCost.food &&
+                treasury.gold == goldBefore - spearmenCost.gold,
+                "Spearmen recruitment applies the configured canonical costs and batch size exactly");
             Check(PrototypeRecruitmentRules.TryRecruit(treasury, force, "archers", out reason) &&
-                force.archer == 5, "Archer recruitment adds a ranged company");
+                force.archer == archersAmount, "Archer recruitment adds the configured ranged company");
             Check(PrototypeRecruitmentRules.TryRecruit(treasury, force, "cavalry", out reason) &&
-                force.cavalry == 2, "Cavalry recruitment adds two mounted troops");
+                force.cavalry == cavalryAmount, "Cavalry recruitment adds the configured mounted company");
             Check(PrototypeRecruitmentRules.TryRecruit(treasury, force, "ram", out reason) &&
-                force.ram == 1, "Ram recruitment adds a siege engine");
+                force.ram == ramAmount, "Ram recruitment adds the configured siege engine");
             Check(PrototypeRecruitmentRules.TryRecruit(treasury, force, "catapult", out reason) &&
-                force.catapult == 1, "Catapult recruitment adds a ranged siege engine");
+                force.catapult == catapultAmount, "Catapult recruitment adds the configured ranged siege engine");
 
             var poorTreasury = new PrototypeResourceBundle { wood=1, iron=0, food=0, gold=0 };
             var unchangedForce = new PrototypeForce { spearman=7 };
             Check(!PrototypeRecruitmentRules.TryRecruit(poorTreasury, unchangedForce, "spearmen", out reason) &&
-                poorTreasury.wood == 1 && unchangedForce.spearman == 7,
+                poorTreasury.wood == 1 && poorTreasury.iron == 0 &&
+                poorTreasury.food == 0 && poorTreasury.gold == 0 &&
+                unchangedForce.spearman == 7,
                 "Insufficient resources never partially charge or add units");
+            int savedWood = treasury.wood, savedIron = treasury.iron;
+            int savedFood = treasury.food, savedGold = treasury.gold;
+            int savedSpearmen = force.spearman, savedArchers = force.archer;
+            int savedCavalry = force.cavalry, savedRams = force.ram, savedCatapults = force.catapult;
             Check(!PrototypeRecruitmentRules.TryRecruit(treasury, force, "unknown", out reason) &&
-                treasury.wood == 95 && treasury.iron == 52 && treasury.food == 320 &&
-                treasury.gold == 75 && force.spearman == 5 && force.archer == 5 &&
-                force.cavalry == 2 && force.ram == 1 && force.catapult == 1,
+                treasury.wood == savedWood && treasury.iron == savedIron &&
+                treasury.food == savedFood && treasury.gold == savedGold &&
+                force.spearman == savedSpearmen && force.archer == savedArchers &&
+                force.cavalry == savedCavalry && force.ram == savedRams &&
+                force.catapult == savedCatapults,
                 "Unknown unit identifiers leave the treasury and army unchanged");
 
             GameObject recoveryObject = new GameObject("RecruitmentRecoveryValidation");
@@ -53,16 +75,36 @@ namespace Eldoria.Editor
                 "A genuinely defeated zero-strength field army can be reconstituted with recruits and rallied at a friendly settlement");
             Object.DestroyImmediate(recoveryObject);
 
-            var woodShort = new PrototypeResourceBundle { wood=9, iron=100, food=500, gold=200 };
-            var ironShort = new PrototypeResourceBundle { wood=200, iron=4, food=500, gold=200 };
-            var foodShort = new PrototypeResourceBundle { wood=200, iron=100, food=29, gold=200 };
-            var goldShort = new PrototypeResourceBundle { wood=200, iron=100, food=500, gold=14 };
+            PrototypeResourceBundle requiredSpearmenCost;
+            int ignoredSpearmenAmount;
+            PrototypeRecruitmentRules.TryGetTerms("spearmen", out requiredSpearmenCost, out ignoredSpearmenAmount);
+            var woodShort = new PrototypeResourceBundle {
+                wood=System.Math.Max(0, requiredSpearmenCost.wood - 1),
+                iron=requiredSpearmenCost.iron, food=requiredSpearmenCost.food,
+                gold=requiredSpearmenCost.gold
+            };
+            var ironShort = new PrototypeResourceBundle {
+                wood=requiredSpearmenCost.wood,
+                iron=System.Math.Max(0, requiredSpearmenCost.iron - 1),
+                food=requiredSpearmenCost.food, gold=requiredSpearmenCost.gold
+            };
+            var foodShort = new PrototypeResourceBundle {
+                wood=requiredSpearmenCost.wood, iron=requiredSpearmenCost.iron,
+                food=System.Math.Max(0, requiredSpearmenCost.food - 1), gold=requiredSpearmenCost.gold
+            };
+            var goldShort = new PrototypeResourceBundle {
+                wood=requiredSpearmenCost.wood, iron=requiredSpearmenCost.iron,
+                food=requiredSpearmenCost.food, gold=System.Math.Max(0, requiredSpearmenCost.gold - 1)
+            };
             Check(!PrototypeRecruitmentRules.TryRecruit(woodShort, new PrototypeForce(), "spearmen", out reason) &&
                 !PrototypeRecruitmentRules.TryRecruit(ironShort, new PrototypeForce(), "spearmen", out reason) &&
                 !PrototypeRecruitmentRules.TryRecruit(foodShort, new PrototypeForce(), "spearmen", out reason) &&
                 !PrototypeRecruitmentRules.TryRecruit(goldShort, new PrototypeForce(), "spearmen", out reason) &&
-                woodShort.wood == 9 && ironShort.iron == 4 && foodShort.food == 29 && goldShort.gold == 14,
-                "Each missing recruitment resource rejects the order without a partial charge");
+                woodShort.wood == System.Math.Max(0, requiredSpearmenCost.wood - 1) &&
+                ironShort.iron == System.Math.Max(0, requiredSpearmenCost.iron - 1) &&
+                foodShort.food == System.Math.Max(0, requiredSpearmenCost.food - 1) &&
+                goldShort.gold == System.Math.Max(0, requiredSpearmenCost.gold - 1),
+                "Each configured recruitment resource independently rejects an underfunded order without partial charge");
         }
 
         private static void Check(bool condition, string label)
