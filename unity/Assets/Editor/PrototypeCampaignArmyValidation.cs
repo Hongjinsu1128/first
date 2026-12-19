@@ -108,11 +108,8 @@ namespace Eldoria.Editor
                 MethodInfo resumeMethod = typeof(PrototypeArmyController).GetMethod(
                     "TryResumePendingSavedRouteRestore", BindingFlags.Instance | BindingFlags.NonPublic,
                     null, new[] { typeof(bool) }, null);
-                MethodInfo readinessGateMethod = typeof(PrototypeArmyController).GetMethod(
-                    "TryResumePendingSavedRouteRestore", BindingFlags.Instance | BindingFlags.NonPublic,
-                    null, System.Type.EmptyTypes, null);
-                bool readinessGateDeferred = readinessGateMethod != null &&
-                    !(bool)readinessGateMethod.Invoke(routeRestoreController, null) &&
+                bool readinessGateDeferred = resumeMethod != null &&
+                    !(bool)resumeMethod.Invoke(routeRestoreController, new object[] { false }) &&
                     pendingRestoreField != null && (bool)pendingRestoreField.GetValue(routeRestoreController);
                 bool resumedAfterTerrainReady = resumeMethod != null &&
                     (bool)resumeMethod.Invoke(routeRestoreController, new object[] { true });
