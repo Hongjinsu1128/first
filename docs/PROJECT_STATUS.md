@@ -8,7 +8,6 @@
 
 - Unity is the only active game runtime.
 - Unity Editor: `6000.6.12f1`; URP: `17.5.0`.
-- The former browser runtime (React/TypeScript/PixiJS/Vite), its browser tests, npm build configuration, and web deployment workflows have been removed.
 - Game design documents and source artwork remain available for reference and selective import into Unity.
 - No claim is made that Unity currently compiles or passes play-mode tests; those checks require the Unity Editor.
 
