@@ -911,6 +911,42 @@ namespace Eldoria.WorldPrototype
             return false;
         }
 
+        public bool TrySelectPlayerArmyPosition(out string reason)
+        {
+            if (!IsCampaignRunning() || territoryWorld == null)
+            {
+                reason = "캠페인 지도를 불러오는 중입니다.";
+                return false;
+            }
+            PrototypeArmyController army = FindFirstObjectByType<PrototypeArmyController>();
+            if (army == null)
+            {
+                reason = "플레이어 야전군을 찾을 수 없습니다.";
+                return false;
+            }
+            int x = Mathf.FloorToInt(army.transform.position.x / Mathf.Max(0.2f, cellSize));
+            int z = Mathf.FloorToInt(army.transform.position.z / Mathf.Max(0.2f, cellSize));
+            PrototypeTerritoryTile tile = territoryWorld.GetTile(x, z);
+            if (tile == null || !tile.isLand)
+            {
+                reason = "야전군이 지도상의 유효한 육지 타일에 배치되어 있지 않습니다.";
+                return false;
+            }
+            SelectCampaignTile(new Vector3((x + 0.5f) * cellSize, 0f,
+                (z + 0.5f) * cellSize));
+            string owner = string.IsNullOrEmpty(tile.ownerFactionId) ? "미점령" : tile.ownerFactionId;
+            reason = "야전군 현재 위치를 선택했습니다 · 타일 (" + (x + 1) + ", " +
+                (z + 1) + ") · 소유: " + owner;
+            return true;
+        }
+
+        public static bool IsLegalPlayerArmyDestination(
+            PrototypeTerritoryTile tile, PrototypeFactionHierarchy hierarchy)
+        {
+            return tile != null && tile.isLand &&
+                IsFactionInPlayerRealm(hierarchy, tile.ownerFactionId);
+        }
+
         public bool TryMovePlayerArmyToSelectedTile(out string reason)
         {
             if (!IsCampaignRunning() || territoryWorld == null ||
@@ -920,7 +956,7 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
             PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
-            if (tile == null || !tile.isLand || !IsPlayerRealmFaction(tile.ownerFactionId))
+            if (!IsLegalPlayerArmyDestination(tile, factionHierarchy))
             {
                 reason = "Field armies can use this command only for your realm's land. Select an enemy frontier to attack.";
                 return false;
