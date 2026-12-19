@@ -1214,8 +1214,11 @@ namespace Eldoria.WorldPrototype
             float left = rect.x;
             float top = rect.y;
             float panelHeight = rect.height;
+            Color commandPanelBackground = GUI.backgroundColor;
+            GUI.backgroundColor = new Color(0.08f, 0.10f, 0.09f, 0.98f);
             GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
-            DrawLabel(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
+            GUI.backgroundColor = commandPanelBackground;
+            DrawLabel(new Rect(left + 12f, top + 8f, panelWidth - 24f, 28f),
                 "왕국 명령", titleStyle);
 
             string targetId = world.GetSelectedTerritoryFactionId();
