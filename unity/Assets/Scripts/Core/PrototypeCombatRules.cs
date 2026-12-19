@@ -49,10 +49,11 @@ namespace Eldoria.WorldPrototype
                 atkCavalry * balance.combatCavalryAttack * cavAtkMod * ((otherShare * balance.combatCavalryVsOtherMultiplierA) + (otherShare * balance.combatCavalryVsOtherMultiplierB) + cavShare + infShare) +
                 atkRam * balance.combatRamAttack * balance.combatRamAttackMultiplier +
                 atkCatapult * balance.combatCatapultAttack * (infShare * balance.combatCatapultVsInfantryMultiplier + (1f - infShare));
-            float smithyAttackMod = 1f + PrototypeMathf.Clamp(attackerSmithyLevel, 0, 5) * 0.05f;
+            float smithyBonus = PrototypeMathf.Max(0, balance.smithyCombatBonusPerLevel) / 100f;
+            float smithyAttackMod = 1f + PrototypeMathf.Clamp(attackerSmithyLevel, 0, 5) * smithyBonus;
             atkPower *= smithyAttackMod;
             float archerDefenseMod = isDefenderGarrison ? balance.combatGarrisonArcherDefenseMultiplier : 1f;
-            float smithyDefenseMod = 1f + PrototypeMathf.Clamp(defenderSmithyLevel, 0, 5) * 0.05f;
+            float smithyDefenseMod = 1f + PrototypeMathf.Clamp(defenderSmithyLevel, 0, 5) * smithyBonus;
             float defPower = (defSpearman * balance.combatSpearmanDefense + defArcher * balance.combatArcherDefense * archerDefenseMod +
                 defCavalry * balance.combatCavalryDefense + defRam * balance.combatRamDefense + defCatapult * balance.combatCatapultDefense) *
                 (1f + PrototypeMathf.Max(0, wallLevel) * balance.combatWallDefensePerLevel) *
