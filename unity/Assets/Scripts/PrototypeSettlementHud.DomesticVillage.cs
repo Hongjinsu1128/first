@@ -15,32 +15,51 @@ namespace Eldoria.WorldPrototype
             GUI.Box(rect, GUIContent.none, panelStyle);
             GUI.backgroundColor = oldBackground;
 
-            DrawLabel(new Rect(left + 14f, top + 9f, width - 28f, 28f),
-                "마을 관리", titleStyle);
-            DrawSettlementNavigation(left + 8f, top + 38f, width - 16f);
-
-            string settlementSummary = world.GetSelectedTerritorySummary();
-            DrawLabel(new Rect(left + 14f, top + 72f, width - 28f, 42f),
-                settlementSummary, bodyStyle);
-
-            bool playerSettlement = world.GetSelectedTerritoryFactionId() == "PLAYER";
             float contentLeft = left + 14f;
             float contentWidth = width - 28f;
-            float y = top + 119f;
-            DrawLabel(new Rect(contentLeft, y, contentWidth, 25f),
-                "건물 현황", titleStyle);
-            y += 28f;
+            DrawLabel(new Rect(contentLeft, top + 9f, contentWidth, 28f),
+                "마을 관리", titleStyle);
+            DrawSettlementNavigation(left + 8f, top + 38f, width - 16f);
+            DrawLabel(new Rect(contentLeft, top + 72f, contentWidth, 40f),
+                world.GetSelectedTerritorySummary(), bodyStyle);
 
-            const float rowHeight = 37f;
-            for (int i = 0; i < FacilityNames.Length; i++)
+            bool playerSettlement = world.GetSelectedTerritoryFactionId() == "PLAYER";
+            float y = top + 118f;
+            float tabGap = 5f;
+            float tabWidth = (contentWidth - tabGap * 2f) / 3f;
+            string[] categories = { "경제 시설", "군사 시설", "왕권 시설" };
+            for (int i = 0; i < categories.Length; i++)
+            {
+                Color old = GUI.backgroundColor;
+                GUI.backgroundColor = selectedBuildingCategory == i
+                    ? new Color(0.48f, 0.38f, 0.20f, 1f)
+                    : new Color(0.22f, 0.25f, 0.22f, 1f);
+                if (DrawButton(new Rect(contentLeft + i * (tabWidth + tabGap),
+                    y, tabWidth, 30f), categories[i], campaignControlStyle))
+                {
+                    selectedBuildingCategory = i;
+                    selectedFacilityIndex = i == 0 ? 0 : i == 1 ? 6 : 10;
+                }
+                GUI.backgroundColor = old;
+            }
+            y += 36f;
+
+            int firstFacility = selectedBuildingCategory == 0 ? 0 :
+                selectedBuildingCategory == 1 ? 6 : 10;
+            int lastFacility = selectedBuildingCategory == 0 ? 5 :
+                selectedBuildingCategory == 1 ? 9 : 10;
+            DrawLabel(new Rect(contentLeft, y, contentWidth, 24f),
+                selectedBuildingCategory == 0 ? "자원 생산 기반" :
+                selectedBuildingCategory == 1 ? "병종 모집과 장비 연구" :
+                "왕국 발전과 건설 해금", titleStyle);
+            y += 27f;
+
+            const float rowHeight = 42f;
+            for (int i = firstFacility; i <= lastFacility; i++)
             {
                 int level = world.GetSelectedFacilityLevel(i);
                 bool selected = selectedFacilityIndex == i;
-                string levelText = level < 0 ? "미건설" : "레벨 " + level;
-                string production = level < 0 ? "생산 없음" :
-                    world.GetSelectedFacilityProductionSummary(i);
-                Rect row = new Rect(contentLeft, y + i * rowHeight,
-                    contentWidth, rowHeight - 3f);
+                Rect row = new Rect(contentLeft, y, contentWidth, rowHeight - 3f);
                 Color old = GUI.backgroundColor;
                 GUI.backgroundColor = selected
                     ? new Color(0.48f, 0.38f, 0.20f, 1f)
@@ -53,40 +72,51 @@ namespace Eldoria.WorldPrototype
                 }
                 GUI.enabled = true;
                 GUI.backgroundColor = old;
+                string levelText = level <= 0 ? "미건설" : "레벨 " + level;
                 DrawLabel(new Rect(row.x + 9f, row.y + 2f,
                     row.width * 0.38f, row.height - 4f),
                     FacilityNames[i] + "  " + levelText, bodyStyle);
                 DrawLabel(new Rect(row.x + row.width * 0.40f, row.y + 2f,
                     row.width * 0.58f - 8f, row.height - 4f),
-                    production, bodyStyle);
+                    level <= 0 ? "건설 필요" : world.GetSelectedFacilityProductionSummary(i),
+                    bodyStyle);
             }
+            y += (lastFacility - firstFacility + 1) * rowHeight + 2f;
 
-            y += FacilityNames.Length * rowHeight + 3f;
             int selectedLevel = world.GetSelectedFacilityLevel(selectedFacilityIndex);
             bool hasSelection = selectedFacilityIndex >= 0 &&
                 selectedFacilityIndex < FacilityNames.Length && selectedLevel >= 0;
             bool canBuild = playerSettlement && hasSelection && selectedLevel < 5 &&
                 world.CanUpgradeSelectedSettlementFacility(selectedFacilityIndex);
             string selectedText = hasSelection
-                ? FacilityNames[selectedFacilityIndex] + "  ·  다음 레벨 " + (selectedLevel + 1)
+                ? FacilityNames[selectedFacilityIndex] + "  ·  " +
+                    (selectedLevel == 0 ? "첫 건설" : "다음 레벨 " + (selectedLevel + 1))
                 : "건설할 건물을 선택하세요.";
-            DrawLabel(new Rect(contentLeft, y, contentWidth, 24f),
+            DrawLabel(new Rect(contentLeft, y, contentWidth, 22f),
                 selectedText, bodyStyle);
-            y += 25f;
+            y += 23f;
+            if (hasSelection)
+            {
+                DrawLabel(new Rect(contentLeft, y, contentWidth, 22f),
+                    "비용  " + GetFacilityConstructionCostSummary(selectedFacilityIndex) +
+                    "  ·  " + world.GetSelectedFacilityConstructionStatus(selectedFacilityIndex),
+                    bodyStyle);
+            }
+            y += 23f;
             GUI.enabled = canBuild;
             if (DrawButton(new Rect(contentLeft, y, contentWidth, 34f),
-                "건설", campaignControlStyle))
+                selectedLevel == 0 ? "건물 건설" : "건물 업그레이드", campaignControlStyle))
             {
                 bool queued = world.TryUpgradeSelectedSettlementFacility(selectedFacilityIndex);
                 feedback = queued ? FacilityNames[selectedFacilityIndex] +
-                    " construction queued." : "Construction order failed: check resources and queue capacity.";
+                    " 건설 대기열에 추가했습니다." : "건설 실패 · 자원, 영주성 레벨, 대기열을 확인하세요.";
             }
             GUI.enabled = true;
-            y += 43f;
+            y += 42f;
 
-            // The queue is its own panel, not a status string attached to the footer.
-            Rect queueRect = new Rect(contentLeft, y, contentWidth,
-                Mathf.Min(142f, Mathf.Max(104f, top + height - y - 112f)));
+            float remaining = top + height - y - 104f;
+            float queueHeight = Mathf.Clamp(remaining, 92f, 142f);
+            Rect queueRect = new Rect(contentLeft, y, contentWidth, queueHeight);
             Color queueBackground = GUI.backgroundColor;
             GUI.backgroundColor = new Color(0.15f, 0.17f, 0.16f, 1f);
             GUI.Box(queueRect, GUIContent.none, panelStyle);
@@ -96,7 +126,7 @@ namespace Eldoria.WorldPrototype
             DrawLabel(new Rect(queueRect.x + 9f, queueRect.y + 30f,
                 queueRect.width - 18f, queueRect.height - 36f),
                 world.GetSelectedConstructionQueueSummary(), bodyStyle);
-            y += queueRect.height + 8f;
+            y += queueRect.height + 7f;
 
             int wallLevel = world.GetSelectedWallLevel();
             int worksLevel = world.GetSelectedDefensiveBuildingLevel();
@@ -106,24 +136,17 @@ namespace Eldoria.WorldPrototype
                 world.CanUpgradeSelectedDefense(false);
             float half = (contentWidth - 6f) * 0.5f;
             GUI.enabled = canWall;
-            if (DrawButton(new Rect(contentLeft, y, half, 30f),
-                "성벽 강화  Lv." + Mathf.Max(0, wallLevel), buttonStyle))
+            if (DrawButton(new Rect(contentLeft, y, half, 29f),
+                "성벽 강화", buttonStyle))
                 feedback = world.TryUpgradeSelectedDefense(true)
-                    ? "Settlement walls fortified." : "Wall upgrade failed.";
+                    ? "성벽을 강화했습니다." : "성벽 강화 실패 · 자원을 확인하세요.";
             GUI.enabled = canWorks;
-            if (DrawButton(new Rect(contentLeft + half + 6f, y, half, 30f),
-                "방어시설 강화  Lv." + Mathf.Max(0, worksLevel), buttonStyle))
+            if (DrawButton(new Rect(contentLeft + half + 6f, y, half, 29f),
+                "방어시설 강화", buttonStyle))
                 feedback = world.TryUpgradeSelectedDefense(false)
-                    ? "Defensive works improved." : "Defensive upgrade failed.";
+                    ? "방어시설을 강화했습니다." : "방어시설 강화 실패 · 자원을 확인하세요.";
             GUI.enabled = true;
-            y += 34f;
 
-            int spearmen = world.GetSelectedSettlementGarrisonSpearmen();
-            int archers = world.GetSelectedSettlementGarrisonArchers();
-            int capacity = world.GetSelectedSettlementGarrisonCapacity();
-            DrawLabel(new Rect(contentLeft, y, contentWidth, 24f),
-                "주둔군  창병 " + Mathf.Max(0, spearmen) + " · 궁병 " +
-                Mathf.Max(0, archers) + "  /  수용 " + capacity, bodyStyle);
             DrawLabel(new Rect(contentLeft, top + height - 31f,
                 contentWidth, 24f), feedback, bodyStyle);
         }
