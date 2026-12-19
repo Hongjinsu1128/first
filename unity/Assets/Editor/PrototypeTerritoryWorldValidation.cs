@@ -453,6 +453,8 @@ namespace Eldoria.Editor
                     };
                     for (int k = 0; k < next.Length; k++)
                         if (next[k] != null && next[k].isLand && next[k] != integrityCapital &&
+                            PrototypeMathf.Abs(next[k].x - integrityCapital.x) +
+                                PrototypeMathf.Abs(next[k].z - integrityCapital.z) > 1 &&
                             string.IsNullOrEmpty(next[k].ownerFactionId))
                         { integrityBridge = candidate; integrityTail = next[k]; break; }
                 }
