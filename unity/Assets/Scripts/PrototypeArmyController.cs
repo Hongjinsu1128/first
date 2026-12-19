@@ -63,7 +63,7 @@ namespace Eldoria.WorldPrototype
             int targetGarrisonTotal)
         {
             return "우리 야전군 병력 " + Mathf.Max(0, fieldArmyTotal) +
-                " vs 적 주둔군 " + Mathf.Max(0, targetGarrisonTotal);
+                "명 / 적 주둔군 " + Mathf.Max(0, targetGarrisonTotal) + "명";
         }
 
         public static string GetBattleRiskGuidance(string command,
