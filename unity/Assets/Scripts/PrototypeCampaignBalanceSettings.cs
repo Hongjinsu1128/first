@@ -206,6 +206,13 @@ namespace Eldoria
         public int aiWarStalemateMediumBattleThreshold = 3, aiWarStalemateManyBattleThreshold = 6;
         public int aiWarPlayerRelationDeclarationThreshold = 35;
         public float aiWarAggressionDeclarationThreshold = 0.82f;
+        public float aiWarAggressionBase = 0.35f, aiWarAggressionSpread = 0.65f;
+        public int aiArmyRetreatMinimumPower = 40, aiArmyRetreatPowerRatioPercent = 38;
+        public int aiArmySiegePreparedWallLevel = 4, aiArmySiegePreparedPowerRatioPercent = 125;
+        public int aiArmyRetreatCooldownOutmatched = 3, aiArmyRetreatCooldownUnprepared = 4;
+        public int aiDefeatedVassalHighWarScore = 75, aiDefeatedVassalMediumWarScore = 55;
+        public int aiDefeatedVassalHighDiscontent = 10, aiDefeatedVassalMediumDiscontent = 18;
+        public int aiDefeatedVassalLowDiscontent = 28;
 
         [Header("Realm influence and vassal stability")]
         public int politicalInfluencePerSettlement = 100, politicalInfluencePerRegion = 35;
