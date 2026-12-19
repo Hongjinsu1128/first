@@ -341,6 +341,67 @@ MonoBehaviour:
   aiDefeatedVassalHighDiscontent: 10
   aiDefeatedVassalMediumDiscontent: 18
   aiDefeatedVassalLowDiscontent: 28
+  aiDefeatedVassalLowDiscontent: 28
+  campaignSettlementCapturePrestigeReward: 12
+  campaignBattleVictoryWarScore: 10
+  aiTargetDistanceWeight: 20
+  aiTargetSettlementValue: 4
+  aiTargetTierWeight: 2
+  aiTargetCapitalValue: 12
+  aiRetreatWallProtectionWeight: 3
+  aiRetreatBuildingProtectionWeight: 2
+  aiRetreatTierProtectionWeight: 4
+  aiRetreatCapitalProtectionValue: 12
+  aiRetreatSettlementProtectionValue: 3
+  aiRetreatDistanceWeight: 4
+  aiPostBattleRecoveryBase: 2
+  aiPostBattleCasualtyRecoveryMultiplier: 4
+  aiPostBattleSiegeRecoveryHours: 1
+  aiPostBattleRecoveryMinimum: 2
+  aiPostBattleRecoveryMaximum: 7
+  aiSiegeRamWallDamage: 1
+  aiSiegeCatapultWallDamagePerUnit: 1
+  aiSiegeCatapultWallDamageCap: 2
+  aiSiegeWallDamageMaximum: 3
+  aiSiegeBuildingDamageBase: 1
+  aiSiegeBuildingDamageCatapultsPerLevel: 3
+  aiSiegeBuildingDamageMinimum: 1
+  aiSiegeBuildingDamageMaximum: 2
+  aiRealmTargetCapitalValue: 24
+  aiRealmTargetTierWeight: 4
+  aiRealmTargetProsperityDivisor: 10
+  aiRealmTargetProsperityCap: 10
+  aiRealmTargetDevelopmentWeight: 2
+  aiRealmTargetGarrisonWeight: 2
+  aiRealmTargetWallWeight: 7
+  aiRealmTargetBuildingWeight: 4
+  aiRealmTargetLoyaltyDivisor: 20
+  aiRealmTargetApproachWeight: 3
+  aiRealmTargetDistanceWeight: 12
+  aiRealmTargetSiegeWallLevel: 4
+  aiRealmTargetSiegePenalty: 18
+  aiVassalDispatchMinimumMilitaryStrength: 18
+  aiVassalDispatchMaximumPolicyShare: 0.32
+  aiVassalDispatchDisloyalThreshold: 70
+  aiVassalDispatchRestlessThreshold: 45
+  aiVassalDispatchLoyalThreshold: 20
+  aiVassalDispatchDisloyalFactor: 0.50
+  aiVassalDispatchRestlessFactor: 0.75
+  aiVassalDispatchLoyalFactor: 1
+  aiVassalDispatchNeutralFactor: 0.90
+  aiVassalDispatchReservePerSettlement: 8
+  aiVassalDispatchFoodReserveBase: 30
+  aiVassalDispatchFoodReservePerSettlement: 12
+  aiVassalDispatchFoodReserveMinimum: 30
+  aiVassalDispatchFoodReserveMaximum: 180
+  aiVassalDispatchTroopsPerFood: 8
+  aiVassalDispatchFoodCostDivisor: 8
+  aiVassalDispatchCasualtyDiscontentDivisor: 12
+  aiVassalDispatchCasualtyMinimumDiscontent: 1
+  aiTerrainForestMovementCost: 2
+  aiTerrainHighlandMovementCost: 4
+  aiTerrainSnowMovementCost: 5
+  aiTerrainDefaultMovementCost: 1
   politicalInfluencePerSettlement: 100
   politicalInfluencePerRegion: 35
   politicalInfluencePrestigeDivisor: 5
