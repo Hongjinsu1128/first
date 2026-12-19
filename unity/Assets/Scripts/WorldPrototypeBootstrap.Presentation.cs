@@ -1417,20 +1417,8 @@ namespace Eldoria.WorldPrototype
                             new Vector3(0.32f + defensiveWorks * 0.04f, 0.04f, 0.32f + defensiveWorks * 0.04f),
                             new Color(0.42f, 0.39f, 0.29f));
                 }
-                if (tier >= 3)
-                {
-                    for (int tower = -1; tower <= 1; tower += 2)
-                    {
-                        Vector3 watchTowerPosition = new Vector3(
-                            tower * footprint * 0.62f, 0.58f, footprint * 0.42f);
-                        Color watchTowerColor = new Color(0.40f, 0.41f, 0.42f);
-                        CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Watch Tower",
-                            watchTowerPosition, new Vector3(0.16f, 0.72f, 0.16f), watchTowerColor);
-                        CreateCone(detailsRoot, "Watch Tower Roof",
-                            watchTowerPosition + new Vector3(0f, 0.78f, 0f),
-                            new Vector3(0.22f, 0.24f, 0.22f), factionColor);
-                    }
-                }
+                // Urban tier alone does not make a settlement a fortress.
+                // Watchtowers are rendered only by the defensive wall-level section above.
                 // Resource production is managed as Travian-style settlement slots in the
                 // domestic screen. Do not scatter resource props around strategic map markers.
                 int development = Mathf.Clamp(tile.settlementDevelopmentLevel, 1, 5);
