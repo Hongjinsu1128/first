@@ -158,7 +158,7 @@ namespace Eldoria.Editor
                     balance.facilityLumberyardHourlyYield = 2;
                     balance.facilityQuarryHourlyYield = 1;
                     balance.facilityMineHourlyYield = 1;
-                    balance.facilityMarketHourlyYield = 2;
+                    balance.facilityMarketHourlyYield = 0; // Legacy field is intentionally inactive.
                     balance.facilityPastureHourlyYield = 1;
                     balance.constructionWorkHours = 36;
                     balance.farmWood = 27;
