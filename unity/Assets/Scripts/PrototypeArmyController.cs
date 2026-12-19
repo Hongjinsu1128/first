@@ -1454,7 +1454,7 @@ namespace Eldoria.WorldPrototype
             bool previousGuiEnabled = GUI.enabled;
             GUI.enabled = previousGuiEnabled && canFundSettlement && hasFoundingSite &&
                 worldBootstrap.IsCampaignRunning();
-            if (CampaignButton("Found Settlement", campaignButtonStyle))
+            if (CampaignButton("정착지 건설", campaignButtonStyle))
             {
                 string reason;
                 worldBootstrap.TryEstablishPlayerSettlement(out reason);
