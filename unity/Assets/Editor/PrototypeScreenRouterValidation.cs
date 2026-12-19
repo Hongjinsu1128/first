@@ -63,7 +63,11 @@ namespace Eldoria.Editor
                         supportedSizes[sizeIndex, 0], supportedSizes[sizeIndex, 1], false);
                     PrototypeHudRects chronicleRects = PrototypeHudLayout.Compute(
                         supportedSizes[sizeIndex, 0], supportedSizes[sizeIndex, 1], true);
-                    layoutRangesValid &= !domesticRects.topBar.Overlaps(domesticRects.leftPanel) &&
+                    layoutRangesValid &= domesticRects.firstFiveMinutesGuide.xMin >= 0f &&
+                        domesticRects.firstFiveMinutesGuide.yMin >= 0f &&
+                        domesticRects.firstFiveMinutesGuide.xMax <= domesticRects.width &&
+                        domesticRects.firstFiveMinutesGuide.yMax <= domesticRects.height &&
+                        !domesticRects.topBar.Overlaps(domesticRects.leftPanel) &&
                         !domesticRects.leftPanel.Overlaps(domesticRects.settlementPanel) &&
                         !domesticRects.settlementPanel.Overlaps(domesticRects.commandPanel) &&
                         !domesticRects.leftPanel.Overlaps(domesticRects.commandPanel) &&
@@ -89,6 +93,12 @@ namespace Eldoria.Editor
                 Check(PrototypeSettlementHud.LocalizeUiText("VASSAL OF AI_003") == "종주국: 세력 003" &&
                     PrototypeSettlementHud.LocalizeUiText("Spearmen 12   Archers 8") == "창병 12   궁병 8",
                     "Dynamic faction identities and field-army counts retain Korean labels");
+                Check(PrototypeArmyController.GetBattlePlanForceCountSummary(43, 18) ==
+                        "우리 야전군 병력 43 vs 적 주둔군 18" &&
+                    PrototypeSettlementHud.LocalizeUiText(
+                        "Your field army has been defeated. Select a friendly settlement and recruit troops to reconstitute it.")
+                        .Contains("아군 정착지에서 병사를 모집하면 야전군이 재편성됩니다"),
+                    "First-five-minutes combat counts and defeated-army recovery guidance remain explicit");
                 Check(PrototypeSettlementHud.LocalizeUiText(
                     "The campaign simulation continues while this screen is open.") ==
                     "이 화면을 열어 두어도 캠페인 시간은 계속 흐릅니다.",
