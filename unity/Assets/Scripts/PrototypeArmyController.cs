@@ -1774,41 +1774,10 @@ private string GetRecruitmentAvailabilitySummary()
             GUILayout.EndHorizontal();
             if (worldBootstrap != null)
             {
-                CampaignLabel("RECRUITMENT  /  RESOURCES", campaignSectionStyle);
-                GUILayout.BeginHorizontal();
-                DrawRecruitmentButton("spearmen", "Spearmen");
-                DrawRecruitmentButton("archers", "Archers");
-                DrawRecruitmentButton("cavalry", "Cavalry");
-                GUILayout.EndHorizontal();
-                GUILayout.BeginHorizontal();
-                DrawRecruitmentButton("ram", "Battering Ram");
-                DrawRecruitmentButton("catapult", "Trebuchet");
-                GUILayout.EndHorizontal();
-                CampaignLabel(GetRecruitmentAvailabilitySummary(), campaignStatusStyle);
-
-                CampaignLabel("모집 비용  /   " + PrototypeSettlementHud.GetRecruitmentCostSummary("spearmen") + "  ·  " +
-                    PrototypeSettlementHud.GetRecruitmentCostSummary("archers"), campaignMutedStyle);
-                CampaignLabel(PrototypeSettlementHud.GetRecruitmentCostSummary("cavalry") + "  ·  " +
-                    PrototypeSettlementHud.GetRecruitmentCostSummary("ram") + "  ·  " +
-                    PrototypeSettlementHud.GetRecruitmentCostSummary("catapult"), campaignMutedStyle);
-                CampaignLabel("Recruitment consumes food and materials; food upkeep is charged each campaign hour.", campaignMutedStyle);
+                CampaignLabel("야전군 현황", campaignSectionStyle);
                 CampaignLabel(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
-                var claimCost = new Eldoria.PrototypeResourceBundle {
-                    wood = Eldoria.PrototypeCampaignCommandExecutor.FrontierClaimWoodCost,
-                    food = Eldoria.PrototypeCampaignCommandExecutor.FrontierClaimFoodCost,
-                    gold = Eldoria.PrototypeCampaignCommandExecutor.FrontierClaimGoldCost
-                };
-                string claimShortage;
-                bool canAffordClaim = CanAffordPlayerCampaignCost(claimCost, out claimShortage);
-                GUILayout.BeginHorizontal();
-                bool claimGuiEnabled = GUI.enabled;
-                GUI.enabled = claimGuiEnabled && canAffordClaim && worldBootstrap.IsCampaignRunning();
-                if (CampaignButton("변경 영토 점령 · " + PrototypeSettlementHud.GetFrontierClaimCostSummary(), campaignButtonStyle))
-                    status = worldBootstrap.TryPlayerClaimAdjacent() ? "Adjacent frontier claimed." : "인접한 점령 가능 영토와 자원이 필요합니다.";
-                GUI.enabled = claimGuiEnabled;
-                GUILayout.EndHorizontal();
-                if (!canAffordClaim)
-                    CampaignLabel("영토 확장 불가 · " + claimShortage, campaignStatusStyle);
+                CampaignLabel("병력 모집은 내정 화면에서 병영·기병대·공방을 건설한 뒤 해당 건물에서 진행합니다.",
+                    campaignMutedStyle);
             }
 
             CampaignLabel("LATEST ENCOUNTER", campaignSectionStyle);
