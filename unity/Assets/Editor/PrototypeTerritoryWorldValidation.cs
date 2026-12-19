@@ -1383,11 +1383,15 @@ namespace Eldoria.Editor
                     playerCapitalForEconomy.x, playerCapitalForEconomy.z);
             Check(playerCapitalForEconomy != null && capitalHourlyProduction != null &&
                 capitalHourlyProduction.food > 0 && capitalHourlyProduction.gold > 0 &&
-                capitalHourlyProduction.food >= playerCapitalForEconomy.farmLevel * 2 +
-                    playerCapitalForEconomy.pastureLevel &&
-                capitalHourlyProduction.wood >= playerCapitalForEconomy.lumberyardLevel * 2 &&
-                capitalHourlyProduction.stone >= playerCapitalForEconomy.quarryLevel &&
-                capitalHourlyProduction.iron >= playerCapitalForEconomy.mineLevel &&
+                capitalHourlyProduction.food >= 2 +
+                    playerCapitalForEconomy.farmLevel * System.Math.Max(0, balance.facilityFarmHourlyYield) +
+                    playerCapitalForEconomy.pastureLevel * System.Math.Max(0, balance.facilityPastureHourlyYield) &&
+                capitalHourlyProduction.wood >= playerCapitalForEconomy.lumberyardLevel *
+                    System.Math.Max(0, balance.facilityLumberyardHourlyYield) &&
+                capitalHourlyProduction.stone >= playerCapitalForEconomy.quarryLevel *
+                    System.Math.Max(0, balance.facilityQuarryHourlyYield) &&
+                capitalHourlyProduction.iron >= playerCapitalForEconomy.mineLevel *
+                    System.Math.Max(0, balance.facilityMineHourlyYield) &&
                 capitalHourlyProduction.gold >=
                     playerCapitalForEconomy.settlementPopulation /
                         System.Math.Max(1, balance.goldIncomePopulationPerUnit) +
