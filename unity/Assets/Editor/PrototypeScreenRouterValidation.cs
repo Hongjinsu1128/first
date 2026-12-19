@@ -144,6 +144,14 @@ namespace Eldoria.Editor
                         "Player-facing recruitment, frontier, and settlement costs match canonical campaign rules");
                     Eldoria.PrototypeCampaignBalanceSettings balance =
                         Eldoria.PrototypeCampaignBalanceSettings.Current;
+                    // Pin the production fixture explicitly so this assertion verifies the
+                    // per-level formula, independent of the live campaign balance asset.
+                    balance.facilityFarmHourlyYield = 2;
+                    balance.facilityLumberyardHourlyYield = 2;
+                    balance.facilityQuarryHourlyYield = 1;
+                    balance.facilityMineHourlyYield = 1;
+                    balance.facilityMarketHourlyYield = 2;
+                    balance.facilityPastureHourlyYield = 1;
                     balance.constructionWorkHours = 36;
                     balance.farmWood = 27;
                     Check(PrototypeSettlementHud.GetFacilityConstructionCostSummary(0) ==
