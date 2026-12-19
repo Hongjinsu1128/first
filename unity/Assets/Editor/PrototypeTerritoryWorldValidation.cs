@@ -504,6 +504,14 @@ namespace Eldoria.Editor
                 "Legacy settlement specialization values no longer affect any hourly production");
             if (productionProbe != null) productionProbe.settlementSpecialization = savedProductionSpecialization;
 
+            // Isolate the growth regression from unrelated balance tuning: one daily
+            // growth step must cross both the hamlet-to-town and population-gold
+            // thresholds so this assertion can verify both effects deterministically.
+            PrototypeCampaignBalanceSettings growthOriginalBalance = PrototypeCampaignBalanceSettings.Current;
+            PrototypeCampaignBalanceSettings growthBalance = PrototypeCampaignBalanceSettings.CreateDefaults();
+            growthBalance.hamletToTownPopulation = 1000;
+            growthBalance.goldIncomePopulationPerUnit = 1000;
+            PrototypeCampaignBalanceSettings.Current = growthBalance;
             string[] growthActors = { "PLAYER", "AI_001" };
             for (int growthActorIndex = 0; growthActorIndex < growthActors.Length; growthActorIndex++)
             {
@@ -560,6 +568,7 @@ namespace Eldoria.Editor
                     "Daily settlement growth raises " + growthActor +
                     " population, development and tier; population-based gold income and growth survive save/restore");
             }
+            PrototypeCampaignBalanceSettings.Current = growthOriginalBalance;
             PrototypeTerritoryTile overflowProbe = FindCapital(world, "AI_001");
             int savedSpearmen = overflowProbe.garrisonSpearmen, savedArchers = overflowProbe.garrisonArchers;
             int savedWalls = overflowProbe.wallLevel, savedWorks = overflowProbe.buildingLevel;
