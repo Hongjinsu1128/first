@@ -242,6 +242,17 @@ namespace Eldoria.WorldPrototype
             // Stage 3-4: distribute sovereign capitals, then neutral villages,
             // over the completed landform through the authoritative territory model.
             InitializeTerritoryWorld();
+            PrototypeResourceBundle canonicalVillageStock = PrototypeStartingKit.CreateResources();
+            territoryWorld.InitializeSettlementInventories("PLAYER", canonicalVillageStock);
+            if (aiNationSimulation != null)
+                for (int i = 0; i < aiNationSimulation.Nations.Count; i++)
+                {
+                    PrototypeAiNationState nation = aiNationSimulation.Nations[i];
+                    if (nation == null) continue;
+                    territoryWorld.InitializeSettlementInventories(nation.factionId,
+                        new PrototypeResourceBundle { wood=nation.wood, stone=nation.stone,
+                            iron=nation.iron, food=nation.food, gold=nation.gold });
+                }
             // Roads are intentionally disabled on the strategic map. Settlement links
             // are not gameplay infrastructure and previously rendered as unexplained lines.
             // Campaign settlements, including neutral villages, are rendered from territory data.
@@ -2196,7 +2207,7 @@ namespace Eldoria.WorldPrototype
             }
             var save = new PrototypeWorldSaveData
             {
-                saveVersion = 7,
+                saveVersion = 8,
                 fractionalProduction = (float[])fractionalProduction.Clone(),
                 fractionalFoodUpkeep = fractionalFoodUpkeep,
                 campaignChronicle = campaignChronicle.ToArray(),
@@ -2298,7 +2309,7 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
 
-            if (save == null || save.saveVersion > 7 ||
+            if (save == null || save.saveVersion > 8 ||
                 !HasValidLegacyPrototypeRegionData(save) ||
                 !ValidatePrototypeSaveBeforeRestore(save))
             {
@@ -2546,6 +2557,21 @@ namespace Eldoria.WorldPrototype
             ironStock = Mathf.Max(0, save.iron);
             foodStock = Mathf.Max(0, save.food);
             goldStock = Mathf.Max(0, save.gold);
+            if (save.saveVersion < 8)
+            {
+                territoryWorld.InitializeSettlementInventories("PLAYER",
+                    new PrototypeResourceBundle { wood=woodStock, stone=stoneStock,
+                        iron=ironStock, food=foodStock, gold=goldStock });
+                if (aiNationSimulation != null)
+                    for (int i = 0; i < aiNationSimulation.Nations.Count; i++)
+                    {
+                        PrototypeAiNationState nation = aiNationSimulation.Nations[i];
+                        if (nation == null) continue;
+                        territoryWorld.InitializeSettlementInventories(nation.factionId,
+                            new PrototypeResourceBundle { wood=nation.wood, stone=nation.stone,
+                                iron=nation.iron, food=nation.food, gold=nation.gold });
+                    }
+            }
             RefreshRegionBorders();
             PrototypeArmyController army = FindFirstObjectByType<PrototypeArmyController>();
             if (army != null) army.ReadSaveData(save);
