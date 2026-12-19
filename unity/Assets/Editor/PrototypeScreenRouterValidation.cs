@@ -44,6 +44,15 @@ namespace Eldoria.Editor
                 Check(PrototypeSettlementHud.LocalizeUiText("REALM STATUS") == "왕국 현황" &&
                     PrototypeSettlementHud.LocalizeUiText("TREASURY & PRODUCTION") == "국고 및 생산",
                     "Player campaign section headings are presented in Korean");
+                Check(PrototypeArmyController.GetPlayerNextActionGuidance(true, true, false, true)
+                        .Contains("야전군이 전멸") &&
+                    PrototypeArmyController.GetPlayerNextActionGuidance(true, false, true, true)
+                        .Contains("전쟁이 진행 중") &&
+                    PrototypeArmyController.GetPlayerNextActionGuidance(true, false, false, true)
+                        .Contains("외교 탭") &&
+                    PrototypeArmyController.GetPlayerNextActionGuidance(false, false, false, false)
+                        .Contains("캠페인이 종료"),
+                    "Overview onboarding recommends the next player action from live campaign state");
                 Check(PrototypeSettlementHud.LocalizeUiText("VASSAL OF AI_003") == "종주국: 세력 003" &&
                     PrototypeSettlementHud.LocalizeUiText("Spearmen 12   Archers 8") == "창병 12   궁병 8",
                     "Dynamic faction identities and field-army counts retain Korean labels");
