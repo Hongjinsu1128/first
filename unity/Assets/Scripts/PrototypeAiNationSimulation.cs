@@ -534,7 +534,8 @@ namespace Eldoria
             if (string.IsNullOrEmpty(resource) || perLot <= 0) return;
             int goldPerLot = Math.Max(1, balance.marketGoldPerLot);
             int lotsNeeded = (deficit + perLot - 1) / perLot;
-            int lotsAffordable = nation.gold / goldPerLot;
+            int spendableGold = Math.Max(0, nation.gold - Math.Max(0, balance.aiGoldEconomicReserve));
+            int lotsAffordable = spendableGold / goldPerLot;
             int lots = Math.Min(5, Math.Min(lotsNeeded, lotsAffordable));
             if (lots <= 0) return;
             var treasury = new PrototypeResourceBundle {
