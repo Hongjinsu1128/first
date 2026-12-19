@@ -1766,6 +1766,24 @@ namespace Eldoria
                 developmentBonus + militaryWorksBonus);
         }
 
+        public PrototypeForce GetFactionGarrisonForceSnapshot(string factionId)
+        {
+            var force = new PrototypeForce();
+            if (string.IsNullOrEmpty(factionId) || tiles == null) return force;
+            long spearmen = 0;
+            long archers = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId) continue;
+                spearmen += Math.Max(0, tile.garrisonSpearmen);
+                archers += Math.Max(0, tile.garrisonArchers);
+            }
+            force.spearman = ClampLongToInt(spearmen);
+            force.archer = ClampLongToInt(archers);
+            return force;
+        }
+
         public int GetFactionGarrisonMilitaryStrength(string factionId)
         {
             if (string.IsNullOrEmpty(factionId) || tiles == null) return 0;
