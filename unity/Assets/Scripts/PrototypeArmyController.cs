@@ -1578,7 +1578,7 @@ namespace Eldoria.WorldPrototype
                 GUILayout.BeginHorizontal();
                 string selectedOwner = worldBootstrap.GetSelectedTerritoryFactionId();
                 bool validMarchTarget = worldBootstrap.IsCampaignRunning() &&
-                    !armyDefeated && worldBootstrap.IsPlayerRealmFaction(selectedOwner);
+                    !IsDefeated && worldBootstrap.IsPlayerRealmFaction(selectedOwner);
                 bool previousMoveEnabled = GUI.enabled;
                 GUI.enabled = previousMoveEnabled && validMarchTarget;
                 if (CampaignButton("선택한 아군 영토로 행군", campaignButtonStyle))
