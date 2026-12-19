@@ -516,7 +516,7 @@ namespace Eldoria
             }
         }
 
-        private const int PostWarRecoveryWindow = 24;
+        private static int PostWarRecoveryWindow => Math.Max(0, PrototypeCampaignBalanceSettings.Current.postWarRecoveryWindow);
 
         private static bool HasRecentWarConclusion(string factionId,
             PrototypeDiplomacySystem diplomacySystem, int currentTurn)
