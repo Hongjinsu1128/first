@@ -326,7 +326,7 @@ namespace Eldoria
                 int hash = 23;
                 if (factionId != null)
                     for (int i = 0; i < factionId.Length; i++) hash = hash * 31 + factionId[i];
-                return PrototypeCampaignBalanceSettings.Current.aiExpansionCooldownBaseHours + ((hash & 0x7fffffff) % Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiExpansionCooldownVariationHours));
+                return Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiExpansionCooldownBaseHours) + ((hash & 0x7fffffff) % Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiExpansionCooldownVariationHours));
             }
         }
 
@@ -606,10 +606,10 @@ namespace Eldoria
         private static long GetFieldArmyHourlyFoodUpkeep(PrototypeAiNationState nation)
         {
             if (nation == null) return 0L;
-            return (long)(Math.Max(0, nation.spearmen) + (long)Math.Max(0, nation.archers)) * PrototypeCampaignBalanceSettings.Current.aiInfantryFoodUpkeep +
-                (long)Math.Max(0, nation.cavalry) * PrototypeCampaignBalanceSettings.Current.aiCavalryFoodUpkeep +
-                (long)Math.Max(0, nation.rams) * PrototypeCampaignBalanceSettings.Current.aiRamFoodUpkeep +
-                (long)Math.Max(0, nation.catapults) * PrototypeCampaignBalanceSettings.Current.aiCatapultFoodUpkeep;
+            return (long)(Math.Max(0, nation.spearmen) + (long)Math.Max(0, nation.archers)) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiInfantryFoodUpkeep) +
+                (long)Math.Max(0, nation.cavalry) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCavalryFoodUpkeep) +
+                (long)Math.Max(0, nation.rams) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiRamFoodUpkeep) +
+                (long)Math.Max(0, nation.catapults) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCatapultFoodUpkeep);
         }
 
         private static int GetUnitHourlyFoodUpkeep(string unitType)
@@ -618,12 +618,12 @@ namespace Eldoria
             {
                 case "cavalry":
                 case "ram":
-                    return unitType == "cavalry" ? PrototypeCampaignBalanceSettings.Current.aiCavalryFoodUpkeep : PrototypeCampaignBalanceSettings.Current.aiRamFoodUpkeep;
+                    return unitType == "cavalry" ? Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCavalryFoodUpkeep) : Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiRamFoodUpkeep);
                 case "catapult":
                     return PrototypeCampaignBalanceSettings.Current.aiCatapultFoodUpkeep;
                 case "spearmen":
                 case "archers":
-                    return PrototypeCampaignBalanceSettings.Current.aiInfantryFoodUpkeep;
+                    return Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiInfantryFoodUpkeep);
                 default:
                     return 0;
             }
@@ -1372,8 +1372,8 @@ namespace Eldoria
             {
                 PrototypeFaction player = hierarchy == null ? null : hierarchy.Find("PLAYER");
                 if (player == null || player.isEliminated) return false;
-                player.prestige = player.prestige > int.MaxValue - 20
-                    ? int.MaxValue : Math.Max(0, player.prestige) + 20;
+                player.prestige = player.prestige > int.MaxValue - PrototypeCampaignBalanceSettings.Current.aiMarketCompletionPrestigeReward
+                    ? int.MaxValue : Math.Max(0, player.prestige) + PrototypeCampaignBalanceSettings.Current.aiMarketCompletionPrestigeReward;
                 if (hierarchy != null) hierarchy.RefreshRank("PLAYER");
                 return true;
             }
