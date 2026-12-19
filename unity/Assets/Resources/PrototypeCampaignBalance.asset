@@ -29,6 +29,8 @@ MonoBehaviour:
   vassalPowerScorePerRatio: 25
   vassalPowerScoreCap: 75
   vassalWarPressureCap: 50
+  kingVassalAcceptanceRankBonus: 45
+  grandLordVassalAcceptanceRankBonus: 15
   vassalAdjacentBonus: 15
   vassalSharedEnemyBonus: 15
   vassalExistingOverlordHigherPrestigePenalty: 20
