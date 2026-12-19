@@ -15,7 +15,7 @@ namespace Eldoria
     [Serializable]
     public sealed class PrototypeSettlementConstructionOrder
     {
-        // 0 farm, 1 lumberyard, 2 quarry, 3 mine, 4 market, 5 pasture.
+        // 0–5 economy, 6 barracks, 7 cavalry stable, 8 workshop, 9 smithy, 10 lord castle.
         public int facilityType;
         public int targetLevel;
         // Work is measured in campaign hours; the campaign clock consumes it.
