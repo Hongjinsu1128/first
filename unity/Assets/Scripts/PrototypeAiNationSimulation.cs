@@ -686,9 +686,17 @@ namespace Eldoria
             // troops recruited into the separate mobile field-army ledger are real
             // additional units and must retain their own upkeep alongside garrisons.
             long upkeep = GetFieldArmyHourlyFoodUpkeep(n);
-            // Settlement garrisons consume food directly from their own granaries
-            // in PrototypeTerritoryWorld.AdvanceSettlementEconomyHour.
-            n.food = (int)Math.Max(0L, (long)Math.Max(0, n.food) - upkeep);
+            // Village garrisons consume from their own granaries; the mobile field
+            // army is supplied from the sovereign capital, just like the player.
+            if (territoryWorld != null)
+            {
+                PrototypeTerritoryTile capital = territoryWorld.GetFactionCapitalSettlement(n.factionId);
+                if (capital != null)
+                    capital.resourceFood = (int)Math.Max(0L,
+                        (long)capital.resourceFood - upkeep);
+                n.food = territoryWorld.GetFactionLocalResourceTotal(n.factionId).food;
+            }
+            else n.food = (int)Math.Max(0L, (long)Math.Max(0, n.food) - upkeep);
             if (n.food == 0) n.foodShortageHours = AddCampaignTurns(n.foodShortageHours, 1);
             else n.foodShortageHours = 0;
         }
