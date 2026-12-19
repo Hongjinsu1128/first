@@ -145,7 +145,7 @@ namespace Eldoria.Editor
             bool aiStrengthUsesBalance = weightedAiProbe.MilitaryStrength == 14;
             PrototypeCampaignBalanceSettings.Current = originalAiTuning;
             Check(aiStrengthUsesBalance,
-                "AI field-army strength uses configurable unit valuation weights");
+                "Legacy AI field-army valuation remains deterministic during the migration window");
             Check(ai.Nations.Count == hierarchy.Factions.Count - 1, "Every non-player sovereign receives an administration state");
             Check(ai.Nations[0].factionId == "AI_001", "AI states preserve canonical faction identity");
             Check(hierarchy.Find("PLAYER") != null && hierarchy.Find("PLAYER").isPlayer,
@@ -305,7 +305,7 @@ namespace Eldoria.Editor
                 reserveFrontierNation.food == reserveFoodAfterTick &&
                 reserveFrontierNation.nextExpansionTurn == reserveFrontierCooldownBefore &&
                 reserveFrontierNation.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings,
-                "AI delays frontier spending when it would consume the next hourly field-army food reserve");
+                "Legacy AI field-army upkeep reserve remains covered until military ownership migration");
 
             var commandTerritory = new PrototypeTerritoryWorld();
             Check(commandTerritory.Generate(60, 60, 271828, factionIds, land, terrain),
@@ -799,7 +799,7 @@ namespace Eldoria.Editor
             Check(foodSecurityNation.spearmen == foodCrisisSpearmenBefore &&
                 foodSecurityNation.archers == foodCrisisArchersBefore &&
                 foodSecurityNation.cavalry == foodCrisisCavalryBefore,
-                "AI food-security priority preserves field-army strength instead of spending crisis reserves on recruitment");
+                "Legacy AI food-security policy preserves its field-army ledger during migration");
             PrototypeCampaignBalanceSettings.Current = foodSecurityOriginalBalance;
 
             var settlementBuilder = new PrototypeTerritoryWorld();
@@ -1045,7 +1045,7 @@ namespace Eldoria.Editor
             reserveAi.AdvanceHour();
             Check(reserveNation.food > 0 && reserveNation.archers == 0 &&
                 reserveNation.spearmen == 80,
-                "AI delays recruitment when paying for a new company would consume its next hourly field-army food upkeep reserve");
+                "Legacy AI recruitment reserve protects the old field-army ledger during migration");
 
             var wartimeRecoveryAi = new PrototypeAiNationSimulation();
             wartimeRecoveryAi.Initialize(hierarchy);
@@ -1069,7 +1069,7 @@ namespace Eldoria.Editor
             Check(wartimeRecoveryNation.MilitaryStrength > 0 &&
                 wartimeRecoveryNation.currentGoal == PrototypeAiStrategicGoal.StrengthenArmy &&
                 wartimeRecoveryNation.lastDecision.Contains("Recruited a spear company"),
-                "An AI sovereign with a defeated zero-strength field army rebuilds it through shared recruitment during war when food reserves permit");
+                "LEGACY COMPATIBILITY: AI can rebuild the old zero-strength field army through shared recruitment");
 
             var postWarRecoveryAi = new PrototypeAiNationSimulation();
             postWarRecoveryAi.Initialize(hierarchy);
@@ -1113,7 +1113,7 @@ namespace Eldoria.Editor
                 postWarRecoveryWars, 0, postWarRecoveryDiplomacy);
             Check(postWarFoodNation.food < balance.aiFoodEmergencyThreshold &&
                 postWarFoodNation.currentGoal == PrototypeAiStrategicGoal.SecureFood,
-                "A post-war AI with food below the sustainable reserve prioritizes food security before rebuilding its field army");
+                "LEGACY COMPATIBILITY: post-war AI food security precedes rebuilding the old field army");
 
             var postWarEconomyAi = new PrototypeAiNationSimulation();
             postWarEconomyAi.Initialize(hierarchy);
@@ -1132,7 +1132,7 @@ namespace Eldoria.Editor
             postWarEconomyAi.AdvanceHour(null, hierarchy, postWarRecoveryProbeTurn, 161803,
                 postWarRecoveryWars, 0, postWarRecoveryDiplomacy);
             Check(postWarEconomyNation.currentGoal == PrototypeAiStrategicGoal.EstablishEconomy,
-                "A post-war AI with a sustainable field army prioritizes rebuilding depleted economic reserves before ordinary expansion");
+                "LEGACY COMPATIBILITY: post-war AI restores economic reserves before rebuilding the old field army");
 
             var expiredPostWarAi = new PrototypeAiNationSimulation();
             expiredPostWarAi.Initialize(hierarchy);
