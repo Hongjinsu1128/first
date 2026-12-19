@@ -755,6 +755,11 @@ namespace Eldoria.Editor
             foodSecurityAi.Initialize(foodSecurityHierarchy);
             PrototypeAiNationState foodSecurityNation = foodSecurityAi.Nations[0];
             foodSecurityNation.food = 0;
+            // Village stores are authoritative once a territory is attached. Seed
+            // the crisis in the capital granary as well as the compatibility ledger.
+            PrototypeTerritoryTile foodSecurityCapital =
+                foodSecurityTerritory.GetFactionCapitalSettlement(foodSecurityNation.factionId);
+            if (foodSecurityCapital != null) foodSecurityCapital.resourceFood = 0;
             // Keep upkeep above regional output so the scenario remains a genuine crisis
             // regardless of terrain-specific starting food production.
             foodSecurityNation.spearmen = 200;
