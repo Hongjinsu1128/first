@@ -269,7 +269,8 @@ namespace Eldoria
                 for (int index = 0; index < tiles.Count; index++)
                 {
                     PrototypeTerritoryTile candidate = tiles[index];
-                    if (!candidate.isLand || !string.IsNullOrEmpty(candidate.ownerFactionId)) continue;
+                    if (!candidate.isLand || candidate.terrainClass == 3 ||
+                        !string.IsNullOrEmpty(candidate.ownerFactionId)) continue;
                     // A capital must have three free orthogonal land neighbors for its
                     // connected four-tile starting realm. Keep capitals from consuming
                     // one another's reserved core space.
@@ -324,13 +325,17 @@ namespace Eldoria
                 // capitals can only use land that remains free after this reservation.
                 var coreNeighbors = new List<PrototypeTerritoryTile>(4);
                 PrototypeTerritoryTile neighbor = GetTile(capital.x - 1, capital.z);
-                if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
+                if (neighbor != null && neighbor.isLand && neighbor.terrainClass != 3 &&
+                    string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
                 neighbor = GetTile(capital.x + 1, capital.z);
-                if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
+                if (neighbor != null && neighbor.isLand && neighbor.terrainClass != 3 &&
+                    string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
                 neighbor = GetTile(capital.x, capital.z - 1);
-                if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
+                if (neighbor != null && neighbor.isLand && neighbor.terrainClass != 3 &&
+                    string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
                 neighbor = GetTile(capital.x, capital.z + 1);
-                if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
+                if (neighbor != null && neighbor.isLand && neighbor.terrainClass != 3 &&
+                    string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
                 for (int coreIndex = 0; coreIndex < 3; coreIndex++)
                 {
                     int bestNeighbor = -1;
@@ -405,7 +410,7 @@ namespace Eldoria
                 for (int i = 0; i < tiles.Count; i++)
                 {
                     PrototypeTerritoryTile candidate = tiles[i];
-                    if (candidate == null || !candidate.isLand ||
+                    if (candidate == null || !candidate.isLand || candidate.terrainClass == 3 ||
                         !string.IsNullOrEmpty(candidate.ownerFactionId) ||
                         !string.IsNullOrEmpty(candidate.settlementId) ||
                         !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
@@ -464,13 +469,17 @@ namespace Eldoria
             if (tile == null) return 0;
             int count = 0;
             PrototypeTerritoryTile neighbor = GetTile(tile.x - 1, tile.z);
-            if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
+            if (neighbor != null && neighbor.isLand && neighbor.terrainClass != 3 &&
+                string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
             neighbor = GetTile(tile.x + 1, tile.z);
-            if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
+            if (neighbor != null && neighbor.isLand && neighbor.terrainClass != 3 &&
+                string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
             neighbor = GetTile(tile.x, tile.z - 1);
-            if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
+            if (neighbor != null && neighbor.isLand && neighbor.terrainClass != 3 &&
+                string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
             neighbor = GetTile(tile.x, tile.z + 1);
-            if (neighbor != null && neighbor.isLand && string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
+            if (neighbor != null && neighbor.isLand && neighbor.terrainClass != 3 &&
+                string.IsNullOrEmpty(neighbor.ownerFactionId)) count++;
             return count;
         }
 
@@ -686,7 +695,7 @@ namespace Eldoria
                 }
                 if (best < 0) return false;
                 PrototypeTerritoryTile site = tiles[best];
-                site.settlementId = "NEUTRAL_VILLAGE_" + relic.ToString("D3");
+                site.settlementId = "HEIRLOOM_VILLAGE_" + relic.ToString("D3");
                 site.settlementTier = PrototypeCampaignBalanceSettings.Current.neutralSettlementTier;
                 site.settlementPopulation = PrototypeCampaignBalanceSettings.Current.neutralSettlementPopulation;
                 site.settlementProsperity = PrototypeCampaignBalanceSettings.Current.neutralVillageProsperity;
