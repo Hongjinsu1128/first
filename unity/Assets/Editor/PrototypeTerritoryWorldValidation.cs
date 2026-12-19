@@ -68,7 +68,7 @@ namespace Eldoria.Editor
             Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
 
             int neutralCount = world.CountNeutralSettlements();
-            bool neutralSitesDeterministic = neutralCount == ids.Count &&
+            bool neutralSitesDeterministic = neutralCount == ids.Count + 20 &&
                 duplicate.CountNeutralSettlements() == neutralCount;
             int neutralMinX = width, neutralMinZ = height, neutralMaxX = -1, neutralMaxZ = -1;
             PrototypeTerritoryTile neutralProbe = null;
