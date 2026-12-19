@@ -3300,7 +3300,7 @@ namespace Eldoria.WorldPrototype
         {
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
             if (tile == null) return "마을을 선택하면 식량 흐름이 표시됩니다.";
-            PrototypeResourceBundle production = territoryWorld.GetSettlementFacilityHourlyProduction(
+            PrototypeResourceBundle production = territoryWorld.GetSettlementHourlyProduction(
                 "PLAYER", tile.x, tile.z);
             int consumption = territoryWorld.GetSettlementGarrisonUpkeep(tile);
             int net = production.food - consumption;
@@ -3317,7 +3317,7 @@ namespace Eldoria.WorldPrototype
         {
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
             if (tile == null) return "정착지를 선택하세요. 왕국 금화 " + goldStock;
-            PrototypeResourceBundle production = territoryWorld.GetSettlementFacilityHourlyProduction(
+            PrototypeResourceBundle production = territoryWorld.GetSettlementHourlyProduction(
                 "PLAYER", tile.x, tile.z);
             return tile.settlementId + "  |  목재 " + tile.resourceWood + " · 석재 " + tile.resourceStone +
                 " · 철 " + tile.resourceIron + " · 식량 " + tile.resourceFood +
