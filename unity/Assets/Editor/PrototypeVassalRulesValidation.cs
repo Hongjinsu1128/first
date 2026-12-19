@@ -54,8 +54,10 @@ namespace Eldoria.Editor
                 powerRatio = 2f, warPressure = 5f, isAdjacent = true, sharesEnemy = true
             };
             Check(PrototypeVassalRules.CalculateAcceptanceScore(PrototypeRulerRank.GrandLord, candidate) ==
-                balance.vassalPowerScoreCap + balance.grandLordVassalAcceptanceRankBonus +
-                candidate.warPressure + balance.vassalAdjacentBonus + balance.vassalSharedEnemyBonus,
+                Mathf.Min(balance.vassalPowerScoreCap,
+                    candidate.powerRatio * balance.vassalPowerScorePerRatio) +
+                balance.grandLordVassalAcceptanceRankBonus + candidate.warPressure +
+                balance.vassalAdjacentBonus + balance.vassalSharedEnemyBonus,
                 "Acceptance score exact 100"); checks++;
 
             var production = new PrototypeResourceBundle { wood = 100, stone = 50, iron = 20, food = 200, gold = 40 };
