@@ -59,6 +59,13 @@ namespace Eldoria.WorldPrototype
         private string lastBattleSummary = "No battles yet.";
         public bool IsDefeated => playerForce == null || playerForce.Total <= 0;
 
+        public static string GetBattlePlanForceCountSummary(int fieldArmyTotal,
+            int targetGarrisonTotal)
+        {
+            return "우리 야전군 병력 " + Mathf.Max(0, fieldArmyTotal) +
+                " vs 적 주둔군 " + Mathf.Max(0, targetGarrisonTotal);
+        }
+
         public static string GetBattleRiskGuidance(string command,
             PrototypeCombatResult forecast)
         {
@@ -866,7 +873,9 @@ namespace Eldoria.WorldPrototype
                 ? "CAPTURE CONDITIONS MET"
                 : combatOrder == "assault" ? "CAPTURE NOT CONFIRMED" : "NO CAPTURE ATTEMPT";
             return "BATTLE PLAN vs " + targetFaction + " [" + (tileX + 1) + "," +
-                (tileZ + 1) + "] | OUR POWER " + friendlyStrength +
+                (tileZ + 1) + "] | " +
+                GetBattlePlanForceCountSummary(playerForce.Total, garrisonStrength) +
+                " | OUR POWER " + friendlyStrength +
                 " vs LOCAL DEFENSE " + enemyStrength + " (FIELD " + enemyFieldStrength +
                 " / GARRISON " + garrisonStrength + ") | TERRAIN " + terrain.ToUpperInvariant() +
                 " | WALL " + Mathf.Max(0, tile.wallLevel) + " / WORKS " +
