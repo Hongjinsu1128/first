@@ -654,7 +654,7 @@ namespace Eldoria.WorldPrototype
             { "Quarry", "채석장" },
             { "Mine", "광산" },
             { "Market", "시장" },
-            { "Orders enter the same settlement construction queue used by AI factions. Production begins after completion.", "건설 명령은 AI 세력과 동일한 정착지 대기열에 등록됩니다. 생산은 완공 후 시작됩니다." },
+            { "Orders enter the same settlement construction queue used by AI factions. Production begins after completion.", "건설 명령은 AI 세력과 동일한 정착지 대기열에 등록됩니다. 건물 효과는 완공 후 적용됩니다." },
             { "CAMPAIGN SAVE", "캠페인 저장" },
             { "Save World", "세계 저장" },
             { "Load World", "세계 불러오기" },
