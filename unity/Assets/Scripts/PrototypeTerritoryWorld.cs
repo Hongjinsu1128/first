@@ -502,8 +502,8 @@ namespace Eldoria
 
         private bool SeedInitialRealms()
         {
-            // Every sovereign begins with a capital, a second settlement, and a connected
-            // four-tile core rather than a single isolated capital marker.
+            // Every sovereign begins with one capital and a connected four-tile core.
+            // Additional settlements must be founded or claimed during the campaign.
             for (int factionIndex = 0; factionIndex < factionIds.Count; factionIndex++)
             {
                 string factionId = factionIds[factionIndex];
