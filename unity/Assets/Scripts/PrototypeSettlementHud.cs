@@ -324,7 +324,7 @@ namespace Eldoria.WorldPrototype
             { "LAND = owned map tiles  /  SITES = placed settlements  /  CAP = capital sites", "영토 = 보유 타일  /  정착지 = 건설된 정착지  /  수도 = 수도 거점" },
             { "TREASURY & PRODUCTION", "국고 및 생산" },
             { "SELECTED SETTLEMENT", "선택한 정착지" },
-            { "Select one of your settlement tiles on the map, then queue a facility. The first player facility upgrade takes 30 seconds; later upgrades require 24 campaign work hours.", "지도에서 우리 정착지를 선택한 뒤 시설 개선을 예약하세요. 첫 시설 개선은 30초, 이후 개선은 24 캠페인 시간이 필요합니다." },
+            { "Select one of your settlement tiles on the map, then queue a facility. Each facility level uses its configured campaign work hours.", "지도에서 우리 정착지를 선택한 뒤 시설 개선을 예약하세요. 시설 레벨별 설정된 캠페인 시간이 적용됩니다." },
             { "SETTLEMENT WORKS", "정착지 건설" },
             { "Found a permanent settlement on an unbuilt tile in your connected realm. Cost: W60 / S30 / G40.", "연결된 우리 영토의 미개발 타일에 정착지를 세웁니다. 비용: 목재 60 / 석재 30 / 금화 40." },
             { "Found Settlement", "정착지 건설" },
@@ -643,7 +643,7 @@ namespace Eldoria.WorldPrototype
             { "LAND = owned map tiles  /  SITES = placed settlements  /  CAP = capital sites", "영토 = 보유 지도 타일  /  정착지 = 건설된 정착지  /  수도 = 수도 정착지" },
             { "TREASURY & PRODUCTION", "국고 및 생산" },
             { "SELECTED SETTLEMENT", "선택한 정착지" },
-            { "Select one of your settlement tiles on the map, then queue a facility. All facilities cost resources and require 24 campaign work hours.", "지도에서 우리 정착지를 선택한 뒤 시설 건설을 예약하세요. 첫 시설 개선은 30초, 이후 개선은 캠페인 시간 24시간이 지나면 완공됩니다." },
+            { "Select one of your settlement tiles on the map, then queue a facility. All facilities cost resources and use their configured campaign work hours.", "지도에서 우리 정착지를 선택한 뒤 시설 건설을 예약하세요. 시설 레벨별 설정된 캠페인 시간이 지나면 완공됩니다." },
             { "SETTLEMENT WORKS", "정착지 건설" },
             { "Found a permanent settlement on an unbuilt tile in your connected realm. Cost: W60 / S30 / G40.", "연결된 왕국의 미건설 영토에 정착지를 세웁니다. 비용: 목재 60 / 석재 30 / 금화 40." },
             { "Found Settlement", "정착지 건설" },
@@ -1059,7 +1059,7 @@ namespace Eldoria.WorldPrototype
                         FacilityNames[i] + "  레벨 " + level + " · " +
                         world.GetSelectedFacilityProductionSummary(i) + "\n목" + (hasTerms ? cost.wood : 0) +
                         " 석" + (hasTerms ? cost.stone : 0) + " 철" + (hasTerms ? cost.iron : 0) +
-                        " 금" + (hasTerms ? cost.gold : 0) + "  ·  첫 개선 30초 / 이후 " + (hasTerms ? workHours : 0) + "시간";
+                        " 금" + (hasTerms ? cost.gold : 0) + "  ·  작업 " + (hasTerms ? PrototypeCampaignFacilityRules.GetConstructionWorkHours(level >= 0 ? level + 1 : 1) : 0) + "시간";
                     int column = i % 3;
                     int row = i / 3;
                     bool selected = selectedFacilityIndex == i;
@@ -1095,10 +1095,12 @@ namespace Eldoria.WorldPrototype
                 }
                 GUI.enabled = true;
 
-                int displayedConstructionHours = PrototypeCampaignFacilityRules.ConstructionWorkHours;
+                int displayedConstructionHours = selectedLevel >= 0
+                    ? PrototypeCampaignFacilityRules.GetConstructionWorkHours(selectedLevel + 1)
+                    : PrototypeCampaignFacilityRules.GetConstructionWorkHours(1);
                 string stateHint = !playerSettlement ? "우리 소유 정착지를 선택하세요." :
                     world.GetSelectedFacilityLevel(0) < 0 ? "이 지역에는 정착지가 없습니다." :
-                    "첫 시설 개선은 30초, 이후 개선은 " + displayedConstructionHours +
+                    "다음 시설 개선은 " + displayedConstructionHours +
                     " 캠페인 시간이 걸립니다. 생산은 완공 후 시작됩니다.";
                 float defenseTop = buttonTop + 128f;
                 int wallLevel = world.GetSelectedWallLevel();
