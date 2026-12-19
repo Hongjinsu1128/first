@@ -99,7 +99,7 @@ namespace Eldoria.Editor
                 PrototypeTerritoryTile duplicateTile = duplicate.GetTile(tile.x, tile.z);
                 if (duplicateTile == null || duplicateTile.settlementId != tile.settlementId ||
                     !string.IsNullOrEmpty(tile.ownerFactionId) || tile.settlementTier != 1 ||
-                    tile.terrainClass == 3)
+                    tile.terrainClass == 3 || tile.settlementSpecialization != -1)
                     neutralSitesDeterministic = false;
                 neutralMinX = Math.Min(neutralMinX, tile.x);
                 neutralMinZ = Math.Min(neutralMinZ, tile.z);
@@ -202,6 +202,7 @@ namespace Eldoria.Editor
             bool foundingPreviewMatches = foundingPreview != null &&
                 foundingPreviewWorld.TryEstablishSettlement("PLAYER", foundingPreviewWorld.turn,
                     out foundedPreview) && ReferenceEquals(foundingPreview, foundedPreview) &&
+                predictedSpecialization == -1 &&
                 foundedPreview.settlementTier == balance.startingSettlementTier &&
                 foundedPreview.settlementPopulation == balance.startingSettlementPopulation &&
                 foundedPreview.settlementSpecialization == -1 && foundedPreview.farmLevel == 1 &&
