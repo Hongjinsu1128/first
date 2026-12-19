@@ -324,18 +324,32 @@ namespace Eldoria.Editor
             PrototypeTerritoryTile replacementCapitalProbe = null;
             if (defeatedCapitalProbe != null)
             {
+                // Mirror the production succession selector: settlements are preferred,
+                // then the nearest eligible holding wins. The old fixture simply chose
+                // the first tile in storage order, which was not necessarily promoted.
+                int bestReplacementScore = int.MinValue;
                 for (int i = 0; i < captureProbe.tiles.Count; i++)
                 {
                     PrototypeTerritoryTile candidate = captureProbe.tiles[i];
                     if (candidate == null || candidate.ownerFactionId != "AI_001" ||
                         candidate == defeatedCapitalProbe) continue;
-                    replacementCapitalProbe = candidate;
+                    int settlementBonus = string.IsNullOrEmpty(candidate.settlementId) ? 0 : 10000;
+                    int distancePenalty = PrototypeMathf.Abs(candidate.x - defeatedCapitalProbe.x) +
+                        PrototypeMathf.Abs(candidate.z - defeatedCapitalProbe.z);
+                    int score = settlementBonus - distancePenalty;
+                    if (score > bestReplacementScore)
+                    {
+                        bestReplacementScore = score;
+                        replacementCapitalProbe = candidate;
+                    }
+                }
+                if (replacementCapitalProbe != null)
+                {
                     replacementCapitalProbe.settlementId = "TEST_SUCCESSOR_AI_001";
                     replacementCapitalProbe.settlementTier = 2;
                     replacementCapitalProbe.settlementPopulation = 2500;
                     replacementCapitalProbe.settlementProsperity = 65;
                     replacementCapitalProbe.settlementDevelopmentLevel = 2;
-                    break;
                 }
             }
             bool captureProbeEliminated = false;
@@ -528,8 +542,15 @@ namespace Eldoria.Editor
                 claimCommandWorldB.Restore(world.width, world.height, world.seed, world.turn,
                     new List<string>(world.factionIds), world.CreateSaveCopy(),
                     world.CreateEliminatedFactionSaveCopy());
-            var claimTreasuryA = new PrototypeResourceBundle { wood=10, food=5, gold=5 };
-            var claimTreasuryB = new PrototypeResourceBundle { wood=10, food=5, gold=5 };
+            int claimWoodCost = PrototypeCampaignCommandExecutor.FrontierClaimWoodCost;
+            int claimFoodCost = PrototypeCampaignCommandExecutor.FrontierClaimFoodCost;
+            int claimGoldCost = PrototypeCampaignCommandExecutor.FrontierClaimGoldCost;
+            var claimTreasuryA = new PrototypeResourceBundle {
+                wood=claimWoodCost, food=claimFoodCost, gold=claimGoldCost
+            };
+            var claimTreasuryB = new PrototypeResourceBundle {
+                wood=claimWoodCost, food=claimFoodCost, gold=claimGoldCost
+            };
             var claimCommand = new PrototypeCampaignCommand {
                 actorFactionId="PLAYER", type=PrototypeCampaignCommandType.ClaimAdjacent
             };
@@ -554,7 +575,9 @@ namespace Eldoria.Editor
                 world.turn, new List<string>(world.factionIds), world.CreateSaveCopy(),
                 world.CreateEliminatedFactionSaveCopy());
             int preferredClaimRegion = regionalClaimWorld.GetFactionBestEconomicFrontierRegion("PLAYER");
-            var regionalClaimTreasury = new PrototypeResourceBundle { wood=10, food=5, gold=5 };
+            var regionalClaimTreasury = new PrototypeResourceBundle {
+                wood=claimWoodCost, food=claimFoodCost, gold=claimGoldCost
+            };
             var regionalClaimCommand = new PrototypeCampaignCommand {
                 actorFactionId="PLAYER", type=PrototypeCampaignCommandType.ClaimAdjacent,
                 usePreferredFrontierRegion=true, preferredFrontierRegionIndex=preferredClaimRegion
@@ -570,7 +593,12 @@ namespace Eldoria.Editor
                 regionalClaimTreasury.gold == 0,
                 "Shared campaign claim command honors an AI-selected economic frontier region while charging canonical costs");
 
-            var insufficientClaimTreasury = new PrototypeResourceBundle { wood=9, food=5, gold=5 };
+            // Keep every resource exactly affordable except wood, which is one unit short
+            // of the currently configured canonical claim cost.
+            var insufficientClaimTreasury = new PrototypeResourceBundle {
+                wood=System.Math.Max(0, claimWoodCost - 1),
+                food=claimFoodCost, gold=claimGoldCost
+            };
             int ownershipBeforeRejectedCommand = claimCommandWorldA.CountOwnedTiles("PLAYER");
             bool rejectedInsufficientClaim = !PrototypeCampaignCommandExecutor.TryExecute(
                 claimCommand, insufficientClaimTreasury, null, claimCommandWorldA, world.turn + 2,
@@ -1310,12 +1338,18 @@ namespace Eldoria.Editor
                 factionSettlementProduction.stone == regionSettlementStone &&
                 factionSettlementProduction.iron == regionSettlementIron &&
                 factionSettlementProduction.gold == regionSettlementGold &&
-                capitalFacilityProduction.food == playerCapitalForEconomy.farmLevel * 2 +
-                    playerCapitalForEconomy.pastureLevel &&
-                capitalFacilityProduction.wood == playerCapitalForEconomy.lumberyardLevel * 2 &&
-                capitalFacilityProduction.stone == playerCapitalForEconomy.quarryLevel &&
-                capitalFacilityProduction.iron == playerCapitalForEconomy.mineLevel &&
-                capitalFacilityProduction.gold == playerCapitalForEconomy.marketLevel * 2 &&
+                capitalFacilityProduction.food == playerCapitalForEconomy.farmLevel *
+                    System.Math.Max(0, balance.facilityFarmHourlyYield) +
+                    playerCapitalForEconomy.pastureLevel *
+                    System.Math.Max(0, balance.facilityPastureHourlyYield) &&
+                capitalFacilityProduction.wood == playerCapitalForEconomy.lumberyardLevel *
+                    System.Math.Max(0, balance.facilityLumberyardHourlyYield) &&
+                capitalFacilityProduction.stone == playerCapitalForEconomy.quarryLevel *
+                    System.Math.Max(0, balance.facilityQuarryHourlyYield) &&
+                capitalFacilityProduction.iron == playerCapitalForEconomy.mineLevel *
+                    System.Math.Max(0, balance.facilityMineHourlyYield) &&
+                capitalFacilityProduction.gold == playerCapitalForEconomy.marketLevel *
+                    System.Math.Max(0, balance.facilityMarketHourlyYield) &&
                 regionProbe.GetRegionSettlementHourlyProduction("PLAYER", -1).food == 0,
                 "Faction and regional settlement production reconcile, with facility-only yields isolated");
             if (firstRegionTile != null) firstRegionTile.ownerFactionId = "AI_001";
