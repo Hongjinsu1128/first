@@ -128,7 +128,7 @@ namespace Eldoria.Editor
             chosenCapital.settlementTier = 4;
             chosenCapital.settlementPopulation = 15000;
             chosenCapital.settlementProsperity = 72;
-            chosenCapital.settlementSpecialization = 0;
+            chosenCapital.settlementSpecialization = -1;
             chosenCapital.settlementDevelopmentLevel = 4;
             chosenCapital.garrisonSpearmen = 12;
             chosenCapital.garrisonArchers = 6;
@@ -175,7 +175,7 @@ namespace Eldoria.Editor
             town.settlementTier = 2;
             town.settlementPopulation = 2800;
             town.settlementProsperity = 58;
-            town.settlementSpecialization = 0;
+            town.settlementSpecialization = -1;
             town.settlementDevelopmentLevel = 2;
             town.garrisonSpearmen = 6;
             town.garrisonArchers = 3;
