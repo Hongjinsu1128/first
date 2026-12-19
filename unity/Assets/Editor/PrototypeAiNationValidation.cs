@@ -673,8 +673,11 @@ namespace Eldoria.Editor
                 "Autonomous frontier expansion deducts its wood and gold cost after production");
             Check(ai.Nations[0].nextExpansionTurn >= 1 + balance.aiExpansionCooldownBaseHours,
                 "Autonomous expansion receives a deterministic multi-hour cooldown instead of claiming every hour");
-            Check(ai.Nations[0].turnsOperated == 1 && ai.Nations[0].food < startingFood,
-                "AI economy produces and pays food upkeep deterministically");
+            int expectedFirstHourFood = startingFood + first[0].hourlyProduction.food -
+                territory.GetFactionGarrisonUpkeep(first[0].factionId);
+            Check(ai.Nations[0].turnsOperated == 1 &&
+                ai.Nations[0].food == System.Math.Max(0, expectedFirstHourFood),
+                "AI economy produces food and pays its authoritative settlement-garrison upkeep deterministically");
 
             var reconstructionAi = new PrototypeAiNationSimulation();
             reconstructionAi.Initialize(hierarchy);
