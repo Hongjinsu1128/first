@@ -280,6 +280,7 @@ namespace Eldoria
         public int aiDefensePriorityHostileEdgeWeight = 100, aiDefensePriorityHostileFactionWeight = 24;
         public int aiDefensePriorityCapitalBase = 80, aiDefensePriorityCapitalGapWeight = 8;
         public int aiDefensePriorityChokeBonus = 120, aiDefensePrioritySettlementTierWeight = 4;
+        // aiFacilitySiteSpecializationBonus is retained for old balance assets; terrain affinity is retired.
         public int aiFacilitySiteSpecializationBonus = 100, aiFacilitySiteTierWeight = 5;
         public int aiFacilitySiteProsperityWeight = 1, aiFacilitySiteLevelPenalty = 12;
         public int aiDefenseSiteTierWeight = 12, aiDefenseSiteProsperityDivisor = 5;
@@ -291,6 +292,7 @@ namespace Eldoria
         public int aiSettlementSiteNeighborWeight = 100, aiSettlementSiteTerrainWeight = 10;
         public int aiSettlementSiteLowlandTerrainScore = 4, aiSettlementSiteForestTerrainScore = 3;
         public int aiSettlementSiteHighlandTerrainScore = 1, aiSettlementSiteSnowTerrainScore = -2;
+        // Legacy terrain-specialization thresholds are retained only for serialized asset compatibility.
         public int aiSpecializationHighlandTerrainThreshold = 4, aiSpecializationForestTerrainThreshold = 3;
         public int aiSpecializationLowlandTerrainThreshold = 4, aiSpecializationSnowTerrainThreshold = 2;
         public int frontierClaimStartingSpearmen = 1, frontierClaimStartingArchers = 0;
