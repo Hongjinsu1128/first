@@ -1266,8 +1266,8 @@ namespace Eldoria.WorldPrototype
             {
                 CampaignLabel("선택한 영토", campaignSectionStyle);
                 CampaignLabel(worldBootstrap.GetSelectedTerritorySummary(), campaignBodyStyle);
-                bool ownSettlement = worldBootstrap.IsPlayerRealmFaction(
-                    worldBootstrap.GetSelectedTerritoryFactionId()) &&
+                bool ownSettlement =
+                    worldBootstrap.GetSelectedTerritoryFactionId() == "PLAYER" &&
                     worldBootstrap.GetSelectedFacilityLevel(0) >= 0;
                 bool previousEnabled = GUI.enabled;
                 GUI.enabled = previousEnabled && ownSettlement;
