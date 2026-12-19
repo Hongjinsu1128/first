@@ -1248,9 +1248,9 @@ namespace Eldoria.WorldPrototype
             float buttonWidth = (panelWidth - 30f - gap) * 0.5f;
             float x1 = left + 12f;
             float x2 = x1 + buttonWidth + gap;
-            float y = top + 184f;
+            float y = top + 174f;
             GUI.enabled = world.IsCampaignRunning() && targetIsForeign;
-            if (DrawButton(new Rect(x1, y, buttonWidth, 32f),
+            if (DrawButton(new Rect(x1, y, buttonWidth, 28f),
                 atWar ? "BORDER PEACE" : "DECLARE WAR", campaignControlStyle))
             {
                 string reason;
@@ -1262,35 +1262,35 @@ namespace Eldoria.WorldPrototype
                     : reason;
             }
             GUI.enabled = world.IsCampaignRunning() && atWar;
-            if (DrawButton(new Rect(x2, y, buttonWidth, 32f), "OFFER PEACE", campaignControlStyle))
+            if (DrawButton(new Rect(x2, y, buttonWidth, 28f), "OFFER PEACE", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryPlayerMakePeace(targetId, out reason);
                 feedback = ok ? "Peace concluded with " + targetId + "." : reason;
             }
 
-            y += 38f;
+            y += 32f;
             GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar &&
                 world.GetPlayerAdjacentFactionIds().Contains(targetId);
-            if (DrawButton(new Rect(x1, y, buttonWidth, 32f), "OFFER VASSALAGE", campaignControlStyle))
+            if (DrawButton(new Rect(x1, y, buttonWidth, 28f), "OFFER VASSALAGE", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryPlayerOfferVassalage(targetId, out reason);
                 feedback = ok ? "Vassalage accepted: " + targetId + "." : reason;
             }
             GUI.enabled = world.IsCampaignRunning() && directVassal;
-            if (DrawButton(new Rect(x2, y, buttonWidth, 32f), "RELEASE VASSAL", campaignControlStyle))
+            if (DrawButton(new Rect(x2, y, buttonWidth, 28f), "RELEASE VASSAL", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryPlayerReleaseVassal(targetId, out reason);
                 feedback = ok ? targetId + " released." : reason;
             }
 
-            y += 38f;
+            y += 32f;
             bool playerIsVassal = player != null && !string.IsNullOrEmpty(player.overlordId);
             GUI.enabled = world.IsCampaignRunning() &&
                 (playerIsVassal || (targetIsForeign && !atWar));
-            if (DrawButton(new Rect(x1, y, buttonWidth, 32f),
+            if (DrawButton(new Rect(x1, y, buttonWidth, 28f),
                 playerIsVassal ? "DECLARE INDEPENDENCE" : "NON-AGGRESSION", campaignControlStyle))
             {
                 string reason;
@@ -1301,7 +1301,7 @@ namespace Eldoria.WorldPrototype
                     "Non-aggression treaty: " + targetId + ".") : reason;
             }
             GUI.enabled = world.IsCampaignRunning() && targetIsForeign && !atWar;
-            if (DrawButton(new Rect(x2, y, buttonWidth, 32f), "TRADE PACT", campaignControlStyle))
+            if (DrawButton(new Rect(x2, y, buttonWidth, 28f), "TRADE PACT", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryPlayerOfferTreaty(targetId, PrototypeTreatyType.TradePact, out reason);
@@ -1309,10 +1309,10 @@ namespace Eldoria.WorldPrototype
             }
             GUI.enabled = true;
 
-            y += 40f;
-            DrawLabel(new Rect(x1, y, panelWidth - 24f, 34f),
+            y += 32f;
+            DrawLabel(new Rect(x1, y, panelWidth - 24f, 26f),
                 "AI ARMIES  " + world.GetCampaignArmySummary(), bodyStyle);
-            y += 34f;
+            y += 26f;
             string[] unitTypes = { "spearmen", "archers", "cavalry", "ram", "catapult" };
             string[] unitLabels = { "SPEARMEN +5", "ARCHERS +5", "CAVALRY +2", "RAM +1", "CATAPULT +1" };
             for (int i = 0; i < unitTypes.Length; i++)
@@ -1320,8 +1320,8 @@ namespace Eldoria.WorldPrototype
                 int column = i % 2;
                 int row = i / 2;
                 GUI.enabled = world.IsCampaignRunning();
-                if (DrawButton(new Rect(column == 0 ? x1 : x2, y + row * 34f,
-                    buttonWidth, 30f), unitLabels[i], campaignControlStyle))
+                if (DrawButton(new Rect(column == 0 ? x1 : x2, y + row * 29f,
+                    buttonWidth, 27f), unitLabels[i], campaignControlStyle))
                 {
                     string reason;
                     bool ok = world.TryRecruitPlayerUnit(unitTypes[i], out reason);
@@ -1330,9 +1330,9 @@ namespace Eldoria.WorldPrototype
             }
             GUI.enabled = true;
 
-            y += 104f; // three 34px unit-button rows; the old 94px step overlapped the last row
+            y += 90f; // three compact unit-button rows
             GUI.enabled = world.IsCampaignRunning();
-            if (DrawButton(new Rect(x1, y, buttonWidth, 30f), "CLAIM FRONTIER", campaignControlStyle))
+            if (DrawButton(new Rect(x1, y, buttonWidth, 27f), "CLAIM FRONTIER", campaignControlStyle))
                 feedback = world.TryPlayerClaimAdjacent() ? "Frontier tile claimed." :
                     "Claim failed: requires connected land and W10 F5 G5.";
             if (DrawButton(new Rect(x2, y, buttonWidth, 30f), "FOUND SETTLEMENT", campaignControlStyle))
@@ -1341,9 +1341,9 @@ namespace Eldoria.WorldPrototype
                 bool ok = world.TryEstablishPlayerSettlement(out reason);
                 feedback = reason;
             }
-            y += 34f;
+            y += 30f;
             GUI.enabled = world.IsCampaignRunning() && world.IsPlayerRealmFaction(targetId);
-            if (DrawButton(new Rect(x1, y, panelWidth - 24f, 30f), "MOVE FIELD ARMY TO SELECTED TILE", campaignControlStyle))
+            if (DrawButton(new Rect(x1, y, panelWidth - 24f, 27f), "MOVE FIELD ARMY TO SELECTED TILE", campaignControlStyle))
             {
                 string reason;
                 bool ok = world.TryMovePlayerArmyToSelectedTile(out reason);
@@ -1361,7 +1361,7 @@ namespace Eldoria.WorldPrototype
             }
             // Follow the move button (it used to sit at a fixed offset on top of it) and
             // skip the block instead of drawing outside the panel when space runs out.
-            float legacyLabelTop = y + 36f;
+            float legacyLabelTop = y + 30f;
             if (legacyLabelTop + 56f > top + panelHeight - 6f) return;
             if (reconstructableFactions.Count > 0)
             {
