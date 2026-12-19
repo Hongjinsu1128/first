@@ -1688,6 +1688,64 @@ namespace Eldoria.WorldPrototype
                         CampaignLabel("증원 불가 · 수용 한도, 식량, 철 또는 금화를 확인하세요.",
                             campaignMutedStyle);
                 }
+
+                int defenseX, defenseZ;
+                if (worldBootstrap.TryGetSelectedTerritoryCoordinates(out defenseX, out defenseZ))
+                {
+                    PrototypeTerritoryTile defenseTile =
+                        worldBootstrap.GetCampaignTile(defenseX, defenseZ);
+                    if (defenseTile != null && defenseTile.ownerFactionId == "PLAYER" &&
+                        !string.IsNullOrEmpty(defenseTile.settlementId))
+                    {
+                        CampaignLabel("정착지 방어 시설", campaignSectionStyle);
+                        CampaignLabel("성벽 " + Mathf.Max(0, defenseTile.wallLevel) +
+                            "단계  ·  방어 시설 " + Mathf.Max(0, defenseTile.buildingLevel) +
+                            "단계  ·  방어력 등급 " +
+                            (Mathf.Max(0, defenseTile.wallLevel) * 3 +
+                             Mathf.Max(0, defenseTile.buildingLevel) * 4),
+                            campaignStatusStyle);
+
+                        PrototypeResourceBundle wallCost;
+                        int wallLevel = Mathf.Max(0, defenseTile.wallLevel);
+                        if (PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
+                            true, wallLevel, out wallCost))
+                        {
+                            CampaignLabel("성벽 다음 단계 비용  /  " +
+                                PrototypeSettlementHud.FormatCampaignResourceCost(
+                                    wallCost.wood, wallCost.stone, wallCost.iron,
+                                    wallCost.food, wallCost.gold), campaignMutedStyle);
+                            bool oldWallEnabled = GUI.enabled;
+                            GUI.enabled = oldWallEnabled && worldBootstrap.CanUpgradeSelectedDefense(true);
+                            if (CampaignButton("성벽 강화  " + wallLevel + " → " +
+                                (wallLevel + 1), campaignButtonStyle))
+                                status = worldBootstrap.TryUpgradeSelectedDefense(true)
+                                    ? "성벽을 " + (wallLevel + 1) + "단계로 강화했습니다."
+                                    : "성벽 강화 실패 · 자원을 확인하세요.";
+                            GUI.enabled = oldWallEnabled;
+                        }
+                        else CampaignLabel("성벽은 최대 단계입니다.", campaignMutedStyle);
+
+                        PrototypeResourceBundle worksCost;
+                        int worksLevel = Mathf.Max(0, defenseTile.buildingLevel);
+                        if (PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(
+                            false, worksLevel, out worksCost))
+                        {
+                            CampaignLabel("방어 시설 다음 단계 비용  /  " +
+                                PrototypeSettlementHud.FormatCampaignResourceCost(
+                                    worksCost.wood, worksCost.stone, worksCost.iron,
+                                    worksCost.food, worksCost.gold), campaignMutedStyle);
+                            bool oldWorksEnabled = GUI.enabled;
+                            GUI.enabled = oldWorksEnabled && worldBootstrap.CanUpgradeSelectedDefense(false);
+                            if (CampaignButton("방어 시설 강화  " + worksLevel + " → " +
+                                (worksLevel + 1), campaignButtonStyle))
+                                status = worldBootstrap.TryUpgradeSelectedDefense(false)
+                                    ? "방어 시설을 " + (worksLevel + 1) + "단계로 강화했습니다."
+                                    : "방어 시설 강화 실패 · 자원을 확인하세요.";
+                            GUI.enabled = oldWorksEnabled;
+                        }
+                        else CampaignLabel("방어 시설은 최대 단계입니다.", campaignMutedStyle);
+                    }
+                }
             }
             if (worldBootstrap != null)
             {
