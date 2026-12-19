@@ -919,6 +919,9 @@ namespace Eldoria.WorldPrototype
             PrototypeHudRects rects = PrototypeHudLayout.Current(showChronicle);
             Vector2 guiPosition = screenPosition / rects.scale;
             return rects.topBar.Contains(guiPosition) ||
+                (world != null && world.ShouldShowFirstFiveMinutesGuide &&
+                    !firstFiveMinutesGuideDismissed && !confirmNewCampaign &&
+                    rects.firstFiveMinutesGuide.Contains(guiPosition)) ||
                 (PrototypeScreenPresentation.ShouldShowSettlementPanel(screenRouter) &&
                     rects.settlementPanel.Contains(guiPosition)) ||
                 rects.leftPanel.Contains(guiPosition) ||
@@ -1172,6 +1175,9 @@ namespace Eldoria.WorldPrototype
                 DrawCampaignCommandPanel(rects.commandPanel);
             if (showChronicle) DrawCampaignChroniclePanel(rects.chroniclePanel);
             if (confirmNewCampaign) DrawNewCampaignConfirmation(width, height);
+            if (world.ShouldShowFirstFiveMinutesGuide && !firstFiveMinutesGuideDismissed &&
+                !confirmNewCampaign)
+                DrawFirstFiveMinutesGuide(rects);
             if (!world.IsCampaignRunning())
             {
                 const float resultWidth = 520f;
@@ -1205,6 +1211,8 @@ namespace Eldoria.WorldPrototype
             {
                 confirmNewCampaign = false;
                 world.Generate();
+                world.SetFirstFiveMinutesGuideVisible(true);
+                firstFiveMinutesGuideDismissed = false;
                 Time.timeScale = selectedCampaignSpeed;
                 feedback = world.SavePrototypeWorld()
                     ? "New campaign started and saved."
