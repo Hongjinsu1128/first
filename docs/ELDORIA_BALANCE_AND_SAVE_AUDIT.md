@@ -84,7 +84,7 @@ To restore the previous baseline, restore the prior values in `PrototypeCampaign
 
 - Gold income is calculated from the sovereign's total owned settlement population plus the sum of lord-castle levels across those settlements. The active short-session profile uses 1 gold per 1,000 population per campaign hour and 3 gold per lord-castle level per hour.
 - Population is aggregated across the whole owned territory before division, so several small settlements do not lose their combined population remainder.
-- Market levels do not add gold income. A completed market unlocks exchange; its level determines the maximum lots in one order.
+- Market levels do not add gold income. A completed market unlocks exchange; the sum of market levels across the realm determines the maximum lots in one order.
 - Active exchange rates per lot: pay 10 gold for 15 wood, 12 stone, 8 iron, or 30 food. A level-1 market supports up to 5 lots per order.
 - Player and AI use the same PrototypeMarketExchangeRules transaction. Failed trades leave every resource unchanged. AI only exchanges when it has a market, holds gold above its reserve, and a material/food reserve is short.
 - Diplomacy treaty income remains a separate diplomatic income source; it is not settlement/market production.
