@@ -742,26 +742,27 @@ namespace Eldoria.WorldPrototype
                 {
                     alignment = TextAnchor.UpperLeft,
                     padding = new RectOffset(14, 14, 10, 10),
-                    fontSize = 13
+                    fontSize = 14,
+                    normal = { textColor = new Color(0.96f, 0.94f, 0.86f) }
                 };
             if (titleStyle == null)
                 titleStyle = new GUIStyle(GUI.skin.label ?? new GUIStyle())
                 {
-                    fontSize = 17,
+                    fontSize = 20,
                     fontStyle = FontStyle.Bold,
                     normal = { textColor = new Color(0.94f, 0.84f, 0.61f) }
                 };
             if (bodyStyle == null)
                 bodyStyle = new GUIStyle(GUI.skin.label ?? new GUIStyle())
                 {
-                    fontSize = 12,
+                    fontSize = 14,
                     wordWrap = true,
-                    normal = { textColor = new Color(0.88f, 0.87f, 0.79f) }
+                    normal = { textColor = new Color(0.96f, 0.95f, 0.89f) }
                 };
             if (resourceStyle == null)
                 resourceStyle = new GUIStyle(GUI.skin.label ?? new GUIStyle())
                 {
-                    fontSize = 13,
+                    fontSize = 14,
                     fontStyle = FontStyle.Bold,
                     alignment = TextAnchor.MiddleCenter,
                     normal = { textColor = new Color(0.93f, 0.90f, 0.78f) }
@@ -777,7 +778,7 @@ namespace Eldoria.WorldPrototype
             if (campaignControlStyle == null)
                 campaignControlStyle = new GUIStyle(GUI.skin.button ?? new GUIStyle())
                 {
-                    fontSize = 10,
+                    fontSize = 12,
                     fontStyle = FontStyle.Bold,
                     wordWrap = true,
                     fixedHeight = 30,
@@ -962,7 +963,8 @@ namespace Eldoria.WorldPrototype
                 campaignControlStyle == null || diagnosticsStyle == null)
                 return;
 
-            PrototypeHudRects rects = PrototypeHudLayout.Current(showChronicle);
+            bool domesticScreen = PrototypeScreenPresentation.IsDomestic(screenRouter);
+            PrototypeHudRects rects = PrototypeHudLayout.Current(showChronicle, domesticScreen);
             Matrix4x4 previous = GUI.matrix;
             int previousDepth = GUI.depth;
             // Keep this campaign HUD above other immediate-mode overlays. The domestic
@@ -997,22 +999,38 @@ namespace Eldoria.WorldPrototype
                 Rect resourceRect = new Rect(24f + resourceIndex * (resourceCardWidth + resourceGap),
                     16f, resourceCardWidth, 40f);
                 GUI.Box(resourceRect, GUIContent.none, panelStyle);
-                DrawLabel(new Rect(resourceRect.x + 3f, resourceRect.y + 2f,
-                    resourceRect.width - 6f, resourceRect.height - 4f),
-                    resourceCards[resourceIndex], resourceStyle);
+                if (resourceIndex == 3)
+                    GUI.Label(new Rect(resourceRect.x + 3f, resourceRect.y + 2f,
+                        resourceRect.width - 6f, resourceRect.height - 4f),
+                        new GUIContent(resourceCards[resourceIndex],
+                            world.GetPrototypeFoodFlowTooltip()), resourceStyle);
+                else
+                    DrawLabel(new Rect(resourceRect.x + 3f, resourceRect.y + 2f,
+                        resourceRect.width - 6f, resourceRect.height - 4f),
+                        resourceCards[resourceIndex], resourceStyle);
+            }
+            if (GUI.tooltip == world.GetPrototypeFoodFlowTooltip() && Event.current != null &&
+                Event.current.type == EventType.Repaint)
+            {
+                Vector2 mouse = Event.current.mousePosition;
+                Rect tip = new Rect(mouse.x + 14f, mouse.y + 14f, 190f, 86f);
+                GUI.Box(tip, GUIContent.none, panelStyle);
+                DrawLabel(new Rect(tip.x + 9f, tip.y + 7f, tip.width - 18f,
+                    tip.height - 14f), world.GetPrototypeFoodFlowTooltip(), bodyStyle);
             }
             if (screenRouter != null)
             {
                 if (DrawButton(new Rect(controlLeft - 190f, 20f, 90f, 30f),
-                    screenRouter.IsDomestic ? "DOMESTIC *" : "DOMESTIC", campaignControlStyle))
+                    screenRouter.IsDomestic ? "내정 *" : "내정", campaignControlStyle))
                 {
                     screenRouter.ShowDomestic();
                     FocusDomesticSettlementCamera();
                 }
                 if (DrawButton(new Rect(controlLeft - 96f, 20f, 90f, 30f),
-                    screenRouter.IsWorldMap ? "WORLD MAP *" : "WORLD MAP", campaignControlStyle))
+                    screenRouter.IsWorldMap ? "세계지도 *" : "세계지도", campaignControlStyle))
                 {
                     screenRouter.ShowWorldMap();
+                    if (world != null) world.RefreshDomesticView();
                     RestoreWorldMapCamera();
                 }
             }
@@ -1055,10 +1073,9 @@ namespace Eldoria.WorldPrototype
             if (DrawButton(new Rect(controlLeft + 446f, 20f, 54f, 30f), "NEW", campaignControlStyle))
                 confirmNewCampaign = true;
 
-            bool domesticScreen = PrototypeScreenPresentation.IsDomestic(screenRouter);
             if (domesticScreen)
                 DrawDomesticVillagePanel(rects.settlementPanel);
-            rects = PrototypeHudLayout.Current(showChronicle);
+            rects = PrototypeHudLayout.Current(showChronicle, domesticScreen);
             if (PrototypeScreenPresentation.ShouldShowRealmCommandPanel(screenRouter))
                 DrawCampaignCommandPanel(rects.commandPanel);
             if (showChronicle) DrawCampaignChroniclePanel(rects.chroniclePanel);
@@ -1119,8 +1136,11 @@ namespace Eldoria.WorldPrototype
             float left = rect.x;
             float top = rect.y;
             float panelHeight = rect.height;
+            Color oldPanelBackground = GUI.backgroundColor;
+            GUI.backgroundColor = new Color(0.09f, 0.11f, 0.10f, 0.98f);
             GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
-            DrawLabel(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
+            GUI.backgroundColor = oldPanelBackground;
+            DrawLabel(new Rect(left + 12f, top + 8f, panelWidth - 24f, 28f),
                 "CAMPAIGN CHRONICLE", titleStyle);
 
             IReadOnlyList<string> events = world.GetCampaignChronicle();
@@ -1195,7 +1215,7 @@ namespace Eldoria.WorldPrototype
             float panelHeight = rect.height;
             GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
             DrawLabel(new Rect(left + 12f, top + 8f, panelWidth - 24f, 24f),
-                "REALM COMMAND", titleStyle);
+                "왕국 명령", titleStyle);
 
             string targetId = world.GetSelectedTerritoryFactionId();
             PrototypeFactionHierarchy hierarchy = world.GetFactionHierarchy();
