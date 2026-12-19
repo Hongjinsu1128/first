@@ -939,8 +939,9 @@ namespace Eldoria.WorldPrototype
         {
             if (world == null) world = GetComponent<WorldPrototypeBootstrap>();
             if (world == null) return;
+            world.RefreshDomesticView();
             Vector3 position;
-            if (!world.TryGetDomesticFocusPosition(out position)) return;
+            if (!world.TryGetDomesticVillagePreviewPosition(out position)) return;
             StrategyCameraController cameraController = FindFirstObjectByType<StrategyCameraController>();
             if (cameraController != null) cameraController.EnterDomesticView(position);
         }
