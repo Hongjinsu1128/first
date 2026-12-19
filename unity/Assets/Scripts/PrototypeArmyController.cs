@@ -1465,8 +1465,24 @@ namespace Eldoria.WorldPrototype
                 status = reason;
             }
             GUI.enabled = previousEnabled;
-            if (!affordable)
-                CampaignLabel(PrototypeSettlementHud.LocalizeUiText(label) + " · " + shortage, campaignMutedStyle);
+        }
+
+        private string GetRecruitmentAvailabilitySummary()
+        {
+            string[] types = { "spearmen", "archers", "cavalry", "ram", "catapult" };
+            string[] names = { "창병", "궁병", "기병", "공성추", "투석기" };
+            var unavailable = new List<string>();
+            for (int i = 0; i < types.Length; i++)
+            {
+                Eldoria.PrototypeResourceBundle cost;
+                int amount;
+                if (!PrototypeRecruitmentRules.TryGetTerms(types[i], out cost, out amount)) continue;
+                string shortage;
+                if (!CanAffordPlayerCampaignCost(cost, out shortage))
+                    unavailable.Add(names[i] + ": " + shortage);
+            }
+            return unavailable.Count == 0 ? "모든 병종 모집 비용을 충당할 수 있습니다." :
+                "모집 대기 · " + string.Join("  /  ", unavailable.ToArray());
         }
 
         private void DrawMilitaryTab()
@@ -1571,8 +1587,9 @@ namespace Eldoria.WorldPrototype
                 DrawRecruitmentButton("ram", "Battering Ram");
                 DrawRecruitmentButton("catapult", "Trebuchet");
                 GUILayout.EndHorizontal();
+                CampaignLabel(GetRecruitmentAvailabilitySummary(), campaignStatusStyle);
 
-                CampaignLabel("모집 비용  /  " + PrototypeSettlementHud.GetRecruitmentCostSummary("spearmen") + "  ·  " +
+                CampaignLabel("모집 비용  /   + PrototypeSettlementHud.GetRecruitmentCostSummary("spearmen") + "  ·  " +
                     PrototypeSettlementHud.GetRecruitmentCostSummary("archers"), campaignMutedStyle);
                 CampaignLabel(PrototypeSettlementHud.GetRecruitmentCostSummary("cavalry") + "  ·  " +
                     PrototypeSettlementHud.GetRecruitmentCostSummary("ram") + "  ·  " +
