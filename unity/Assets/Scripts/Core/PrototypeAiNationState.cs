@@ -31,7 +31,7 @@ namespace Eldoria
         {
             get
             {
-                long strength = (long)Math.Max(0, spearmen) + Math.Max(0, archers) +
+                long strength = (long)(Math.Max(0, spearmen) + (long)Math.Max(0, archers)) +
                     (long)Math.Max(0, cavalry) * PrototypeCampaignBalanceSettings.Current.aiCavalryStrengthWeight +
                     (long)Math.Max(0, rams) * PrototypeCampaignBalanceSettings.Current.aiRamStrengthWeight +
                     (long)Math.Max(0, catapults) * PrototypeCampaignBalanceSettings.Current.aiCatapultStrengthWeight;
