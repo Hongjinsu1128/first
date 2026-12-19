@@ -2111,19 +2111,8 @@ namespace Eldoria.WorldPrototype
                 };
             }
 
-            // The starting field army is sized to its actual four-tile core.
-            // Three established farms cover its canonical food upkeep from turn one.
-            if (territoryWorld != null)
-            {
-                int bestProvince = -1, bestOwned = 0;
-                for (int i = 0; i < regionEconomies.Length; i++)
-                {
-                    int owned = territoryWorld.CountOwnedTilesInRegion("PLAYER", i);
-                    if (owned > bestOwned) { bestOwned = owned; bestProvince = i; }
-                }
-                if (bestProvince >= 0 && regionEconomies[bestProvince] != null)
-                    regionEconomies[bestProvince].farmLevel = 4;
-            }
+            // Legacy 3x3 province data is retained for save compatibility only.
+            // New campaign production comes exclusively from settlement facilities.
         }
 
         private void TickPrototypeEconomy()
