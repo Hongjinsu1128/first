@@ -1376,31 +1376,46 @@ namespace Eldoria.WorldPrototype
             int separator = heraldryId.LastIndexOf('_');
             if (separator >= 0)
                 int.TryParse(heraldryId.Substring(separator + 1), out ordinal);
-            int motif = Mathf.Abs(ordinal) % 5;
+            int motif = Mathf.Abs(ordinal - 1) % 20;
             Vector3 center = new Vector3(-0.05f, baseY, z + 0.055f);
-            PrimitiveType centerType = motif == 0 ? PrimitiveType.Sphere :
-                motif == 1 ? PrimitiveType.Cylinder :
-                motif == 2 ? PrimitiveType.Cube :
-                motif == 3 ? PrimitiveType.Capsule : PrimitiveType.Sphere;
+            int shape = motif % 5;
+            PrimitiveType centerType = shape == 0 ? PrimitiveType.Sphere :
+                shape == 1 ? PrimitiveType.Cylinder :
+                shape == 2 ? PrimitiveType.Cube :
+                shape == 3 ? PrimitiveType.Capsule : PrimitiveType.Sphere;
             CreateBannerPiece(parent, centerType, "Unlocked Family Crest " + heraldryId,
                 center, new Vector3(0.19f, 0.23f, 0.035f), gold,
-                motif == 2 ? new Vector3(0f, 0f, 45f) : Vector3.zero);
-            if (motif == 0 || motif == 3)
+                shape == 2 ? new Vector3(0f, 0f, 45f) :
+                shape == 4 ? new Vector3(0f, 0f, 90f) : Vector3.zero);
+            int ornament = motif / 5;
+            if (ornament == 0 || ornament == 2)
             {
                 CreateBannerPiece(parent, PrimitiveType.Cube, "Family Crest Left Wing",
                     center + new Vector3(-0.13f, 0.01f, 0.004f),
                     new Vector3(0.13f, 0.055f, 0.025f), gold,
-                    new Vector3(0f, 0f, -25f));
+                    new Vector3(0f, 0f, -25f - ornament * 8f));
                 CreateBannerPiece(parent, PrimitiveType.Cube, "Family Crest Right Wing",
                     center + new Vector3(0.13f, 0.01f, 0.004f),
                     new Vector3(0.13f, 0.055f, 0.025f), gold,
-                    new Vector3(0f, 0f, 25f));
+                    new Vector3(0f, 0f, 25f + ornament * 8f));
             }
             else
             {
                 CreateBannerPiece(parent, PrimitiveType.Cube, "Family Crest Crown",
                     center + new Vector3(0f, 0.15f, 0.004f),
-                    new Vector3(0.24f, 0.045f, 0.025f), gold, Vector3.zero);
+                    new Vector3(0.24f, 0.045f, 0.025f), gold,
+                    new Vector3(0f, 0f, ornament * 8f));
+            }
+            for (int mark = 0; mark < ornament + 1; mark++)
+            {
+                float side = mark % 2 == 0 ? -1f : 1f;
+                float row = mark / 2;
+                CreateBannerPiece(parent, mark % 2 == 0 ? PrimitiveType.Sphere : PrimitiveType.Cube,
+                    "Family Crest Accent " + mark,
+                    center + new Vector3(side * (0.18f + row * 0.025f),
+                        -0.12f + row * 0.08f, 0.006f),
+                    new Vector3(0.045f, 0.045f, 0.025f), gold,
+                    new Vector3(0f, 0f, motif * 9f));
             }
         }
 
@@ -1542,7 +1557,9 @@ namespace Eldoria.WorldPrototype
                     if (bannerFaction != null && string.IsNullOrEmpty(bannerFaction.selectedFamilyHeraldryId) &&
                         !string.IsNullOrEmpty(heraldryId))
                         bannerFaction.selectedFamilyHeraldryId = heraldryId;
-                    CreateCapitalHeraldicBanner(detailsRoot, height + 0.72f,
+                    // Keep the sovereign banner outside the optional close-zoom
+                    // detail root so it remains visible on the strategic world map.
+                    CreateCapitalHeraldicBanner(settlement, height + 0.72f,
                         factionColor, heraldryId);
                 }
                 if (capital)
