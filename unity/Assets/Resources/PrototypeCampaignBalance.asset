@@ -381,8 +381,6 @@ MonoBehaviour:
   aiCaptureWarScoreTierWeight: 2
   aiCaptureWarScoreCapitalBonus: 10
   aiCaptureWarScoreSettlementBonus: 2
-  aiCaptureWarScoreCapitalBonus: 10
-  aiCaptureWarScoreSettlementBonus: 2
   garrisonCapacityTier1Base: 12
   garrisonCapacityTier2Base: 30
   garrisonCapacityTier3Base: 60
@@ -435,8 +433,6 @@ MonoBehaviour:
   aiFacilityWoodPriorityWeight: 2
   aiFacilityStonePriorityWeight: 1
   aiFacilityIronPriorityWeight: 1
-  aiFacilityGoldPriorityWeight: 2
-  aiFacilityPasturePriorityWeight: 1
   aiFacilityGoldPriorityWeight: 2
   aiFacilityPasturePriorityWeight: 1
   garrisonSpearmenHourlyFoodUpkeep: 1
