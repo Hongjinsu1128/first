@@ -1312,7 +1312,7 @@ namespace Eldoria
                         record.rams + record.catapults;
                 }
                 if (dispatchedTroops <= 0) continue;
-                record.foodCost = PrototypeMathf.Max(1, PrototypeMathf.CeilToInt(dispatchedTroops / 8f));
+                record.foodCost = PrototypeMathf.Max(1, PrototypeMathf.CeilToInt(dispatchedTroops / (float)Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiVassalDispatchFoodCostDivisor)));
                 dispatches.Add(record);
                 PrototypeCampaignArmyState vassalArmy = FindArmy(member.factionId);
                 if (vassalArmy != null)
@@ -1364,7 +1364,7 @@ namespace Eldoria
         private static int GetForceStrength(PrototypeForce force)
         {
             if (force == null) return 0;
-            long total = (long)Math.Max(0, force.spearman) + Math.Max(0, force.archer) +
+            long total = (long)(Math.Max(0, force.spearman) + (long)Math.Max(0, force.archer)) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiInfantryStrengthWeight) +
                 (long)Math.Max(0, force.cavalry) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCavalryStrengthWeight) +
                 (long)Math.Max(0, force.ram) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiRamStrengthWeight) +
                 (long)Math.Max(0, force.catapult) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCatapultStrengthWeight);
