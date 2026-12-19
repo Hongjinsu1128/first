@@ -69,7 +69,9 @@ namespace Eldoria.Editor
                     if (TouchesFactionExcept(world, neighbor, attackerId, candidate))
                     {
                         frontier.Add(neighbor);
-                        attackerDirection = n;
+                        // The connector layout must correspond to the same
+                        // cardinal direction used by the first real attack-front tile.
+                        if (attackerDirection < 0) attackerDirection = n;
                     }
                 }
                 if (!available || frontier.Count < 2) continue;
