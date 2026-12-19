@@ -327,6 +327,7 @@ namespace Eldoria.Editor
                 gold = balance.frontierClaimGold
             };
             var poorClaimTreasury = CreateOneResourceShort(frontierClaimCost);
+            var poorClaimTreasuryBefore = CopyResources(poorClaimTreasury);
             bool frontierClaimHasCost = HasPositiveResourceCost(frontierClaimCost);
             int tilesBeforeRejectedClaim = commandTerritory.CountOwnedTiles("AI_001");
             bool poorClaimExecuted = frontierClaimHasCost && PrototypeCampaignCommandExecutor.TryExecute(
@@ -334,8 +335,7 @@ namespace Eldoria.Editor
                 out claimedCommandTile, out claimReason);
             Check(!frontierClaimHasCost || (!poorClaimExecuted && claimedCommandTile == null &&
                 commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim &&
-                poorClaimTreasury.wood >= 0 && poorClaimTreasury.food >= 0 &&
-                poorClaimTreasury.gold >= 0),
+                ResourcesEqual(poorClaimTreasury, poorClaimTreasuryBefore)),
                 "Insufficient frontier command resources reject without territory or treasury mutation");
 
             PrototypeResourceBundle facilityUpgradeCost;
@@ -368,6 +368,7 @@ namespace Eldoria.Editor
 
             var poorFacilityTreasury = facilityUpgradeTermsAvailable
                 ? CreateOneResourceShort(facilityUpgradeCost) : new PrototypeResourceBundle();
+            var poorFacilityTreasuryBefore = CopyResources(poorFacilityTreasury);
             bool facilityUpgradeHasCost = facilityUpgradeTermsAvailable &&
                 HasPositiveResourceCost(facilityUpgradeCost);
             PrototypeTerritoryTile facilitySiteAfterSuccess = upgradedFacilityTile;
@@ -377,7 +378,8 @@ namespace Eldoria.Editor
                 out claimedCommandTile, out upgradedFacilityTile, out claimReason);
             Check(!facilityUpgradeHasCost || (!poorFacilityUpgrade && upgradedFacilityTile == null &&
                 facilitySiteAfterSuccess != null && facilitySiteAfterSuccess.farmLevel == farmLevelBeforeRejectedUpgrade &&
-                commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim),
+                commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim &&
+                ResourcesEqual(poorFacilityTreasury, poorFacilityTreasuryBefore)),
                 "Insufficient specialist facility command resources reject without treasury or territory mutation");
 
             string[] facilityActors = { "PLAYER", "AI_001" };
@@ -510,6 +512,7 @@ namespace Eldoria.Editor
                 gold = PrototypeCampaignCommandExecutor.SettlementProjectGoldCost
             };
             var poorSettlementTreasury = CreateOneResourceShort(settlementProjectCost);
+            var poorSettlementTreasuryBefore = CopyResources(poorSettlementTreasury);
             bool settlementProjectHasCost = HasPositiveResourceCost(settlementProjectCost);
             var settlementFundingCommand = new PrototypeCampaignCommand {
                 actorFactionId = "AI_001",
@@ -524,7 +527,8 @@ namespace Eldoria.Editor
                 settlementFundingCommand, poorSettlementTreasury, null, commandTerritory, 11,
                 out claimedCommandTile, out upgradedFacilityTile, out claimReason);
             Check(!settlementProjectHasCost || (!poorSettlementFunding && claimedCommandTile == null &&
-                commandTerritory.CountOwnedTiles("AI_001") == settlementTilesBeforeFunding),
+                commandTerritory.CountOwnedTiles("AI_001") == settlementTilesBeforeFunding &&
+                ResourcesEqual(poorSettlementTreasury, poorSettlementTreasuryBefore)),
                 "Insufficient settlement project resources reject without treasury or territory mutation");
 
             var discountedSettlementCommand = settlementFundingCommand;
@@ -1048,7 +1052,7 @@ namespace Eldoria.Editor
             });
             var postWarRecoveryDiplomacy = new PrototypeDiplomacySystem();
             postWarRecoveryDiplomacy.RecordWarConclusion("AI_001", "AI_002", 0, true, 10);
-            int postWarRecoveryProbeTurn = 10 + PrototypeMathf.Max(1, balance.postWarRecoveryWindow - 4);
+            int postWarRecoveryProbeTurn = 10 + balance.postWarRecoveryWindow;
             postWarRecoveryAi.AdvanceHour(null, hierarchy, postWarRecoveryProbeTurn, 314159,
                 postWarRecoveryWars, 0, postWarRecoveryDiplomacy);
             Check(postWarRecoveryNation.MilitaryStrength > 0 &&
@@ -1290,6 +1294,23 @@ namespace Eldoria.Editor
             copy[0].factionId = "PLAYER";
             var rejected = new PrototypeAiNationSimulation();
             Check(!rejected.Restore(copy, hierarchy), "AI save rejects player identity injection");
+        }
+
+        private static PrototypeResourceBundle CopyResources(PrototypeResourceBundle source)
+        {
+            return new PrototypeResourceBundle {
+                wood = source == null ? 0 : source.wood,
+                stone = source == null ? 0 : source.stone,
+                iron = source == null ? 0 : source.iron,
+                food = source == null ? 0 : source.food,
+                gold = source == null ? 0 : source.gold
+            };
+        }
+
+        private static bool ResourcesEqual(PrototypeResourceBundle a, PrototypeResourceBundle b)
+        {
+            return a != null && b != null && a.wood == b.wood && a.stone == b.stone &&
+                a.iron == b.iron && a.food == b.food && a.gold == b.gold;
         }
 
         private static PrototypeResourceBundle CreateOneResourceShort(PrototypeResourceBundle cost)
