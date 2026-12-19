@@ -2258,7 +2258,7 @@ namespace Eldoria.WorldPrototype
             // Two larger regional settlements make the world read as a lived-in realm.
             float size = mapSize * cellSize;
             Vector2 westernCity = FindSettlementSite(new Vector2(size * 0.24f, size * 0.76f), cellSize * 3.0f);
-            Vector2 northernTown = FindSettlementSite(new Vector2(size * 0.78f, size * 0.16f), cellSize * 3.0f);
+            Vector2 northernTown = FindSettlementSite(new Vector2(size * 0.78f, size * 0.32f), cellSize * 3.0f);
             CreateHamlet("Western Walled Borough", westernCity, 14);
             CreateHamlet("Northern Highland Borough", northernTown, 10);
             CreateTownLandmark("Western Guildhall", westernCity, new Color(0.55f, 0.48f, 0.34f));
