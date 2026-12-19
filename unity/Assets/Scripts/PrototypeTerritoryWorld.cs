@@ -32,7 +32,7 @@ namespace Eldoria
         public string ownerFactionId;
         public bool isCapital;
         public int claimedTurn;
-        public int garrisonSpearmen, garrisonArchers;
+        public int garrisonSpearmen, garrisonArchers, garrisonCavalry, garrisonRams, garrisonCatapults;
         public int wallLevel, buildingLevel;
         public int loyalty = 100;
         public string settlementId;
@@ -71,7 +71,8 @@ namespace Eldoria
     {
         public int spearmen;
         public int archers;
-        public int Total => Math.Max(0, spearmen) + Math.Max(0, archers);
+        public int cavalry, rams, catapults;
+        public int Total => (int)Math.Min(int.MaxValue, (long)Math.Max(0, spearmen) + Math.Max(0, archers) + Math.Max(0, cavalry) + Math.Max(0, rams) + Math.Max(0, catapults));
     }
 
     [Serializable]
@@ -113,7 +114,7 @@ namespace Eldoria
         public int farmLevel, lumberyardLevel, quarryLevel, mineLevel, marketLevel, pastureLevel;
         // Military and realm-development buildings are persistent settlement data.
         public int barracksLevel, cavalryStableLevel, workshopLevel, smithyLevel, lordCastleLevel;
-        public int garrisonSpearmen, garrisonArchers;
+        public int garrisonSpearmen, garrisonArchers, garrisonCavalry, garrisonRams, garrisonCatapults;
         public int wallLevel, buildingLevel, loyalty;
         public int constructionQueueCount;
         public int constructionWorkHoursRemaining;
@@ -1745,7 +1746,10 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
                 upkeep += (long)Math.Max(0, tile.garrisonSpearmen) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.garrisonSpearmenHourlyFoodUpkeep) +
-                    (long)Math.Max(0, tile.garrisonArchers) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.garrisonArchersHourlyFoodUpkeep);
+                    (long)Math.Max(0, tile.garrisonArchers) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.garrisonArchersHourlyFoodUpkeep) +
+                    (long)Math.Max(0, tile.garrisonCavalry) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCavalryFoodUpkeep) +
+                    (long)Math.Max(0, tile.garrisonRams) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiRamFoodUpkeep) +
+                    (long)Math.Max(0, tile.garrisonCatapults) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCatapultFoodUpkeep);
             }
             return ClampLongToInt(upkeep);
         }
@@ -1780,16 +1784,22 @@ namespace Eldoria
             var force = new PrototypeForce();
             if (string.IsNullOrEmpty(factionId) || tiles == null) return force;
             long spearmen = 0;
-            long archers = 0;
+            long archers = 0, cavalry = 0, rams = 0, catapults = 0;
             for (int i = 0; i < tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
                 spearmen += Math.Max(0, tile.garrisonSpearmen);
                 archers += Math.Max(0, tile.garrisonArchers);
+                cavalry += Math.Max(0, tile.garrisonCavalry);
+                rams += Math.Max(0, tile.garrisonRams);
+                catapults += Math.Max(0, tile.garrisonCatapults);
             }
             force.spearman = ClampLongToInt(spearmen);
             force.archer = ClampLongToInt(archers);
+            force.cavalry = ClampLongToInt(cavalry);
+            force.ram = ClampLongToInt(rams);
+            force.catapult = ClampLongToInt(catapults);
             return force;
         }
 
@@ -1803,6 +1813,9 @@ namespace Eldoria
                 if (tile == null || tile.ownerFactionId != factionId) continue;
                 strength += Math.Max(0, tile.garrisonSpearmen);
                 strength += Math.Max(0, tile.garrisonArchers) * Math.Max(0f, PrototypeCampaignBalanceSettings.Current.garrisonArcherMilitaryStrengthWeight);
+                strength += Math.Max(0, tile.garrisonCavalry) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCavalryStrengthWeight);
+                strength += Math.Max(0, tile.garrisonRams) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiRamStrengthWeight);
+                strength += Math.Max(0, tile.garrisonCatapults) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCatapultStrengthWeight);
             }
             return ClampLongToInt((long)Math.Round(Math.Min(int.MaxValue, strength)));
         }
@@ -1828,7 +1841,7 @@ namespace Eldoria
             PrototypeTerritoryTile tile = GetTile(x, z);
             if (tile == null || tile.ownerFactionId != factionId ||
                 string.IsNullOrEmpty(tile.settlementId) || tile.barracksLevel < 1) return false;
-            long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
+            long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers) + Math.Max(0, tile.garrisonCavalry) + Math.Max(0, tile.garrisonRams) + Math.Max(0, tile.garrisonCatapults);
             int capacity = GetSettlementGarrisonCapacity(tile);
             PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             int company = Math.Max(1, archers ? balance.garrisonArchersAmount : balance.garrisonSpearmenAmount);
@@ -2566,6 +2579,9 @@ namespace Eldoria
                 pastureLevel = PrototypeMathf.Max(0, tile.pastureLevel),
                 garrisonSpearmen = PrototypeMathf.Max(0, tile.garrisonSpearmen),
                 garrisonArchers = PrototypeMathf.Max(0, tile.garrisonArchers),
+                garrisonCavalry = PrototypeMathf.Max(0, tile.garrisonCavalry),
+                garrisonRams = PrototypeMathf.Max(0, tile.garrisonRams),
+                garrisonCatapults = PrototypeMathf.Max(0, tile.garrisonCatapults),
                 wallLevel = PrototypeMathf.Max(0, tile.wallLevel),
                 buildingLevel = PrototypeMathf.Max(0, tile.buildingLevel),
                 loyalty = PrototypeMathf.Clamp(tile.loyalty, 0, 100),
@@ -3147,6 +3163,8 @@ namespace Eldoria
                     x=t.x, z=t.z, isLand=t.isLand, terrainClass=t.terrainClass,
                     ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn,
                     garrisonSpearmen=t.garrisonSpearmen, garrisonArchers=t.garrisonArchers,
+                    garrisonCavalry=t.garrisonCavalry, garrisonRams=t.garrisonRams,
+                    garrisonCatapults=t.garrisonCatapults,
                     wallLevel=t.wallLevel, buildingLevel=t.buildingLevel, loyalty=t.loyalty,
                     settlementId=t.settlementId, settlementTier=t.settlementTier,
                     settlementPopulation=t.settlementPopulation, settlementProsperity=t.settlementProsperity,
@@ -3203,7 +3221,8 @@ namespace Eldoria
                 PrototypeTerritoryTile t = savedTiles[i];
                 int x = i % savedWidth, z = i / savedWidth;
                 if (t == null || t.x != x || t.z != z || t.terrainClass < 0 || t.terrainClass > 3 || t.claimedTurn < 0 ||
-                    t.garrisonSpearmen < 0 || t.garrisonArchers < 0 ||
+                    t.garrisonSpearmen < 0 || t.garrisonArchers < 0 || t.garrisonCavalry < 0 ||
+                    t.garrisonRams < 0 || t.garrisonCatapults < 0 ||
                     t.wallLevel < 0 || t.buildingLevel < 0 || t.wallLevel > 20 ||
                     t.buildingLevel > 20 || t.loyalty < 0 || t.loyalty > 100 ||
                     t.settlementTier < 0 || t.settlementTier > 4 || t.settlementPopulation < 0 ||
