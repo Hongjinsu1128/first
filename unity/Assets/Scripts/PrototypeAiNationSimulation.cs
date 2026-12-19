@@ -1115,6 +1115,16 @@ namespace Eldoria
                 }
                 case PrototypeAiStrategicGoal.StrengthenArmy:
                     int militaryDoctrine = GetEconomicDoctrine(n.factionId);
+                    // A defeated sovereign must restore its first mobile company
+                    // before optional doctrine spending or static garrison growth.
+                    // The campaign army record is a persistent deployment token; this
+                    // recruitment adds troops to the existing field-force ledger only.
+                    if (territoryWorld != null && n.MilitaryStrength == 0 &&
+                        territoryWorld.HasFacilityLevel(n.factionId,
+                            PrototypeCampaignFacilityRules.Barracks) &&
+                        CanAffordRecruitment(n, "spearmen") &&
+                        TryRecruitNationThroughSharedRules(n, territoryWorld, "spearmen"))
+                        return "Recruited a spear company to rebuild the field army.";
                     if (territoryWorld != null && !territoryWorld.HasFacilityLevel(n.factionId, 6) &&
                         TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 6))
                         return "Queued a barracks; infantry recruitment unlocks when it is complete.";
