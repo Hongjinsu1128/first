@@ -34,9 +34,15 @@ namespace Eldoria.WorldPrototype
                 case 6: return "보병 모집 해금";
                 case 7: return "기병 모집 해금";
                 case 8: return "공성 병기 모집 해금";
-                case 9: return "병종 전투력 연구";
+                case 9: return "병력 공격력·방어력 +" +
+                    (System.Math.Max(0, level) *
+                     System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.smithyCombatBonusPerLevel)) + "%";
                 default:
-                    int castleBonus = System.Math.Max(0, level) * 10;
+                    PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+                    int castleBonus = System.Math.Min(
+                        System.Math.Max(0, balance.lordCastleConstructionSpeedMaximum),
+                        System.Math.Max(0, level) *
+                            System.Math.Max(0, balance.lordCastleConstructionSpeedPerLevel));
                     return "건설 시간 -" + castleBonus + "% · 상위 건물 해금";
             }
         }
