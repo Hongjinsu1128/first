@@ -221,6 +221,12 @@ namespace Eldoria.Editor
                     28, 14, 6, 4, 3) ==
                     "정착지 시간당 생산  식량 +28 · 목재 +14 · 석재 +6 · 철 +4 · 금화 +3",
                     "Domestic settlement overview formats all five hourly production totals in a single Korean summary");
+                Check(WorldPrototypeBootstrap.FormatPlayerSettlementPortfolioSummary(
+                    3, 45000, 28, 14, 6, 4, 3, 2, 17) ==
+                    "왕국 전체 3곳 · 인구 45,000 · 시간당 식량 +28 목재 +14 석재 +6 철 +4 금화 +3 · 건설 대기 2건 · 시설 레벨 합계 17" &&
+                    WorldPrototypeBootstrap.FormatPlayerSettlementPortfolioSummary(
+                        0, 0, 0, 0, 0, 0, 0, 0, 0) == "우리 왕국 정착지 없음",
+                    "Domestic portfolio overview formats aggregate population, five-resource production, construction queue, and facility levels");
 
                 var exposedSettlement = new PrototypeTerritoryTile {
                     settlementId = "Frontier Hold", x = 3, z = 5,
