@@ -936,48 +936,55 @@ namespace Eldoria
         {
             claimedTile = null;
             if (nation == null || territoryWorld == null) return false;
+            PrototypeTerritoryTile capital=territoryWorld.GetFactionCapitalSettlement(nation.factionId);
+            if(capital==null) return false;
             var treasury = new PrototypeResourceBundle {
-                wood=nation.wood, stone=nation.stone, iron=nation.iron,
-                food=nation.food, gold=nation.gold
+                wood=capital.resourceWood, stone=capital.resourceStone,
+                iron=capital.resourceIron, food=capital.resourceFood, gold=nation.gold
             };
             var command = new PrototypeCampaignCommand {
-                actorFactionId = nation.factionId,
-                type = PrototypeCampaignCommandType.ClaimAdjacent,
-                usePreferredFrontierRegion = preferredFrontierRegion >= 0,
-                preferredFrontierRegionIndex = preferredFrontierRegion
+                actorFactionId=nation.factionId, type=PrototypeCampaignCommandType.ClaimAdjacent,
+                usePreferredFrontierRegion=preferredFrontierRegion>=0,
+                preferredFrontierRegionIndex=preferredFrontierRegion
             };
-            PrototypeForce force = null;
             string reason;
-            if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, force,
-                territoryWorld, campaignTurn, out claimedTile, out reason))
-                return false;
-            nation.wood=treasury.wood; nation.stone=treasury.stone;
-            nation.iron=treasury.iron; nation.food=treasury.food; nation.gold=treasury.gold;
+            if(!PrototypeCampaignCommandExecutor.TryExecute(command,treasury,null,
+                territoryWorld,campaignTurn,out claimedTile,out reason)) return false;
+            capital.resourceWood=treasury.wood; capital.resourceStone=treasury.stone;
+            capital.resourceIron=treasury.iron; capital.resourceFood=treasury.food;
+            nation.gold=treasury.gold;
+            PrototypeResourceBundle total=territoryWorld.GetFactionLocalResourceTotal(nation.factionId);
+            nation.wood=total.wood; nation.stone=total.stone;
+            nation.iron=total.iron; nation.food=total.food;
             return true;
         }
 
         private static bool TryFundSettlementProjectThroughSharedRules(
             PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld)
         {
-            if (nation == null || territoryWorld == null) return false;
-            var treasury = new PrototypeResourceBundle {
-                wood=nation.wood, stone=nation.stone, iron=nation.iron,
-                food=nation.food, gold=nation.gold
+            if(nation==null || territoryWorld==null) return false;
+            PrototypeTerritoryTile capital=territoryWorld.GetFactionCapitalSettlement(nation.factionId);
+            if(capital==null) return false;
+            var treasury=new PrototypeResourceBundle {
+                wood=capital.resourceWood,stone=capital.resourceStone,
+                iron=capital.resourceIron,food=capital.resourceFood,gold=nation.gold
             };
-            var command = new PrototypeCampaignCommand {
-                actorFactionId=nation.factionId,
-                type=PrototypeCampaignCommandType.FundSettlementProject,
+            var command=new PrototypeCampaignCommand {
+                actorFactionId=nation.factionId,type=PrototypeCampaignCommandType.FundSettlementProject,
                 settlementProjectCount=nation.settlementProjects,
                 woodCost=PrototypeCampaignCommandExecutor.SettlementProjectWoodCost,
                 stoneCost=PrototypeCampaignCommandExecutor.SettlementProjectStoneCost,
                 goldCost=PrototypeCampaignCommandExecutor.SettlementProjectGoldCost
             };
             string reason;
-            if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, null,
-                territoryWorld, 0, out _, out _, out reason))
-                return false;
-            nation.wood=treasury.wood; nation.stone=treasury.stone;
-            nation.iron=treasury.iron; nation.food=treasury.food; nation.gold=treasury.gold;
+            if(!PrototypeCampaignCommandExecutor.TryExecute(command,treasury,null,
+                territoryWorld,0,out _,out _,out reason)) return false;
+            capital.resourceWood=treasury.wood; capital.resourceStone=treasury.stone;
+            capital.resourceIron=treasury.iron; capital.resourceFood=treasury.food;
+            nation.gold=treasury.gold;
+            PrototypeResourceBundle total=territoryWorld.GetFactionLocalResourceTotal(nation.factionId);
+            nation.wood=total.wood; nation.stone=total.stone;
+            nation.iron=total.iron; nation.food=total.food;
             nation.settlementProjects++;
             return true;
         }
