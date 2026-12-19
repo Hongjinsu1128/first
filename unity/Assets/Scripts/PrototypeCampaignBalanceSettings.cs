@@ -192,7 +192,7 @@ namespace Eldoria
         public int aiDefenseInvestmentReserveWood = 150, aiDefenseInvestmentReserveStone = 120;
         public int aiDefenseInvestmentReserveIron = 90, aiDefenseInvestmentReserveGold = 150;
         public int aiLegacyFacilityLevelTarget = 2;
-        public int aiCavalryStrengthWeight = 2, aiRamStrengthWeight = 2, aiCatapultStrengthWeight = 3;
+        public int aiInfantryStrengthWeight = 1, aiCavalryStrengthWeight = 2, aiRamStrengthWeight = 2, aiCatapultStrengthWeight = 3;
         public int aiInfantryFoodUpkeep = 1, aiCavalryFoodUpkeep = 2, aiRamFoodUpkeep = 2, aiCatapultFoodUpkeep = 3;
         public int aiExpansionCooldownBaseHours = 4, aiExpansionCooldownVariationHours = 4;
         public int aiProductionLandDivisor = 6;
