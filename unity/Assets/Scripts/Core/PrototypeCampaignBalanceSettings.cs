@@ -121,7 +121,7 @@ namespace Eldoria
         public int settlementDevelopmentMinimum = 1, settlementDevelopmentMaximum = 5;
         public int capitalMinimumPopulation = 15000, capitalMinimumProsperity = 60, capitalMinimumDevelopment = 3;
         public int tierTwoStartingPopulation = 2800, hamletStartingPopulation = 420;
-        public int capitalStartingSpearmen = 12, capitalStartingArchers = 6, ordinaryTileStartingSpearmen = 1;
+        public int capitalStartingSpearmen = 5, capitalStartingArchers = 0, ordinaryTileStartingSpearmen = 0;
         public int capitalMinimumWallLevel = 2, capitalMinimumBuildingLevel = 2;
         public int startingSettlementPopulation = 420, startingSettlementProsperity = 50;
         public int startingSettlementTier = 1, startingSettlementDevelopment = 1;
