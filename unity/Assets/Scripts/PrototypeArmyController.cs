@@ -1589,7 +1589,7 @@ namespace Eldoria.WorldPrototype
                 GUILayout.EndHorizontal();
                 CampaignLabel(GetRecruitmentAvailabilitySummary(), campaignStatusStyle);
 
-                CampaignLabel("모집 비용  /   + PrototypeSettlementHud.GetRecruitmentCostSummary("spearmen") + "  ·  " +
+                CampaignLabel("모집 비용  /   " + PrototypeSettlementHud.GetRecruitmentCostSummary("spearmen") + "  ·  " +
                     PrototypeSettlementHud.GetRecruitmentCostSummary("archers"), campaignMutedStyle);
                 CampaignLabel(PrototypeSettlementHud.GetRecruitmentCostSummary("cavalry") + "  ·  " +
                     PrototypeSettlementHud.GetRecruitmentCostSummary("ram") + "  ·  " +
