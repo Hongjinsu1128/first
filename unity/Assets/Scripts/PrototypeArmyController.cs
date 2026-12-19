@@ -1637,6 +1637,7 @@ namespace Eldoria.WorldPrototype
                 CampaignLabel("REALM MILITARY POWER  " + worldBootstrap.GetPlayerTotalMilitaryStrength() +
                     "  |  GARRISON " + worldBootstrap.GetPlayerGarrisonMilitaryStrength() +
                     "  |  FORTIFICATIONS " + worldBootstrap.GetPlayerFortificationRating(), campaignBodyStyle);
+                CampaignLabel(worldBootstrap.GetPlayerSettlementDefenseOverviewSummary(), campaignBodyStyle);
                 CampaignLabel("Garrisons defend their own settlements; only the field army marches and campaigns.", campaignMutedStyle);
                 CampaignLabel(worldBootstrap.GetFactionMilitaryComparisonSummary(12), campaignBodyStyle);
 
