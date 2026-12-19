@@ -396,6 +396,7 @@ namespace Eldoria.WorldPrototype
         private void Update()
         {
             if (scenarioSetupVisible) return;
+            RefreshDomesticPresentation();
             HandleWorldMapSettlementSelection();
             settlementDetailRefreshTimer -= Time.deltaTime;
             if (settlementDetailRefreshTimer <= 0f)
@@ -3165,9 +3166,23 @@ namespace Eldoria.WorldPrototype
                 "목재  " + woodStock + "\n+" + production.wood + " /시간",
                 "석재  " + stoneStock + "\n+" + production.stone + " /시간",
                 "철  " + ironStock + "\n+" + production.iron + " /시간",
-                "식량  " + foodStock + "\n+" + production.food + " -" + playerFoodUpkeepPerHour + " /시간",
+                "식량  " + foodStock + "\n순증감 " + FormatHourlyDelta(production.food - playerFoodUpkeepPerHour) + " /시간",
                 "금화  " + goldStock + "\n+" + production.gold + " /시간"
             };
+        }
+
+        public string GetPrototypeFoodFlowTooltip()
+        {
+            PrototypeResourceBundle production = GetPlayerHourlyProduction();
+            int consumption = Mathf.Max(0, playerFoodUpkeepPerHour);
+            int net = production.food - consumption;
+            return "식량 시간당 흐름\\n생산  +" + production.food + "\\n소모  -" + consumption +
+                "\\n순증감  " + FormatHourlyDelta(net);
+        }
+
+        private static string FormatHourlyDelta(int value)
+        {
+            return value > 0 ? "+" + value : value.ToString();
         }
 
         public string GetPrototypeEconomySummary()
