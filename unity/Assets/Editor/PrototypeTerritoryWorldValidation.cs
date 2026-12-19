@@ -111,20 +111,13 @@ namespace Eldoria.Editor
             bool neutralVillageCanBeClaimed = false;
             if (neutralProbe != null)
             {
-                int[,] offsets = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
                 PrototypeTerritoryTile duplicateProbe = duplicate.GetTile(neutralProbe.x, neutralProbe.z);
-                for (int direction = 0; direction < 4 && !neutralVillageCanBeClaimed; direction++)
-                {
-                    PrototypeTerritoryTile neighbor = duplicate.GetTile(
-                        neutralProbe.x + offsets[direction, 0],
-                        neutralProbe.z + offsets[direction, 1]);
-                    if (neighbor == null || !neighbor.isLand) continue;
-                    neighbor.ownerFactionId = "PLAYER";
-                    neutralVillageCanBeClaimed = duplicate.TryClaimTile(
-                        "PLAYER", neutralProbe.x, neutralProbe.z, duplicate.turn) &&
-                        duplicateProbe.ownerFactionId == "PLAYER" &&
-                        !string.IsNullOrEmpty(duplicateProbe.settlementId);
-                }
+                bool connectedFrontierPrepared = PrepareConnectedPathToSettlement(
+                    duplicate, "PLAYER", duplicateProbe);
+                neutralVillageCanBeClaimed = connectedFrontierPrepared &&
+                    duplicate.TryClaimTile("PLAYER", neutralProbe.x, neutralProbe.z, duplicate.turn) &&
+                    duplicateProbe.ownerFactionId == "PLAYER" &&
+                    !string.IsNullOrEmpty(duplicateProbe.settlementId);
             }
             Check(neutralVillageCanBeClaimed,
                 "Claiming a neutral village transfers ownership without deleting its settlement");
@@ -1716,6 +1709,68 @@ namespace Eldoria.Editor
                 constructionWorld.GetRegionConstructionWorkHoursRemaining("PLAYER", -1) == 0,
                 "Construction queue exposes ordered facility levels and live per-order remaining hours; settlement, faction, and regional totals reconcile without leaking ownership");
             PrototypeCampaignBalanceSettings.Current = originalBalance;
+        }
+
+        private static bool PrepareConnectedPathToSettlement(PrototypeTerritoryWorld world,
+            string factionId, PrototypeTerritoryTile target)
+        {
+            if (world == null || target == null || string.IsNullOrEmpty(factionId)) return false;
+            PrototypeTerritoryTile capital = FindCapital(world, factionId);
+            if (capital == null) return false;
+            int total = world.tiles.Count;
+            var parent = new int[total];
+            var visited = new bool[total];
+            for (int i = 0; i < total; i++) parent[i] = -1;
+            int start = capital.z * world.width + capital.x;
+            var queue = new Queue<int>();
+            queue.Enqueue(start);
+            visited[start] = true;
+            int goal = -1;
+            while (queue.Count > 0)
+            {
+                int index = queue.Dequeue();
+                PrototypeTerritoryTile current = world.tiles[index];
+                int distance = Mathf.Abs(current.x - target.x) + Mathf.Abs(current.z - target.z);
+                if (distance == 1) { goal = index; break; }
+                int[] nextIndices = {
+                    current.z * world.width + current.x - 1,
+                    current.z * world.width + current.x + 1,
+                    (current.z - 1) * world.width + current.x,
+                    (current.z + 1) * world.width + current.x
+                };
+                for (int n = 0; n < nextIndices.Length; n++)
+                {
+                    int next = nextIndices[n];
+                    if (next < 0 || next >= total || visited[next]) continue;
+                    PrototypeTerritoryTile candidate = world.tiles[next];
+                    if (candidate == null || !candidate.isLand ||
+                        (!string.IsNullOrEmpty(candidate.ownerFactionId) &&
+                         candidate.ownerFactionId != factionId) ||
+                        (candidate != capital && !string.IsNullOrEmpty(candidate.settlementId)) ||
+                        !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
+                        !string.IsNullOrEmpty(candidate.imperialHeirloomId)) continue;
+                    int nx = next % world.width, nz = next / world.width;
+                    if (Mathf.Abs(nx - current.x) + Mathf.Abs(nz - current.z) != 1) continue;
+                    visited[next] = true;
+                    parent[next] = index;
+                    queue.Enqueue(next);
+                }
+            }
+            if (goal < 0) return false;
+            var path = new List<int>();
+            for (int cursor = goal; cursor != start && cursor >= 0; cursor = parent[cursor])
+            {
+                path.Add(cursor);
+                if (parent[cursor] < 0) return false;
+            }
+            path.Reverse();
+            for (int i = 0; i < path.Count; i++)
+            {
+                PrototypeTerritoryTile tile = world.tiles[path[i]];
+                if (tile.ownerFactionId == factionId) continue;
+                if (!world.TryClaimTile(factionId, tile.x, tile.z, world.turn)) return false;
+            }
+            return true;
         }
 
         private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
