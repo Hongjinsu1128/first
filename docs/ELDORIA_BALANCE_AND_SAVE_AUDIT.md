@@ -45,7 +45,7 @@ New sovereigns begin with exactly one capital tile. Additional territory is acqu
 ## 3. Save compatibility findings
 
 - The campaign save schema currently writes version 7. Village-march order persistence was added in the preceding combat-foundation work; this economy change adds no serialized campaign fields.
-- Restore compatibility must be checked against the current version-7 migration code; this economy change leaves existing save payload fields untouched.
+- Restore accepts save versions 0 through 7 and rejects versions above 7. Existing pre-v2 territory, pre-v3 fractional-production, pre-v4 army-state, and v6 scenario-setting compatibility paths remain in place; this economy change adds no campaign save fields.
 - Existing migrations remain in place: pre-v2 territory migration, pre-v3 fractional-production defaults, and pre-v4 army-state compatibility.
 - Current and legacy version-2 JSON round-trip checks already exist in `PrototypeIntegrityValidation`.
 - AI ledgers, territory queues, wars, diplomacy, armies, and endgame state remain serialized independently of the balance asset.
