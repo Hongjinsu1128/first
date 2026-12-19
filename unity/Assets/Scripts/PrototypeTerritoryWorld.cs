@@ -1758,7 +1758,7 @@ namespace Eldoria
         {
             PrototypeTerritoryTile tile = GetTile(x, z);
             if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) return 0;
-            return ClampLongToInt((long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers));
+            return ClampLongToInt((long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers) + Math.Max(0, tile.garrisonCavalry) + Math.Max(0, tile.garrisonRams) + Math.Max(0, tile.garrisonCatapults));
         }
 
         /// <summary>
@@ -1801,6 +1801,77 @@ namespace Eldoria
             force.ram = ClampLongToInt(rams);
             force.catapult = ClampLongToInt(catapults);
             return force;
+        }
+
+        public PrototypeForce GetSettlementGarrisonForceSnapshot(string factionId, int x, int z)
+        {
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId))
+                return new PrototypeForce();
+            return new PrototypeForce {
+                spearman = Math.Max(0, tile.garrisonSpearmen),
+                archer = Math.Max(0, tile.garrisonArchers),
+                cavalry = Math.Max(0, tile.garrisonCavalry),
+                ram = Math.Max(0, tile.garrisonRams),
+                catapult = Math.Max(0, tile.garrisonCatapults)
+            };
+        }
+
+        /// <summary>
+        /// Canonical village recruitment: the source settlement owns the resulting
+        /// force and must contain the facility required by the unit type.
+        /// Treasury and garrison are committed together only after all checks pass.
+        /// </summary>
+        public bool TryRecruitSettlementUnit(string factionId, int x, int z,
+            string unitType, PrototypeResourceBundle treasury, out int recruited,
+            out string reason)
+        {
+            recruited = 0;
+            reason = string.Empty;
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (tile == null || tile.ownerFactionId != factionId ||
+                string.IsNullOrEmpty(tile.settlementId) || treasury == null)
+            {
+                reason = "Recruitment requires an owned settlement and a valid treasury.";
+                return false;
+            }
+
+            int requiredFacility = PrototypeRecruitmentRules.GetRequiredBuilding(unitType);
+            if (requiredFacility < 0 || GetFacilityLevel(tile, requiredFacility) < 1)
+            {
+                reason = "This settlement has not completed the required recruitment building.";
+                return false;
+            }
+
+            PrototypeResourceBundle nextTreasury = new PrototypeResourceBundle {
+                wood=treasury.wood, stone=treasury.stone, iron=treasury.iron,
+                food=treasury.food, gold=treasury.gold
+            };
+            var recruitedForce = new PrototypeForce();
+            if (!PrototypeRecruitmentRules.TryRecruit(nextTreasury, recruitedForce, unitType, out reason))
+                return false;
+
+            long currentCount = (long)Math.Max(0, tile.garrisonSpearmen) +
+                Math.Max(0, tile.garrisonArchers) + Math.Max(0, tile.garrisonCavalry) +
+                Math.Max(0, tile.garrisonRams) + Math.Max(0, tile.garrisonCatapults);
+            if (currentCount + recruitedForce.Total > GetSettlementGarrisonCapacity(tile))
+            {
+                reason = "The settlement garrison has insufficient capacity.";
+                return false;
+            }
+
+            tile.garrisonSpearmen += recruitedForce.spearman;
+            tile.garrisonArchers += recruitedForce.archer;
+            tile.garrisonCavalry += recruitedForce.cavalry;
+            tile.garrisonRams += recruitedForce.ram;
+            tile.garrisonCatapults += recruitedForce.catapult;
+            treasury.wood = nextTreasury.wood;
+            treasury.stone = nextTreasury.stone;
+            treasury.iron = nextTreasury.iron;
+            treasury.food = nextTreasury.food;
+            treasury.gold = nextTreasury.gold;
+            recruited = recruitedForce.Total;
+            return true;
         }
 
         public int GetFactionGarrisonMilitaryStrength(string factionId)
@@ -1872,7 +1943,8 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
                 int capacity = GetSettlementGarrisonCapacity(tile);
-                long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
+                long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers) +
+                    Math.Max(0, tile.garrisonCavalry) + Math.Max(0, tile.garrisonRams) + Math.Max(0, tile.garrisonCatapults);
                 if (total + company > capacity) continue;
                 long priority = (long)GetSettlementStrategicDefensePriority(tile, factionId,
                     PrototypeMathf.Min(tile.wallLevel, tile.buildingLevel)) - total * PrototypeCampaignBalanceSettings.Current.aiGarrisonPlacementUnitPenalty + PrototypeMathf.Clamp(tile.settlementTier, 1, 4) * PrototypeCampaignBalanceSettings.Current.aiGarrisonPlacementTierBonusWeight;
@@ -3251,6 +3323,8 @@ namespace Eldoria
                     x=t.x, z=t.z, isLand=t.isLand, terrainClass=t.terrainClass,
                     ownerFactionId=t.ownerFactionId, isCapital=t.isCapital, claimedTurn=t.claimedTurn,
                     garrisonSpearmen=t.garrisonSpearmen, garrisonArchers=t.garrisonArchers,
+                    garrisonCavalry=t.garrisonCavalry, garrisonRams=t.garrisonRams,
+                    garrisonCatapults=t.garrisonCatapults,
                     wallLevel=t.wallLevel, buildingLevel=t.buildingLevel, loyalty=t.loyalty,
                     settlementId=t.settlementId, settlementTier=t.settlementTier,
                     settlementPopulation=t.settlementPopulation, settlementProsperity=t.settlementProsperity,
