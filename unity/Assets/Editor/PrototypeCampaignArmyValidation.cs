@@ -1311,8 +1311,16 @@ namespace Eldoria.Editor
             var siegeHierarchy = new PrototypeFactionHierarchy();
             siegeHierarchy.CreateStartingFactions(45);
             var siegeTerritory = new PrototypeTerritoryWorld();
-            bool siegeFrontPrepared = siegeTerritory.Generate(width, height, 99174, ids, land, terrain) &&
-                PrepareCapitalFrontier(siegeTerritory, "AI_001", "AI_002");
+            bool siegeFrontPrepared = false;
+            // Capital adjacency depends on the generated coastline and nearby land
+            // topology. Search deterministic seeds rather than relying on one map
+            // whose best connected-realm fallback may place the capitals apart.
+            for (int seedOffset = 0; seedOffset < 128 && !siegeFrontPrepared; seedOffset++)
+            {
+                siegeFrontPrepared = siegeTerritory.Generate(
+                    width, height, 99174 + seedOffset, ids, land, terrain) &&
+                    PrepareCapitalFrontier(siegeTerritory, "AI_001", "AI_002");
+            }
             Check(siegeFrontPrepared, "Capital siege frontier is prepared with adjacent sovereign capitals");
             if (!siegeFrontPrepared) return;
             var siegeSimulation = new PrototypeAiNationSimulation();
