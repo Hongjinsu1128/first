@@ -28,6 +28,9 @@ namespace Eldoria
         public int prestige;
         public int controlledSettlements;
         public int controlledRegions;
+        // Selected family relic heraldry displayed on this faction's capital banner.
+        // Empty means use the first family heirloom currently owned by the faction.
+        public string selectedFamilyHeraldryId;
         public List<PrototypeFactionRelation> relations = new List<PrototypeFactionRelation>();
 
         public bool IsIndependent => string.IsNullOrEmpty(overlordId);
@@ -404,6 +407,7 @@ namespace Eldoria
                     overlordId = f.overlordId,
                     rank = f.rank, prestige = f.prestige,
                     controlledSettlements = f.controlledSettlements, controlledRegions = f.controlledRegions,
+                    selectedFamilyHeraldryId = f.selectedFamilyHeraldryId,
                     relations = CloneRelations(f.relations),
                     vassalTerms = CloneVassalTerms(f.vassalTerms, f.factionId),
                     profile = f.profile == null ? new PrototypeRulerProfile() : new PrototypeRulerProfile {
@@ -989,6 +993,7 @@ namespace Eldoria
                     overlordId = source.overlordId,
                     rank = source.rank, prestige = source.prestige,
                     controlledSettlements = source.controlledSettlements, controlledRegions = source.controlledRegions,
+                    selectedFamilyHeraldryId = source.selectedFamilyHeraldryId,
                     relations = CloneRelations(source.relations),
                     vassalTerms = string.IsNullOrEmpty(source.overlordId)
                         ? null : CloneVassalTerms(source.vassalTerms, source.factionId),
