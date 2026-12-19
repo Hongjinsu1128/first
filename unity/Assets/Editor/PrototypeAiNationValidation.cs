@@ -1125,6 +1125,11 @@ namespace Eldoria.Editor
                 postwarVassalNation.rams = 0;
                 postwarVassalNation.catapults = 0;
             }
+            PrototypeCampaignBalanceSettings vassalBalance = PrototypeCampaignBalanceSettings.Current;
+            PrototypeFaction postwarVassalFaction = postwarVassalHierarchy.Find("AI_001");
+            int discontentBeforeGenerousTribute = postwarVassalFaction != null &&
+                postwarVassalFaction.vassalTerms != null ? postwarVassalFaction.vassalTerms.discontent : 0;
+            int loyaltyBeforeGenerousTribute = postwarVassalHierarchy.GetVassalLoyalty("AI_001");
             postwarVassalTerritory.turn = 1;
             List<PrototypeAiTurnResult> postwarVassalTurns =
                 postwarVassalAi.AdvanceHour(postwarVassalTerritory, postwarVassalHierarchy,
@@ -1132,11 +1137,6 @@ namespace Eldoria.Editor
             bool postwarVassalTickPresent = postwarVassalTurns.Count == 1;
             PrototypeAiTurnResult postwarVassalTick = postwarVassalTickPresent
                 ? postwarVassalTurns[0] : default(PrototypeAiTurnResult);
-            PrototypeCampaignBalanceSettings vassalBalance = PrototypeCampaignBalanceSettings.Current;
-            PrototypeFaction postwarVassalFaction = postwarVassalHierarchy.Find("AI_001");
-            int discontentBeforeGenerousTribute = postwarVassalFaction != null &&
-                postwarVassalFaction.vassalTerms != null ? postwarVassalFaction.vassalTerms.discontent : 0;
-            int loyaltyBeforeGenerousTribute = postwarVassalHierarchy.GetVassalLoyalty("AI_001");
             bool postwarTributeMatchesProduction = postwarVassalTickPresent &&
                 postwarVassalTick.hourlyProduction != null && postwarVassalTick.tribute != null &&
                 postwarVassalTick.tribute.wood == postwarVassalTick.hourlyProduction.wood * vassalBalance.generousTributePercent / 100 &&
