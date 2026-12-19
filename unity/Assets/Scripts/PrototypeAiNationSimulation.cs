@@ -561,13 +561,13 @@ namespace Eldoria
                 n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
             else if (n.settlements < expansionThreshold)
                 n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
-            else if (n.prestige < PrototypeCampaignBalanceSettings.Current.aiPrestigeEntryThreshold)
+            else if (n.prestige < PrototypeCampaignBalanceSettings.Current.grandLordPrestigeRequired)
                 n.currentGoal = PrototypeAiStrategicGoal.BuildPrestige;
             else if (n.settlements >= PrototypeCampaignBalanceSettings.Current.kingSettlementsRequired &&
                 n.regions >= PrototypeCampaignBalanceSettings.Current.kingRegionsRequired &&
                 n.familyHeirlooms >= PrototypeCampaignBalanceSettings.Current.kingFamilyHeirloomsRequired &&
                 n.imperialHeirlooms >= PrototypeCampaignBalanceSettings.Current.kingImperialHeirloomsRequired &&
-                n.prestige >= PrototypeCampaignBalanceSettings.Current.aiKingPrestigeTarget &&
+                n.prestige >= PrototypeCampaignBalanceSettings.Current.kingPrestigeRequired &&
                 (n.food < PrototypeCampaignBalanceSettings.Current.aiFoodEconomicReserve || n.wood < PrototypeCampaignBalanceSettings.Current.aiWoodEconomicReserve || n.stone < PrototypeCampaignBalanceSettings.Current.aiStoneEconomicReserve || n.iron < PrototypeCampaignBalanceSettings.Current.aiIronEconomicReserve || n.gold < PrototypeCampaignBalanceSettings.Current.aiGoldEconomicReserve))
                 n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
             else if (n.MilitaryStrength < militaryTarget)
@@ -577,7 +577,7 @@ namespace Eldoria
                 n.familyHeirlooms < PrototypeCampaignBalanceSettings.Current.kingFamilyHeirloomsRequired ||
                 n.imperialHeirlooms < PrototypeCampaignBalanceSettings.Current.kingImperialHeirloomsRequired)
                 n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
-            else if (n.prestige < PrototypeCampaignBalanceSettings.Current.aiKingPrestigeTarget)
+            else if (n.prestige < PrototypeCampaignBalanceSettings.Current.kingPrestigeRequired)
                 n.currentGoal = PrototypeAiStrategicGoal.BuildPrestige;
             else
                 n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
@@ -900,7 +900,7 @@ namespace Eldoria
         {
             if (nation == null || hourlyProduction == null) return false;
             return nation.foodShortageHours > 0 ||
-                (nation.food < PrototypeCampaignBalanceSettings.Current.aiLowFoodRecruitmentThreshold &&
+                (nation.food < PrototypeCampaignBalanceSettings.Current.aiFoodEconomicReserve &&
                  hourlyProduction.food < Math.Max(0L, totalFoodUpkeep));
         }
 
@@ -962,7 +962,7 @@ namespace Eldoria
                         n.regions >= PrototypeCampaignBalanceSettings.Current.kingRegionsRequired &&
                         n.familyHeirlooms >= PrototypeCampaignBalanceSettings.Current.kingFamilyHeirloomsRequired &&
                         n.imperialHeirlooms >= PrototypeCampaignBalanceSettings.Current.kingImperialHeirloomsRequired;
-                    int prestigeTarget = pursuingKing ? PrototypeCampaignBalanceSettings.Current.aiKingPrestigeTarget : PrototypeCampaignBalanceSettings.Current.aiPrestigeEntryThreshold;
+                    int prestigeTarget = pursuingKing ? PrototypeCampaignBalanceSettings.Current.kingPrestigeRequired : PrototypeCampaignBalanceSettings.Current.grandLordPrestigeRequired;
                     if (territoryWorld != null &&
                         territoryWorld.HasQueuedFacilityConstruction(n.factionId, 4))
                         return "Market construction is underway; prestige is awarded when it completes.";
@@ -1203,7 +1203,7 @@ namespace Eldoria
                         return "Martial doctrine invested in military industry.";
                     }
                     PrototypeTerritoryTile facilitySite;
-                    if (n.food < PrototypeCampaignBalanceSettings.Current.aiLowFoodRecruitmentThreshold && CanAffordFacility(n, 0) && TryUpgradeSpecialistFacility(n, territoryWorld, 0, out facilitySite))
+                    if (n.food < PrototypeCampaignBalanceSettings.Current.aiFoodEconomicReserve && CanAffordFacility(n, 0) && TryUpgradeSpecialistFacility(n, territoryWorld, 0, out facilitySite))
                     {
                         if (territoryWorld == null)
                             n.farms = SaturatingResourceAdd(n.farms, 1);
