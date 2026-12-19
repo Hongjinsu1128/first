@@ -182,6 +182,18 @@ namespace Eldoria
         public int aiMaterialIronReserve = 60, aiMaterialIronRecoveryOutput = 2;
         public int aiMaterialGoldReserve = 100, aiMaterialGoldRecoveryOutput = 2;
         public int aiFoodTreasuryReserve = 220;
+        public int aiFoodEmergencyThreshold = 90, aiLowFoodRecruitmentThreshold = 220;
+        public int aiPrestigeEntryThreshold = 300, aiKingPrestigeTarget = 1200;
+        public int aiMilitaryTargetAgrarian = 84, aiMilitaryTargetIndustrial = 96, aiMilitaryTargetMartial = 108;
+        public int aiExpansionTargetAgrarian = 2, aiExpansionTargetMercantile = 4, aiExpansionTargetOther = 3;
+        public int aiVassalGenerousPolicyThreshold = 40, aiVassalStandardPolicyThreshold = 15;
+        public float aiVassalWarPressure = 25f;
+        public int aiSettlementFoundingPrestigeReward = 12, aiMarketCompletionPrestigeReward = 20;
+        public int aiDefenseInvestmentReserveWood = 150, aiDefenseInvestmentReserveStone = 120;
+        public int aiDefenseInvestmentReserveIron = 90, aiDefenseInvestmentReserveGold = 150;
+        public int aiLegacyFacilityLevelTarget = 2;
+        public int aiCavalryStrengthWeight = 2, aiRamStrengthWeight = 2, aiCatapultStrengthWeight = 3;
+        public int aiCavalryFoodUpkeep = 2, aiRamFoodUpkeep = 2, aiCatapultFoodUpkeep = 3;
 
         [Header("War exhaustion and political submission")]
         public int aiWarSubmissionScoreThreshold = 35, aiWarPeaceBorderTransferScoreThreshold = 20;
