@@ -916,7 +916,6 @@ namespace Eldoria.WorldPrototype
         {
             PrototypeHudRects rects = PrototypeHudLayout.Current(showChronicle);
             Vector2 guiPosition = screenPosition / rects.scale;
-            bool domesticScreen = PrototypeScreenPresentation.IsDomestic(screenRouter);
             return rects.topBar.Contains(guiPosition) ||
                 (PrototypeScreenPresentation.ShouldShowSettlementPanel(screenRouter) &&
                     rects.settlementPanel.Contains(guiPosition)) ||
