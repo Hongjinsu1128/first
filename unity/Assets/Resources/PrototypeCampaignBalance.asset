@@ -437,6 +437,51 @@ MonoBehaviour:
   aiFacilityIronPriorityWeight: 1
   aiFacilityGoldPriorityWeight: 2
   aiFacilityPasturePriorityWeight: 1
+  aiFacilityGoldPriorityWeight: 2
+  aiFacilityPasturePriorityWeight: 1
+  garrisonSpearmenHourlyFoodUpkeep: 1
+  garrisonArchersHourlyFoodUpkeep: 1
+  facilityFarmHourlyYield: 2
+  facilityPastureHourlyYield: 1
+  facilityLumberyardHourlyYield: 2
+  facilityQuarryHourlyYield: 1
+  facilityMineHourlyYield: 1
+  facilityMarketHourlyYield: 2
+  aiGarrisonPlacementUnitPenalty: 4
+  aiGarrisonPlacementTierBonusWeight: 2
+  aiDefensePriorityHostileEdgeWeight: 100
+  aiDefensePriorityHostileFactionWeight: 24
+  aiDefensePriorityCapitalBase: 80
+  aiDefensePriorityCapitalGapWeight: 8
+  aiDefensePriorityChokeBonus: 120
+  aiDefensePrioritySettlementTierWeight: 4
+  aiFacilitySiteSpecializationBonus: 100
+  aiFacilitySiteTierWeight: 5
+  aiFacilitySiteProsperityWeight: 1
+  aiFacilitySiteLevelPenalty: 12
+  aiDefenseSiteTierWeight: 12
+  aiDefenseSiteProsperityDivisor: 5
+  aiDefenseSiteLevelPenalty: 18
+  aiFrontierClaimNeighborWeight: 100
+  aiFrontierClaimTerrainWeight: 10
+  aiFrontierClaimLowlandTerrainScore: 4
+  aiFrontierClaimForestTerrainScore: 2
+  aiFrontierClaimHighlandTerrainScore: 0
+  aiFrontierClaimSnowTerrainScore: -3
+  aiFrontierClaimSettlementBonus: 300
+  aiFrontierClaimHeirloomBonus: 150
+  aiSettlementSiteNeighborWeight: 100
+  aiSettlementSiteTerrainWeight: 10
+  aiSettlementSiteLowlandTerrainScore: 4
+  aiSettlementSiteForestTerrainScore: 3
+  aiSettlementSiteHighlandTerrainScore: 1
+  aiSettlementSiteSnowTerrainScore: -2
+  aiSpecializationHighlandTerrainThreshold: 4
+  aiSpecializationForestTerrainThreshold: 3
+  aiSpecializationLowlandTerrainThreshold: 4
+  aiSpecializationSnowTerrainThreshold: 2
+  frontierClaimStartingSpearmen: 1
+  frontierClaimStartingArchers: 0
   aiVassalDispatchMinimumMilitaryStrength: 18
   aiVassalDispatchMaximumPolicyShare: 0.32
   aiVassalDispatchDisloyalThreshold: 70
