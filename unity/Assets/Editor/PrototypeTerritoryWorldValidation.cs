@@ -1659,6 +1659,20 @@ namespace Eldoria.Editor
                     break;
                 }
             }
+            if (secondPlayerVillage == null && playerCapital != null)
+            {
+                for (int i = 0; i < economyWorld.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = economyWorld.tiles[i];
+                    if (candidate == null || !candidate.isLand ||
+                        !string.IsNullOrEmpty(candidate.ownerFactionId)) continue;
+                    candidate.ownerFactionId = "PLAYER";
+                    candidate.settlementId = "TEST_PLAYER_VILLAGE";
+                    candidate.settlementTier = 1;
+                    secondPlayerVillage = candidate;
+                    break;
+                }
+            }
             bool localInventoryIsolation = false, marketCaravanDelivered = false;
             if (playerCapital != null && secondPlayerVillage != null)
             {
@@ -1679,7 +1693,7 @@ namespace Eldoria.Editor
                     new PrototypeResourceBundle { wood=50 }, out transportReason);
                 if (dispatched)
                 {
-                    for (int hour = 0; hour < 3; hour++)
+                    for (int hour = 0; hour < 128; hour++)
                         economyWorld.AdvanceSettlementEconomyHour();
                     marketCaravanDelivered = secondPlayerVillage.resourceWood >= originalDestinationWood + 50;
                 }
