@@ -192,6 +192,15 @@ namespace Eldoria
         public int aiWarPlayerRelationDeclarationThreshold = 35;
         public float aiWarAggressionDeclarationThreshold = 0.82f;
 
+        [Header("Realm influence and vassal stability")]
+        public int politicalInfluencePerSettlement = 100, politicalInfluencePerRegion = 35;
+        public int politicalInfluencePrestigeDivisor = 5, politicalInfluencePerVassal = 75;
+        public int kingPoliticalInfluenceBonus = 500, grandLordPoliticalInfluenceBonus = 180;
+        public int vassalGenerousPolicyDiscontentThreshold = 55, vassalStandardPolicyDiscontentThreshold = 20;
+        public float vassalPeacefulReleasePowerRatioThreshold = 0.80f;
+        public float vassalPeacefulReleaseInfluenceRatioThreshold = 1.15f;
+        public int vassalPeacefulReleaseDiscontentThreshold = 85;
+
         [Header("Construction")]
         [Min(1)] [Tooltip("Campaign hours required for normal facility construction. At the default 60 real seconds per campaign hour, 1 = about 1 minute.")]
         public int constructionWorkHours = 1;
