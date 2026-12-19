@@ -172,9 +172,16 @@ namespace Eldoria.Editor
             PrototypeTerritoryTile foundingCapital = foundingPreviewGenerated
                 ? FindCapital(foundingPreviewWorld, "PLAYER") : null;
             if (foundingCapital != null)
-                for (int i = 0; i < foundingPreviewWorld.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile[] adjacentSites = {
+                    foundingPreviewWorld.GetTile(foundingCapital.x - 1, foundingCapital.z),
+                    foundingPreviewWorld.GetTile(foundingCapital.x + 1, foundingCapital.z),
+                    foundingPreviewWorld.GetTile(foundingCapital.x, foundingCapital.z - 1),
+                    foundingPreviewWorld.GetTile(foundingCapital.x, foundingCapital.z + 1)
+                };
+                for (int i = 0; i < adjacentSites.Length; i++)
                 {
-                    PrototypeTerritoryTile site = foundingPreviewWorld.tiles[i];
+                    PrototypeTerritoryTile site = adjacentSites[i];
                     if (site == null || !site.isLand ||
                         !string.IsNullOrEmpty(site.ownerFactionId) ||
                         !string.IsNullOrEmpty(site.settlementId)) continue;
@@ -182,6 +189,7 @@ namespace Eldoria.Editor
                     site.claimedTurn = foundingPreviewWorld.turn;
                     break;
                 }
+            }
             PrototypeTerritoryTile foundingPreview = foundingPreviewGenerated
                 ? foundingPreviewWorld.GetSettlementEstablishmentCandidate("PLAYER", -1,
                     foundingPreviewWorld.turn) : null;
@@ -263,25 +271,27 @@ namespace Eldoria.Editor
             {
                 // The generator no longer grants a free second holding. This fixture
                 // explicitly supplies the additional owned settlement used by the test.
-                for (int i = 0; i < specialistPlanningWorld.tiles.Count; i++)
+                PrototypeTerritoryTile[] adjacentSites = {
+                    specialistPlanningWorld.GetTile(specialistCapital.x - 1, specialistCapital.z),
+                    specialistPlanningWorld.GetTile(specialistCapital.x + 1, specialistCapital.z),
+                    specialistPlanningWorld.GetTile(specialistCapital.x, specialistCapital.z - 1),
+                    specialistPlanningWorld.GetTile(specialistCapital.x, specialistCapital.z + 1)
+                };
+                for (int i = 0; i < adjacentSites.Length; i++)
                 {
-                    PrototypeTerritoryTile candidate = specialistPlanningWorld.tiles[i];
+                    PrototypeTerritoryTile candidate = adjacentSites[i];
                     if (candidate == null || !candidate.isLand ||
                         !string.IsNullOrEmpty(candidate.ownerFactionId) ||
                         !string.IsNullOrEmpty(candidate.settlementId)) continue;
-                    int distance = PrototypeMathf.Abs(candidate.x - specialistCapital.x) +
-                        PrototypeMathf.Abs(candidate.z - specialistCapital.z);
-                    if (distance > 3) continue;
                     specialistTown = candidate;
                     specialistTown.ownerFactionId = "PLAYER";
                     specialistTown.claimedTurn = specialistPlanningWorld.turn;
                     specialistTown.settlementId = "TEST_PLAYER_FARM_TOWN";
-                        specialistTown.settlementTier = 2;
-                        specialistTown.settlementPopulation = 2500;
-                        specialistTown.settlementProsperity = 65;
-                        specialistTown.settlementDevelopmentLevel = 3;
-                        break;
-                    }
+                    specialistTown.settlementTier = 2;
+                    specialistTown.settlementPopulation = 2500;
+                    specialistTown.settlementProsperity = 65;
+                    specialistTown.settlementDevelopmentLevel = 3;
+                    break;
                 }
             }
             if (specialistCapital != null && specialistTown != null)
