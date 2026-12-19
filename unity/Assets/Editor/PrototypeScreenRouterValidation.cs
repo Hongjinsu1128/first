@@ -61,8 +61,12 @@ namespace Eldoria.Editor
                 {
                     PrototypeHudRects domesticRects = PrototypeHudLayout.Compute(
                         supportedSizes[sizeIndex, 0], supportedSizes[sizeIndex, 1], false);
+                    PrototypeHudRects domesticViewRects = PrototypeHudLayout.Compute(
+                        supportedSizes[sizeIndex, 0], supportedSizes[sizeIndex, 1], false, true);
                     PrototypeHudRects chronicleRects = PrototypeHudLayout.Compute(
                         supportedSizes[sizeIndex, 0], supportedSizes[sizeIndex, 1], true);
+                    float domesticPanelRatio = domesticViewRects.settlementPanel.width /
+                        domesticViewRects.width;
                     layoutRangesValid &= domesticRects.firstFiveMinutesGuide.xMin >= 0f &&
                         domesticRects.firstFiveMinutesGuide.yMin >= 0f &&
                         domesticRects.firstFiveMinutesGuide.xMax <= domesticRects.width &&
@@ -71,6 +75,10 @@ namespace Eldoria.Editor
                         !domesticRects.leftPanel.Overlaps(domesticRects.settlementPanel) &&
                         !domesticRects.settlementPanel.Overlaps(domesticRects.commandPanel) &&
                         !domesticRects.leftPanel.Overlaps(domesticRects.commandPanel) &&
+                        domesticPanelRatio >= 0.20f && domesticPanelRatio <= 0.35f &&
+                        domesticViewRects.settlementPanel.yMin >= domesticViewRects.topBar.yMax &&
+                        domesticViewRects.settlementPanel.yMax <= domesticViewRects.height &&
+                        domesticViewRects.commandPanel.width == 0f &&
                         !chronicleRects.commandPanel.Overlaps(chronicleRects.chroniclePanel);
                 }
                 Check(layoutRangesValid,
