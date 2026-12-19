@@ -138,17 +138,30 @@ namespace Eldoria.Editor
                         (bool)pendingRestoreField.GetValue(routeRestoreController)) +
                     ", finalHasDestination=" + (destinationField != null &&
                         (bool)destinationField.GetValue(routeRestoreController)));
+                bool firstDestinationStable = Mathf.Abs(resumedMarchSave.armyDestination.x - 3f) < 0.01f &&
+                    Mathf.Abs(resumedMarchSave.armyDestination.z - 3f) < 0.01f;
+                bool secondDestinationStable = secondRoundTripSave.hasArmyDestination &&
+                    secondRoundTripSave.hasPendingCampaignAttack &&
+                    Mathf.Abs(secondRoundTripSave.armyDestination.y - resumedMarchSave.armyDestination.y) < 0.001f;
+                Debug.Log("ELDORIA ARMY ROUTE ASSERTION DETAIL: deferred=" + deferredOrderPreserved +
+                    ", resumed=" + resumedAfterTerrainReady + ", rebuilt=" + routeRebuilt +
+                    ", secondRebuilt=" + secondRouteRebuilt + ", terrainFound=" +
+                    (terrainField != null && terrainField.GetValue(routeRestoreController) != null) +
+                    ", firstSave=" + resumedMarchSave.hasArmyDestination + "/" +
+                    resumedMarchSave.hasPendingCampaignAttack + "/" + resumedMarchSave.pendingCampaignAttackX +
+                    "," + resumedMarchSave.pendingCampaignAttackZ + "/" + resumedMarchSave.armyDestination +
+                    ", secondSave=" + secondRoundTripSave.hasArmyDestination + "/" +
+                    secondRoundTripSave.hasPendingCampaignAttack + "/" + secondRoundTripSave.armyDestination +
+                    ", firstXY=" + firstDestinationStable + ", secondYStable=" + secondDestinationStable +
+                    ", applicationPlaying=" + Application.isPlaying +
+                    ", campaignReady=" + (routeRestoreController.worldBootstrap != null &&
+                        routeRestoreController.worldBootstrap.IsCampaignRunning()));
                 Check(deferredOrderPreserved && resumedAfterTerrainReady && secondRouteRebuilt &&
-                    terrainField != null &&
-                    routeRebuilt && resumedMarchSave.hasArmyDestination &&
+                    terrainField != null && routeRebuilt && resumedMarchSave.hasArmyDestination &&
                     resumedMarchSave.hasPendingCampaignAttack &&
                     resumedMarchSave.pendingCampaignAttackX == 7 &&
                     resumedMarchSave.pendingCampaignAttackZ == 9 &&
-                    Mathf.Abs(resumedMarchSave.armyDestination.x - 3f) < 0.01f &&
-                    Mathf.Abs(resumedMarchSave.armyDestination.z - 3f) < 0.01f &&
-                    secondRoundTripSave.hasArmyDestination &&
-                    secondRoundTripSave.hasPendingCampaignAttack &&
-                    Mathf.Abs(secondRoundTripSave.armyDestination.y - resumedMarchSave.armyDestination.y) < 0.001f,
+                    firstDestinationStable && secondDestinationStable,
                     "An in-flight frontier attack route and its target survive repeated save/load without vertical drift");
             }
             finally
