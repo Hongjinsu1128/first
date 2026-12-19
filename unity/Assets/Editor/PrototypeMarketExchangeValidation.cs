@@ -43,7 +43,7 @@ namespace Eldoria.Editor
                     new PrototypeResourceBundle { gold = 100 }, 1, "food", 6, out received, out reason),
                     "Market level limits the maximum size of a single trade order");
 
-                const int width = 32, height = 32;
+                const int width = 64, height = 64;
                 var land = new bool[width * height];
                 var terrain = new int[land.Length];
                 for (int i = 0; i < land.Length; i++) land[i] = true;
