@@ -349,6 +349,29 @@ namespace Eldoria.WorldPrototype
             goldStock = startingResources.gold;
         }
 
+        private void HandleWorldMapSettlementSelection()
+        {
+            if (!Input.GetMouseButtonDown(0)) return;
+            PrototypeScreenRouter router = GetComponent<PrototypeScreenRouter>();
+            if (router == null || !router.IsWorldMap) return;
+
+            PrototypeSettlementHud hud = GetComponent<PrototypeSettlementHud>();
+            if (hud != null && hud.IsPointerOverHud(Input.mousePosition)) return;
+
+            Camera viewCamera = Camera.main;
+            if (viewCamera == null) viewCamera = FindFirstObjectByType<Camera>();
+            if (viewCamera == null) return;
+
+            Ray ray = viewCamera.ScreenPointToRay(Input.mousePosition);
+            RaycastHit hit;
+            if (!Physics.Raycast(ray, out hit, 10000f, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore)) return;
+
+            // Resolve terrain, settlement, and other world hits through the same
+            // territory grid so repeated clicks always update the selected tile.
+            SelectCampaignTile(hit.point);
+        }
+
         private void Update()
         {
             HandleWorldMapSettlementSelection();
