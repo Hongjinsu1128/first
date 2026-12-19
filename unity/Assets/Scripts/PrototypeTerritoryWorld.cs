@@ -883,21 +883,22 @@ namespace Eldoria
                     (preferredRegionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != preferredRegionIndex)) continue;
                 int neighbors = CountOwnedCardinalNeighbors(tile.x, tile.z, factionId);
                 if (neighbors == 0) continue;
-                int terrainScore = tile.terrainClass == 0 ? 4 :
-                    tile.terrainClass == 1 ? 2 : tile.terrainClass == 2 ? 0 : -3;
+                int terrainScore = tile.terrainClass == 0 ? PrototypeCampaignBalanceSettings.Current.aiFrontierClaimLowlandTerrainScore :
+                    tile.terrainClass == 1 ? PrototypeCampaignBalanceSettings.Current.aiFrontierClaimForestTerrainScore :
+                    tile.terrainClass == 2 ? PrototypeCampaignBalanceSettings.Current.aiFrontierClaimHighlandTerrainScore : PrototypeCampaignBalanceSettings.Current.aiFrontierClaimSnowTerrainScore;
                 int tie = StableTieBreak(tile.x, tile.z, factionId, claimTurn);
-                int settlementBonus = string.IsNullOrEmpty(tile.settlementId) ? 0 : 300;
+                int settlementBonus = string.IsNullOrEmpty(tile.settlementId) ? 0 : PrototypeCampaignBalanceSettings.Current.aiFrontierClaimSettlementBonus;
                 int heirloomBonus = (string.IsNullOrEmpty(tile.familyHeirloomId) &&
-                    string.IsNullOrEmpty(tile.imperialHeirloomId)) ? 0 : 150;
-                int score = neighbors * 100 + settlementBonus + heirloomBonus + terrainScore * 10 + tie;
+                    string.IsNullOrEmpty(tile.imperialHeirloomId)) ? 0 : PrototypeCampaignBalanceSettings.Current.aiFrontierClaimHeirloomBonus;
+                int score = neighbors * PrototypeCampaignBalanceSettings.Current.aiFrontierClaimNeighborWeight + settlementBonus + heirloomBonus + terrainScore * PrototypeCampaignBalanceSettings.Current.aiFrontierClaimTerrainWeight + tie;
                 if (score > bestScore) { bestScore = score; bestIndex = i; }
             }
             if (bestIndex < 0) return false;
             claimed = tiles[bestIndex];
             claimed.ownerFactionId = factionId;
             claimed.claimedTurn = PrototypeMathf.Max(0, claimTurn);
-            claimed.garrisonSpearmen = 1;
-            claimed.garrisonArchers = 0;
+            claimed.garrisonSpearmen = PrototypeCampaignBalanceSettings.Current.frontierClaimStartingSpearmen;
+            claimed.garrisonArchers = PrototypeCampaignBalanceSettings.Current.frontierClaimStartingArchers;
             if (!string.IsNullOrEmpty(claimed.familyHeirloomId)) claimed.heirloomOwnerFactionId = factionId;
             if (!string.IsNullOrEmpty(claimed.imperialHeirloomId)) claimed.imperialHeirloomOwnerFactionId = factionId;
             return true;
@@ -1227,9 +1228,10 @@ namespace Eldoria
                     (preferredRegionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != preferredRegionIndex))
                     continue;
                 int neighbors = CountOwnedCardinalNeighbors(tile.x, tile.z, factionId);
-                int terrainScore = tile.terrainClass == 0 ? 4 :
-                    tile.terrainClass == 1 ? 3 : tile.terrainClass == 2 ? 1 : -2;
-                int score = neighbors * 100 + terrainScore * 10 +
+                int terrainScore = tile.terrainClass == 0 ? PrototypeCampaignBalanceSettings.Current.aiSettlementSiteLowlandTerrainScore :
+                    tile.terrainClass == 1 ? PrototypeCampaignBalanceSettings.Current.aiSettlementSiteForestTerrainScore :
+                    tile.terrainClass == 2 ? PrototypeCampaignBalanceSettings.Current.aiSettlementSiteHighlandTerrainScore : PrototypeCampaignBalanceSettings.Current.aiSettlementSiteSnowTerrainScore;
+                int score = neighbors * PrototypeCampaignBalanceSettings.Current.aiSettlementSiteNeighborWeight + terrainScore * PrototypeCampaignBalanceSettings.Current.aiSettlementSiteTerrainWeight +
                     StableTieBreak(tile.x, tile.z, factionId, buildTurn);
                 if (score > bestScore)
                 {
@@ -1292,10 +1294,10 @@ namespace Eldoria
             }
             // Broad valleys and lowlands favor farms; forest belts favor timber;
             // rocky uplands favor extraction. Cold/high terrain leans pastoral.
-            if (terrainCounts[2] + terrainCounts[3] >= 4) return 2;
-            if (terrainCounts[1] >= 3) return 1;
-            if (terrainCounts[0] >= 4) return 0;
-            if (terrainCounts[3] >= 2) return 4;
+            if (terrainCounts[2] + terrainCounts[3] >= PrototypeCampaignBalanceSettings.Current.aiSpecializationHighlandTerrainThreshold) return 2;
+            if (terrainCounts[1] >= PrototypeCampaignBalanceSettings.Current.aiSpecializationForestTerrainThreshold) return 1;
+            if (terrainCounts[0] >= PrototypeCampaignBalanceSettings.Current.aiSpecializationLowlandTerrainThreshold) return 0;
+            if (terrainCounts[3] >= PrototypeCampaignBalanceSettings.Current.aiSpecializationSnowTerrainThreshold) return 4;
             return 3;
         }
 
@@ -1489,7 +1491,7 @@ namespace Eldoria
                     (preferredFacility == 2 || preferredFacility == 3) ? 2 :
                     preferredFacility == 4 ? 3 : 4;
                 int affinity = tile.settlementSpecialization == matchingSpecialization ? 100 : 0;
-                int score = affinity + tile.settlementTier * 5 + tile.settlementProsperity - level * 12;
+                int score = affinity + tile.settlementTier * PrototypeCampaignBalanceSettings.Current.aiFacilitySiteTierWeight + tile.settlementProsperity * PrototypeCampaignBalanceSettings.Current.aiFacilitySiteProsperityWeight - level * PrototypeCampaignBalanceSettings.Current.aiFacilitySiteLevelPenalty;
                 if (score > bestScore) { bestScore = score; upgraded = tile; }
             }
             if (upgraded == null) return false;
@@ -1524,7 +1526,9 @@ namespace Eldoria
                     availableWood < candidateCost.wood || availableStone < candidateCost.stone ||
                     availableIron < candidateCost.iron || availableGold < candidateCost.gold) continue;
                 int score = GetSettlementStrategicDefensePriority(tile, factionId, level) +
-                    tile.settlementTier * 12 + tile.settlementProsperity / 5 - level * 18;
+                    tile.settlementTier * PrototypeCampaignBalanceSettings.Current.aiDefenseSiteTierWeight +
+                    tile.settlementProsperity / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiDefenseSiteProsperityDivisor) -
+                    level * PrototypeCampaignBalanceSettings.Current.aiDefenseSiteLevelPenalty;
                 if (score > bestScore) { bestScore = score; upgraded = tile; }
             }
             if (upgraded == null) return false;
@@ -1609,7 +1613,8 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
-                upkeep += (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
+                upkeep += (long)Math.Max(0, tile.garrisonSpearmen) * PrototypeCampaignBalanceSettings.Current.garrisonSpearmenHourlyFoodUpkeep +
+                    (long)Math.Max(0, tile.garrisonArchers) * PrototypeCampaignBalanceSettings.Current.garrisonArchersHourlyFoodUpkeep;
             }
             return ClampLongToInt(upkeep);
         }
@@ -1736,10 +1741,11 @@ namespace Eldoria
             int friendlyEdges = CountFriendlyAdjacentEdges(tile, factionId);
             int hostileFactions = CountHostileAdjacentFactions(tile, factionId);
             int fortificationGap = PrototypeMathf.Max(0, 10 - currentLevel);
-            int score = hostileEdges * 100 + hostileFactions * 24 +
-                (tile.isCapital ? 80 + fortificationGap * 8 : 0) +
-                (hostileEdges >= 2 && friendlyEdges <= 1 ? 120 : 0) +
-                PrototypeMathf.Clamp(tile.settlementTier, 1, 4) * 4;
+            int score = hostileEdges * PrototypeCampaignBalanceSettings.Current.aiDefensePriorityHostileEdgeWeight +
+                hostileFactions * PrototypeCampaignBalanceSettings.Current.aiDefensePriorityHostileFactionWeight +
+                (tile.isCapital ? PrototypeCampaignBalanceSettings.Current.aiDefensePriorityCapitalBase + fortificationGap * PrototypeCampaignBalanceSettings.Current.aiDefensePriorityCapitalGapWeight : 0) +
+                (hostileEdges >= 2 && friendlyEdges <= 1 ? PrototypeCampaignBalanceSettings.Current.aiDefensePriorityChokeBonus : 0) +
+                PrototypeMathf.Clamp(tile.settlementTier, 1, 4) * PrototypeCampaignBalanceSettings.Current.aiDefensePrioritySettlementTierWeight;
             return score;
         }
 
@@ -1859,11 +1865,11 @@ namespace Eldoria
             var production = new PrototypeResourceBundle();
             PrototypeTerritoryTile tile = GetTile(x, z);
             if (IsFactionEliminated(factionId) || !IsValidOwnedSettlement(tile, factionId)) return production;
-            production.food = tile.farmLevel * 2 + tile.pastureLevel;
-            production.wood = tile.lumberyardLevel * 2;
-            production.stone = tile.quarryLevel;
-            production.iron = tile.mineLevel;
-            production.gold = tile.marketLevel * 2;
+            production.food = tile.farmLevel * PrototypeCampaignBalanceSettings.Current.facilityFarmHourlyYield + tile.pastureLevel * PrototypeCampaignBalanceSettings.Current.facilityPastureHourlyYield;
+            production.wood = tile.lumberyardLevel * PrototypeCampaignBalanceSettings.Current.facilityLumberyardHourlyYield;
+            production.stone = tile.quarryLevel * PrototypeCampaignBalanceSettings.Current.facilityQuarryHourlyYield;
+            production.iron = tile.mineLevel * PrototypeCampaignBalanceSettings.Current.facilityMineHourlyYield;
+            production.gold = tile.marketLevel * PrototypeCampaignBalanceSettings.Current.facilityMarketHourlyYield;
             return production;
         }
 
