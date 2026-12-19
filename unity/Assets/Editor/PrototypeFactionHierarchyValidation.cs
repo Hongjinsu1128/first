@@ -11,13 +11,20 @@ namespace Eldoria.Editor
         {
             var hierarchy = new PrototypeFactionHierarchy();
             hierarchy.CreateStartingFactions(50);
-            Check(hierarchy.Factions.Count == 50, "Core faction count within 45–54 range");
+            Check(hierarchy.Factions.Count == 50, "Scenario creates the requested faction count");
             var minimumRoster = new PrototypeFactionHierarchy();
             minimumRoster.CreateStartingFactions(1);
-            Check(minimumRoster.Factions.Count == 45, "Faction count clamps to canonical minimum");
+            Check(minimumRoster.Factions.Count == 2, "Faction count clamps to the minimum of two");
             var maximumRoster = new PrototypeFactionHierarchy();
-            maximumRoster.CreateStartingFactions(99);
-            Check(maximumRoster.Factions.Count == 54, "Faction count clamps to canonical maximum");
+            maximumRoster.CreateStartingFactions(101);
+            Check(maximumRoster.Factions.Count == 100, "Faction count clamps to the maximum of one hundred");
+            var minimumRosterRestore = new PrototypeFactionHierarchy();
+            var maximumRosterRestore = new PrototypeFactionHierarchy();
+            Check(minimumRosterRestore.Restore(minimumRoster.CreateSaveCopy()) &&
+                minimumRosterRestore.Factions.Count == 2 &&
+                maximumRosterRestore.Restore(maximumRoster.CreateSaveCopy()) &&
+                maximumRosterRestore.Factions.Count == 100,
+                "Faction rosters at both scenario limits survive save and restore");
             Check(hierarchy.Factions[0].isPlayer && hierarchy.Factions[0].IsIndependent, "Player starts independent");
             Check(hierarchy.Factions[1].IsIndependent && hierarchy.Factions[49].IsIndependent, "AI factions start independent");
             Check(hierarchy.CountVassals("PLAYER") == 0, "No preassigned vassals");
