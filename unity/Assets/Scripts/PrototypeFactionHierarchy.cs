@@ -62,6 +62,7 @@ namespace Eldoria
     {
         public List<PrototypeFaction> factions = new List<PrototypeFaction>();
         public IReadOnlyList<PrototypeFaction> Factions => factions;
+        public string LastRestoreFailureReason { get; private set; } = string.Empty;
 
         public void CreateStartingFactions(int count)
         {
@@ -872,14 +873,15 @@ namespace Eldoria
 
         public bool Restore(List<PrototypeFaction> savedFactions)
         {
+            LastRestoreFailureReason = string.Empty;
             if (savedFactions == null || savedFactions.Count < 45 || savedFactions.Count > 54)
-                return false;
+                return RejectRestore("Saved faction roster count is outside the supported 45–54 range.");
             var ids = new HashSet<string>();
             for (int i = 0; i < savedFactions.Count; i++)
             {
                 PrototypeFaction faction = savedFactions[i];
                 if (faction == null || string.IsNullOrEmpty(faction.factionId) || !ids.Add(faction.factionId))
-                    return false;
+                    return RejectRestore("Faction entry is null or has an empty/duplicate faction ID.");
                 if (!Enum.IsDefined(typeof(PrototypeRulerRank), faction.rank) ||
                     faction.reignNumber < 0 ||
                     (!string.IsNullOrEmpty(faction.rulerId) &&
@@ -890,18 +892,18 @@ namespace Eldoria
                     faction.prestige < 0 || faction.controlledSettlements < 0 ||
                     faction.controlledRegions < 0 ||
                     (faction.isPlayer && faction.factionId != "PLAYER"))
-                    return false;
+                    return RejectRestore("Faction rank, ruler history, progress, or player identity is invalid.");
                 if (faction.profile != null &&
                     (faction.profile.settlements < 0 || faction.profile.regionsControlled < 0 ||
                      faction.profile.prestige < 0 || faction.profile.familyHeirlooms < 0 ||
                      faction.profile.imperialHeirlooms < 0))
-                    return false;
+                    return RejectRestore("Ruler profile contains negative progress values.");
                 if (faction.profile != null &&
                     (faction.profile.settlements != faction.controlledSettlements ||
                      faction.profile.regionsControlled != faction.controlledRegions ||
                      faction.profile.prestige != faction.prestige ||
                      PrototypeVassalRules.GetRulerRank(faction.profile) != faction.rank))
-                    return false;
+                    return RejectRestore("Ruler profile and canonical faction progress/rank do not match.");
                 if (faction.relations != null)
                 {
                     var relationTargets = new HashSet<string>();
@@ -912,7 +914,7 @@ namespace Eldoria
                             relation.factionId == faction.factionId || !relationTargets.Add(relation.factionId) ||
                             relation.opinion < -100 || relation.opinion > 100 || relation.trust < 0 ||
                             relation.trust > 100 || relation.grievance < 0 || relation.grievance > 100)
-                            return false;
+                            return RejectRestore("Faction diplomatic relation data is invalid.");
                     }
                 }
                 if (faction.vassalTerms != null &&
@@ -923,7 +925,7 @@ namespace Eldoria
                      float.IsNaN(faction.vassalTerms.warPressure) ||
                      float.IsInfinity(faction.vassalTerms.warPressure) ||
                      faction.vassalTerms.warPressure < 0f || faction.vassalTerms.warPressure > 50f))
-                    return false;
+                    return RejectRestore("Faction vassal terms contain invalid policy or numeric values.");
             }
             int playerCount = 0;
             for (int i = 0; i < savedFactions.Count; i++)
@@ -932,46 +934,46 @@ namespace Eldoria
                 if (faction.isPlayer)
                 {
                     playerCount++;
-                    if (faction.factionId != "PLAYER") return false;
+                    if (faction.factionId != "PLAYER") return RejectRestore("Faction player identity is inconsistent.");
                 }
                 if (faction.relations != null)
                 {
                     for (int relationIndex = 0; relationIndex < faction.relations.Count; relationIndex++)
                     {
                         PrototypeFactionRelation relation = faction.relations[relationIndex];
-                        if (relation != null && !ids.Contains(relation.factionId)) return false;
+                        if (relation != null && !ids.Contains(relation.factionId)) return RejectRestore("Faction relation references a faction missing from the saved roster.");
                     }
                 }
                 string parent = faction.overlordId;
                 if (faction.isEliminated && (!string.IsNullOrEmpty(parent) || faction.vassalTerms != null ||
-                    faction.controlledSettlements != 0 || faction.controlledRegions != 0)) return false;
+                    faction.controlledSettlements != 0 || faction.controlledRegions != 0)) return RejectRestore("Eliminated faction retains political links or territorial holdings.");
                 if (!string.IsNullOrEmpty(parent))
                 {
                     PrototypeFaction savedParent = savedFactions.Find(x => x != null && x.factionId == parent);
                     if (!ids.Contains(parent) || savedParent == null || savedParent.isEliminated || parent == faction.factionId ||
                         faction.vassalTerms == null ||
                         (!string.IsNullOrEmpty(faction.vassalTerms.vassalId) &&
-                         faction.vassalTerms.vassalId != faction.factionId)) return false;
+                         faction.vassalTerms.vassalId != faction.factionId)) return RejectRestore("Faction overlord or vassal record is missing, invalid, or inconsistent.");
                     string cursor = parent;
                     var visited = new HashSet<string> { faction.factionId };
                     while (!string.IsNullOrEmpty(cursor))
                     {
-                        if (!visited.Add(cursor)) return false;
+                        if (!visited.Add(cursor)) return RejectRestore("Faction hierarchy contains a cycle or broken ancestor link.");
                         PrototypeFaction ancestor = savedFactions.Find(x => x != null && x.factionId == cursor);
-                        if (ancestor == null) return false;
+                        if (ancestor == null) return RejectRestore("Faction has vassal terms without an overlord.");
                         cursor = ancestor.overlordId;
                     }
                 }
-                else if (faction.vassalTerms != null) return false;
+                else if (faction.vassalTerms != null) return RejectRestore("Saved hierarchy does not contain exactly one player faction.");
             }
-            if (playerCount != 1) return false;
+            if (playerCount != 1) return RejectRestore("Saved faction entry became null while cloning the restored roster.");
             // Existing vassals remain valid after an overlord loses rank; capacity only
             // limits new submissions and must not invalidate an established save.
             factions = new List<PrototypeFaction>();
             for (int i = 0; i < savedFactions.Count; i++)
             {
                 PrototypeFaction source = savedFactions[i];
-                if (source == null) return false;
+                if (source == null) return RejectRestore("Saved faction hierarchy failed an integrity rule.");
                 PrototypeFaction clone = new PrototypeFaction {
                     factionId = source.factionId, isPlayer = source.isPlayer, isEliminated = source.isEliminated,
                     rulerId = string.IsNullOrEmpty(source.rulerId) ? source.factionId + "_RULER_001" : source.rulerId,
@@ -992,5 +994,12 @@ namespace Eldoria
             }
             return true;
         }
+
+        private bool RejectRestore(string reason)
+        {
+            LastRestoreFailureReason = reason;
+            return false;
+        }
+
     }
 }
