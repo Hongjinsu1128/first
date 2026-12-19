@@ -34,7 +34,6 @@ namespace Eldoria.WorldPrototype
                 BuildCampaignSettlementMarkers();
                 RecordCampaignEvent(completedConstruction + " settlement construction project(s) completed.");
             }
-            if (territoryWorld != null) territoryWorld.AdvanceSettlementEconomyHour();
             PrototypeResourceBundle playerProduction = GetPlayerHourlyProduction();
             TickPrototypeEconomy();
             if (territoryWorld != null) territoryWorld.turn++;
