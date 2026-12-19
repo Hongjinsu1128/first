@@ -8,6 +8,11 @@ namespace Eldoria.WorldPrototype
         private string domesticVillagePreviewSignature = string.Empty;
         private bool domesticPresentationApplied;
 
+        public void RefreshDomesticView()
+        {
+            RefreshDomesticPresentation();
+        }
+
         public bool TryGetDomesticVillagePreviewPosition(out Vector3 position)
         {
             EnsureDomesticVillagePreview();
