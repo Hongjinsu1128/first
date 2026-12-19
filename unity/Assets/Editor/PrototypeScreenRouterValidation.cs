@@ -100,13 +100,13 @@ namespace Eldoria.Editor
                     "Overview onboarding recommends the next player action from live campaign state");
                 Check(PrototypeSettlementHud.LocalizeUiText("VASSAL OF AI_003") == "종주국: 세력 003" &&
                     PrototypeSettlementHud.LocalizeUiText("Spearmen 12   Archers 8") == "창병 12   궁병 8",
-                    "Dynamic faction identities and field-army counts retain Korean labels");
+                    "Legacy field-army overview labels remain localized during the military architecture migration");
                 Check(PrototypeArmyController.GetBattlePlanForceCountSummary(43, 18) ==
                         "우리 야전군 병력 43명 / 적 주둔군 18명" &&
                     PrototypeSettlementHud.LocalizeUiText(
                         "Your field army has been defeated. Select a friendly settlement and recruit troops to reconstitute it.")
                         .Contains("아군 정착지에서 병사를 모집하면 야전군이 재편성됩니다"),
-                    "First-five-minutes combat counts and defeated-army recovery guidance remain explicit");
+                    "Legacy field-army guidance remains localized until the village-garrison interface replaces it");
                 Check(PrototypeSettlementHud.LocalizeUiText(
                     "The campaign simulation continues while this screen is open.") ==
                     "이 화면을 열어 두어도 캠페인 시간은 계속 흐릅니다.",
