@@ -16,7 +16,8 @@ namespace Eldoria.WorldPrototype
     {
         public static PrototypeCombatResult Resolve(string command, PrototypeForce atk, PrototypeForce def,
             int wallLevel, int buildingLevel, int loyalty, string terrain = "plains",
-            bool isDefenderGarrison = false, float skirmishCapRatio = -1f)
+            bool isDefenderGarrison = false, float skirmishCapRatio = -1f,
+            int attackerSmithyLevel = 0, int defenderSmithyLevel = 0)
         {
             PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             if (atk == null) atk = new PrototypeForce();
@@ -48,10 +49,14 @@ namespace Eldoria.WorldPrototype
                 atkCavalry * balance.combatCavalryAttack * cavAtkMod * ((otherShare * balance.combatCavalryVsOtherMultiplierA) + (otherShare * balance.combatCavalryVsOtherMultiplierB) + cavShare + infShare) +
                 atkRam * balance.combatRamAttack * balance.combatRamAttackMultiplier +
                 atkCatapult * balance.combatCatapultAttack * (infShare * balance.combatCatapultVsInfantryMultiplier + (1f - infShare));
+            float smithyAttackMod = 1f + PrototypeMathf.Clamp(attackerSmithyLevel, 0, 5) * 0.05f;
+            atkPower *= smithyAttackMod;
             float archerDefenseMod = isDefenderGarrison ? balance.combatGarrisonArcherDefenseMultiplier : 1f;
+            float smithyDefenseMod = 1f + PrototypeMathf.Clamp(defenderSmithyLevel, 0, 5) * 0.05f;
             float defPower = (defSpearman * balance.combatSpearmanDefense + defArcher * balance.combatArcherDefense * archerDefenseMod +
                 defCavalry * balance.combatCavalryDefense + defRam * balance.combatRamDefense + defCatapult * balance.combatCatapultDefense) *
-                (1f + PrototypeMathf.Max(0, wallLevel) * balance.combatWallDefensePerLevel) * terrainDefenseMod;
+                (1f + PrototypeMathf.Max(0, wallLevel) * balance.combatWallDefensePerLevel) *
+                terrainDefenseMod * smithyDefenseMod;
             float ratio = atkPower / PrototypeMathf.Max(1f, defPower);
             float atkLoss = 0f, defLoss = 0f, siege = 0f;
             if (command == "raid")
