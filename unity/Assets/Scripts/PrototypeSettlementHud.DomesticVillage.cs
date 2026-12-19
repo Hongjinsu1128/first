@@ -106,7 +106,7 @@ namespace Eldoria.WorldPrototype
             y += 23f;
             GUI.enabled = canBuild;
             if (DrawButton(new Rect(contentLeft, y, contentWidth, 34f),
-                selectedLevel == 0 ? "건물 건설" : "건물 업그레이드", campaignControlStyle))
+                queuedLevel == 0 ? "건물 건설" : "건물 업그레이드", campaignControlStyle))
             {
                 bool queued = world.TryUpgradeSelectedSettlementFacility(selectedFacilityIndex);
                 feedback = queued ? FacilityNames[selectedFacilityIndex] +
