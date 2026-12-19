@@ -67,7 +67,7 @@ namespace Eldoria.WorldPrototype
             DrawLabel(new Rect(x, y, w, 34f),
                 "창병 " + field.spearman.ToString("N0") + "  ·  궁병 " + field.archer.ToString("N0") +
                 "\n기병 " + field.cavalry.ToString("N0") + "  ·  공성추 " + field.ram.ToString("N0") +
-                "  ·  투석기 " + field.catapult.ToString("N0)", bodyStyle);
+                "  ·  투석기 " + field.catapult.ToString("N0"), bodyStyle);
             y += 37f;
             DrawLabel(new Rect(x, y, w, 20f), "이동 상태", titleStyle);
             y += 19f;
