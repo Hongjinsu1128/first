@@ -37,51 +37,6 @@ namespace Eldoria
     }
 
     /// <summary>
-    /// Central mutable tuning values for campaign construction and recruitment.
-    /// Gameplay rules read this shared object at execution time; save data stores
-    /// campaign state, not these balance defaults.
-    /// </summary>
-    [System.Serializable]
-    public sealed class PrototypeCampaignBalanceSettings
-    {
-        private static PrototypeCampaignBalanceSettings current = CreateDefaults();
-        public static PrototypeCampaignBalanceSettings Current
-        {
-            get { if (current == null) current = CreateDefaults(); return current; }
-            set { current = value ?? CreateDefaults(); }
-        }
-
-        // Balance patch: ordinary facility upgrades now take 2 campaign hours (was 6; originally 24).
-        // The existing first-ever player upgrade 30-second onboarding exception remains unchanged.
-        public int constructionWorkHours = 2;
-        public int farmWood = 20, farmGold = 15;
-        public int lumberyardWood = 30, lumberyardGold = 25;
-        public int quarryWood = 25, quarryGold = 25;
-        public int mineWood = 35, mineStone = 15, mineGold = 30;
-        public int marketWood = 25, marketStone = 25, marketGold = 35;
-        public int pastureWood = 30, pastureStone = 15, pastureGold = 25;
-
-        public int spearmenWood = 10, spearmenIron = 5, spearmenFood = 30, spearmenGold = 15, spearmenAmount = 5;
-        public int archersWood = 15, archersIron = 3, archersFood = 30, archersGold = 15, archersAmount = 5;
-        public int cavalryWood = 10, cavalryIron = 15, cavalryFood = 50, cavalryGold = 35, cavalryAmount = 2;
-        public int ramWood = 30, ramIron = 10, ramFood = 30, ramGold = 25, ramAmount = 1;
-        public int catapultWood = 40, catapultIron = 15, catapultFood = 40, catapultGold = 35, catapultAmount = 1;
-        public int garrisonSpearmenFood = 20, garrisonSpearmenIron = 6, garrisonSpearmenGold = 14, garrisonSpearmenAmount = 4;
-        public int garrisonArchersFood = 24, garrisonArchersIron = 9, garrisonArchersGold = 18, garrisonArchersAmount = 3;
-        public int settlementProjectWood = 30, settlementProjectStone = 15, settlementProjectGold = 20;
-        public int wallWoodBase = 18, wallWoodPerLevel = 12, wallStoneBase = 22, wallStonePerLevel = 14;
-        public int wallIronBase = 2, wallIronPerLevel = 2;
-        public int defenseWoodBase = 24, defenseWoodPerLevel = 15, defenseStoneBase = 14, defenseStonePerLevel = 10;
-        public int defenseIronBase = 5, defenseIronPerLevel = 4;
-        public int fortificationGoldBase = 12, fortificationGoldPerLevel = 10;
-
-        public static PrototypeCampaignBalanceSettings CreateDefaults()
-        {
-            return new PrototypeCampaignBalanceSettings();
-        }
-    }
-
-    /// <summary>
     /// Canonical construction economy shared by player and AI commands.
     /// Facility ids: 0 farm, 1 lumberyard, 2 quarry, 3 mine, 4 market, 5 pasture.
     /// </summary>
