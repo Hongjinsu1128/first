@@ -1629,12 +1629,12 @@ namespace Eldoria
         {
             if (tile == null || string.IsNullOrEmpty(tile.settlementId)) return 0;
             int tier = PrototypeMathf.Clamp(tile.settlementTier, 1, 4);
-            int baseCapacity = tier == 1 ? 12 : tier == 2 ? 30 : tier == 3 ? 60 : 100;
-            int populationBonus = PrototypeMathf.Clamp(tile.settlementPopulation / 1500, 0, tier == 4 ? 20 : 12);
-            int prosperityBonus = PrototypeMathf.Clamp(tile.settlementProsperity / 25, 0, 4);
-            int developmentBonus = PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * 2;
-            int militaryWorksBonus = PrototypeMathf.Clamp(tile.buildingLevel, 0, 10);
-            int hardCap = tier == 1 ? 24 : tier == 2 ? 48 : tier == 3 ? 90 : 140;
+            int baseCapacity = tier == 1 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier1Base : tier == 2 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier2Base : tier == 3 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier3Base : PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier4Base;
+            int populationBonus = PrototypeMathf.Clamp(tile.settlementPopulation / Math.Max(1, PrototypeCampaignBalanceSettings.Current.garrisonCapacityPopulationDivisor), 0, tier == 4 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityCapitalPopulationBonusCap : PrototypeCampaignBalanceSettings.Current.garrisonCapacityPopulationBonusCap);
+            int prosperityBonus = PrototypeMathf.Clamp(tile.settlementProsperity / Math.Max(1, PrototypeCampaignBalanceSettings.Current.garrisonCapacityProsperityDivisor), 0, PrototypeCampaignBalanceSettings.Current.garrisonCapacityProsperityBonusCap);
+            int developmentBonus = PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * PrototypeCampaignBalanceSettings.Current.garrisonCapacityDevelopmentBonusPerLevel;
+            int militaryWorksBonus = PrototypeMathf.Clamp(tile.buildingLevel, 0, PrototypeCampaignBalanceSettings.Current.garrisonCapacityMilitaryWorksBonusCap);
+            int hardCap = tier == 1 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier1HardCap : tier == 2 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier2HardCap : tier == 3 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier3HardCap : PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier4HardCap;
             return PrototypeMathf.Min(hardCap, baseCapacity + populationBonus + prosperityBonus +
                 developmentBonus + militaryWorksBonus);
         }
@@ -1648,7 +1648,7 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
                 strength += Math.Max(0, tile.garrisonSpearmen);
-                strength += Math.Max(0, tile.garrisonArchers) * 1.2d;
+                strength += Math.Max(0, tile.garrisonArchers) * PrototypeCampaignBalanceSettings.Current.garrisonArcherMilitaryStrengthWeight;
             }
             return ClampLongToInt((long)Math.Round(Math.Min(int.MaxValue, strength)));
         }
@@ -1661,7 +1661,7 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
-                rating += (long)Math.Max(0, tile.wallLevel) * 3L + (long)Math.Max(0, tile.buildingLevel) * 4L;
+                rating += (long)Math.Max(0, tile.wallLevel) * PrototypeCampaignBalanceSettings.Current.fortificationWallRatingPerLevel + (long)Math.Max(0, tile.buildingLevel) * PrototypeCampaignBalanceSettings.Current.fortificationBuildingRatingPerLevel;
             }
             return ClampLongToInt(rating);
         }
@@ -2162,11 +2162,12 @@ namespace Eldoria
             List<int> frontierRegions = GetFactionUnclaimedFrontierRegions(factionId);
             if (frontierRegions.Count == 0) return -1;
             PrototypeResourceBundle production = GetHourlyProduction(factionId);
-            int foodWeight = production.food < 8 ? 4 : production.food < 16 ? 2 : 1;
-            int woodWeight = production.wood < 6 ? 4 : production.wood < 12 ? 2 : 1;
-            int stoneWeight = production.stone < 4 ? 4 : production.stone < 8 ? 2 : 1;
-            int ironWeight = production.iron < 4 ? 4 : production.iron < 8 ? 2 : 1;
-            int goldWeight = production.gold < 4 ? 4 : production.gold < 8 ? 2 : 1;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            int foodWeight = production.food < balance.aiFrontierFoodLowOutputThreshold ? balance.aiFrontierLowOutputWeight : production.food < balance.aiFrontierFoodHighOutputThreshold ? balance.aiFrontierMediumOutputWeight : balance.aiFrontierNormalOutputWeight;
+            int woodWeight = production.wood < balance.aiFrontierWoodLowOutputThreshold ? balance.aiFrontierLowOutputWeight : production.wood < balance.aiFrontierWoodHighOutputThreshold ? balance.aiFrontierMediumOutputWeight : balance.aiFrontierNormalOutputWeight;
+            int stoneWeight = production.stone < balance.aiFrontierStoneLowOutputThreshold ? balance.aiFrontierLowOutputWeight : production.stone < balance.aiFrontierStoneHighOutputThreshold ? balance.aiFrontierMediumOutputWeight : balance.aiFrontierNormalOutputWeight;
+            int ironWeight = production.iron < balance.aiFrontierIronLowOutputThreshold ? balance.aiFrontierLowOutputWeight : production.iron < balance.aiFrontierIronHighOutputThreshold ? balance.aiFrontierMediumOutputWeight : balance.aiFrontierNormalOutputWeight;
+            int goldWeight = production.gold < balance.aiFrontierGoldLowOutputThreshold ? balance.aiFrontierLowOutputWeight : production.gold < balance.aiFrontierGoldHighOutputThreshold ? balance.aiFrontierMediumOutputWeight : balance.aiFrontierNormalOutputWeight;
             int bestRegion = -1;
             long bestScore = long.MinValue;
             for (int regionListIndex = 0; regionListIndex < frontierRegions.Count; regionListIndex++)
@@ -2180,16 +2181,16 @@ namespace Eldoria
                         GetRegionIndex(tile.x, tile.z) != regionIndex) continue;
                     int neighbors = CountOwnedCardinalNeighbors(tile.x, tile.z, factionId);
                     if (neighbors == 0) continue;
-                    int food = tile.terrainClass == 0 || tile.terrainClass == 1 ? 1 : 0;
-                    int wood = tile.terrainClass == 1 ? 2 : 0;
-                    int stone = tile.terrainClass == 2 ? 2 : tile.terrainClass == 3 ? 1 : 0;
-                    int iron = tile.terrainClass == 2 ? 1 : tile.terrainClass == 3 ? 2 : 0;
+                    int food = tile.terrainClass == 0 || tile.terrainClass == 1 ? balance.aiFrontierFoodYieldLowland : 0;
+                    int wood = tile.terrainClass == 1 ? balance.aiFrontierWoodYieldForest : 0;
+                    int stone = tile.terrainClass == 2 ? balance.aiFrontierStoneYieldHighland : tile.terrainClass == 3 ? balance.aiFrontierStoneYieldSnow : 0;
+                    int iron = tile.terrainClass == 2 ? balance.aiFrontierIronYieldHighland : tile.terrainClass == 3 ? balance.aiFrontierIronYieldSnow : 0;
                     long tileScore = (long)food * foodWeight + (long)wood * woodWeight +
-                        (long)stone * stoneWeight + (long)iron * ironWeight + neighbors * 10L;
+                        (long)stone * stoneWeight + (long)iron * ironWeight + neighbors * balance.aiFrontierNeighborBonus;
                     if (!string.IsNullOrEmpty(tile.settlementId))
-                        tileScore += 300L + goldWeight * 2L;
+                        tileScore += balance.aiFrontierSettlementBonus + goldWeight * balance.aiFrontierSettlementGoldWeight;
                     if (!string.IsNullOrEmpty(tile.familyHeirloomId) ||
-                        !string.IsNullOrEmpty(tile.imperialHeirloomId)) tileScore += 150L;
+                        !string.IsNullOrEmpty(tile.imperialHeirloomId)) tileScore += balance.aiFrontierHeirloomBonus;
                     regionScore += tileScore;
                 }
                 if (regionScore > bestScore)
@@ -2214,16 +2215,17 @@ namespace Eldoria
                 !factionIds.Contains(factionId) || tiles == null) return -1;
 
             PrototypeResourceBundle production = GetHourlyProduction(factionId);
-            long foodNeed = Math.Max(0L, 12L + Math.Max(0L, (long)foodUpkeep) - production.food) * 4L +
-                Math.Max(0L, 220L - treasury.food) / 10L;
-            long woodNeed = Math.Max(0L, 8L - production.wood) * 4L +
-                Math.Max(0L, 150L - treasury.wood) / 10L;
-            long stoneNeed = Math.Max(0L, 5L - production.stone) * 4L +
-                Math.Max(0L, 120L - treasury.stone) / 10L;
-            long ironNeed = Math.Max(0L, 5L - production.iron) * 4L +
-                Math.Max(0L, 90L - treasury.iron) / 10L;
-            long goldNeed = Math.Max(0L, 8L - production.gold) * 4L +
-                Math.Max(0L, 150L - treasury.gold) / 10L;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            long foodNeed = Math.Max(0L, (long)balance.aiFoodProductionTarget + Math.Max(0L, (long)foodUpkeep) - production.food) * balance.aiEconomicNeedProductionWeight +
+                Math.Max(0L, (long)balance.aiFoodEconomicReserve - treasury.food) / Math.Max(1, balance.aiEconomicNeedReserveDivisor);
+            long woodNeed = Math.Max(0L, (long)balance.aiWoodProductionTarget - production.wood) * balance.aiEconomicNeedProductionWeight +
+                Math.Max(0L, (long)balance.aiWoodEconomicReserve - treasury.wood) / Math.Max(1, balance.aiEconomicNeedReserveDivisor);
+            long stoneNeed = Math.Max(0L, (long)balance.aiStoneProductionTarget - production.stone) * balance.aiEconomicNeedProductionWeight +
+                Math.Max(0L, (long)balance.aiStoneEconomicReserve - treasury.stone) / Math.Max(1, balance.aiEconomicNeedReserveDivisor);
+            long ironNeed = Math.Max(0L, (long)balance.aiIronProductionTarget - production.iron) * balance.aiEconomicNeedProductionWeight +
+                Math.Max(0L, (long)balance.aiIronEconomicReserve - treasury.iron) / Math.Max(1, balance.aiEconomicNeedReserveDivisor);
+            long goldNeed = Math.Max(0L, (long)balance.aiGoldProductionTarget - production.gold) * balance.aiEconomicNeedProductionWeight +
+                Math.Max(0L, (long)balance.aiGoldEconomicReserve - treasury.gold) / Math.Max(1, balance.aiEconomicNeedReserveDivisor);
 
             int bestFacility = -1;
             long bestScore = 0;
@@ -2242,12 +2244,12 @@ namespace Eldoria
                 long score;
                 switch (facilityType)
                 {
-                    case 0: score = (long)foodNeed * 2L; break;
-                    case 1: score = (long)woodNeed * 2L; break;
-                    case 2: score = stoneNeed; break;
-                    case 3: score = ironNeed; break;
-                    case 4: score = (long)goldNeed * 2L; break;
-                    case 5: score = foodNeed; break;
+                    case 0: score = (long)foodNeed * balance.aiFacilityFoodPriorityWeight; break;
+                    case 1: score = (long)woodNeed * balance.aiFacilityWoodPriorityWeight; break;
+                    case 2: score = (long)stoneNeed * balance.aiFacilityStonePriorityWeight; break;
+                    case 3: score = (long)ironNeed * balance.aiFacilityIronPriorityWeight; break;
+                    case 4: score = (long)goldNeed * balance.aiFacilityGoldPriorityWeight; break;
+                    case 5: score = (long)foodNeed * balance.aiFacilityPasturePriorityWeight; break;
                     default: score = 0; break;
                 }
                 if (score > bestScore)
