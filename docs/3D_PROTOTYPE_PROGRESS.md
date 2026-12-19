@@ -2885,3 +2885,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Existing upgrade execution spends through the shared player session treasury, updates the same tile levels used by combat, rebuilds settlement markers, and refreshes capital visuals. No new defense costs, combat modifiers, save fields, or AI behavior introduced.
 - The earlier selected-garrison controls remain alongside the fortification controls.
 - Static source review only; Unity compilation and Screen Router / Campaign Flow / Campaign Army checks remain pending.
+
+
+## 2026-12-19 — Kingdom-wide settlement defense overview
+
+- Added a live defense overview to the Military panel. It counts player settlements and identifies holdings adjacent to factions currently at war with the player.
+- Lists the most exposed settlements first, then the weakest local defense rating, with settlement name, map tile, garrison occupancy/capacity, wall level, and defensive-works level.
+- Distinguishes active front-line settlements, undefended settlements, and interior settlements. The selected-settlement reinforcement and upgrade actions remain the authoritative way to make changes.
+- Uses existing tile ownership, war state, garrison capacity, and fortification values; no new defense rules, costs, combat modifiers, or save fields introduced.
+- Added deterministic formatting regression checks for exposed and undefended settlement entries. Static source review only; Unity compilation and Screen Router / Campaign Flow / Campaign Army checks remain pending.
