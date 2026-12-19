@@ -49,19 +49,36 @@ namespace Eldoria.Editor
             // This test needs three owned settlement sites to exercise local castle scope.
             // Starting worlds intentionally grant only the capital; create fixture holdings
             // explicitly instead of depending on obsolete automatic starting territory.
+            // The castle-scope test needs the capital plus exactly two additional
+            // owned sites. Build them as an orthogonally connected chain so the fixture
+            // obeys the same realm-continuity invariant as a real campaign.
             var fixtureSites = new List<PrototypeTerritoryTile>();
-            for (int i = 0; i < world.tiles.Count && fixtureSites.Count < 3; i++)
+            var frontier = new Queue<PrototypeTerritoryTile>();
+            var visited = new HashSet<int>();
+            frontier.Enqueue(capital);
+            visited.Add(capital.z * world.width + capital.x);
+            while (frontier.Count > 0 && fixtureSites.Count < 2)
             {
-                PrototypeTerritoryTile candidate = world.tiles[i];
-                if (candidate == null || !candidate.isLand ||
-                    !string.IsNullOrEmpty(candidate.ownerFactionId) ||
-                    !string.IsNullOrEmpty(candidate.settlementId)) continue;
-                int distance = PrototypeMathf.Abs(candidate.x - capital.x) +
-                    PrototypeMathf.Abs(candidate.z - capital.z);
-                if (distance > 3) continue;
-                candidate.ownerFactionId = "PLAYER";
-                candidate.claimedTurn = world.turn;
-                fixtureSites.Add(candidate);
+                PrototypeTerritoryTile current = frontier.Dequeue();
+                PrototypeTerritoryTile[] neighbors = {
+                    world.GetTile(current.x - 1, current.z),
+                    world.GetTile(current.x + 1, current.z),
+                    world.GetTile(current.x, current.z - 1),
+                    world.GetTile(current.x, current.z + 1)
+                };
+                for (int n = 0; n < neighbors.Length && fixtureSites.Count < 2; n++)
+                {
+                    PrototypeTerritoryTile candidate = neighbors[n];
+                    if (candidate == null || !candidate.isLand ||
+                        !string.IsNullOrEmpty(candidate.ownerFactionId) ||
+                        !string.IsNullOrEmpty(candidate.settlementId)) continue;
+                    int index = candidate.z * world.width + candidate.x;
+                    if (!visited.Add(index)) continue;
+                    candidate.ownerFactionId = "PLAYER";
+                    candidate.claimedTurn = world.turn;
+                    fixtureSites.Add(candidate);
+                    frontier.Enqueue(candidate);
+                }
             }
             var treasury = new PrototypeResourceBundle {
                 wood=100000, stone=100000, iron=100000, food=100000, gold=100000
