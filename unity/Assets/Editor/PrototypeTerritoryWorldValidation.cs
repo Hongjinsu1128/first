@@ -1676,7 +1676,8 @@ namespace Eldoria.Editor
                 PrototypeCampaignCommandExecutor.TryExecute(constructionCommand, constructionTreasury,
                     null, constructionWorld, constructionWorld.turn, out ignoredConstructionTile,
                     out constructionReason);
-            int expectedConstructionHours = PrototypeCampaignFacilityRules.ConstructionWorkHours;
+            int expectedConstructionHours = constructionSite == null ? 0 :
+                PrototypeCampaignFacilityRules.GetConstructionWorkHours(constructionSite.farmLevel + 1);
             Check(constructionQueued && constructionTreasury.wood == 0 && constructionTreasury.gold == 0 &&
                 constructionSite.constructionQueue.Count == originalQueueCount + 1 &&
                 constructionWorld.HasQueuedFacilityConstruction("PLAYER", 0) &&
