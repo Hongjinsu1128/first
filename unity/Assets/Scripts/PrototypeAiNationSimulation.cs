@@ -56,6 +56,7 @@ namespace Eldoria
             nations.Clear();
             if (hierarchy == null) return;
             int aiIndex = 0;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             for (int i = 0; i < hierarchy.Factions.Count; i++)
             {
                 PrototypeFaction faction = hierarchy.Factions[i];
@@ -68,8 +69,8 @@ namespace Eldoria
                     iron = startingResources.iron,
                     food = startingResources.food,
                     gold = startingResources.gold,
-                    spearmen = 6 + (aiIndex % 4) * 2,
-                    archers = 4 + (aiIndex % 3) * 2
+                    spearmen = balance.aiStartingSpearmenBase + (aiIndex % Math.Max(1, balance.aiStartingSpearmenVariation)) * balance.aiStartingSpearmenStep,
+                    archers = balance.aiStartingArchersBase + (aiIndex % Math.Max(1, balance.aiStartingArchersVariation)) * balance.aiStartingArchersStep
                 });
                 aiIndex++;
             }
@@ -203,11 +204,13 @@ namespace Eldoria
                 }
 
                 ChooseGoal(n);
-                int wartimeRecoveryTarget = PrototypeMathf.Clamp(24 + n.settlements * 12, 36, 120);
+                int wartimeRecoveryTarget = PrototypeMathf.Clamp(PrototypeCampaignBalanceSettings.Current.aiWartimeMilitaryBase + n.settlements * PrototypeCampaignBalanceSettings.Current.aiWartimeMilitaryPerSettlement,
+                    PrototypeCampaignBalanceSettings.Current.aiWartimeMilitaryMinimum,
+                    PrototypeCampaignBalanceSettings.Current.aiWartimeMilitaryMaximum);
                 bool currentlyAtWar = warSystem != null && warSystem.IsFactionAtWar(n.factionId);
                 bool recentlyConcludedWar = !currentlyAtWar &&
                     HasRecentWarConclusion(n.factionId, diplomacySystem, currentTurn);
-                if (currentlyAtWar && n.food >= 100 &&
+                if (currentlyAtWar && n.food >= PrototypeCampaignBalanceSettings.Current.aiWarFoodReserve &&
                     n.MilitaryStrength < wartimeRecoveryTarget)
                     n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
                 else if (recentlyConcludedWar)
@@ -846,7 +849,7 @@ namespace Eldoria
             PrototypeResourceBundle hourlyProduction, int totalFoodUpkeep)
         {
             if (nation == null || hourlyProduction == null) return false;
-            long requiredProduction = Math.Max(0L, totalFoodUpkeep) + 2L;
+            long requiredProduction = Math.Max(0L, totalFoodUpkeep) + PrototypeCampaignBalanceSettings.Current.aiMinimumFoodProductionReserve;
             bool foodReserveLow = nation.foodShortageHours > 0 ||
                 (hourlyProduction.food < requiredProduction && nation.food < 220);
             if (foodReserveLow) return true;
@@ -998,14 +1001,14 @@ namespace Eldoria
                     // the same reserves on additional static garrisons or fortifications.
                     if (n.MilitaryStrength < PrototypeMathf.Clamp(24 + n.settlements * 12, 36, 120))
                     {
-                        if (n.archers < PrototypeMathf.CeilToInt(n.spearmen * 0.6f) &&
+                        if (n.archers < PrototypeMathf.CeilToInt(n.spearmen * PrototypeCampaignBalanceSettings.Current.aiArcherSupportRatio) &&
                             CanAffordRecruitment(n, "archers"))
                         {
                             bool recruitedArchers = TryRecruitNationThroughSharedRules(n, "archers");
                             // Recruitment is issued in configured company sizes through the
                             // shared rules. Do not leave a force with only one company
                             // when its minimum ranged screen requires a second.
-                            if (recruitedArchers && n.archers < 6 &&
+                            if (recruitedArchers && n.archers < PrototypeCampaignBalanceSettings.Current.aiStartingArchersBase + PrototypeCampaignBalanceSettings.Current.aiStartingArchersStep &&
                                 CanAffordRecruitment(n, "archers"))
                                 TryRecruitNationThroughSharedRules(n, "archers");
                             if (recruitedArchers)
@@ -1019,29 +1022,31 @@ namespace Eldoria
                     // Stable doctrines shape the mobile force before additional static defenses.
                     // These units already participate in PrototypeForce combat and campaign saves.
                     if (militaryDoctrine == 2 && CanAffordRecruitment(n, "ram") &&
-                        n.rams < PrototypeMathf.Max(1, n.settlements / 3))
+                        n.rams < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiMinimumSiegeEngine, n.settlements / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiRamSettlementsDivisor)))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "ram"))
                             return "Industrial doctrine assembled a battering ram for siege operations.";
                     }
                     if (militaryDoctrine == 2 && CanAffordRecruitment(n, "catapult") &&
-                        n.rams >= PrototypeMathf.Max(1, n.settlements / 3) &&
-                        n.catapults < PrototypeMathf.Max(1, n.settlements / 5))
+                        n.rams >= PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiMinimumSiegeEngine, n.settlements / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiRamSettlementsDivisor)) &&
+                        n.catapults < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiMinimumSiegeEngine, n.settlements / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiCatapultSettlementsDivisor)))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "catapult"))
                             return "Industrial doctrine deployed a field catapult for siege operations.";
                     }
-                    if (militaryDoctrine == 3 && CanAffordRecruitment(n, "cavalry") && n.cavalry < PrototypeMathf.Max(3, n.spearmen / 3))
+                    if (militaryDoctrine == 3 && CanAffordRecruitment(n, "cavalry") && n.cavalry < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiDoctrineMinimumCavalry,
+                        PrototypeMathf.FloorToInt(n.spearmen / Math.Max(1f, PrototypeCampaignBalanceSettings.Current.aiDoctrineCavalrySpearmanDivisor))))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "cavalry"))
                             return "Martial doctrine raised a heavier cavalry patrol.";
                     }
-                    if (militaryDoctrine == 1 && CanAffordRecruitment(n, "archers") && n.archers < PrototypeMathf.CeilToInt(n.spearmen * 0.85f))
+                    if (militaryDoctrine == 1 && CanAffordRecruitment(n, "archers") && n.archers < PrototypeMathf.CeilToInt(n.spearmen * PrototypeCampaignBalanceSettings.Current.aiDoctrineArcherRatio))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "archers"))
                             return "Mercantile doctrine funded a professional archer company.";
                     }
-                    if (militaryDoctrine == 0 && CanAffordRecruitment(n, "spearmen") && n.spearmen < PrototypeMathf.Max(16, n.settlements * 12))
+                    if (militaryDoctrine == 0 && CanAffordRecruitment(n, "spearmen") && n.spearmen < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiDoctrineMinimumSpearmen,
+                        n.settlements * PrototypeCampaignBalanceSettings.Current.aiDoctrineSpearmenPerSettlement))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "spearmen"))
                             return "Agrarian doctrine maintained a dependable spear levy.";
@@ -1075,7 +1080,8 @@ namespace Eldoria
                             return "Recruited an archer company to support the infantry.";
                     }
                     if (CanAffordRecruitment(n, "cavalry") &&
-                        n.cavalry < PrototypeMathf.Max(2, n.spearmen / 5))
+                        n.cavalry < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiSupportMinimumCavalry,
+                        PrototypeMathf.FloorToInt(n.spearmen / Math.Max(1f, PrototypeCampaignBalanceSettings.Current.aiCavalrySupportSpearmanDivisor))))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "cavalry"))
                             return "Recruited a light cavalry patrol.";
