@@ -3220,14 +3220,20 @@ namespace Eldoria.WorldPrototype
 
         public string[] GetPrototypeResourceCardDetails()
         {
-            PrototypeResourceBundle production = GetPlayerHourlyProduction();
+            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
+            if (tile == null) return new[] { "목재|0|마을 선택", "석재|0|마을 선택",
+                "철|0|마을 선택", "식량|0|마을 선택", "금화|" + goldStock.ToString("N0") + "|왕국 공용" };
+            PrototypeResourceBundle production = territoryWorld.GetSettlementFacilityHourlyProduction(
+                "PLAYER", tile.x, tile.z);
+            int resourceCapacity = PrototypeTerritoryWorld.GetSettlementStorageCapacity(tile, false);
+            int foodCapacity = PrototypeTerritoryWorld.GetSettlementStorageCapacity(tile, true);
             return new[]
             {
-                "목재|" + woodStock.ToString("N0") + "|+" + production.wood.ToString("N0") + "/시간",
-                "석재|" + stoneStock.ToString("N0") + "|+" + production.stone.ToString("N0") + "/시간",
-                "철|" + ironStock.ToString("N0") + "|+" + production.iron.ToString("N0") + "/시간",
-                "식량|" + foodStock.ToString("N0") + "|" + FormatHourlyDelta(production.food - playerFoodUpkeepPerHour) + "/시간",
-                "금화|" + goldStock.ToString("N0") + "|+" + production.gold.ToString("N0") + "/시간"
+                "목재|" + tile.resourceWood.ToString("N0") + "/" + resourceCapacity.ToString("N0") + "|+" + production.wood.ToString("N0") + "/시간",
+                "석재|" + tile.resourceStone.ToString("N0") + "/" + resourceCapacity.ToString("N0") + "|+" + production.stone.ToString("N0") + "/시간",
+                "철|" + tile.resourceIron.ToString("N0") + "/" + resourceCapacity.ToString("N0") + "|+" + production.iron.ToString("N0") + "/시간",
+                "식량|" + tile.resourceFood.ToString("N0") + "/" + foodCapacity.ToString("N0") + "|" + FormatHourlyDelta(production.food - territoryWorld.GetSettlementGarrisonUpkeep(tile)) + "/시간",
+                "금화|" + goldStock.ToString("N0") + "|왕국 공용"
             };
         }
 
@@ -3240,23 +3246,32 @@ namespace Eldoria.WorldPrototype
 
         public string[] GetPrototypeResourceCardSummaries()
         {
-            PrototypeResourceBundle production = GetPlayerHourlyProduction();
+            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
+            if (tile == null) return new[] { "마을을 선택하세요", "마을을 선택하세요",
+                "마을을 선택하세요", "마을을 선택하세요", "왕국 공용 금화  " + goldStock };
+            PrototypeResourceBundle production = territoryWorld.GetSettlementFacilityHourlyProduction(
+                "PLAYER", tile.x, tile.z);
+            int capacity = PrototypeTerritoryWorld.GetSettlementStorageCapacity(tile, false);
+            int granary = PrototypeTerritoryWorld.GetSettlementStorageCapacity(tile, true);
             return new[]
             {
-                "목재  " + woodStock + "\n+" + production.wood + " /시간",
-                "석재  " + stoneStock + "\n+" + production.stone + " /시간",
-                "철  " + ironStock + "\n+" + production.iron + " /시간",
-                "식량  " + foodStock + "\n순증감 " + FormatHourlyDelta(production.food - playerFoodUpkeepPerHour) + " /시간",
-                "금화  " + goldStock + "\n+" + production.gold + " /시간"
+                "목재  " + tile.resourceWood + "/" + capacity + "\n+" + production.wood + " /시간",
+                "석재  " + tile.resourceStone + "/" + capacity + "\n+" + production.stone + " /시간",
+                "철  " + tile.resourceIron + "/" + capacity + "\n+" + production.iron + " /시간",
+                "식량  " + tile.resourceFood + "/" + granary + "\n순증감 " + FormatHourlyDelta(production.food - territoryWorld.GetSettlementGarrisonUpkeep(tile)) + " /시간",
+                "금화  " + goldStock + "\n왕국 공용"
             };
         }
 
         public string GetPrototypeFoodFlowTooltip()
         {
-            PrototypeResourceBundle production = GetPlayerHourlyProduction();
-            int consumption = Mathf.Max(0, playerFoodUpkeepPerHour);
+            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
+            if (tile == null) return "마을을 선택하면 식량 흐름이 표시됩니다.";
+            PrototypeResourceBundle production = territoryWorld.GetSettlementFacilityHourlyProduction(
+                "PLAYER", tile.x, tile.z);
+            int consumption = territoryWorld.GetSettlementGarrisonUpkeep(tile);
             int net = production.food - consumption;
-            return "식량 시간당 흐름\n생산  +" + production.food + "\n소모  -" + consumption +
+            return "마을 식량 시간당 흐름\n생산  +" + production.food + "\n주둔군 소모  -" + consumption +
                 "\n순증감  " + FormatHourlyDelta(net);
         }
 
@@ -3267,13 +3282,14 @@ namespace Eldoria.WorldPrototype
 
         public string GetPrototypeEconomySummary()
         {
-            PrototypeResourceBundle production = GetPlayerHourlyProduction();
-            return "보유 목재 " + woodStock + " · 석재 " + stoneStock + " · 철 " + ironStock +
-                   " · 식량 " + foodStock + " · 금화 " + goldStock +
-                   "  |  시간당 생산 +" + production.wood + " +" + production.stone +
-                   " +" + production.iron + " +" + production.food +
-                   " -" + playerFoodUpkeepPerHour + " +" + production.gold +
-                   (foodStock <= 0 ? "  |  식량 부족" : "");
+            PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
+            if (tile == null) return "정착지를 선택하세요. 왕국 금화 " + goldStock;
+            PrototypeResourceBundle production = territoryWorld.GetSettlementFacilityHourlyProduction(
+                "PLAYER", tile.x, tile.z);
+            return tile.settlementId + "  |  목재 " + tile.resourceWood + " · 석재 " + tile.resourceStone +
+                " · 철 " + tile.resourceIron + " · 식량 " + tile.resourceFood +
+                " · 왕국 금화 " + goldStock + "  |  시간당 생산 +" + production.wood +
+                " +" + production.stone + " +" + production.iron + " +" + production.food;
         }
 
         public string GetRegionOwnerAt(Vector3 worldPosition)
