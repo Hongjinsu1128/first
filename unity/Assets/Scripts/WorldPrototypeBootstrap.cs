@@ -219,12 +219,10 @@ namespace Eldoria.WorldPrototype
             BuildRiver();
             BuildLakes();
             BuildTributaries();
+            // Keep only gameplay settlements and campaign entities on the strategic map.
+            // Decorative hamlets, borough walls, harbor props, farms, forests and bridge
+            // are intentionally omitted so they cannot be mistaken for player buildings.
             BuildRoadNetwork();
-            BuildRiverCrossing();
-            BuildRegionalCities();
-            BuildHarborSettlement();
-            BuildFarmlands();
-            BuildForests();
             BuildSettlement();
             BuildArmy();
             BuildEnemyGarrison();
