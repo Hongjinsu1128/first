@@ -151,7 +151,14 @@ namespace Eldoria
             if (target == null || target.settlementId != order.targetSettlementId ||
                 target.ownerFactionId != order.targetFactionId)
             {
-                reason = "출정 이후 목표 마을의 소유 상태가 변경되었습니다.";
+                // The dispatched force remains owned by this order. If the target
+                // disappears or changes hands before arrival, never strand the troops
+                // in AwaitingResolution; route the surviving force back to a friendly
+                // settlement through the normal return phase.
+                order.status = PrototypeVillageMarchStatus.Returning;
+                order.hoursRemaining = returnTravelHours;
+                order.travelHours = returnTravelHours;
+                reason = "출정 이후 목표 마을이 변경되어 생존 병력이 귀환합니다.";
                 return false;
             }
 
