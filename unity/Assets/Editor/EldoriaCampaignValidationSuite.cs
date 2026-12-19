@@ -25,6 +25,7 @@ namespace Eldoria.Editor
             RunRoutine("Faction hierarchy", PrototypeFactionHierarchyValidation.Run, ref routineFailures);
             RunRoutine("Vassal golden rules", PrototypeVassalRulesValidation.Run, ref routineFailures);
             RunRoutine("Recruitment", PrototypeRecruitmentValidation.Run, ref routineFailures);
+            RunRoutine("Settlement buildings and unlocks", PrototypeSettlementBuildingValidation.Run, ref routineFailures);
             RunRoutine("Territory world", PrototypeTerritoryWorldValidation.Run, ref routineFailures);
             RunRoutine("Campaign war", PrototypeWarSystemValidation.Run, ref routineFailures);
             RunRoutine("Campaign diplomacy", PrototypeDiplomacySystemValidation.Run, ref routineFailures);
@@ -39,7 +40,7 @@ namespace Eldoria.Editor
             Application.logMessageReceived -= captureFailures;
 
             if (routineFailures == 0 && loggedFailures == 0)
-                Debug.Log("ELDORIA VALIDATION SUITE: PASS — all 16 routines completed with zero failed assertions or logged errors.");
+                Debug.Log("ELDORIA VALIDATION SUITE: PASS — all 17 routines completed with zero failed assertions or logged errors.");
             else
                 Debug.LogError("ELDORIA VALIDATION SUITE: FAIL — " + routineFailures +
                     " routine exception(s), " + loggedFailures +
