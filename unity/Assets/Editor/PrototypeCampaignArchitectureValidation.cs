@@ -77,7 +77,6 @@ namespace Eldoria.Editor
                 territory.InitializeSettlementInventories(upkeepProbe.factionId, legacyStock);
                 PrototypeTerritoryTile upkeepCapital = FindCapital(territory, upkeepProbe.factionId);
                 int capitalFoodBefore = upkeepCapital == null ? 0 : upkeepCapital.resourceFood;
-                int expectedFieldArmyUpkeep = 0;
                 payUpkeep.Invoke(null, new object[] { upkeepProbe, territory });
                 int capitalFoodAfter = upkeepCapital == null ? 0 : upkeepCapital.resourceFood;
                 Check(upkeepCapital != null && capitalFoodBefore == capitalFoodAfter &&
