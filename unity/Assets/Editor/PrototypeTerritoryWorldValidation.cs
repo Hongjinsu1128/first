@@ -1369,30 +1369,31 @@ namespace Eldoria.Editor
             for (int legacyTileIndex = 0; legacyTileIndex < legacyConstructionQueueSave.Count; legacyTileIndex++)
             {
                 PrototypeTerritoryTile candidate = legacyConstructionQueueSave[legacyTileIndex];
-                if (candidate != null && constructionSite != null &&
-                    candidate.x == constructionSite.x && candidate.z == constructionSite.z)
-                {
-                    legacyConstructionQueueTile = candidate;
-                    break;
-                }
+                if (candidate == null || candidate.ownerFactionId != "PLAYER" ||
+                    string.IsNullOrEmpty(candidate.settlementId) || candidate.farmLevel != 0)
+                    continue;
+                legacyConstructionQueueTile = candidate;
+                break;
             }
             if (legacyConstructionQueueTile != null)
             {
                 if (legacyConstructionQueueTile.constructionQueue == null)
                     legacyConstructionQueueTile.constructionQueue = new List<PrototypeSettlementConstructionOrder>();
+                else
+                    legacyConstructionQueueTile.constructionQueue.Clear();
                 legacyConstructionQueueTile.constructionQueue.Add(new PrototypeSettlementConstructionOrder {
                     facilityType=0, targetLevel=1, remainingWorkHours=-1
                 });
             }
             var legacyConstructionQueueWorld = new PrototypeTerritoryWorld();
-            bool legacyConstructionQueueRestored = constructionSiteFound &&
+            bool legacyConstructionQueueRestored = constructionWorldRestored &&
                 legacyConstructionQueueTile != null &&
                 legacyConstructionQueueWorld.Restore(constructionWorld.width, constructionWorld.height,
                     constructionWorld.seed, constructionWorld.turn,
                     new List<string>(constructionWorld.factionIds), legacyConstructionQueueSave,
                     constructionWorld.CreateEliminatedFactionSaveCopy());
             PrototypeTerritoryTile restoredLegacyConstructionTile = legacyConstructionQueueRestored
-                ? legacyConstructionQueueWorld.GetTile(constructionSite.x, constructionSite.z) : null;
+                ? legacyConstructionQueueWorld.GetTile(legacyConstructionQueueTile.x, legacyConstructionQueueTile.z) : null;
             Check(legacyConstructionQueueRestored && restoredLegacyConstructionTile != null &&
                 restoredLegacyConstructionTile.constructionQueue != null &&
                 restoredLegacyConstructionTile.constructionQueue.Count > 0 &&
