@@ -28,6 +28,16 @@ namespace Eldoria.Editor
                 PrototypeRecruitmentRules.TryGetTerms("catapult", out catapultCost, out catapultAmount);
             bool termsAvailable = spearmenTermsAvailable && archersTermsAvailable &&
                 cavalryTermsAvailable && ramTermsAvailable && catapultTermsAvailable;
+            // Fund the fixture from the configured terms so balance tuning does not
+            // make a later unit's positive test fail merely because the test purse is stale.
+            treasury.wood = 1 + spearmenCost.wood + archersCost.wood +
+                cavalryCost.wood + ramCost.wood + catapultCost.wood;
+            treasury.iron = 1 + spearmenCost.iron + archersCost.iron +
+                cavalryCost.iron + ramCost.iron + catapultCost.iron;
+            treasury.food = 1 + spearmenCost.food + archersCost.food +
+                cavalryCost.food + ramCost.food + catapultCost.food;
+            treasury.gold = 1 + spearmenCost.gold + archersCost.gold +
+                cavalryCost.gold + ramCost.gold + catapultCost.gold;
             int woodBefore = treasury.wood, ironBefore = treasury.iron;
             int foodBefore = treasury.food, goldBefore = treasury.gold;
             bool spearmenRecruited = PrototypeRecruitmentRules.TryRecruit(
