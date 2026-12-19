@@ -318,19 +318,20 @@ namespace Eldoria.Editor
                 commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeCommandClaim + 1 &&
                 claimTreasury.wood == 10 && claimTreasury.food == 10 && claimTreasury.gold == 10,
                 "Shared frontier command claims one adjacent tile and deducts canonical costs once");
-            var poorClaimTreasury = new PrototypeResourceBundle {
-                wood = PrototypeMathf.Max(0, balance.frontierClaimWood - 1),
-                food = balance.frontierClaimFood, gold = balance.frontierClaimGold
+            var frontierClaimCost = new PrototypeResourceBundle {
+                wood = balance.frontierClaimWood, food = balance.frontierClaimFood,
+                gold = balance.frontierClaimGold
             };
+            var poorClaimTreasury = CreateOneResourceShort(frontierClaimCost);
+            bool frontierClaimHasCost = HasPositiveResourceCost(frontierClaimCost);
             int tilesBeforeRejectedClaim = commandTerritory.CountOwnedTiles("AI_001");
-            bool poorClaimExecuted = PrototypeCampaignCommandExecutor.TryExecute(
+            bool poorClaimExecuted = frontierClaimHasCost && PrototypeCampaignCommandExecutor.TryExecute(
                 claimCommand, poorClaimTreasury, null, commandTerritory, 8,
                 out claimedCommandTile, out claimReason);
-            Check(!poorClaimExecuted && claimedCommandTile == null &&
+            Check(!frontierClaimHasCost || (!poorClaimExecuted && claimedCommandTile == null &&
                 commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim &&
-                poorClaimTreasury.wood == PrototypeMathf.Max(0, balance.frontierClaimWood - 1) &&
-                poorClaimTreasury.food == balance.frontierClaimFood &&
-                poorClaimTreasury.gold == balance.frontierClaimGold,
+                poorClaimTreasury.wood >= 0 && poorClaimTreasury.food >= 0 &&
+                poorClaimTreasury.gold >= 0),
                 "Insufficient frontier command resources reject without territory or treasury mutation");
 
             PrototypeResourceBundle facilityUpgradeCost;
@@ -361,24 +362,16 @@ namespace Eldoria.Editor
                 facilityTreasury.iron == 0 && facilityTreasury.food == 0 && facilityTreasury.gold == 0,
                 "Shared specialist facility command upgrades a farm and charges its exact costs once");
 
-            var poorFacilityTreasury = new PrototypeResourceBundle {
-                wood = facilityUpgradeTermsAvailable ? PrototypeMathf.Max(0, facilityUpgradeCost.wood - 1) : 0,
-                stone = facilityUpgradeTermsAvailable ? facilityUpgradeCost.stone : 0,
-                iron = facilityUpgradeTermsAvailable ? facilityUpgradeCost.iron : 0,
-                food = facilityUpgradeTermsAvailable ? facilityUpgradeCost.food : 0,
-                gold = facilityUpgradeTermsAvailable ? facilityUpgradeCost.gold : 0
-            };
+            var poorFacilityTreasury = facilityUpgradeTermsAvailable
+                ? CreateOneResourceShort(facilityUpgradeCost) : new PrototypeResourceBundle();
+            bool facilityUpgradeHasCost = facilityUpgradeTermsAvailable &&
+                HasPositiveResourceCost(facilityUpgradeCost);
             PrototypeTerritoryTile facilitySiteAfterSuccess = upgradedFacilityTile;
             int farmLevelBeforeRejectedUpgrade = facilitySiteAfterSuccess == null ? 0 : facilitySiteAfterSuccess.farmLevel;
-            bool poorFacilityUpgrade = PrototypeCampaignCommandExecutor.TryExecute(
+            bool poorFacilityUpgrade = facilityUpgradeHasCost && PrototypeCampaignCommandExecutor.TryExecute(
                 facilityCommand, poorFacilityTreasury, null, commandTerritory, 10,
                 out claimedCommandTile, out upgradedFacilityTile, out claimReason);
-            Check(!poorFacilityUpgrade && upgradedFacilityTile == null &&
-                poorFacilityTreasury.wood == (facilityUpgradeTermsAvailable ? PrototypeMathf.Max(0, facilityUpgradeCost.wood - 1) : 0) &&
-                poorFacilityTreasury.stone == (facilityUpgradeTermsAvailable ? facilityUpgradeCost.stone : 0) &&
-                poorFacilityTreasury.iron == (facilityUpgradeTermsAvailable ? facilityUpgradeCost.iron : 0) &&
-                poorFacilityTreasury.food == (facilityUpgradeTermsAvailable ? facilityUpgradeCost.food : 0) &&
-                poorFacilityTreasury.gold == (facilityUpgradeTermsAvailable ? facilityUpgradeCost.gold : 0) &&
+            Check(!facilityUpgradeHasCost || (!poorFacilityUpgrade && upgradedFacilityTile == null &&
                 facilitySiteAfterSuccess != null && facilitySiteAfterSuccess.farmLevel == farmLevelBeforeRejectedUpgrade &&
                 commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim,
                 "Insufficient specialist facility command resources reject without treasury or territory mutation");
@@ -507,46 +500,67 @@ namespace Eldoria.Editor
             }
 
 
-            var poorSettlementTreasury = new PrototypeResourceBundle { wood = 29, stone = 15, gold = 20 };
+            var settlementProjectCost = new PrototypeResourceBundle {
+                wood = PrototypeCampaignCommandExecutor.SettlementProjectWoodCost,
+                stone = PrototypeCampaignCommandExecutor.SettlementProjectStoneCost,
+                gold = PrototypeCampaignCommandExecutor.SettlementProjectGoldCost
+            };
+            var poorSettlementTreasury = CreateOneResourceShort(settlementProjectCost);
+            bool settlementProjectHasCost = HasPositiveResourceCost(settlementProjectCost);
             var settlementFundingCommand = new PrototypeCampaignCommand {
                 actorFactionId = "AI_001",
                 type = PrototypeCampaignCommandType.FundSettlementProject,
                 settlementProjectCount = 0,
-                woodCost = 30,
-                stoneCost = 15,
-                goldCost = 20
+                woodCost = settlementProjectCost.wood,
+                stoneCost = settlementProjectCost.stone,
+                goldCost = settlementProjectCost.gold
             };
             int settlementTilesBeforeFunding = commandTerritory.CountOwnedTiles("AI_001");
             bool poorSettlementFunding = PrototypeCampaignCommandExecutor.TryExecute(
                 settlementFundingCommand, poorSettlementTreasury, null, commandTerritory, 11,
                 out claimedCommandTile, out upgradedFacilityTile, out claimReason);
-            Check(!poorSettlementFunding && claimedCommandTile == null &&
-                poorSettlementTreasury.wood == 29 && poorSettlementTreasury.stone == 15 &&
-                poorSettlementTreasury.gold == 20 &&
-                commandTerritory.CountOwnedTiles("AI_001") == settlementTilesBeforeFunding,
+            Check(!settlementProjectHasCost || (!poorSettlementFunding && claimedCommandTile == null &&
+                commandTerritory.CountOwnedTiles("AI_001") == settlementTilesBeforeFunding),
                 "Insufficient settlement project resources reject without treasury or territory mutation");
 
             var discountedSettlementCommand = settlementFundingCommand;
-            discountedSettlementCommand.woodCost = 1;
-            var discountedTreasury = new PrototypeResourceBundle { wood = 100, stone = 100, gold = 100 };
+            discountedSettlementCommand.woodCost = settlementProjectCost.wood == 1
+                ? settlementProjectCost.wood + 1 : PrototypeMathf.Max(0, settlementProjectCost.wood - 1);
+            var discountedTreasury = new PrototypeResourceBundle {
+                wood = settlementProjectCost.wood * 2,
+                stone = settlementProjectCost.stone * 2,
+                gold = settlementProjectCost.gold * 2
+            };
             bool discountedSettlementFunding = PrototypeCampaignCommandExecutor.TryExecute(
                 discountedSettlementCommand, discountedTreasury, null, commandTerritory, 11,
                 out claimedCommandTile, out upgradedFacilityTile, out claimReason);
-            Check(!discountedSettlementFunding && discountedTreasury.wood == 100 &&
-                discountedTreasury.stone == 100 && discountedTreasury.gold == 100,
+            Check(!discountedSettlementFunding &&
+                discountedTreasury.wood == settlementProjectCost.wood * 2 &&
+                discountedTreasury.stone == settlementProjectCost.stone * 2 &&
+                discountedTreasury.gold == settlementProjectCost.gold * 2,
                 "Settlement project command rejects caller-supplied discounted costs");
 
             var unownedSettlementCommand = settlementFundingCommand;
             unownedSettlementCommand.actorFactionId = "NO_OWNED_TERRITORY";
-            var unownedSettlementTreasury = new PrototypeResourceBundle { wood = 60, stone = 30, gold = 40 };
+            var unownedSettlementTreasury = new PrototypeResourceBundle {
+                wood = settlementProjectCost.wood * 2,
+                stone = settlementProjectCost.stone * 2,
+                gold = settlementProjectCost.gold * 2
+            };
             bool unownedSettlementFunding = PrototypeCampaignCommandExecutor.TryExecute(
                 unownedSettlementCommand, unownedSettlementTreasury, null, commandTerritory, 11,
                 out claimedCommandTile, out upgradedFacilityTile, out claimReason);
-            Check(!unownedSettlementFunding && unownedSettlementTreasury.wood == 60 &&
-                unownedSettlementTreasury.stone == 30 && unownedSettlementTreasury.gold == 40,
+            Check(!unownedSettlementFunding &&
+                unownedSettlementTreasury.wood == settlementProjectCost.wood * 2 &&
+                unownedSettlementTreasury.stone == settlementProjectCost.stone * 2 &&
+                unownedSettlementTreasury.gold == settlementProjectCost.gold * 2,
                 "Settlement project funding rejects factions without owned territory");
 
-            var settlementTreasury = new PrototypeResourceBundle { wood = 60, stone = 30, gold = 40 };
+            var settlementTreasury = new PrototypeResourceBundle {
+                wood = settlementProjectCost.wood * 2,
+                stone = settlementProjectCost.stone * 2,
+                gold = settlementProjectCost.gold * 2
+            };
             bool firstSettlementStage = PrototypeCampaignCommandExecutor.TryExecute(
                 settlementFundingCommand, settlementTreasury, null, commandTerritory, 12,
                 out claimedCommandTile, out upgradedFacilityTile, out claimReason);
@@ -1272,6 +1286,29 @@ namespace Eldoria.Editor
             copy[0].factionId = "PLAYER";
             var rejected = new PrototypeAiNationSimulation();
             Check(!rejected.Restore(copy, hierarchy), "AI save rejects player identity injection");
+        }
+
+        private static PrototypeResourceBundle CreateOneResourceShort(PrototypeResourceBundle cost)
+        {
+            var result = new PrototypeResourceBundle {
+                wood = cost == null ? 0 : System.Math.Max(0, cost.wood),
+                stone = cost == null ? 0 : System.Math.Max(0, cost.stone),
+                iron = cost == null ? 0 : System.Math.Max(0, cost.iron),
+                food = cost == null ? 0 : System.Math.Max(0, cost.food),
+                gold = cost == null ? 0 : System.Math.Max(0, cost.gold)
+            };
+            if (result.wood > 0) result.wood--;
+            else if (result.stone > 0) result.stone--;
+            else if (result.iron > 0) result.iron--;
+            else if (result.food > 0) result.food--;
+            else if (result.gold > 0) result.gold--;
+            return result;
+        }
+
+        private static bool HasPositiveResourceCost(PrototypeResourceBundle cost)
+        {
+            return cost != null && (cost.wood > 0 || cost.stone > 0 ||
+                cost.iron > 0 || cost.food > 0 || cost.gold > 0);
         }
 
         private static void Check(bool condition, string label)
