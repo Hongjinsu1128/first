@@ -1651,6 +1651,16 @@ namespace Eldoria.WorldPrototype
                         campaignStatusStyle);
                     CampaignLabel("수비대는 해당 정착지를 방어합니다. 야전군과 별개로 편성되며 이동하지 않습니다.",
                         campaignMutedStyle);
+                    PrototypeCampaignBalanceSettings garrisonBalance =
+                        PrototypeCampaignBalanceSettings.Current;
+                    CampaignLabel("창병 증원 비용  /  식량 " +
+                        Mathf.Max(0, garrisonBalance.garrisonSpearmenFood) + " · 철 " +
+                        Mathf.Max(0, garrisonBalance.garrisonSpearmenIron) + " · 금화 " +
+                        Mathf.Max(0, garrisonBalance.garrisonSpearmenGold) +
+                        "    |    궁병 증원 비용  /  식량 " +
+                        Mathf.Max(0, garrisonBalance.garrisonArchersFood) + " · 철 " +
+                        Mathf.Max(0, garrisonBalance.garrisonArchersIron) + " · 금화 " +
+                        Mathf.Max(0, garrisonBalance.garrisonArchersGold), campaignMutedStyle);
                     GUILayout.BeginHorizontal();
                     bool previousGarrisonEnabled = GUI.enabled;
                     GUI.enabled = previousGarrisonEnabled && worldBootstrap.CanRecruitSelectedGarrison(false);
