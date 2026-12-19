@@ -1361,6 +1361,86 @@ namespace Eldoria.WorldPrototype
             GUILayout.EndHorizontal();
         }
 
+private void DrawAdjacentWarFrontierOrders()
+        {
+            if (worldBootstrap == null) return;
+            int selectedX, selectedZ;
+            if (!worldBootstrap.TryGetSelectedTerritoryCoordinates(out selectedX, out selectedZ))
+                return;
+            PrototypeTerritoryTile selectedTile = worldBootstrap.GetCampaignTile(selectedX, selectedZ);
+            if (selectedTile == null || !worldBootstrap.IsPlayerRealmFaction(selectedTile.ownerFactionId))
+                return;
+
+            int[,] offsets = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+            var targets = new List<PrototypeTerritoryTile>(4);
+            for (int i = 0; i < 4; i++)
+            {
+                int x = selectedX + offsets[i, 0];
+                int z = selectedZ + offsets[i, 1];
+                PrototypeTerritoryTile neighbor = worldBootstrap.GetCampaignTile(x, z);
+                if (neighbor == null || string.IsNullOrEmpty(neighbor.ownerFactionId) ||
+                    worldBootstrap.IsPlayerRealmFaction(neighbor.ownerFactionId) ||
+                    !worldBootstrap.IsPlayerAtWarWith(neighbor.ownerFactionId) ||
+                    !worldBootstrap.IsPlayerBorderTile(neighbor.ownerFactionId, x, z))
+                    continue;
+                targets.Add(neighbor);
+            }
+
+            if (targets.Count == 0) return;
+            CampaignLabel("NEXT HOSTILE FRONTIER", campaignSectionStyle);
+            CampaignLabel("Adjacent war targets reachable from this realm holding:", campaignMutedStyle);
+            for (int i = 0; i < targets.Count; i++)
+            {
+                PrototypeTerritoryTile target = targets[i];
+                GUILayout.BeginHorizontal();
+                CampaignLabel(target.ownerFactionId + "  /  TILE " +
+                    (target.x + 1) + "," + (target.z + 1), campaignBodyStyle);
+                if (CampaignButton("Select", campaignButtonStyle, GUILayout.Width(82f)))
+                    worldBootstrap.SelectCampaignTile(new Vector3(
+                        (target.x + 0.5f) * worldBootstrap.cellSize, 0f,
+                        (target.z + 0.5f) * worldBootstrap.cellSize));
+                GUILayout.EndHorizontal();
+            }
+        }
+
+private void DrawRecruitmentButton(string unitType, string label)
+        {
+            Eldoria.PrototypeResourceBundle cost;
+            int amount;
+            if (!PrototypeRecruitmentRules.TryGetTerms(unitType, out cost, out amount))
+                return;
+            string shortage;
+            bool affordable = CanAffordPlayerCampaignCost(cost, out shortage);
+            bool previousEnabled = GUI.enabled;
+            GUI.enabled = previousEnabled && affordable && worldBootstrap != null &&
+                worldBootstrap.IsCampaignRunning();
+            if (CampaignButton(label + " +" + amount, campaignButtonStyle))
+            {
+                string reason;
+                worldBootstrap.TryRecruitPlayerUnit(unitType, out reason);
+                status = reason;
+            }
+            GUI.enabled = previousEnabled;
+        }
+
+private string GetRecruitmentAvailabilitySummary()
+        {
+            string[] types = { "spearmen", "archers", "cavalry", "ram", "catapult" };
+            string[] names = { "창병", "궁병", "기병", "공성추", "투석기" };
+            var unavailable = new List<string>();
+            for (int i = 0; i < types.Length; i++)
+            {
+                Eldoria.PrototypeResourceBundle cost;
+                int amount;
+                if (!PrototypeRecruitmentRules.TryGetTerms(types[i], out cost, out amount)) continue;
+                string shortage;
+                if (!CanAffordPlayerCampaignCost(cost, out shortage))
+                    unavailable.Add(names[i] + ": " + shortage);
+            }
+            return unavailable.Count == 0 ? "모든 병종 모집 비용을 충당할 수 있습니다." :
+                "모집 대기 · " + string.Join("  /  ", unavailable.ToArray());
+        }
+
         private void DrawRealmRoster()
         {
             if (worldBootstrap == null) return;
