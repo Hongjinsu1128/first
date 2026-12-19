@@ -2525,8 +2525,8 @@ namespace Eldoria
         /// <summary>
         /// Selects a region for the next AI town by balancing unused owned land with
         /// the population, prosperity, and development of its existing settlements.
-        /// A region needs enough holdings to support a new town without abandoning
-        /// the realm's existing settlement-to-land expansion threshold.
+        /// The realm-wide settlement-to-land threshold is enforced by the AI planner;
+        /// region selection must not impose a second, narrower regional threshold.
         /// </summary>
         public int GetFactionBestSettlementDevelopmentRegion(string factionId)
         {
@@ -2541,7 +2541,7 @@ namespace Eldoria
                 int ownedTiles = CountFactionOwnedLandTilesInRegion(factionId, regionIndex);
                 PrototypeFactionSettlementSummary summary =
                     GetFactionSettlementSummary(factionId, regionIndex);
-                if (ownedTiles < summary.settlementCount + 2) continue;
+                if (ownedTiles <= 0) continue;
 
                 int availableSites = 0;
                 for (int tileIndex = 0; tileIndex < tiles.Count; tileIndex++)
