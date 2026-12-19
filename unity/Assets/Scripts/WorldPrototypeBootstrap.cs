@@ -27,6 +27,9 @@ namespace Eldoria.WorldPrototype
         [Range(2, 100)] public int startingFactionCount = 30;
         [Range(0, 2)] public int scenarioDifficulty = 1;
         private bool scenarioSetupVisible;
+        private bool startupMenuVisible;
+        private bool startupHasSaveCandidate;
+        private string startupMenuError = string.Empty;
         private string scenarioSetupError = string.Empty;
         private PrototypeFactionHierarchy factionHierarchy = new PrototypeFactionHierarchy();
         private PrototypeAiNationSimulation aiNationSimulation = new PrototypeAiNationSimulation();
@@ -159,11 +162,10 @@ namespace Eldoria.WorldPrototype
 
             if (hasSaveCandidate)
             {
-                Generate();
-                bool restoredCampaign = LoadPrototypeWorld();
-                SetFirstFiveMinutesGuideVisible(!restoredCampaign);
-                if (!restoredCampaign)
-                    Debug.LogError("ELDORIA: a save candidate exists but could not be restored. It was preserved.");
+                // Let the player choose between continuing and creating a fresh scenario.
+                startupHasSaveCandidate = true;
+                startupMenuVisible = true;
+                SetFirstFiveMinutesGuideVisible(false);
             }
             else
             {
@@ -735,9 +737,10 @@ namespace Eldoria.WorldPrototype
             if (territoryWorld == null) territoryWorld = new PrototypeTerritoryWorld();
             if (!territoryWorld.Generate(width, height, seed, ids, land, terrain))
             {
-                Debug.LogError("ELDORIA: unable to generate faction territory. " +
-                    (territoryWorld == null ? "Territory world was not initialized." :
-                        territoryWorld.generationFailureReason));
+                string failureReason = territoryWorld == null
+                    ? "Territory world was not initialized." : territoryWorld.generationFailureReason;
+                Debug.LogError("ELDORIA: unable to generate faction territory. " + failureReason);
+                scenarioSetupError = "세계 생성 실패: " + failureReason;
                 territoryWorld = null;
                 return;
             }
@@ -2404,8 +2407,8 @@ namespace Eldoria.WorldPrototype
 
             if (!ValidatePrototypeSaveBeforeRestore(save)) return false;
 
-            if (save.worldMapSize > 0 && save.worldMapSize < 45) return false;
-            if (save.worldMapSize >= 45)
+            if (save.worldMapSize > 0 && (save.worldMapSize < 32 || save.worldMapSize > 128)) return false;
+            if (save.worldMapSize > 0)
             {
                 bool regenerate = mapSize != save.worldMapSize ||
                     !Mathf.Approximately(cellSize, save.worldCellSize) ||
@@ -2553,10 +2556,10 @@ namespace Eldoria.WorldPrototype
 
         private bool ValidatePrototypeSaveBeforeRestore(PrototypeWorldSaveData save)
         {
-            if (save == null || save.saveVersion < 0 || save.saveVersion > 5) return false;
+            if (save == null || save.saveVersion < 0 || save.saveVersion > 6) return false;
             if (save.wood < 0 || save.stone < 0 || save.iron < 0 || save.food < 0 || save.gold < 0)
                 return false;
-            if (save.worldMapSize != 0 && save.worldMapSize < 45) return false;
+            if (save.worldMapSize != 0 && (save.worldMapSize < 32 || save.worldMapSize > 128)) return false;
             if (save.worldMapSize > 0 &&
                 (save.worldMapSize > 4096 || float.IsNaN(save.worldCellSize) ||
                  float.IsInfinity(save.worldCellSize) || save.worldCellSize <= 0f ||
@@ -2564,7 +2567,7 @@ namespace Eldoria.WorldPrototype
                  save.worldHeightScale < 0f || float.IsNaN(save.worldNoiseScale) ||
                  float.IsInfinity(save.worldNoiseScale) || save.worldNoiseScale <= 0f ||
                  save.worldSeed < 0 || save.worldSeed > 99999 || save.worldTreeCount < 0 ||
-                 save.startingFactionCount < 45 || save.startingFactionCount > 54))
+                 save.startingFactionCount < 2 || save.startingFactionCount > 100))
                 return false;
             if (!HasValidLegacyPrototypeRegionData(save)) return false;
             for (int i = 0; i < LegacyPrototypeRegionCount; i++)
@@ -2672,7 +2675,7 @@ namespace Eldoria.WorldPrototype
             else return false;
 
             if (candidateTerritory.width != candidateTerritory.height ||
-                (save.worldMapSize >= 45 && candidateTerritory.width != save.worldMapSize) ||
+                (save.worldMapSize > 0 && candidateTerritory.width != save.worldMapSize) ||
                 candidateTerritory.factionIds == null ||
                 candidateTerritory.factionIds.Count != candidateHierarchy.Factions.Count)
                 return false;
