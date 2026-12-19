@@ -52,9 +52,11 @@ namespace Eldoria.WorldPrototype
 
         private void EnsureDomesticVillagePreview()
         {
-            if (domesticVillagePreviewRoot != null) return;
-            domesticVillagePreviewRoot = new GameObject("Domestic Village Preview").transform;
-            domesticVillagePreviewRoot.SetParent(transform, false);
+            if (domesticVillagePreviewRoot == null)
+            {
+                domesticVillagePreviewRoot = new GameObject("Domestic Village Preview").transform;
+                domesticVillagePreviewRoot.SetParent(transform, false);
+            }
             domesticVillagePreviewRoot.position = new Vector3(
                 mapSize * cellSize + 100f, 0f, 0f);
             domesticVillagePreviewRoot.gameObject.SetActive(false);
@@ -151,7 +153,7 @@ namespace Eldoria.WorldPrototype
         private void CreateDomesticBuilding(string objectName, Vector3 position,
             Vector3 size, Color wallColor, bool landmark)
         {
-            Transform body = CreatePrimitive(domesticVillagePreviewRoot, PrimitiveType.Cube,
+            CreatePrimitive(domesticVillagePreviewRoot, PrimitiveType.Cube,
                 objectName + " Body", position, size, wallColor);
             Color roofColor = landmark
                 ? new Color(0.32f, 0.22f, 0.18f)
