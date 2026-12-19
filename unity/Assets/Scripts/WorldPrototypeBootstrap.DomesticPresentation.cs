@@ -62,11 +62,14 @@ namespace Eldoria.WorldPrototype
             {
                 domesticVillagePreviewRoot = new GameObject("Domestic Village Preview").transform;
                 domesticVillagePreviewRoot.SetParent(transform, false);
+                domesticVillagePreviewRoot.gameObject.SetActive(false);
+                domesticVillagePreviewRoot.position = new Vector3(
+                    mapSize * cellSize + 100f, 0f, 0f);
+                RebuildDomesticVillagePreview(GetDomesticVillagePreviewSignature());
+                return;
             }
             domesticVillagePreviewRoot.position = new Vector3(
                 mapSize * cellSize + 100f, 0f, 0f);
-            domesticVillagePreviewRoot.gameObject.SetActive(false);
-            RebuildDomesticVillagePreview(GetDomesticVillagePreviewSignature());
         }
 
         private string GetDomesticVillagePreviewSignature()
