@@ -1429,80 +1429,9 @@ namespace Eldoria.WorldPrototype
                             new Vector3(0.22f, 0.24f, 0.22f), factionColor);
                     }
                 }
-                // Small district props communicate the settlement's economic identity.
-                // Their count follows the persistent development level, not a random visual roll.
+                // Resource production is managed as Travian-style settlement slots in the
+                // domestic screen. Do not scatter resource props around strategic map markers.
                 int development = Mathf.Clamp(tile.settlementDevelopmentLevel, 1, 5);
-                for (int building = 0; building < development; building++)
-                {
-                    float side = building % 2 == 0 ? -1f : 1f;
-                    float row = building / 2;
-                    Vector3 districtPosition = new Vector3(
-                        side * (footprint * (0.72f + row * 0.18f)),
-                        0.12f,
-                        -footprint * (0.72f + row * 0.24f));
-                    switch (tile.settlementSpecialization)
-                    {
-                        case 0: // Agriculture: cultivated field plots.
-                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Farm Plot",
-                                districtPosition, new Vector3(0.30f, 0.035f, 0.22f),
-                                new Color(0.39f, 0.48f, 0.25f));
-                            break;
-                        case 1: // Forestry: timber stacks and a saw shed.
-                            CreatePrimitive(detailsRoot, PrimitiveType.Cylinder, "Timber Stack",
-                                districtPosition, new Vector3(0.12f, 0.18f, 0.12f),
-                                new Color(0.35f, 0.22f, 0.12f));
-                            break;
-                        case 2: // Mining: stone stockpiles.
-                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Ore Stockpile",
-                                districtPosition, new Vector3(0.22f, 0.16f, 0.20f),
-                                new Color(0.42f, 0.43f, 0.44f));
-                            break;
-                        case 3: // Trade: market stalls.
-                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Market Stall",
-                                districtPosition, new Vector3(0.24f, 0.18f, 0.20f),
-                                new Color(0.55f, 0.39f, 0.22f));
-                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Market Canopy",
-                                districtPosition + new Vector3(0f, 0.13f, 0f),
-                                new Vector3(0.28f, 0.035f, 0.24f), factionColor);
-                            break;
-                        default: // Pastoral: pens and barns.
-                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Livestock Pen",
-                                districtPosition, new Vector3(0.28f, 0.10f, 0.24f),
-                                new Color(0.48f, 0.40f, 0.27f));
-                            break;
-                    }
-                }
-                // Developed towns gain a few surrounding homes, making population scale legible.
-                // Dedicated facility silhouettes make economic upgrades readable at map zoom.
-                int[] facilityLevels = { tile.farmLevel, tile.lumberyardLevel, tile.quarryLevel,
-                    tile.mineLevel, tile.marketLevel, tile.pastureLevel };
-                string[] facilityNames = { "Farmstead", "Lumber Yard", "Quarry", "Mine", "Market Hall", "Pasture Barn" };
-                Color[] facilityColors = {
-                    new Color(0.42f, 0.50f, 0.27f), new Color(0.34f, 0.23f, 0.14f),
-                    new Color(0.48f, 0.49f, 0.50f), new Color(0.28f, 0.30f, 0.33f),
-                    new Color(0.57f, 0.39f, 0.21f), new Color(0.47f, 0.39f, 0.25f)
-                };
-                int visibleFacilities = 0;
-                for (int facility = 0; facility < facilityLevels.Length; facility++)
-                {
-                    if (facilityLevels[facility] <= 0) continue;
-                    int visualLevel = Mathf.Clamp(facilityLevels[facility], 1, 5);
-                    float side = visibleFacilities % 2 == 0 ? 1f : -1f;
-                    float row = visibleFacilities / 2;
-                    Vector3 facilityPosition = new Vector3(
-                        side * footprint * (0.90f + row * 0.24f), 0.12f,
-                        footprint * (0.72f + row * 0.22f));
-                    float buildingWidth = 0.18f + visualLevel * 0.035f;
-                    float buildingHeight = 0.16f + visualLevel * 0.045f;
-                    Transform facilityVisual = CreatePrimitive(detailsRoot, PrimitiveType.Cube,
-                        facilityNames[facility] + " Lv." + visualLevel, facilityPosition,
-                        new Vector3(buildingWidth, buildingHeight, buildingWidth), facilityColors[facility]);
-                    CreatePrimitive(facilityVisual, PrimitiveType.Cube, "Facility Roof",
-                        new Vector3(0f, 0.58f, 0f),
-                        new Vector3(1.18f, 0.18f, 1.12f), new Color(0.29f, 0.22f, 0.17f));
-                    campaignFacilityVisuals[GetCampaignFacilityVisualKey(tile.x, tile.z, facility)] = facilityVisual;
-                    visibleFacilities++;
-                }
                 int homes = Mathf.Clamp(development + tier - 2, 0, 6);
                 for (int home = 0; home < homes; home++)
                 {
@@ -1534,21 +1463,8 @@ namespace Eldoria.WorldPrototype
                         new Vector3(0.10f, 0.10f, 0.012f), new Color(0.96f, 0.82f, 0.48f));
             }
 
-            // The player capital uses its larger keep model rather than the compact
-            // strategic settlement marker; register its six detailed facility districts too.
-            Transform playerKeep = generatedRoot.Find("Hilltop Keep");
-            if (playerKeep != null && territoryWorld.tiles != null)
-            {
-                for (int i = 0; i < territoryWorld.tiles.Count; i++)
-                {
-                    PrototypeTerritoryTile capital = territoryWorld.tiles[i];
-                    if (capital != null && capital.isCapital && capital.ownerFactionId == "PLAYER")
-                    {
-                        BuildPlayerCapitalFacilityVisuals(playerKeep, capital);
-                        break;
-                    }
-                }
-            }
+            // Economic facilities are deliberately absent from the strategic map.
+            // Their levels remain attached to each settlement and are shown in Domestic.
             SetSelectedFacilityForPresentation(selectedFacilityForPresentation);
         }
 
@@ -2667,18 +2583,20 @@ namespace Eldoria.WorldPrototype
             }
             CreatePrimitive(town.transform, PrimitiveType.Cube, "Banner", new Vector3(0, 4.9f, -1.7f), new Vector3(0.08f, 1.25f, 0.72f), new Color(0.55f, 0.12f, 0.18f));
             CreatePrimitive(town.transform, PrimitiveType.Cube, "Gate Banner", new Vector3(-1.25f, 3.25f, 3.2f), new Vector3(0.07f, 0.95f, 0.48f), new Color(0.55f, 0.12f, 0.18f));
-            BuildPlayerCapitalFacilityVisuals(town.transform, capital);
         }
 
         private void RefreshPlayerCapitalFacilityVisuals(PrototypeTerritoryTile capital)
         {
-            if (generatedRoot == null) return;
-            Transform keep = generatedRoot.Find("Hilltop Keep");
-            if (keep != null) BuildPlayerCapitalFacilityVisuals(keep, capital);
+            // Facility visuals belong to the Domestic settlement interface, not the map.
+            if (capital == null) return;
+            for (int facility = 0; facility < 6; facility++)
+                campaignFacilityVisuals.Remove(GetCampaignFacilityVisualKey(capital.x, capital.z, facility));
         }
 
         private void BuildPlayerCapitalFacilityVisuals(Transform keep, PrototypeTerritoryTile capital)
         {
+            // Retained as a compatibility stub for older presentation call sites.
+            // The Travian-style resource slots are no longer rendered around the keep.
             if (keep == null || capital == null) return;
             Transform old = keep.Find("Capital Economic District");
             if (old != null)
@@ -2686,266 +2604,8 @@ namespace Eldoria.WorldPrototype
                 if (Application.isPlaying) Destroy(old.gameObject);
                 else DestroyImmediate(old.gameObject);
             }
-
-            Transform district = new GameObject("Capital Economic District").transform;
-            district.SetParent(keep, false);
             for (int facility = 0; facility < 6; facility++)
                 campaignFacilityVisuals.Remove(GetCampaignFacilityVisualKey(capital.x, capital.z, facility));
-            int[] levels = { capital.farmLevel, capital.lumberyardLevel, capital.quarryLevel,
-                capital.mineLevel, capital.marketLevel, capital.pastureLevel };
-            Vector3[] sites =
-            {
-                new Vector3(-5.0f, 0.08f, -2.8f), new Vector3(5.0f, 0.08f, -2.8f),
-                new Vector3(-5.0f, 0.08f, 2.8f), new Vector3(5.0f, 0.08f, 2.8f),
-                new Vector3(0f, 0.08f, -5.0f), new Vector3(0f, 0.08f, 5.0f)
-            };
-            Color timber = new Color(0.34f, 0.23f, 0.15f);
-            Color stone = new Color(0.49f, 0.48f, 0.43f);
-            for (int i = 0; i < levels.Length; i++)
-            {
-                int level = Mathf.Clamp(levels[i], 0, 5);
-                if (level <= 0) continue;
-                float scale = 0.72f + level * 0.13f;
-                Transform site = new GameObject(FacilityVisualName(i) + " District").transform;
-                site.SetParent(district, false);
-                site.localPosition = sites[i];
-                campaignFacilityVisuals[GetCampaignFacilityVisualKey(capital.x, capital.z, i)] = site;
-                switch (i)
-                {
-                    case 0: // Farm: cultivated beds and a small granary.
-                        int cropBeds = Mathf.Clamp(level + 2, 3, 7);
-                        for (int row = 0; row < cropBeds; row++)
-                        {
-                            float cropX = (row - (cropBeds - 1) * 0.5f) * 0.20f;
-                            CreatePrimitive(site, PrimitiveType.Cube, "Crop Bed",
-                                new Vector3(cropX, 0.04f, 0f),
-                                new Vector3(0.15f * scale, 0.07f, 0.72f * scale),
-                                new Color(0.39f, 0.48f, 0.25f));
-                        }
-                        CreatePrimitive(site, PrimitiveType.Cube, "Granary",
-                            new Vector3(0.48f, 0.22f * scale, 0f),
-                            new Vector3(0.34f * scale, 0.44f * scale, 0.36f * scale), timber);
-                        CreateCone(site, "Granary Roof", new Vector3(0.48f, 0.49f * scale, 0f),
-                            new Vector3(0.48f * scale, 0.28f * scale, 0.48f * scale),
-                            new Color(0.38f, 0.20f, 0.15f));
-                        break;
-                    case 1: // Lumberyard: stacked logs and a timber shed.
-                        for (int log = 0; log < level; log++)
-                            CreatePrimitive(site, PrimitiveType.Cylinder, "Log Stack",
-                                new Vector3(-0.28f, 0.10f + log * 0.07f, log * 0.08f),
-                                new Vector3(0.10f, 0.42f * scale, 0.10f), timber);
-                        CreatePrimitive(site, PrimitiveType.Cube, "Saw Shed",
-                            new Vector3(0.34f, 0.24f * scale, 0f),
-                            new Vector3(0.48f * scale, 0.48f * scale, 0.42f * scale), timber);
-                        CreatePrimitive(site, PrimitiveType.Cube, "Saw Shed Roof",
-                            new Vector3(0.34f, 0.50f * scale, 0f),
-                            new Vector3(0.58f * scale, 0.09f * scale, 0.52f * scale),
-                            new Color(0.30f, 0.18f, 0.13f));
-                        break;
-                    case 2: // Quarry: stepped stone blocks.
-                        for (int block = 0; block < level; block++)
-                            CreatePrimitive(site, PrimitiveType.Cube, "Quarried Stone",
-                                new Vector3((block % 2) * 0.22f, 0.10f + (block / 2) * 0.12f, (block / 2) * 0.20f),
-                                new Vector3(0.28f, 0.20f + level * 0.025f, 0.25f), stone);
-                        break;
-                    case 3: // Mine: timber headframe and dark shaft.
-                        CreatePrimitive(site, PrimitiveType.Cube, "Mine Shaft",
-                            Vector3.zero, new Vector3(0.48f * scale, 0.12f, 0.48f * scale),
-                            new Color(0.18f, 0.17f, 0.15f));
-                        CreatePrimitive(site, PrimitiveType.Cube, "Mine Headframe",
-                            new Vector3(0f, 0.38f * scale, 0f),
-                            new Vector3(0.10f, 0.76f * scale, 0.10f), timber);
-                        CreatePrimitive(site, PrimitiveType.Cube, "Mine Crossbeam",
-                            new Vector3(0f, 0.68f * scale, 0f),
-                            new Vector3(0.62f * scale, 0.09f, 0.10f), timber);
-                        CreatePrimitive(site, PrimitiveType.Cube, "Mine Support Left",
-                            new Vector3(-0.22f * scale, 0.32f * scale, 0f),
-                            new Vector3(0.07f, 0.60f * scale, 0.07f), timber);
-                        CreatePrimitive(site, PrimitiveType.Cube, "Mine Support Right",
-                            new Vector3(0.22f * scale, 0.32f * scale, 0f),
-                            new Vector3(0.07f, 0.60f * scale, 0.07f), timber);
-                        break;
-                    case 4: // Market: stalls and colored awnings.
-                        int stallCount = Mathf.Clamp(level, 1, 5);
-                        for (int stall = 0; stall < stallCount; stall++)
-                        {
-                            Vector3 pos = new Vector3((stall - (stallCount - 1) * 0.5f) * 0.27f,
-                                0.16f, 0f);
-                            CreatePrimitive(site, PrimitiveType.Cube, "Market Stall",
-                                pos, new Vector3(0.23f * scale, 0.30f * scale, 0.27f * scale), timber);
-                            CreatePrimitive(site, PrimitiveType.Cube, "Market Awning",
-                                pos + new Vector3(0f, 0.19f * scale, 0f),
-                                new Vector3(0.27f * scale, 0.06f, 0.31f * scale),
-                                stall % 2 == 0 ? new Color(0.62f, 0.28f, 0.20f) : new Color(0.72f, 0.61f, 0.35f));
-                        }
-                        if (level >= 3)
-                            CreatePrimitive(site, PrimitiveType.Cube, "Market Sign",
-                                new Vector3(0f, 0.52f * scale, -0.22f),
-                                new Vector3(0.42f, 0.16f, 0.06f), new Color(0.72f, 0.58f, 0.31f));
-                        break;
-                    default: // Pasture: barn and fenced paddock.
-                        CreatePrimitive(site, PrimitiveType.Cube, "Livestock Barn",
-                            new Vector3(0f, 0.25f * scale, 0f),
-                            new Vector3(0.62f * scale, 0.50f * scale, 0.54f * scale), timber);
-                        CreatePrimitive(site, PrimitiveType.Cube, "Barn Roof",
-                            new Vector3(0f, 0.53f * scale, 0f),
-                            new Vector3(0.72f * scale, 0.10f * scale, 0.64f * scale),
-                            new Color(0.34f, 0.19f, 0.15f));
-                        int fencePosts = Mathf.Clamp(level + 2, 3, 7);
-                        for (int fence = 0; fence < fencePosts; fence++)
-                        {
-                            float fenceX = (fence - (fencePosts - 1) * 0.5f) * 0.18f;
-                            CreatePrimitive(site, PrimitiveType.Cube, "Paddock Fence Post",
-                                new Vector3(fenceX, 0.13f, 0.48f),
-                                new Vector3(0.07f, 0.26f, 0.07f), timber);
-                        }
-                        CreatePrimitive(site, PrimitiveType.Cube, "Paddock Fence Rail",
-                            new Vector3(0f, 0.17f, 0.48f),
-                            new Vector3(0.18f * (fencePosts - 1), 0.055f, 0.055f), timber);
-                        break;
-                }
-
-                // A short stone approach makes each active economic district read as
-                // part of the same fortified capital instead of six floating props.
-                Vector3 approachStart = new Vector3(
-                    Mathf.Sign(sites[i].x) * Mathf.Min(3.95f, Mathf.Abs(sites[i].x) * 0.78f),
-                    0.035f, sites[i].z * 0.78f);
-                Vector3 approachEnd = new Vector3(sites[i].x * 0.88f, 0.035f, sites[i].z * 0.88f);
-                Vector3 approachDirection = approachEnd - approachStart;
-                float approachLength = approachDirection.magnitude;
-                if (approachLength > 0.12f)
-                {
-                    Quaternion approachRotation = Quaternion.LookRotation(approachDirection.normalized);
-                    int stoneCount = Mathf.Max(2, Mathf.CeilToInt(approachLength / 0.34f));
-                    for (int stoneIndex = 0; stoneIndex < stoneCount; stoneIndex++)
-                    {
-                        float t = (stoneIndex + 0.5f) / stoneCount;
-                        Transform paving = CreatePrimitive(district, PrimitiveType.Cube,
-                            FacilityVisualName(i) + " Approach Stone",
-                            Vector3.Lerp(approachStart, approachEnd, t),
-                            new Vector3(0.34f, 0.045f, 0.24f),
-                            new Color(0.43f, 0.42f, 0.37f));
-                        paving.localRotation = approachRotation;
-                    }
-                }
-            }
-
-            Transform oldDefense = keep.Find("Capital Defensive District");
-            if (oldDefense != null)
-            {
-                if (Application.isPlaying) Destroy(oldDefense.gameObject);
-                else DestroyImmediate(oldDefense.gameObject);
-            }
-            Transform defense = new GameObject("Capital Defensive District").transform;
-            defense.SetParent(keep, false);
-            int wallLevel = Mathf.Clamp(capital.wallLevel, 0, 10);
-            int worksLevel = Mathf.Clamp(capital.buildingLevel, 0, 10);
-            Color fortStone = new Color(0.52f, 0.50f, 0.44f);
-            if (wallLevel > 0)
-            {
-                // The base keep already owns four curtain walls. This district adds
-                // level-driven reinforcement to those walls instead of drawing a second perimeter.
-                float copingHeight = 1.48f + wallLevel * 0.035f;
-                float wallThickness = 0.16f + wallLevel * 0.012f;
-                Color copingStone = new Color(0.62f, 0.59f, 0.51f);
-                CreatePrimitive(defense, PrimitiveType.Cube, "North Wall Coping",
-                    new Vector3(0f, copingHeight, -3.15f),
-                    new Vector3(7.65f, 0.12f + wallLevel * 0.012f, wallThickness), copingStone);
-                CreatePrimitive(defense, PrimitiveType.Cube, "South Wall Coping",
-                    new Vector3(0f, copingHeight, 3.15f),
-                    new Vector3(7.65f, 0.12f + wallLevel * 0.012f, wallThickness), copingStone);
-                CreatePrimitive(defense, PrimitiveType.Cube, "East Wall Coping",
-                    new Vector3(3.7f, copingHeight, 0f),
-                    new Vector3(wallThickness, 0.12f + wallLevel * 0.012f, 6.1f), copingStone);
-                CreatePrimitive(defense, PrimitiveType.Cube, "West Wall Coping",
-                    new Vector3(-3.7f, copingHeight, 0f),
-                    new Vector3(wallThickness, 0.12f + wallLevel * 0.012f, 6.1f), copingStone);
-
-                if (wallLevel >= 3)
-                {
-                    int merlonCount = 4 + wallLevel;
-                    for (int i = 0; i < merlonCount; i++)
-                    {
-                        float t = (i + 0.5f) / merlonCount;
-                        float x = Mathf.Lerp(-3.35f, 3.35f, t);
-                        float z = Mathf.Lerp(-2.55f, 2.55f, t);
-                        float merlonY = copingHeight + 0.16f + wallLevel * 0.018f;
-                        CreatePrimitive(defense, PrimitiveType.Cube, "North Reinforced Merlon",
-                            new Vector3(x, merlonY, -3.15f),
-                            new Vector3(0.30f, 0.28f + wallLevel * 0.018f, 0.22f), fortStone);
-                        CreatePrimitive(defense, PrimitiveType.Cube, "South Reinforced Merlon",
-                            new Vector3(x, merlonY, 3.15f),
-                            new Vector3(0.30f, 0.28f + wallLevel * 0.018f, 0.22f), fortStone);
-                        if (i < Mathf.CeilToInt(merlonCount * 0.65f))
-                        {
-                            CreatePrimitive(defense, PrimitiveType.Cube, "East Reinforced Merlon",
-                                new Vector3(3.7f, merlonY, z),
-                                new Vector3(0.22f, 0.28f + wallLevel * 0.018f, 0.30f), fortStone);
-                            CreatePrimitive(defense, PrimitiveType.Cube, "West Reinforced Merlon",
-                                new Vector3(-3.7f, merlonY, z),
-                                new Vector3(0.22f, 0.28f + wallLevel * 0.018f, 0.30f), fortStone);
-                        }
-                    }
-                }
-
-                int towerCount = Mathf.Clamp(Mathf.CeilToInt(wallLevel / 2f), 1, 5);
-                for (int i = 0; i < towerCount; i++)
-                {
-                    float towerHeight = 0.72f + wallLevel * 0.13f;
-                    float x = (i % 2 == 0 ? -1f : 1f) * (3.5f + (i / 2) * 0.12f);
-                    float z = (i < 2 ? -1f : 1f) * 3.0f;
-                    CreatePrimitive(defense, PrimitiveType.Cylinder, "Reinforced Wall Tower",
-                        new Vector3(x, towerHeight, z),
-                        new Vector3(0.27f + wallLevel * 0.025f, towerHeight, 0.27f + wallLevel * 0.025f), fortStone);
-                    if (wallLevel >= 5)
-                        CreatePrimitive(defense, PrimitiveType.Cylinder, "Wall Tower Fighting Platform",
-                            new Vector3(x, towerHeight * 2f + 0.04f, z),
-                            new Vector3(0.34f + wallLevel * 0.025f, 0.08f, 0.34f + wallLevel * 0.025f),
-                            copingStone);
-                }
-
-                if (wallLevel >= 7)
-                {
-                    CreatePrimitive(defense, PrimitiveType.Cube, "Gatehouse Reinforcement",
-                        new Vector3(0f, 2.42f + wallLevel * 0.045f, 3.1f),
-                        new Vector3(2.05f + wallLevel * 0.045f, 0.22f, 1.02f), copingStone);
-                    CreatePrimitive(defense, PrimitiveType.Cube, "Gatehouse Crest",
-                        new Vector3(0f, 2.78f + wallLevel * 0.045f, 3.1f),
-                        new Vector3(0.22f, 0.42f, 0.22f), new Color(0.62f, 0.43f, 0.19f));
-                }
-            }
-            if (worksLevel > 0)
-            {
-                CreatePrimitive(defense, PrimitiveType.Cube, "Capital Barracks",
-                    new Vector3(5.1f, 0.28f + worksLevel * 0.025f, 0f),
-                    new Vector3(0.72f + worksLevel * 0.04f, 0.56f + worksLevel * 0.05f,
-                        0.62f + worksLevel * 0.04f), timber);
-                if (worksLevel >= 3)
-                    CreatePrimitive(defense, PrimitiveType.Cylinder, "Capital Drill Yard",
-                        new Vector3(-5.1f, 0.06f, 0f),
-                        new Vector3(0.42f + worksLevel * 0.035f, 0.06f, 0.42f + worksLevel * 0.035f),
-                        new Color(0.43f, 0.39f, 0.29f));
-                if (worksLevel >= 5)
-                {
-                    for (int i = 0; i < 3; i++)
-                    {
-                        float x = -5.35f + i * 0.34f;
-                        CreatePrimitive(defense, PrimitiveType.Cylinder, "Training Dummy",
-                            new Vector3(x, 0.42f + worksLevel * 0.018f, 0.12f),
-                            new Vector3(0.07f, 0.38f + worksLevel * 0.025f, 0.07f),
-                            new Color(0.31f, 0.22f, 0.14f));
-                    }
-                }
-                if (worksLevel >= 7)
-                {
-                    CreatePrimitive(defense, PrimitiveType.Cube, "Capital Armory",
-                        new Vector3(5.1f, 0.95f, -1.0f),
-                        new Vector3(0.95f, 0.30f + worksLevel * 0.025f, 0.78f), fortStone);
-                    CreatePrimitive(defense, PrimitiveType.Cube, "Armory Roof",
-                        new Vector3(5.1f, 1.22f + worksLevel * 0.025f, -1.0f),
-                        new Vector3(1.05f, 0.18f, 0.88f), new Color(0.29f, 0.22f, 0.17f));
-                }
-            }
         }
 
         private static string FacilityVisualName(int facility)
