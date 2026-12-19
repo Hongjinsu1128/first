@@ -876,7 +876,7 @@ namespace Eldoria.WorldPrototype
                 " | " + captureForecast + " | " + readiness +
                 " | ORDER " + selectedCommand.ToUpperInvariant() +
                 " | LOCAL FORCE ESTIMATE: VASSAL LEVIES EXCLUDED" +
-                "\\n전술 조언: " + GetBattleRiskGuidance(combatOrder, forecast);
+                "\n전술 조언: " + GetBattleRiskGuidance(combatOrder, forecast);
         }
 
         private void ResolveCampaignTileEncounter(int tileX, int tileZ)
