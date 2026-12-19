@@ -133,6 +133,10 @@ namespace Eldoria
     /// </summary>
     public static class PrototypeCampaignCommandExecutor
     {
+        public const int FrontierClaimWoodCost = 10;
+        public const int FrontierClaimFoodCost = 5;
+        public const int FrontierClaimGoldCost = 5;
+
         public static int SettlementProjectWoodCost => System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.settlementProjectWood);
         public static int SettlementProjectStoneCost => System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.settlementProjectStone);
         public static int SettlementProjectGoldCost => System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.settlementProjectGold);
@@ -305,7 +309,7 @@ namespace Eldoria
                         reason = "Frontier claim requires a treasury and territory world.";
                         return false;
                     }
-                    if (treasury.wood < 10 || treasury.food < 5 || treasury.gold < 5)
+                    if (treasury.wood < FrontierClaimWoodCost || treasury.food < FrontierClaimFoodCost || treasury.gold < FrontierClaimGoldCost)
                     {
                         reason = "Insufficient resources for a frontier claim.";
                         return false;
@@ -318,9 +322,9 @@ namespace Eldoria
                         reason = "No eligible adjacent frontier tile is available.";
                         return false;
                     }
-                    treasury.wood -= 10;
-                    treasury.food -= 5;
-                    treasury.gold -= 5;
+                    treasury.wood -= FrontierClaimWoodCost;
+                    treasury.food -= FrontierClaimFoodCost;
+                    treasury.gold -= FrontierClaimGoldCost;
                     return true;
                 default:
                     reason = "Unsupported campaign command.";
