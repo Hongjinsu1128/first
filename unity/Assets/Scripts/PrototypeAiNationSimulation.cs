@@ -136,17 +136,21 @@ namespace Eldoria
 
                 if (territoryWorld != null)
                 {
-                    territoryWorld.AdvanceSettlementEconomyHour(n.factionId);
+                    // Migrate legacy campaign/fixture treasuries BEFORE the first
+                    // local production and upkeep tick. Otherwise the first hour would
+                    // charge garrisons against empty village stores, then migrate the
+                    // old balance afterwards (effectively skipping that upkeep hour).
                     PrototypeResourceBundle localStock = territoryWorld.GetFactionLocalResourceTotal(n.factionId);
                     if (localStock.wood + (long)localStock.stone + localStock.iron + localStock.food == 0 &&
                         n.wood + (long)n.stone + n.iron + n.food > 0)
                     {
-                        // Compatibility for isolated AI fixtures and pre-inventory worlds.
                         territoryWorld.InitializeSettlementInventories(n.factionId,
                             new PrototypeResourceBundle { wood=n.wood, stone=n.stone,
                                 iron=n.iron, food=n.food, gold=n.gold });
                         localStock = territoryWorld.GetFactionLocalResourceTotal(n.factionId);
                     }
+                    territoryWorld.AdvanceSettlementEconomyHour(n.factionId);
+                    localStock = territoryWorld.GetFactionLocalResourceTotal(n.factionId);
                     n.wood = localStock.wood; n.stone = localStock.stone;
                     n.iron = localStock.iron; n.food = localStock.food;
                 }
@@ -682,16 +686,14 @@ namespace Eldoria
 
         private static void PayUpkeep(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld)
         {
-            // Capital starting troops live only in settlement garrisons. Any later
-            // troops recruited into the separate mobile field-army ledger are real
-            // additional units and must retain their own upkeep alongside garrisons.
+            // Settlement garrisons have already consumed food from their own village
+            // granaries in AdvanceSettlementEconomyHour. Only separately recruited
+            // mobile field forces are charged here, from the sovereign capital.
             long upkeep = GetFieldArmyHourlyFoodUpkeep(n);
-            // Village garrisons consume from their own granaries; the mobile field
-            // army is supplied from the sovereign capital, just like the player.
             if (territoryWorld != null)
             {
                 PrototypeTerritoryTile capital = territoryWorld.GetFactionCapitalSettlement(n.factionId);
-                if (capital != null)
+                if (capital != null && upkeep > 0)
                     capital.resourceFood = (int)Math.Max(0L,
                         (long)capital.resourceFood - upkeep);
                 n.food = territoryWorld.GetFactionLocalResourceTotal(n.factionId).food;
