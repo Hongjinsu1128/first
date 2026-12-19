@@ -10,7 +10,7 @@ namespace Eldoria.WorldPrototype
     /// Uses Unity's built-in IMGUI so the prototype has no external UI package dependency.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class PrototypeSettlementHud : MonoBehaviour
+    public sealed partial class PrototypeSettlementHud : MonoBehaviour
     {
         private static readonly string[] FacilityNames =
         {
@@ -1029,8 +1029,9 @@ namespace Eldoria.WorldPrototype
                 float top = rects.settlementPanel.y;
                 GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
     
-                DrawLabel(new Rect(left + 14, top + 8, panelWidth - 28, 24),
+                DrawLabel(new Rect(left + 14, top + 8, panelWidth - 220, 24),
                     "VILLAGE OVERVIEW", titleStyle);
+                DrawSettlementNavigation(left, top, panelWidth);
                 DrawLabel(new Rect(left + 14, top + 34, panelWidth - 28, 60),
                     world.GetSelectedTerritorySummary(), bodyStyle);
     
