@@ -1668,6 +1668,17 @@ namespace Eldoria
             return (int)value;
         }
 
+        public int GetSettlementGarrisonUpkeep(PrototypeTerritoryTile tile)
+        {
+            if (tile == null) return 0;
+            long upkeep=(long)Math.Max(0,tile.garrisonSpearmen)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonSpearmenHourlyFoodUpkeep)+
+                (long)Math.Max(0,tile.garrisonArchers)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonArchersHourlyFoodUpkeep)+
+                (long)Math.Max(0,tile.garrisonCavalry)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.aiCavalryFoodUpkeep)+
+                (long)Math.Max(0,tile.garrisonRams)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.aiRamFoodUpkeep)+
+                (long)Math.Max(0,tile.garrisonCatapults)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.aiCatapultFoodUpkeep);
+            return ClampLongToInt(upkeep);
+        }
+
         public int GetFactionGarrisonUpkeep(string factionId)
         {
             if (string.IsNullOrEmpty(factionId) || tiles == null) return 0;
