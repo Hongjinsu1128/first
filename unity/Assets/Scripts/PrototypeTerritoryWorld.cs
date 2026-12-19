@@ -3174,7 +3174,7 @@ namespace Eldoria
                     // Legacy saves encoded the removed first-upgrade exception as negative seconds.
                     // Migrate those orders to the current standard campaign construction duration.
                     remainingWorkHours=order.remainingWorkHours < 0
-                        ? PrototypeCampaignFacilityRules.ConstructionWorkHours
+                        ? PrototypeCampaignFacilityRules.GetConstructionWorkHours(order.targetLevel)
                         : order.remainingWorkHours
                 });
             }
