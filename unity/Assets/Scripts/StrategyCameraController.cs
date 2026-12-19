@@ -18,6 +18,9 @@ namespace Eldoria.WorldPrototype
         private Vector3 lastMousePosition;
         private Vector3 homePosition;
         private bool hasHomePosition;
+        private Vector3 savedWorldMapTargetPosition;
+        private float savedWorldMapDistance;
+        private bool hasSavedWorldMapView;
         private PrototypeScreenRouter screenRouter;
 
         public void SetHomePosition(Vector3 worldPosition)
@@ -46,6 +49,36 @@ namespace Eldoria.WorldPrototype
                 target = pivot.transform;
             }
             target.position = homePosition;
+        }
+
+        public void EnterDomesticView(Vector3 settlementPosition)
+        {
+            if (target == null)
+            {
+                var pivot = new GameObject("Strategy Camera Target");
+                target = pivot.transform;
+            }
+            if (!hasSavedWorldMapView)
+            {
+                savedWorldMapTargetPosition = target.position;
+                savedWorldMapDistance = distance;
+                hasSavedWorldMapView = true;
+            }
+            target.position = settlementPosition;
+            distance = 24f;
+        }
+
+        public void ExitDomesticView()
+        {
+            if (!hasSavedWorldMapView) return;
+            if (target == null)
+            {
+                var pivot = new GameObject("Strategy Camera Target");
+                target = pivot.transform;
+            }
+            target.position = savedWorldMapTargetPosition;
+            distance = savedWorldMapDistance;
+            hasSavedWorldMapView = false;
         }
 
         private void LateUpdate()
