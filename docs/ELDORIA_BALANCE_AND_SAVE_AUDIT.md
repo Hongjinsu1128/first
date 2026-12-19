@@ -64,7 +64,7 @@ New sovereigns begin with exactly one capital tile. Additional territory is acqu
 - Existing save fields and obsolete balance-asset thresholds are retained for compatibility, but old specialization values are ignored by production and facility planning.
 - Natural tile terrain yields (plain/forest/highland/snow) remain part of the world economy; this change removes settlement specialization, not the terrain map itself.
 
-## 5. Active short-session playtest profile
+## 6. Active short-session playtest profile
 
 The checked-in `Resources/PrototypeCampaignBalance.asset` currently uses an accelerated **short-session test profile**. This is a temporary test configuration, not the intended release balance. The balance asset remains the runtime source of truth; this section records why its active values differ from the normal baseline.
 
@@ -89,7 +89,7 @@ To restore the previous baseline, restore the prior values in `PrototypeCampaign
 
 
 
-## 5. Gold income and market exchange
+## 7. Gold income and market exchange
 
 - Gold income is calculated from the sovereign's total owned settlement population plus the sum of lord-castle levels across those settlements. The active short-session profile uses 1 gold per 1,000 population per campaign hour and 3 gold per lord-castle level per hour.
 - Population is aggregated across the whole owned territory before division, so several small settlements do not lose their combined population remainder.
@@ -98,7 +98,7 @@ To restore the previous baseline, restore the prior values in `PrototypeCampaign
 - Player and AI use the same PrototypeMarketExchangeRules transaction. Failed trades leave every resource unchanged. AI only exchanges when it has a market, holds gold above its reserve, and a material/food reserve is short.
 - Diplomacy treaty income remains a separate diplomatic income source; it is not settlement/market production.
 
-## 6. Validation boundary
+## 8. Validation boundary
 
 The Editor menu 'Eldoria/Validation/Run Market and Gold Income Checks' checks exchange rates, market gating, order capacity, transactional failure behavior, and that population/castle levels—not market levels—determine gold income. The full Unity compile, all Editor validation suites, and live campaign playtest are still required in the Unity environment.
 
