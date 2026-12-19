@@ -1055,13 +1055,13 @@ namespace Eldoria.WorldPrototype
                     Eldoria.PrototypeResourceBundle cost;
                     bool hasTerms = Eldoria.PrototypeCampaignFacilityRules.TryGetTerms(i, out cost, out _);
                     int workHours = hasTerms
-                        ? Eldoria.PrototypeCampaignFacilityRules.GetConstructionWorkHours(level >= 0 ? level + 1 : 1)
+                        ? Eldoria.Eldoria.PrototypeCampaignFacilityRules.GetConstructionWorkHours(level >= 0 ? level + 1 : 1)
                         : 0;
                     string label = level < 0 ? FacilityNames[i] + "\n건물 없음" :
                         FacilityNames[i] + "  레벨 " + level + " · " +
                         world.GetSelectedFacilityProductionSummary(i) + "\n목" + (hasTerms ? cost.wood : 0) +
                         " 석" + (hasTerms ? cost.stone : 0) + " 철" + (hasTerms ? cost.iron : 0) +
-                        " 금" + (hasTerms ? cost.gold : 0) + "  ·  작업 " + (hasTerms ? PrototypeCampaignFacilityRules.GetConstructionWorkHours(level >= 0 ? level + 1 : 1) : 0) + "시간";
+                        " 금" + (hasTerms ? cost.gold : 0) + "  ·  작업 " + (hasTerms ? Eldoria.PrototypeCampaignFacilityRules.GetConstructionWorkHours(level >= 0 ? level + 1 : 1) : 0) + "시간";
                     int column = i % 3;
                     int row = i / 3;
                     bool selected = selectedFacilityIndex == i;
@@ -1098,8 +1098,8 @@ namespace Eldoria.WorldPrototype
                 GUI.enabled = true;
 
                 int displayedConstructionHours = selectedLevel >= 0
-                    ? PrototypeCampaignFacilityRules.GetConstructionWorkHours(selectedLevel + 1)
-                    : PrototypeCampaignFacilityRules.GetConstructionWorkHours(1);
+                    ? Eldoria.PrototypeCampaignFacilityRules.GetConstructionWorkHours(selectedLevel + 1)
+                    : Eldoria.PrototypeCampaignFacilityRules.GetConstructionWorkHours(1);
                 string stateHint = !playerSettlement ? "우리 소유 정착지를 선택하세요." :
                     world.GetSelectedFacilityLevel(0) < 0 ? "이 지역에는 정착지가 없습니다." :
                     "다음 시설 개선은 " + displayedConstructionHours +
