@@ -416,6 +416,10 @@ namespace Eldoria.Editor
                     int expectedConstructionHours = parityQueued
                         ? PrototypeCampaignFacilityRules.GetConstructionWorkHours(beforeLevel + 1)
                         : canonicalWorkHours;
+                    bool canonicalDurationQueued = parityQueued &&
+                        facilitySite.constructionQueue != null && facilitySite.constructionQueue.Count > 0 &&
+                        facilitySite.constructionQueue[0] != null &&
+                        facilitySite.constructionQueue[0].remainingWorkHours == expectedConstructionHours;
                     PrototypeResourceBundle productionBefore = parityQueued
                         ? parityTerritory.GetSettlementFacilityHourlyProduction(facilityActor, facilitySite.x, facilitySite.z) : new PrototypeResourceBundle();
                     var completionEvents = new List<PrototypeCompletedSettlementConstruction>();
@@ -435,11 +439,13 @@ namespace Eldoria.Editor
                     int parityCompleted = incompleteHours + finalWorkHour;
                     PrototypeResourceBundle productionAfter = parityQueued
                         ? parityTerritory.GetSettlementFacilityHourlyProduction(facilityActor, facilitySite.x, facilitySite.z) : new PrototypeResourceBundle();
-                    int expectedFoodDelta = facilityType == 0 ? 2 : facilityType == 5 ? 1 : 0;
-                    int expectedWoodDelta = facilityType == 1 ? 2 : 0;
-                    int expectedStoneDelta = facilityType == 2 ? 1 : 0;
-                    int expectedIronDelta = facilityType == 3 ? 1 : 0;
-                    int expectedGoldDelta = facilityType == 4 ? 2 : 0;
+                    PrototypeCampaignBalanceSettings activeBalance = PrototypeCampaignBalanceSettings.Current;
+                    int expectedFoodDelta = facilityType == 0 ? activeBalance.facilityFarmHourlyYield :
+                        facilityType == 5 ? activeBalance.facilityPastureHourlyYield : 0;
+                    int expectedWoodDelta = facilityType == 1 ? activeBalance.facilityLumberyardHourlyYield : 0;
+                    int expectedStoneDelta = facilityType == 2 ? activeBalance.facilityQuarryHourlyYield : 0;
+                    int expectedIronDelta = facilityType == 3 ? activeBalance.facilityMineHourlyYield : 0;
+                    int expectedGoldDelta = facilityType == 4 ? activeBalance.facilityMarketHourlyYield : 0;
                     bool productionDeltaMatches =
                         productionAfter.food - productionBefore.food == expectedFoodDelta &&
                         productionAfter.wood - productionBefore.wood == expectedWoodDelta &&
@@ -461,7 +467,8 @@ namespace Eldoria.Editor
                             case 5: afterLevel = facilityAfter.pastureLevel; break;
                         }
                     }
-                    Check(parityQueued && exactCostCharged && productionWaitedForCompletion &&
+                    Check(parityQueued && exactCostCharged && canonicalDurationQueued &&
+                        productionWaitedForCompletion &&
                         parityCompleted == 1 && completionEvents.Count == 1 &&
                         completionEvents[0].factionId == facilityActor &&
                         completionEvents[0].facilityType == facilityType &&
