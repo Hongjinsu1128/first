@@ -2867,3 +2867,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - The march button is disabled until a legal realm tile is selected; the panel explains the required destination. Hostile, unclaimed, water, invalid, and eliminated-vassal tiles are rejected by regression checks.
 - Existing route construction, campaign army movement, war rules, and save data remain unchanged.
 - Static source review only; Unity compilation and Screen Router / Campaign Army / Campaign Flow checks remain pending.
+
+
+## 2026-12-19 — Settlement garrison management from the Military screen
+
+- Connected the existing selected-settlement garrison APIs to the player Military panel. Selecting one of the player's settlements now displays local spearmen/archers, current occupancy, and garrison capacity.
+- Added separate reinforcement actions for settlement spearmen and archers. Buttons use the existing campaign balance settings and existing `CanRecruitSelectedGarrison` / `TryRecruitSelectedGarrison` path; they are disabled when the selected tile is not a player settlement, the campaign is not running, capacity is full, or required resources are unavailable.
+- Displays the canonical food/iron/gold costs before recruitment and clarifies that settlement garrisons defend locally rather than marching with the field army.
+- No new garrison rules, costs, upkeep formulas, or save fields introduced.
+- Static source review only; Unity compilation and Campaign Army / Screen Router / Campaign Flow checks remain pending.
