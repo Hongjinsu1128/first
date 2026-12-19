@@ -1369,6 +1369,9 @@ namespace Eldoria.Editor
                     PrototypeTerritoryTile candidate = neighbors[n];
                     if (candidate == null || !candidate.isLand ||
                         !string.IsNullOrEmpty(candidate.ownerFactionId) ||
+                        !string.IsNullOrEmpty(candidate.settlementId) ||
+                        !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
+                        !string.IsNullOrEmpty(candidate.imperialHeirloomId) ||
                         world.GetRegionIndex(candidate.x, candidate.z) != region) continue;
                     int index = candidate.z * world.width + candidate.x;
                     if (!visited.Add(index)) continue;
