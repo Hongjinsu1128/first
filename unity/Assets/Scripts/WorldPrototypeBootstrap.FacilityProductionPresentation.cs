@@ -4,7 +4,7 @@ namespace Eldoria.WorldPrototype
     {
         public string GetSelectedFacilityProductionSummary(int facilityType)
         {
-            if (facilityType < 0 || facilityType > 5 || territoryWorld == null ||
+            if (facilityType < 0 || facilityType > 10 || territoryWorld == null ||
                 selectedTerritoryX < 0 || selectedTerritoryZ < 0)
                 return "생산 정보 없음";
 
@@ -20,8 +20,8 @@ namespace Eldoria.WorldPrototype
 
         public static string FormatFacilityProductionSummary(int facilityType, int level)
         {
-            if (facilityType < 0 || facilityType > 5 || level < 0)
-                return "생산 없음";
+            if (facilityType < 0 || facilityType > 10 || level < 0)
+                return "건설되지 않음";
 
             switch (facilityType)
             {
@@ -30,7 +30,14 @@ namespace Eldoria.WorldPrototype
                 case 2: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityQuarryHourlyYield)) + " 석재";
                 case 3: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityMineHourlyYield)) + " 철";
                 case 4: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityMarketHourlyYield)) + " 금화";
-                default: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityPastureHourlyYield)) + " 식량";
+                case 5: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityPastureHourlyYield)) + " 식량";
+                case 6: return "보병 모집 해금";
+                case 7: return "기병 모집 해금";
+                case 8: return "공성 병기 모집 해금";
+                case 9: return "병종 전투력 연구";
+                default:
+                    int castleBonus = System.Math.Max(0, level) * 10;
+                    return "건설 시간 -" + castleBonus + "% · 상위 건물 해금";
             }
         }
     }
