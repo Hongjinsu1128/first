@@ -984,14 +984,25 @@ namespace Eldoria.Editor
 
             var armies = new PrototypeCampaignArmySystem();
             armies.Initialize(hierarchy, territory);
-            var battles = armies.AdvanceHour(hierarchy, territory, simulation.Nations, wars, 1);
+            List<PrototypeCampaignBattleResult> battles = new List<PrototypeCampaignBattleResult>();
+            int firstBattleTurn = 0;
+            // Armies begin at their capital settlement, not magically on the border.
+            // Advance the campaign clock until the deterministic march reaches contact.
+            for (int turn = 1; turn <= 24 && firstBattleTurn == 0; turn++)
+            {
+                List<PrototypeCampaignBattleResult> hourly = armies.AdvanceHour(
+                    hierarchy, territory, simulation.Nations, wars, turn);
+                if (hourly.Count <= 0) continue;
+                battles = hourly;
+                firstBattleTurn = turn;
+            }
             bool battleResolved = battles.Count == 1 && battles[0].winner == "attacker";
-            Check(battleResolved, "AI armies march to the frontier and resolve a deterministic battle");
+            Check(battleResolved, "AI armies march from their capital to the frontier and resolve a deterministic battle");
             if (!battleResolved) return;
             bool frontierCaptured = false;
             int capturedX = -1, capturedZ = -1;
             int assaultBattles = battles.Count;
-            for (int turn = 2; turn <= 100 && !frontierCaptured; turn++)
+            for (int turn = firstBattleTurn + 1; turn <= 100 && !frontierCaptured; turn++)
             {
                 List<PrototypeCampaignBattleResult> hourlyBattles = armies.AdvanceHour(
                     hierarchy, territory, simulation.Nations, wars, turn);
