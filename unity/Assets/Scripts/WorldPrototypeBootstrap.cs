@@ -448,6 +448,14 @@ namespace Eldoria.WorldPrototype
             return territoryWorld == null ? 0 : territoryWorld.GetFactionMarketLevel("PLAYER");
         }
 
+        public int GetPlayerMarketOrderCapacity()
+        {
+            if (territoryWorld == null) return 0;
+            long capacity = (long)territoryWorld.GetFactionMarketLevel("PLAYER") *
+                Math.Max(1, PrototypeCampaignBalanceSettings.Current.marketLotsPerLevel);
+            return capacity > int.MaxValue ? int.MaxValue : (int)capacity;
+        }
+
         public bool TryExchangePlayerResourcesAtMarket(string resourceType, int lots,
             out int received, out string reason)
         {
