@@ -12,6 +12,46 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8a4e2f0d7c6b4a1e9f3d5c7b2a6e1f40, type: 3}
   m_Name: PrototypeCampaignBalance
   m_EditorClassIdentifier:
+  frontierClaimWood: 10
+  frontierClaimFood: 5
+  frontierClaimGold: 5
+  postWarRecoveryWindow: 24
+  kingSettlementsRequired: 8
+  kingRegionsRequired: 2
+  kingPrestigeRequired: 1200
+  kingFamilyHeirloomsRequired: 5
+  kingImperialHeirloomsRequired: 2
+  grandLordSettlementsRequired: 3
+  grandLordPrestigeRequired: 300
+  grandLordFamilyHeirloomsRequired: 2
+  kingMaxVassals: 8
+  grandLordMaxVassals: 3
+  vassalPowerScorePerRatio: 25
+  vassalPowerScoreCap: 75
+  vassalWarPressureCap: 50
+  vassalAdjacentBonus: 15
+  vassalSharedEnemyBonus: 15
+  vassalExistingOverlordHigherPrestigePenalty: 20
+  vassalExistingOverlordPenalty: 40
+  vassalAcceptanceThreshold: 100
+  vassalRebellionDiscontent: 90
+  vassalDisloyalDiscontent: 70
+  vassalRestlessDiscontent: 40
+  generousTributePercent: 10
+  standardTributePercent: 20
+  harshTributePercent: 35
+  generousDiscontentDelta: -2
+  standardDiscontentDelta: 0
+  harshDiscontentDelta: 3
+  weakOverlordPowerRatioPercentThreshold: 150
+  weakOverlordDiscontentIncrease: 4
+  generousStrikeDispatchRate: 0.4
+  standardStrikeDispatchRate: 0.25
+  harshStrikeDispatchRate: 0.1
+  restlessStrikeRefusalChance: 0.3
+  disloyalIndependenceCheckChance: 0.15
+  loyalTributeMultiplierPercent: 100
+  restlessTributeMultiplierPercent: 75
   constructionWorkHours: 1
   farmWood: 20
   farmGold: 15
