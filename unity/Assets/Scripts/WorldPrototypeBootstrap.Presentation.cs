@@ -1459,6 +1459,45 @@ namespace Eldoria.WorldPrototype
                             new Vector3(0f, wallHeight * 3.55f, wallHalfLength),
                             new Vector3(gateWidth * 1.48f, wallHeight * 0.24f, wallThickness * 2.8f),
                             new Color(0.40f, 0.38f, 0.34f));
+
+                        // Flanking towers visually anchor the opening to the curtain wall.
+                        for (int gateSide = -1; gateSide <= 1; gateSide += 2)
+                        {
+                            Vector3 gateTowerPosition = new Vector3(
+                                gateSide * (gateHalfWidth + wallThickness * 0.72f),
+                                wallHeight * 1.55f,
+                                wallHalfLength);
+                            float towerDiameter = capital ? 0.22f : 0.16f;
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cylinder,
+                                capital ? "Capital Gate Flanking Tower" : "Settlement Gate Flanking Tower",
+                                gateTowerPosition,
+                                new Vector3(towerDiameter, wallHeight * 3.1f, towerDiameter),
+                                wallColor);
+                            if (stoneFortification)
+                                CreateCone(detailsRoot, "Gate Tower Roof",
+                                    gateTowerPosition + new Vector3(0f, wallHeight * 1.75f, 0f),
+                                    new Vector3(towerDiameter * 1.55f, wallHeight * 0.95f, towerDiameter * 1.55f),
+                                    factionColor);
+                        }
+
+                        // A restrained paved approach makes the entrance direction legible
+                        // without adding roads or movement rules to the campaign simulation.
+                        float approachLength = footprint * (capital ? 1.35f : 0.95f);
+                        float approachWidth = gateWidth * 0.82f;
+                        float approachStart = wallHalfLength + wallThickness * 1.8f;
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Gate Approach Road",
+                            new Vector3(0f, 0.018f, approachStart + approachLength * 0.5f),
+                            new Vector3(approachWidth, 0.035f, approachLength),
+                            new Color(0.39f, 0.36f, 0.31f));
+                        int pavingCount = capital ? 5 : 3;
+                        for (int paving = 0; paving < pavingCount; paving++)
+                        {
+                            float pavingZ = approachStart + approachLength * (paving + 0.5f) / pavingCount;
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Gate Approach Paving",
+                                new Vector3(0f, 0.039f, pavingZ),
+                                new Vector3(approachWidth * 0.92f, 0.012f, approachLength / pavingCount * 0.72f),
+                                new Color(0.53f, 0.50f, 0.44f));
+                        }
                     }
                 }
                 int defensiveWorks = Mathf.Clamp(tile.buildingLevel, 0, 10);
