@@ -83,8 +83,8 @@ namespace Eldoria
         {
             if (v == null) return 0;
             float power = Math.Min(Math.Max(0f, Balance.vassalPowerScoreCap), Math.Max(0f, v.powerRatio * Balance.vassalPowerScorePerRatio));
-            int rankBonus = rank == PrototypeRulerRank.King ? 45 :
-                rank == PrototypeRulerRank.GrandLord ? 15 : 0;
+            int rankBonus = rank == PrototypeRulerRank.King ? Balance.kingVassalAcceptanceRankBonus :
+                rank == PrototypeRulerRank.GrandLord ? Balance.grandLordVassalAcceptanceRankBonus : 0;
             float war = Math.Min(Math.Max(0f, Balance.vassalWarPressureCap), Math.Max(0f, v.warPressure));
             int geo = (v.isAdjacent ? Balance.vassalAdjacentBonus : 0) + (v.sharesEnemy ? Balance.vassalSharedEnemyBonus : 0);
             int overlordPenalty = v.hasExistingOverlord
