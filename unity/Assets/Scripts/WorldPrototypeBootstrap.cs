@@ -3116,8 +3116,9 @@ namespace Eldoria.WorldPrototype
 
         public void SetPlayerFoodUpkeep(int foodPerHour)
         {
-            int garrisonUpkeep = territoryWorld == null ? 0 : territoryWorld.GetFactionGarrisonUpkeep("PLAYER");
-            playerFoodUpkeepPerHour = Mathf.Max(0, foodPerHour) + garrisonUpkeep;
+            // Settlement garrisons now consume food from their own village granaries.
+            // This legacy hourly field tracks only the mobile field army.
+            playerFoodUpkeepPerHour = Mathf.Max(0, foodPerHour);
         }
 
         public int GetSelectedSettlementGarrisonSpearmen()
