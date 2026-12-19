@@ -49,7 +49,7 @@ namespace Eldoria.Editor
                     "Dynamic faction identities and field-army counts retain Korean labels");
                 Check(PrototypeSettlementHud.LocalizeUiText(
                     "The campaign simulation continues while this screen is open.") ==
-                    "이 화면을 보고 있는 동안에도 캠페인은 계속 진행됩니다.",
+                    "이 화면을 열어 두어도 캠페인 시간은 계속 흐릅니다.",
                     "World-map help text is fully localized rather than exposing English instructions");
 
                 router.ScreenChanged -= listener;
