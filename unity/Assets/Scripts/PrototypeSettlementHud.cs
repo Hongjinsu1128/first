@@ -1073,7 +1073,8 @@ namespace Eldoria.WorldPrototype
                 showChronicle = !showChronicle;
             if (DrawButton(new Rect(controlLeft + 446f, 20f, 54f, 30f), "NEW", campaignControlStyle))
                 confirmNewCampaign = true;
-            if (DrawButton(new Rect(controlLeft - 252f, 20f, 56f, 30f), "시장", campaignControlStyle))
+            if (world.GetPlayerMarketLevel() > 0 &&
+                DrawButton(new Rect(controlLeft - 252f, 20f, 56f, 30f), "시장", campaignControlStyle))
                 showMarketPanel = !showMarketPanel;
 
             if (domesticScreen)
@@ -1127,9 +1128,9 @@ namespace Eldoria.WorldPrototype
             float left = (width - panelWidth) * 0.5f;
             float top = (height - panelHeight) * 0.5f;
             GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
-            DrawLabel(new Rect(left + 16f, top + 12f, panelWidth - 32f, 26f), "MARKET EXCHANGE", titleStyle);
+            DrawLabel(new Rect(left + 16f, top + 12f, panelWidth - 32f, 26f), "시장 교환", titleStyle);
             DrawLabel(new Rect(left + 16f, top + 42f, panelWidth - 32f, 40f),
-                "금화 10개를 지불하고 원하는 자원으로 교환합니다. 시장 레벨에 따라 한 번에 교환할 수 있는 양이 늘어납니다.", bodyStyle);
+                "금화 10개를 지불해 원하는 자원으로 교환합니다. 시장 레벨이 높을수록 한 번에 더 많이 거래할 수 있습니다.", bodyStyle);
             string[] resources = { "wood", "stone", "iron", "food" };
             string[] labels = { "목재 +15", "석재 +12", "철 +8", "식량 +30" };
             for (int i = 0; i < resources.Length; i++)
