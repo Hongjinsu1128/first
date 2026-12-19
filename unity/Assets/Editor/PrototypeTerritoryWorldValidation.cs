@@ -1370,15 +1370,17 @@ namespace Eldoria.Editor
                 PrototypeCampaignCommandExecutor.TryExecute(constructionCommand, constructionTreasury,
                     null, constructionWorld, constructionWorld.turn, out ignoredConstructionTile,
                     out constructionReason);
+            int expectedConstructionHours = PrototypeCampaignFacilityRules.ConstructionWorkHours;
             Check(constructionQueued && constructionTreasury.wood == 0 && constructionTreasury.gold == 0 &&
                 constructionSite.constructionQueue.Count == originalQueueCount + 1 &&
                 constructionWorld.HasQueuedFacilityConstruction("PLAYER", 0) &&
                 !constructionWorld.HasQueuedFacilityConstruction("PLAYER", 4) &&
-                constructionSite.constructionQueue[constructionSite.constructionQueue.Count - 1].remainingWorkHours == 24,
-                "Shared construction command charges resources exactly once, appends a timed order, and exposes queued facility state");
+                constructionSite.constructionQueue[constructionSite.constructionQueue.Count - 1].remainingWorkHours == expectedConstructionHours,
+                "Shared construction command charges resources exactly once, appends a balance-timed order, and exposes queued facility state");
             int facilityLevelBeforeWork = constructionSite.farmLevel;
             var constructionCompletionEvents = new List<PrototypeCompletedSettlementConstruction>();
-            int incompleteConstructionCount = constructionWorld.AdvanceSettlementConstruction(23, constructionCompletionEvents);
+            int incompleteConstructionCount = constructionWorld.AdvanceSettlementConstruction(
+                System.Math.Max(0, expectedConstructionHours - 1), constructionCompletionEvents);
             Check(incompleteConstructionCount == 0 && constructionCompletionEvents.Count == 0 &&
                 constructionSite.farmLevel == facilityLevelBeforeWork &&
                 constructionSite.constructionQueue.Count == originalQueueCount + 1,
