@@ -601,14 +601,16 @@ namespace Eldoria.Editor
                 "AI settlement planning uses population, prosperity, development, and regional land to found in its selected region");
 
             territory.turn = 1;
+            int aiFirstNationTilesBefore = territory.CountOwnedTiles("AI_001");
             var first = ai.AdvanceHour(territory);
             int claimed = 0;
             for (int i = 0; i < first.Count; i++) if (first[i].territoryClaimed) claimed++;
-            Check(first.Count == 49, "Every AI nation advances once per campaign hour");
-            Check(claimed == 49 && territory.CountOwnedTiles("AI_001") == 5,
+            Check(first.Count == ai.Nations.Count, "Every AI nation advances once per campaign hour");
+            Check(claimed == ai.Nations.Count &&
+                territory.CountOwnedTiles("AI_001") == aiFirstNationTilesBefore + 1,
                 "AI expansion claims one adjacent tile for each eligible sovereign's developed starting core");
-            Check(ai.Nations[0].wood == startingWood + first[0].hourlyProduction.wood - 10 &&
-                ai.Nations[0].gold == startingGold + first[0].hourlyProduction.gold - 5,
+            Check(ai.Nations[0].wood == startingWood + first[0].hourlyProduction.wood - balance.frontierClaimWood &&
+                ai.Nations[0].gold == startingGold + first[0].hourlyProduction.gold - balance.frontierClaimGold,
                 "Autonomous frontier expansion deducts its wood and gold cost after production");
             Check(ai.Nations[0].nextExpansionTurn >= 1 + balance.aiExpansionCooldownBaseHours,
                 "Autonomous expansion receives a deterministic multi-hour cooldown instead of claiming every hour");
@@ -1097,7 +1099,9 @@ namespace Eldoria.Editor
             var postwarVassalHierarchy = new PrototypeFactionHierarchy();
             postwarVassalHierarchy.CreateStartingFactions(50);
             bool postwarVassalProgressReady =
-                postwarVassalHierarchy.SetFactionProgress("PLAYER", 3, 1, 300, 2, 0) &&
+                postwarVassalHierarchy.SetFactionProgress("PLAYER",
+                    balance.grandLordSettlementsRequired, 1, balance.grandLordPrestigeRequired,
+                    balance.grandLordFamilyHeirloomsRequired, 0) &&
                 postwarVassalHierarchy.SetFactionProgress("AI_001", 1, 1, 50, 0, 0);
             int postwarSubmissionScore = 0;
             string postwarSubmissionReason = string.Empty;
@@ -1144,7 +1148,8 @@ namespace Eldoria.Editor
                 postwarVassalTick.tribute.iron == postwarVassalTick.hourlyProduction.iron * vassalBalance.generousTributePercent / 100 &&
                 postwarVassalTick.tribute.food == postwarVassalTick.hourlyProduction.food * vassalBalance.generousTributePercent / 100 &&
                 postwarVassalTick.tribute.gold == postwarVassalTick.hourlyProduction.gold * vassalBalance.generousTributePercent / 100;
-            Check(postwarSubmissionAccepted && postwarSubmissionScore >= 100 &&
+            Check(postwarSubmissionAccepted &&
+                postwarSubmissionScore >= vassalBalance.vassalAcceptanceThreshold &&
                 postwarVassalMapReady && postwarVassalNation != null &&
                 postwarVassalTickPresent && postwarVassalTick.overlordId == "PLAYER" &&
                 postwarVassalTick.tributePaid && postwarTributeMatchesProduction &&
