@@ -41,6 +41,17 @@ namespace Eldoria.Editor
                 Check(Mathf.Approximately(Time.timeScale, originalTimeScale),
                     "Screen navigation does not pause or accelerate the campaign clock");
 
+                Check(PrototypeSettlementHud.LocalizeUiText("REALM STATUS") == "왕국 현황" &&
+                    PrototypeSettlementHud.LocalizeUiText("TREASURY & PRODUCTION") == "국고 및 생산",
+                    "Player campaign section headings are presented in Korean");
+                Check(PrototypeSettlementHud.LocalizeUiText("VASSAL OF AI_003") == "종주국: 세력 003" &&
+                    PrototypeSettlementHud.LocalizeUiText("Spearmen 12   Archers 8") == "창병 12   궁병 8",
+                    "Dynamic faction identities and field-army counts retain Korean labels");
+                Check(PrototypeSettlementHud.LocalizeUiText(
+                    "The campaign simulation continues while this screen is open.") ==
+                    "이 화면을 보고 있는 동안에도 캠페인은 계속 진행됩니다.",
+                    "World-map help text is fully localized rather than exposing English instructions");
+
                 router.ScreenChanged -= listener;
                 router.ShowWorldMap();
                 Check(changeEvents == 2,
