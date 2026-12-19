@@ -2128,6 +2128,63 @@ namespace Eldoria
             return total;
         }
 
+        public PrototypeResourceBundle SetFactionLocalResourceTotal(string factionId,
+            PrototypeResourceBundle requested)
+        {
+            if (requested == null || string.IsNullOrEmpty(factionId) || tiles == null)
+                return GetFactionLocalResourceTotal(factionId);
+            int[] targets = { Math.Max(0, requested.wood), Math.Max(0, requested.stone),
+                Math.Max(0, requested.iron), Math.Max(0, requested.food) };
+            for (int resource=0;resource<4;resource++)
+            {
+                long current=0;
+                for(int i=0;i<tiles.Count;i++)
+                {
+                    PrototypeTerritoryTile tile=tiles[i];
+                    if(!IsValidOwnedSettlement(tile,factionId)) continue;
+                    current += resource==0?tile.resourceWood:resource==1?tile.resourceStone:
+                        resource==2?tile.resourceIron:tile.resourceFood;
+                }
+                long difference=(long)targets[resource]-current;
+                // Preserve village-level balances when reducing a pooled AI budget;
+                // only draw from stores that actually contain the requested resource.
+                if(difference<0)
+                {
+                    for(int i=tiles.Count-1;i>=0 && difference<0;i--)
+                    {
+                        PrototypeTerritoryTile tile=tiles[i];
+                        if(!IsValidOwnedSettlement(tile,factionId)) continue;
+                        int stock=resource==0?tile.resourceWood:resource==1?tile.resourceStone:
+                            resource==2?tile.resourceIron:tile.resourceFood;
+                        int take=(int)Math.Min(stock,-difference);
+                        if(resource==0)tile.resourceWood-=take;
+                        else if(resource==1)tile.resourceStone-=take;
+                        else if(resource==2)tile.resourceIron-=take;
+                        else tile.resourceFood-=take;
+                        difference+=take;
+                    }
+                }
+                else if(difference>0)
+                {
+                    for(int i=0;i<tiles.Count && difference>0;i++)
+                    {
+                        PrototypeTerritoryTile tile=tiles[i];
+                        if(!IsValidOwnedSettlement(tile,factionId)) continue;
+                        int capacity=GetSettlementStorageCapacity(tile,resource==3);
+                        int stock=resource==0?tile.resourceWood:resource==1?tile.resourceStone:
+                            resource==2?tile.resourceIron:tile.resourceFood;
+                        int add=(int)Math.Min(Math.Max(0,capacity-stock),difference);
+                        if(resource==0)tile.resourceWood+=add;
+                        else if(resource==1)tile.resourceStone+=add;
+                        else if(resource==2)tile.resourceIron+=add;
+                        else tile.resourceFood+=add;
+                        difference-=add;
+                    }
+                }
+            }
+            return GetFactionLocalResourceTotal(factionId);
+        }
+
         // Called once per campaign hour for every faction, using the same production,
         // storage and garrison-upkeep rules for player and AI settlements.
         public void AdvanceSettlementEconomyHour()
