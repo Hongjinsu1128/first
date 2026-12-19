@@ -320,7 +320,7 @@ namespace Eldoria
                 capital.settlementTier = 4;
                 capital.settlementPopulation = PrototypeCampaignBalanceSettings.Current.capitalMinimumPopulation;
                 capital.settlementProsperity = PrototypeCampaignBalanceSettings.Current.generatedCapitalProsperity;
-                capital.settlementSpecialization = DetermineSettlementSpecialization(capital);
+                capital.settlementSpecialization = -1;
                 capital.settlementDevelopmentLevel = PrototypeCampaignBalanceSettings.Current.generatedCapitalDevelopment;
                 SetInitialSpecialistFacility(capital, 2);
 
@@ -411,7 +411,7 @@ namespace Eldoria
                 site.settlementTier = 1;
                 site.settlementPopulation = PrototypeCampaignBalanceSettings.Current.generatedTownPopulation;
                 site.settlementProsperity = PrototypeCampaignBalanceSettings.Current.generatedTownProsperity;
-                site.settlementSpecialization = DetermineSettlementSpecialization(site);
+                site.settlementSpecialization = -1;
                 site.settlementDevelopmentLevel = 1;
                 site.loyalty = 100;
                 settlementSites.Add(site);
@@ -853,7 +853,7 @@ namespace Eldoria
             capital.settlementPopulation = PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.capitalMinimumPopulation, capital.settlementPopulation);
             capital.settlementProsperity = PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.capitalMinimumProsperity, capital.settlementProsperity);
             capital.settlementDevelopmentLevel = PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.capitalMinimumDevelopment, capital.settlementDevelopmentLevel);
-            capital.settlementSpecialization = DetermineSettlementSpecialization(capital);
+            capital.settlementSpecialization = -1;
             if (eliminatedFactionIds != null) eliminatedFactionIds.Remove(factionId);
             if (!HasValidFactionTerritory(factionId))
             {
@@ -1293,54 +1293,26 @@ namespace Eldoria
             established.settlementTier = PrototypeCampaignBalanceSettings.Current.startingSettlementTier;
             established.settlementPopulation = PrototypeCampaignBalanceSettings.Current.startingSettlementPopulation;
             established.settlementProsperity = PrototypeCampaignBalanceSettings.Current.startingSettlementProsperity;
-            established.settlementSpecialization = DetermineSettlementSpecialization(established);
+            established.settlementSpecialization = -1;
             established.settlementDevelopmentLevel = PrototypeCampaignBalanceSettings.Current.startingSettlementDevelopment;
             SetInitialSpecialistFacility(established, 1);
             return true;
         }
 
+        // Geographic settlement specialization is retired. Keep the legacy field
+        // serialized for save compatibility, but all current settlements use -1.
         public int GetSettlementSpecializationPreview(PrototypeTerritoryTile site)
         {
             if (site == null || !site.isLand || string.IsNullOrEmpty(site.ownerFactionId) ||
                 !string.IsNullOrEmpty(site.settlementId)) return -1;
-            return DetermineSettlementSpecialization(site);
-        }
-
-        // Classify a settlement from its own terrain and the surrounding 3x3 land mix.
-        // This makes the economy respond to geography instead of assigning every town
-        // the same generic food-and-gold bonus.
-        private int DetermineSettlementSpecialization(PrototypeTerritoryTile settlement)
-        {
-            if (settlement == null) return 0;
-            int[] terrainCounts = new int[4];
-            for (int z = settlement.z - 1; z <= settlement.z + 1; z++)
-            for (int x = settlement.x - 1; x <= settlement.x + 1; x++)
-            {
-                PrototypeTerritoryTile nearby = GetTile(x, z);
-                if (nearby != null && nearby.isLand && nearby.terrainClass >= 0 && nearby.terrainClass < 4)
-                    terrainCounts[nearby.terrainClass]++;
-            }
-            // Broad valleys and lowlands favor farms; forest belts favor timber;
-            // rocky uplands favor extraction. Cold/high terrain leans pastoral.
-            if (terrainCounts[2] + terrainCounts[3] >= PrototypeCampaignBalanceSettings.Current.aiSpecializationHighlandTerrainThreshold) return 2;
-            if (terrainCounts[1] >= PrototypeCampaignBalanceSettings.Current.aiSpecializationForestTerrainThreshold) return 1;
-            if (terrainCounts[0] >= PrototypeCampaignBalanceSettings.Current.aiSpecializationLowlandTerrainThreshold) return 0;
-            if (terrainCounts[3] >= PrototypeCampaignBalanceSettings.Current.aiSpecializationSnowTerrainThreshold) return 4;
-            return 3;
+            return -1;
         }
 
         private static void SetInitialSpecialistFacility(PrototypeTerritoryTile tile, int level)
         {
             if (tile == null) return;
             int value = PrototypeMathf.Clamp(level, 1, 5);
-            switch (tile.settlementSpecialization)
-            {
-                case 0: tile.farmLevel = value; break;
-                case 1: tile.lumberyardLevel = value; break;
-                case 2: tile.quarryLevel = value; tile.mineLevel = PrototypeMathf.Max(1, value - 1); break;
-                case 3: tile.marketLevel = value; break;
-                case 4: tile.pastureLevel = value; break;
-            }
+            tile.farmLevel = PrototypeMathf.Max(tile.farmLevel, value);
         }
 
         public int GetFactionSmithyLevel(string factionId)
@@ -1413,11 +1385,9 @@ namespace Eldoria
                 }
                 if (queuedLevel >= 5 || (tile.constructionQueue != null && tile.constructionQueue.Count >= 32))
                     continue;
-                int matchingSpecialization = facilityType == 0 ? 0 : facilityType == 1 ? 1 :
-                    (facilityType == 2 || facilityType == 3) ? 2 : facilityType == 4 ? 3 : 4;
-                // Keep a strong geographic specialization preference, then favor
-                // settlements mature enough to support another permanent investment.
-                int affinity = tile.settlementSpecialization == matchingSpecialization ? 500 : 0;
+                // Facility sites are selected by settlement maturity and queue load only;
+                // terrain no longer grants a preferred resource specialization.
+                int affinity = 0;
                 int maturityScore = PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * PrototypeCampaignBalanceSettings.Current.settlementSiteMaturityTierWeight +
                     PrototypeMathf.Clamp(tile.settlementProsperity, 0, 100) +
                     PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * PrototypeCampaignBalanceSettings.Current.settlementSiteMaturityDevelopmentWeight +
@@ -1569,11 +1539,7 @@ namespace Eldoria
                 if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
                 int level = GetFacilityLevel(tile, preferredFacility);
                 if (level >= 5) continue;
-                int matchingSpecialization = preferredFacility == 0 ? 0 :
-                    preferredFacility == 1 ? 1 :
-                    (preferredFacility == 2 || preferredFacility == 3) ? 2 :
-                    preferredFacility == 4 ? 3 : 4;
-                int affinity = tile.settlementSpecialization == matchingSpecialization ? 100 : 0;
+                int affinity = 0; // No terrain-specialization preference remains.
                 int score = affinity + tile.settlementTier * PrototypeCampaignBalanceSettings.Current.aiFacilitySiteTierWeight + tile.settlementProsperity * PrototypeCampaignBalanceSettings.Current.aiFacilitySiteProsperityWeight - level * PrototypeCampaignBalanceSettings.Current.aiFacilitySiteLevelPenalty;
                 if (score > bestScore) { bestScore = score; upgraded = tile; }
             }
@@ -2215,19 +2181,8 @@ namespace Eldoria
         {
             if (tile == null || production == null || string.IsNullOrEmpty(tile.settlementId)) return;
             production.food += 2;
-            int specialization = tile.settlementSpecialization;
-            if (specialization < 0 || specialization > 4)
-                specialization = DetermineSettlementSpecialization(tile);
-            int scale = PrototypeMathf.Clamp(tile.settlementTier, 1, 4);
-            int development = PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 1, 5);
-            switch (specialization)
-            {
-                case 0: production.food += scale * 2 + development; break;
-                case 1: production.wood += scale * 2 + development; break;
-                case 2: production.stone += scale + development / 2; production.iron += scale + development / 2; break;
-                case 3: production.food += scale; break;
-                case 4: production.food += scale + development; break;
-            }
+            // Settlements no longer receive terrain-classified passive production.
+            // Resource output comes from the actual tile terrain and completed facilities.
             PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             production.food += tile.farmLevel * Math.Max(0, balance.facilityFarmHourlyYield) +
                 tile.pastureLevel * Math.Max(0, balance.facilityPastureHourlyYield);
