@@ -15,7 +15,8 @@ namespace Eldoria.WorldPrototype
     {
         private static readonly string[] FacilityNames =
         {
-            "농장", "벌목장", "채석장", "광산", "시장", "목장"
+            "농장", "벌목장", "채석장", "광산", "시장", "목장",
+            "병영", "기병대", "공방", "대장간", "영주성"
         };
 
         private static Font koreanUiFont;
@@ -697,6 +698,7 @@ namespace Eldoria.WorldPrototype
         private float nextReconstructionRefreshTime;
         private string feedback = "내정 화면에서 우리 정착지를 선택하면 건물을 관리할 수 있습니다.";
         private int selectedFacilityIndex = -1;
+        private int selectedBuildingCategory;
 
         private void Awake()
         {
