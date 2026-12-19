@@ -204,6 +204,10 @@ namespace Eldoria
         [Header("Construction")]
         [Min(1)] [Tooltip("Campaign hours required for normal facility construction. At the default 60 real seconds per campaign hour, 1 = about 1 minute.")]
         public int constructionWorkHours = 1;
+        [Min(1)] public int constructionLevel2WorkHours = 2;
+        [Min(1)] public int constructionLevel3WorkHours = 5;
+        [Min(1)] public int constructionLevel4WorkHours = 10;
+        [Min(1)] public int constructionLevel5WorkHours = 20;
 
         [Header("Facility costs")]
         public int farmWood = 20, farmGold = 15;
