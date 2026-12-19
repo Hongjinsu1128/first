@@ -42,6 +42,29 @@ namespace Eldoria
     /// </summary>
     public static class PrototypeCampaignFacilityRules
     {
+        public const int Farm = 0;
+        public const int Lumberyard = 1;
+        public const int Quarry = 2;
+        public const int Mine = 3;
+        public const int Market = 4;
+        public const int Pasture = 5;
+        public const int Barracks = 6;
+        public const int CavalryStable = 7;
+        public const int Workshop = 8;
+        public const int Smithy = 9;
+        public const int LordCastle = 10;
+
+        public static bool RequiresLocalLordCastle(int facilityType, int targetLevel)
+        {
+            return facilityType >= Barracks && facilityType <= Smithy && targetLevel > 1;
+        }
+
+        public static int GetRequiredLocalLordCastleLevel(int facilityType, int targetLevel)
+        {
+            return RequiresLocalLordCastle(facilityType, targetLevel)
+                ? targetLevel - 1 : 0;
+        }
+
         public static int ConstructionWorkHours => System.Math.Max(1, PrototypeCampaignBalanceSettings.Current.constructionWorkHours);
 
         public static int GetConstructionWorkHours(int targetLevel)
