@@ -549,12 +549,14 @@ namespace Eldoria
         {
             PrototypeFaction faction = Find(factionId);
             if (faction == null || faction.isEliminated) return 0;
-            int rankWeight = faction.rank == PrototypeRulerRank.King ? 500 :
-                faction.rank == PrototypeRulerRank.GrandLord ? 180 : 0;
-            int vassalWeight = CountVassals(factionId) * 75;
-            return Math.Max(0, faction.controlledSettlements) * 100 +
-                Math.Max(0, faction.controlledRegions) * 35 +
-                Math.Max(0, faction.prestige) / 5 + rankWeight + vassalWeight;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            int rankWeight = faction.rank == PrototypeRulerRank.King ? balance.kingPoliticalInfluenceBonus :
+                faction.rank == PrototypeRulerRank.GrandLord ? balance.grandLordPoliticalInfluenceBonus : 0;
+            int vassalWeight = CountVassals(factionId) * balance.politicalInfluencePerVassal;
+            return Math.Max(0, faction.controlledSettlements) * balance.politicalInfluencePerSettlement +
+                Math.Max(0, faction.controlledRegions) * balance.politicalInfluencePerRegion +
+                Math.Max(0, faction.prestige) / Math.Max(1, balance.politicalInfluencePrestigeDivisor) +
+                rankWeight + vassalWeight;
         }
 
         public int GetRealmPoliticalInfluence(string factionId)
@@ -600,20 +602,21 @@ namespace Eldoria
                 int realmInfluence = GetRealmPoliticalInfluence(overlord.factionId);
 
                 int discontent = vassal.vassalTerms.discontent;
-                if (discontent >= 55 && vassal.vassalTerms.policy != PrototypeTributePolicy.Generous)
+                if (discontent >= PrototypeCampaignBalanceSettings.Current.vassalGenerousPolicyDiscontentThreshold && vassal.vassalTerms.policy != PrototypeTributePolicy.Generous)
                 {
                     vassal.vassalTerms.policy = PrototypeTributePolicy.Generous;
                     events.Add(overlord.factionId + " granted generous tribute terms to calm " +
                         vassal.factionId + " (discontent " + discontent + ").");
                 }
-                else if (discontent <= 20 && vassal.vassalTerms.policy == PrototypeTributePolicy.Generous)
+                else if (discontent <= PrototypeCampaignBalanceSettings.Current.vassalStandardPolicyDiscontentThreshold && vassal.vassalTerms.policy == PrototypeTributePolicy.Generous)
                 {
                     vassal.vassalTerms.policy = PrototypeTributePolicy.Standard;
                     events.Add(overlord.factionId + " restored standard tribute from " + vassal.factionId + ".");
                 }
 
-                if (discontent >= 85 &&
-                    (vassal.vassalTerms.powerRatio < 0.8f || influenceRatio >= 1.15f))
+                if (discontent >= PrototypeCampaignBalanceSettings.Current.vassalPeacefulReleaseDiscontentThreshold &&
+                    (vassal.vassalTerms.powerRatio < PrototypeCampaignBalanceSettings.Current.vassalPeacefulReleasePowerRatioThreshold ||
+                     influenceRatio >= PrototypeCampaignBalanceSettings.Current.vassalPeacefulReleaseInfluenceRatioThreshold))
                 {
                     string overlordId = overlord.factionId;
                     if (ReleaseVassal(overlordId, vassal.factionId))
