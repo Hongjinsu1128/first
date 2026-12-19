@@ -665,6 +665,7 @@ namespace Eldoria.WorldPrototype
             { "WORLD", "세계" },
             { "PAUSED", "일시정지" },
             { "SPACE  PAUSE   /   F5  QUICK SAVE", "스페이스: 일시정지  /  F5: 빠른 저장" }
+        };
 
         private static readonly Dictionary<string, string> KoreanExactText = BuildKoreanExactText();
 
