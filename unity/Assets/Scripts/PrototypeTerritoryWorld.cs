@@ -1414,8 +1414,7 @@ namespace Eldoria
                 for (int q = 0; q < tile.constructionQueue.Count; q++)
                 {
                     PrototypeSettlementConstructionOrder order = tile.constructionQueue[q];
-                    if (order != null && order.targetLevel == 1 &&
-                        order.remainingWorkSeconds > 0) return true;
+                    if (order != null && order.targetLevel == 1) return true;
                 }
             }
             return false;
