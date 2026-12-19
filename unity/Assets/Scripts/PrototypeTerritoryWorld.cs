@@ -1790,7 +1790,8 @@ namespace Eldoria
         {
             recruited = foodCost = ironCost = goldCost = 0;
             PrototypeTerritoryTile tile = GetTile(x, z);
-            if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) return false;
+            if (tile == null || tile.ownerFactionId != factionId ||
+                string.IsNullOrEmpty(tile.settlementId) || tile.barracksLevel < 1) return false;
             long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
             int capacity = GetSettlementGarrisonCapacity(tile);
             PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
