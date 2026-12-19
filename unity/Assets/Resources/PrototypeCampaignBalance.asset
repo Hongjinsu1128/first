@@ -328,6 +328,19 @@ MonoBehaviour:
   aiWarStalemateManyBattleThreshold: 6
   aiWarPlayerRelationDeclarationThreshold: 35
   aiWarAggressionDeclarationThreshold: 0.82
+  aiWarAggressionBase: 0.35
+  aiWarAggressionSpread: 0.65
+  aiArmyRetreatMinimumPower: 40
+  aiArmyRetreatPowerRatioPercent: 38
+  aiArmySiegePreparedWallLevel: 4
+  aiArmySiegePreparedPowerRatioPercent: 125
+  aiArmyRetreatCooldownOutmatched: 3
+  aiArmyRetreatCooldownUnprepared: 4
+  aiDefeatedVassalHighWarScore: 75
+  aiDefeatedVassalMediumWarScore: 55
+  aiDefeatedVassalHighDiscontent: 10
+  aiDefeatedVassalMediumDiscontent: 18
+  aiDefeatedVassalLowDiscontent: 28
   politicalInfluencePerSettlement: 100
   politicalInfluencePerRegion: 35
   politicalInfluencePrestigeDivisor: 5
