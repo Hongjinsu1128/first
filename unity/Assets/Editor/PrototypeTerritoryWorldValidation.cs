@@ -167,6 +167,21 @@ namespace Eldoria.Editor
             var foundingPreviewWorld = new PrototypeTerritoryWorld();
             bool foundingPreviewGenerated = foundingPreviewWorld.Generate(
                 width, height, seed, ids, land, terrain);
+            // Settlement founding is a later expansion action, not a free starting
+            // entitlement. Supply one owned non-capital site for this focused preview test.
+            PrototypeTerritoryTile foundingCapital = foundingPreviewGenerated
+                ? FindCapital(foundingPreviewWorld, "PLAYER") : null;
+            if (foundingCapital != null)
+                for (int i = 0; i < foundingPreviewWorld.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile site = foundingPreviewWorld.tiles[i];
+                    if (site == null || !site.isLand ||
+                        !string.IsNullOrEmpty(site.ownerFactionId) ||
+                        !string.IsNullOrEmpty(site.settlementId)) continue;
+                    site.ownerFactionId = "PLAYER";
+                    site.claimedTurn = foundingPreviewWorld.turn;
+                    break;
+                }
             PrototypeTerritoryTile foundingPreview = foundingPreviewGenerated
                 ? foundingPreviewWorld.GetSettlementEstablishmentCandidate("PLAYER", -1,
                     foundingPreviewWorld.turn) : null;
