@@ -945,8 +945,10 @@ namespace Eldoria
                     }
                 }
                 string parent = faction.overlordId;
-                if (faction.isEliminated && (!string.IsNullOrEmpty(parent) || faction.vassalTerms != null ||
-                    faction.controlledSettlements != 0 || faction.controlledRegions != 0)) return RejectRestore("Eliminated faction retains political links or territorial holdings.");
+                if (faction.isEliminated && (!string.IsNullOrEmpty(parent) ||
+                    (faction.vassalTerms != null && !IsEmptySerializedVassalTerms(faction.vassalTerms)) ||
+                    faction.controlledSettlements != 0 || faction.controlledRegions != 0))
+                    return RejectRestore("Eliminated faction retains political links or territorial holdings.");
                 if (!string.IsNullOrEmpty(parent))
                 {
                     PrototypeFaction savedParent = savedFactions.Find(x => x != null && x.factionId == parent);
@@ -964,9 +966,11 @@ namespace Eldoria
                         cursor = ancestor.overlordId;
                     }
                 }
-                else if (faction.vassalTerms != null) return RejectRestore("Saved hierarchy does not contain exactly one player faction.");
+                else if (faction.vassalTerms != null && !IsEmptySerializedVassalTerms(faction.vassalTerms))
+                    return RejectRestore("Independent faction retains active vassal terms: " + faction.factionId + ".");
             }
-            if (playerCount != 1) return RejectRestore("Saved faction entry became null while cloning the restored roster.");
+            if (playerCount != 1)
+                return RejectRestore("Saved hierarchy does not contain exactly one player faction.");
             // Existing vassals remain valid after an overlord loses rank; capacity only
             // limits new submissions and must not invalidate an established save.
             factions = new List<PrototypeFaction>();
@@ -983,7 +987,8 @@ namespace Eldoria
                     rank = source.rank, prestige = source.prestige,
                     controlledSettlements = source.controlledSettlements, controlledRegions = source.controlledRegions,
                     relations = CloneRelations(source.relations),
-                    vassalTerms = CloneVassalTerms(source.vassalTerms, source.factionId),
+                    vassalTerms = string.IsNullOrEmpty(source.overlordId)
+                        ? null : CloneVassalTerms(source.vassalTerms, source.factionId),
                     profile = source.profile == null ? new PrototypeRulerProfile() : new PrototypeRulerProfile {
                         settlements = source.profile.settlements, regionsControlled = source.profile.regionsControlled,
                         prestige = source.profile.prestige, familyHeirlooms = source.profile.familyHeirlooms,
@@ -993,6 +998,21 @@ namespace Eldoria
                 factions.Add(clone);
             }
             return true;
+        }
+
+        // Unity JsonUtility can materialize a null inline serializable class as an
+        // empty default instance. Treat only that exact empty shape as null when an
+        // independent faction has no overlord; meaningful orphaned terms remain invalid.
+        private static bool IsEmptySerializedVassalTerms(PrototypeVassalRecord terms)
+        {
+            if (terms == null) return true;
+            bool defaultPowerRatio = terms.powerRatio == 0f ||
+                Math.Abs(terms.powerRatio - 1f) <= 0.0001f;
+            return string.IsNullOrEmpty(terms.vassalId) &&
+                terms.policy == PrototypeTributePolicy.Standard &&
+                terms.discontent == 0 && defaultPowerRatio &&
+                !terms.hasExistingOverlord && !terms.overlordPrestigeHigher &&
+                !terms.isAdjacent && !terms.sharesEnemy && terms.warPressure == 0f;
         }
 
         private bool RejectRestore(string reason)
