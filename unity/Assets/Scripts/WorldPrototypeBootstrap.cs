@@ -224,9 +224,9 @@ namespace Eldoria.WorldPrototype
             // are intentionally omitted so they cannot be mistaken for player buildings.
             BuildRoadNetwork();
             // Campaign settlements, including neutral villages, are rendered from territory data.
-            // Do not add a second decorative keep over the player's actual capital.
-            BuildArmy();
-            BuildEnemyGarrison();
+            // Do not spawn a free-moving player army on a new campaign. The player must
+            // raise a field force through the settlement recruitment system.
+            // Do not add a decorative enemy camp that implies a pre-existing battle.
             InitializePrototypeEconomy();
             SelectInitialPlayerSettlement();
             BuildTerritoryBorders();
