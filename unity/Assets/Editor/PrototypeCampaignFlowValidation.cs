@@ -128,8 +128,8 @@ namespace Eldoria.Editor
                     candidate.isCapital && !string.IsNullOrEmpty(candidate.settlementId))
                 { aiCapital = candidate; break; }
             }
-            string marchOrderId;
-            string marchReason;
+            string marchOrderId = string.Empty;
+            string marchReason = string.Empty;
             bool marchDispatched = playerCapital != null && aiCapital != null &&
                 campaignMarches.TryDispatch(territory, "PLAYER",
                     playerCapital.x, playerCapital.z, aiCapital.x, aiCapital.z,
