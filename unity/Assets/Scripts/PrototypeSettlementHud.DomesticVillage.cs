@@ -152,14 +152,18 @@ namespace Eldoria.WorldPrototype
                 {
                     DrawLabel(new Rect(contentLeft, y, contentWidth, 36f),
                         "대장간 · 레벨 " + selectedLevel +
-                        "  /  병력 공격력·방어력 +" + (selectedLevel * 5) + "%", bodyStyle);
+                        "  /  병력 공격력·방어력 +" +
+                        (selectedLevel * Mathf.Max(0, PrototypeCampaignBalanceSettings.Current.smithyCombatBonusPerLevel)) + "%", bodyStyle);
                     y += 38f;
                 }
                 else if (selectedFacilityIndex == 10)
                 {
                     DrawLabel(new Rect(contentLeft, y, contentWidth, 36f),
                         "영주성 · 건설 시간 단축 " +
-                        (Mathf.Min(4, selectedLevel) * 10) + "%  /  상위 건물 레벨 해금",
+                        Mathf.Min(
+                            Mathf.Max(0, PrototypeCampaignBalanceSettings.Current.lordCastleConstructionSpeedMaximum),
+                            selectedLevel * Mathf.Max(0, PrototypeCampaignBalanceSettings.Current.lordCastleConstructionSpeedPerLevel)) +
+                        "%  /  상위 건물 레벨 해금",
                         bodyStyle);
                     y += 38f;
                 }
