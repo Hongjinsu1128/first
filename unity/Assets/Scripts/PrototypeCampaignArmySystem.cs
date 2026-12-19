@@ -448,16 +448,16 @@ namespace Eldoria
                     Math.Max(0, attacker.catapults) + Math.Max(0, attackerSupport.ram) +
                     Math.Max(0, attackerSupport.catapult);
                 bool hasAttackingSiege = attackingSiege > 0L;
-                bool severelyOutmatched = attackingPower < 40 &&
-                    (long)attackingPower * 100L < (long)defendingPower * 38L;
-                bool unpreparedForSiege = battleTile.wallLevel >= 4 &&
+                bool severelyOutmatched = attackingPower < PrototypeCampaignBalanceSettings.Current.aiArmyRetreatMinimumPower &&
+                    (long)attackingPower * 100L < (long)defendingPower * PrototypeCampaignBalanceSettings.Current.aiArmyRetreatPowerRatioPercent;
+                bool unpreparedForSiege = battleTile.wallLevel >= PrototypeCampaignBalanceSettings.Current.aiArmySiegePreparedWallLevel &&
                     !hasAttackingSiege &&
-                    (long)attackingPower * 100L < (long)defendingPower * 125L;
+                    (long)attackingPower * 100L < (long)defendingPower * PrototypeCampaignBalanceSettings.Current.aiArmySiegePreparedPowerRatioPercent;
                 if (severelyOutmatched || unpreparedForSiege)
                 {
                     RetreatToSafeSettlement(territory, attackerArmy, war.attackerId);
                     attackerArmy.order = PrototypeCampaignArmyOrder.Regroup;
-                    attackerArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn, unpreparedForSiege ? 4 : 3);
+                    attackerArmy.cooldownUntilTurn = AddCampaignTurns(currentTurn, unpreparedForSiege ? PrototypeCampaignBalanceSettings.Current.aiArmyRetreatCooldownUnprepared : PrototypeCampaignBalanceSettings.Current.aiArmyRetreatCooldownOutmatched);
                     attackerArmy.lastBattleTurn = currentTurn;
                     battles.Add(new PrototypeCampaignBattleResult {
                         attackerId=war.attackerId, defenderId=war.defenderId,
