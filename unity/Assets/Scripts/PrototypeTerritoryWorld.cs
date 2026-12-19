@@ -1524,11 +1524,14 @@ namespace Eldoria
             // not depend on the lord castle. Military and smithy buildings retain
             // the per-settlement castle progression gate; another settlement's
             // castle level must never unlock this site's next tier.
-            bool requiresLocalCastle = facilityType >= 6 && facilityType <= 9;
-            if (requiresLocalCastle && targetLevel > 1 &&
-                effectiveCastleLevel < targetLevel - 1)
+            int requiredLocalCastleLevel =
+                PrototypeCampaignFacilityRules.GetRequiredLocalLordCastleLevel(
+                    facilityType, targetLevel);
+            if (PrototypeCampaignFacilityRules.RequiresLocalLordCastle(
+                facilityType, targetLevel) &&
+                effectiveCastleLevel < requiredLocalCastleLevel)
             {
-                reason = "이 정착지의 영주성 레벨 " + (targetLevel - 1) +
+                reason = "이 정착지의 영주성 레벨 " + requiredLocalCastleLevel +
                     "이 필요합니다. 해당 마을의 영주성을 먼저 발전시키세요.";
                 return false;
             }
