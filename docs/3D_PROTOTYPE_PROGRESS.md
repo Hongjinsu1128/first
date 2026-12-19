@@ -2876,3 +2876,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Displays the canonical food/iron/gold costs before recruitment and clarifies that settlement garrisons defend locally rather than marching with the field army.
 - No new garrison rules, costs, upkeep formulas, or save fields introduced.
 - Static source review only; Unity compilation and Campaign Army / Screen Router / Campaign Flow checks remain pending.
+
+
+## 2026-12-19 — Player settlement fortification controls
+
+- Extended the Military panel's selected-player-settlement section with current wall level, defensive-works level, and the local fortification contribution (wall × 3 + works × 4, matching the campaign fortification rating).
+- Added separate wall and defensive-works upgrade actions. Each action shows the next-tier cost from `PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms`, disables itself unless the existing `CanUpgradeSelectedDefense` check passes, and executes through `TryUpgradeSelectedDefense`.
+- Existing upgrade execution spends through the shared player session treasury, updates the same tile levels used by combat, rebuilds settlement markers, and refreshes capital visuals. No new defense costs, combat modifiers, save fields, or AI behavior introduced.
+- The earlier selected-garrison controls remain alongside the fortification controls.
+- Static source review only; Unity compilation and Screen Router / Campaign Flow / Campaign Army checks remain pending.
