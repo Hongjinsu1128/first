@@ -29,7 +29,7 @@ namespace Eldoria.WorldPrototype
         }
 
         public static string FormatFacilityConstructionStatus(int remainingWorkHours,
-            int queuePosition, int campaignHourSeconds)
+            int queuePosition, float campaignHourSeconds)
         {
             int hours = Mathf.Max(0, remainingWorkHours);
             int realMinutes = Mathf.CeilToInt(hours * Mathf.Max(5f, campaignHourSeconds) / 60f);
