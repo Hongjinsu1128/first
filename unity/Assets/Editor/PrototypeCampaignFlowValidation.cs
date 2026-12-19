@@ -119,6 +119,25 @@ namespace Eldoria.Editor
             armies.ReconcilePoliticalOrders(hierarchy, wars, territory.turn);
             armies.ReconcilePositions(territory, hierarchy);
 
+            var campaignMarches = new PrototypeVillageMarchSystem();
+            PrototypeTerritoryTile aiCapital = null;
+            for (int tileIndex = 0; tileIndex < territory.tiles.Count; tileIndex++)
+            {
+                PrototypeTerritoryTile candidate = territory.tiles[tileIndex];
+                if (candidate != null && candidate.ownerFactionId == "AI_001" &&
+                    candidate.isCapital && !string.IsNullOrEmpty(candidate.settlementId))
+                { aiCapital = candidate; break; }
+            }
+            string marchOrderId;
+            string marchReason;
+            bool marchDispatched = playerCapital != null && aiCapital != null &&
+                campaignMarches.TryDispatch(territory, "PLAYER",
+                    playerCapital.x, playerCapital.z, aiCapital.x, aiCapital.z,
+                    PrototypeVillageMarchCommand.Raid, new PrototypeForce { spearman = 2 },
+                    1, territory.turn, out marchOrderId, out marchReason);
+            Check(marchDispatched && campaignMarches.Orders.Count == 1,
+                "The live campaign flow can create an in-flight village march before saving");
+
             List<string> hierarchyIssues = hierarchy.GetIntegrityIssues();
             if (hierarchyIssues.Count > 0)
             {
@@ -165,7 +184,7 @@ namespace Eldoria.Editor
                 wars = wars.CreateSaveCopy(),
                 diplomacy = diplomacy.CreateSaveCopy(),
                 campaignArmies = armies.CreateSaveCopy(),
-                villageMarchOrders = new PrototypeVillageMarchSystem().CreateSaveCopy(),
+                villageMarchOrders = campaignMarches.CreateSaveCopy(),
                 campaignEndgame = new PrototypeCampaignEndgameState()
             };
             string json = JsonUtility.ToJson(save);
@@ -233,7 +252,10 @@ namespace Eldoria.Editor
             Check(aiRestored, "Campaign JSON restores every AI economy and strategic state");
             Check(warsRestored && diplomacyRestored, "Campaign JSON restores war and diplomatic ledgers");
             Check(armiesRestored, "Campaign JSON restores legacy army compatibility data");
-            Check(marchesRestored, "Campaign JSON restores village march orders");
+            Check(marchesRestored && restoredMarches.Orders.Count == campaignMarches.Orders.Count &&
+                restoredMarches.Find(marchOrderId) != null &&
+                restoredMarches.Find(marchOrderId).status == PrototypeVillageMarchStatus.Outbound,
+                "Campaign JSON restores the active village march order and its in-flight status");
             Check(loaded != null && restoredTerritory.turn == territory.turn &&
                 restoredTerritory.CountOwnedTiles("PLAYER") == territory.CountOwnedTiles("PLAYER"),
                 "Campaign JSON preserves turn and player territorial holdings");
