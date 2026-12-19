@@ -184,6 +184,7 @@ MonoBehaviour:
   generatedTownTier: 2
   generatedTownPopulation: 2800
   generatedTownDevelopment: 2
+  generatedTownProsperity: 58
   generatedTownSpearmen: 6
   generatedTownArchers: 3
   generatedTownWallLevel: 1
@@ -194,6 +195,7 @@ MonoBehaviour:
   neutralSettlementPopulation: 420
   neutralSettlementProsperity: 50
   neutralSettlementDevelopment: 1
+  neutralVillageProsperity: 46
   hamletToTownPopulation: 900
   townToCityPopulation: 4500
   capitalToMetropolisPopulation: 18000
