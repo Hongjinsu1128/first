@@ -2183,11 +2183,13 @@ namespace Eldoria
                 case 3: production.gold += scale * 2 + development; production.food += scale; break;
                 case 4: production.food += scale + development; production.gold += PrototypeMathf.Max(1, scale / 2); break;
             }
-            production.food += tile.farmLevel * 2 + tile.pastureLevel;
-            production.wood += tile.lumberyardLevel * 2;
-            production.stone += tile.quarryLevel;
-            production.iron += tile.mineLevel;
-            production.gold += tile.marketLevel * 2;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            production.food += tile.farmLevel * Math.Max(0, balance.facilityFarmHourlyYield) +
+                tile.pastureLevel * Math.Max(0, balance.facilityPastureHourlyYield);
+            production.wood += tile.lumberyardLevel * Math.Max(0, balance.facilityLumberyardHourlyYield);
+            production.stone += tile.quarryLevel * Math.Max(0, balance.facilityQuarryHourlyYield);
+            production.iron += tile.mineLevel * Math.Max(0, balance.facilityMineHourlyYield);
+            production.gold += tile.marketLevel * Math.Max(0, balance.facilityMarketHourlyYield);
         }
 
         public PrototypeRegionGarrisonSummary GetRegionGarrisonStrength(string factionId, int regionIndex)
