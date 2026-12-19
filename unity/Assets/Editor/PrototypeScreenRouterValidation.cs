@@ -155,6 +155,49 @@ namespace Eldoria.Editor
                     Eldoria.PrototypeCampaignBalanceSettings.Current = previousBalance;
                 }
 
+                var playerConstructionTile = new PrototypeTerritoryTile {
+                    isLand = true, ownerFactionId = "PLAYER",
+                    settlementId = "Validation Capital", x = 0, z = 0
+                };
+                var aiConstructionTile = new PrototypeTerritoryTile {
+                    isLand = true, ownerFactionId = "AI_001",
+                    settlementId = "AI Validation Town", x = 1, z = 0
+                };
+                var constructionWorld = new PrototypeTerritoryWorld {
+                    width = 2, height = 1,
+                    factionIds = new System.Collections.Generic.List<string> { "PLAYER", "AI_001" },
+                    tiles = new System.Collections.Generic.List<PrototypeTerritoryTile> {
+                        playerConstructionTile, aiConstructionTile
+                    }
+                };
+                string constructionReason;
+                var completedConstruction = new System.Collections.Generic.List<PrototypeCompletedSettlementConstruction>();
+                bool playerFirstUpgradeQueued = constructionWorld.TryEnqueueFacilityConstruction(
+                    "PLAYER", 0, 0, 0, 24, out constructionReason);
+                bool aiUpgradeQueued = constructionWorld.TryEnqueueFacilityConstruction(
+                    "AI_001", 1, 0, 0, 24, out constructionReason);
+                Check(playerFirstUpgradeQueued && aiUpgradeQueued &&
+                    playerConstructionTile.constructionQueue[0].remainingWorkHours == -30 &&
+                    aiConstructionTile.constructionQueue[0].remainingWorkHours == 24,
+                    "Only the player's first facility upgrade receives the 30-second duration; AI keeps 24 campaign hours");
+                constructionWorld.AdvanceSettlementConstruction(1, completedConstruction);
+                Check(playerConstructionTile.constructionQueue[0].remainingWorkHours == -30 &&
+                    aiConstructionTile.constructionQueue[0].remainingWorkHours == 23,
+                    "Campaign-hour advancement does not consume the player's real-time first upgrade");
+                Check(constructionWorld.AdvanceSettlementConstructionSeconds(29, completedConstruction) == 0 &&
+                    playerConstructionTile.constructionQueue[0].remainingWorkHours == -1 &&
+                    playerConstructionTile.farmLevel == 0,
+                    "The first player facility remains under construction through the first 29 real seconds");
+                Check(constructionWorld.AdvanceSettlementConstructionSeconds(1, completedConstruction) == 1 &&
+                    playerConstructionTile.farmLevel == 1 &&
+                    completedConstruction.Count == 1 &&
+                    completedConstruction[0].factionId == "PLAYER",
+                    "The first player facility completes exactly after 30 real seconds");
+                Check(constructionWorld.TryEnqueueFacilityConstruction(
+                        "PLAYER", 0, 0, 1, 24, out constructionReason) &&
+                    playerConstructionTile.constructionQueue[0].remainingWorkHours == 24,
+                    "Subsequent player facility upgrades retain the original 24 campaign-hour duration");
+
                 var exposedSettlement = new PrototypeTerritoryTile {
                     settlementId = "Frontier Hold", x = 3, z = 5,
                     garrisonSpearmen = 8, garrisonArchers = 4,
