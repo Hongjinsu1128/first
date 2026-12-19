@@ -128,6 +128,14 @@ namespace Eldoria.Editor
             Check(world.HasValidTerritoryOwnership(),
                 "Every living starting faction has exactly one capital and connected land ownership");
 
+            var smallScenarioIds = new List<string> { "PLAYER", "AI_001" };
+            var smallScenario = new PrototypeTerritoryWorld();
+            Check(smallScenario.Generate(width, height, seed, smallScenarioIds, land, terrain) &&
+                smallScenario.CountOwnedTiles("PLAYER") == 4 &&
+                smallScenario.CountOwnedTiles("AI_001") == 4 &&
+                smallScenario.CountNeutralSettlements() == 22,
+                "Two-faction scenario generates capitals, equal starting realms and neutral villages");
+
             PrototypeCampaignBalanceSettings originalTerritoryBalance = PrototypeCampaignBalanceSettings.Current;
             PrototypeCampaignBalanceSettings territoryBalanceProbe = PrototypeCampaignBalanceSettings.CreateDefaults();
             territoryBalanceProbe.garrisonCapacityTier1Base = 20;
