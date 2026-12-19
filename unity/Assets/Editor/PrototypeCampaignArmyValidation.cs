@@ -269,6 +269,18 @@ namespace Eldoria.Editor
                 PrototypeCampaignArmySystem.GetSiegeBuildingDamage(1,
                     supportingSiegeDispatches, 1f) == 1,
                 "Player siege damage retains own surviving engines but excludes destroyed vassal engines");
+            PrototypeCampaignBalanceSettings originalArmyBalance = PrototypeCampaignBalanceSettings.Current;
+            PrototypeCampaignBalanceSettings armyBalanceProbe = PrototypeCampaignBalanceSettings.CreateDefaults();
+            armyBalanceProbe.aiPostBattleRecoveryBase = 4;
+            armyBalanceProbe.aiPostBattleCasualtyRecoveryMultiplier = 2;
+            armyBalanceProbe.aiPostBattleSiegeRecoveryHours = 3;
+            armyBalanceProbe.aiPostBattleRecoveryMinimum = 4;
+            armyBalanceProbe.aiPostBattleRecoveryMaximum = 10;
+            PrototypeCampaignBalanceSettings.Current = armyBalanceProbe;
+            bool configurableRecovery = PrototypeCampaignArmySystem.GetPostBattleRecoveryCooldown(0.5f, 1) == 8;
+            PrototypeCampaignBalanceSettings.Current = originalArmyBalance;
+            Check(configurableRecovery,
+                "AI post-battle recovery duration responds to editable campaign balance settings");
             Check(PrototypeCampaignArmySystem.GetPostBattleRecoveryCooldown(0f, 0) == 2 &&
                 PrototypeCampaignArmySystem.GetPostBattleRecoveryCooldown(0f, 1) == 3 &&
                 PrototypeCampaignArmySystem.GetPostBattleRecoveryCooldown(0.5f, 2) == 5,
