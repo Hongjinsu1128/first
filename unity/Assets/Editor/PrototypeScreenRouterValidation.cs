@@ -60,6 +60,23 @@ namespace Eldoria.Editor
                     "The campaign simulation continues while this screen is open.") ==
                     "이 화면을 열어 두어도 캠페인 시간은 계속 흐릅니다.",
                     "World-map help text is fully localized rather than exposing English instructions");
+                Check(PrototypeArmyController.GetBattleRiskGuidance("assault",
+                        new Eldoria.WorldPrototype.PrototypeCombatResult {
+                            winner = "defender", attackerLoss = 1f, defenderLoss = 0f
+                        }).Contains("수비 측 우세") &&
+                    PrototypeArmyController.GetBattleRiskGuidance("assault",
+                        new Eldoria.WorldPrototype.PrototypeCombatResult {
+                            winner = "attacker", attackerLoss = 0.8f, defenderLoss = 1f
+                        }).Contains("큰 피해") &&
+                    PrototypeArmyController.GetBattleRiskGuidance("raid",
+                        new Eldoria.WorldPrototype.PrototypeCombatResult {
+                            winner = "attacker"
+                        }).Contains("영토를 점령하지 않습니다") &&
+                    PrototypeArmyController.GetBattleRiskGuidance("skirmish",
+                        new Eldoria.WorldPrototype.PrototypeCombatResult {
+                            winner = "attacker"
+                        }).Contains("견제전"),
+                    "Battle preview gives command-specific Korean risk and capture guidance");
 
                 Eldoria.PrototypeCampaignBalanceSettings previousBalance =
                     Eldoria.PrototypeCampaignBalanceSettings.Current;
