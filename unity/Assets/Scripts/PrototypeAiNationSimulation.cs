@@ -536,7 +536,8 @@ namespace Eldoria
             int lotsNeeded = (deficit + perLot - 1) / perLot;
             int spendableGold = Math.Max(0, nation.gold - Math.Max(0, balance.aiGoldEconomicReserve));
             int lotsAffordable = spendableGold / goldPerLot;
-            int lots = Math.Min(5, Math.Min(lotsNeeded, lotsAffordable));
+            int marketCapacity = territoryWorld.GetFactionMarketLevel(nation.factionId) * Math.Max(1, balance.marketLotsPerLevel);
+            int lots = Math.Min(marketCapacity, Math.Min(lotsNeeded, lotsAffordable));
             if (lots <= 0) return;
             var treasury = new PrototypeResourceBundle {
                 wood = nation.wood, stone = nation.stone, iron = nation.iron,
