@@ -1393,6 +1393,19 @@ namespace Eldoria.Editor
                     break;
                 }
             }
+            // Region zero rewrites settlement population for its governance fixture.
+            // Restore a guaranteed positive single-site gold yield after selecting the
+            // production probe so this assertion tests authorization, not fixture income.
+            if (playerCapitalForEconomy != null)
+            {
+                playerCapitalForEconomy.settlementPopulation = System.Math.Max(
+                    playerCapitalForEconomy.settlementPopulation,
+                    balance.goldIncomePopulationPerUnit);
+                playerCapitalForEconomy.lordCastleLevel = System.Math.Max(
+                    1, playerCapitalForEconomy.lordCastleLevel);
+                playerCapitalForEconomy.settlementTier = System.Math.Max(
+                    1, playerCapitalForEconomy.settlementTier);
+            }
             PrototypeResourceBundle capitalHourlyProduction = playerCapitalForEconomy == null
                 ? new PrototypeResourceBundle()
                 : regionProbe.GetSettlementHourlyProduction("PLAYER",
