@@ -1268,7 +1268,7 @@ namespace Eldoria.WorldPrototype
                 CampaignLabel(worldBootstrap.GetSelectedTerritorySummary(), campaignBodyStyle);
                 bool ownSettlement =
                     worldBootstrap.GetSelectedTerritoryFactionId() == "PLAYER" &&
-                    worldBootstrap.GetSelectedFacilityLevel(0) >= 0;
+                    worldBootstrap.GetSelectedSettlementGarrisonSpearmen() >= 0;
                 bool previousEnabled = GUI.enabled;
                 GUI.enabled = previousEnabled && ownSettlement;
                 if (CampaignButton("선택한 정착지 내정 보기", campaignButtonStyle,
