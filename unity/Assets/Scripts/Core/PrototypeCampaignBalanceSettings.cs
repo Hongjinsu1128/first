@@ -329,6 +329,9 @@ namespace Eldoria
         public int workshopWood = 50, workshopStone = 25, workshopIron = 10, workshopGold = 40;
         public int smithyWood = 35, smithyStone = 20, smithyIron = 20, smithyGold = 35;
         public int lordCastleWood = 80, lordCastleStone = 60, lordCastleIron = 20, lordCastleGold = 70;
+        [Min(0)] public int smithyCombatBonusPerLevel = 5;
+        [Min(0)] public int lordCastleConstructionSpeedPerLevel = 10;
+        [Range(0, 90)] public int lordCastleConstructionSpeedMaximum = 40;
 
         [Header("Field army recruitment")]
         public int spearmenWood = 10, spearmenIron = 5, spearmenFood = 30, spearmenGold = 15, spearmenAmount = 5;
