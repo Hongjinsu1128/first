@@ -1318,8 +1318,21 @@ namespace Eldoria.WorldPrototype
 
         private void DrawOverviewTab()
         {
-            CampaignLabel("처음 시작하기", campaignSectionStyle);
-            if (worldBootstrap == null) { CampaignLabel("Campaign world is unavailable.", campaignBodyStyle); return; }
+            if (worldBootstrap == null)
+            {
+                CampaignLabel("캠페인 정보를 불러오는 중입니다.", campaignBodyStyle);
+                return;
+            }
+
+            CampaignLabel("선택한 정착지", campaignSectionStyle);
+            CampaignLabel(worldBootstrap.GetSelectedTerritorySummary(), campaignStatusStyle);
+            CampaignLabel("건설 대기열", campaignSectionStyle);
+            CampaignLabel(worldBootstrap.GetSelectedConstructionQueueSummary(), campaignBodyStyle);
+            CampaignLabel("왕국 경제", campaignSectionStyle);
+            CampaignLabel(worldBootstrap.GetPrototypeEconomySummary(), campaignBodyStyle);
+            CampaignLabel("왕국 목표", campaignSectionStyle);
+            CampaignLabel(worldBootstrap.GetPlayerCampaignObjectiveSummary(), campaignBodyStyle);
+
             List<string> activePlayerWars = worldBootstrap.GetPlayerActiveWarTargets();
             List<string> diplomaticContacts = worldBootstrap.GetPlayerAdjacentFactionIds();
             CampaignLabel("다음 행동", campaignSectionStyle);
@@ -1327,57 +1340,23 @@ namespace Eldoria.WorldPrototype
                 IsDefeated, activePlayerWars != null && activePlayerWars.Count > 0,
                 diplomaticContacts != null && diplomaticContacts.Count > 0), campaignStatusStyle);
             GUILayout.BeginHorizontal();
-            if (IsDefeated)
+            if (IsDefeated || (activePlayerWars != null && activePlayerWars.Count > 0))
             {
-                if (CampaignButton("군사 탭 · 야전군 재건", campaignButtonStyle))
-                {
+                if (CampaignButton(IsDefeated ? "세계지도 · 야전군 재건" : "세계지도 · 전선 확인",
+                    campaignButtonStyle))
                     ShowWorldMapTab(CampaignScreenTab.Military);
-                }
-            }
-            else if (activePlayerWars != null && activePlayerWars.Count > 0)
-            {
-                if (CampaignButton("군사 탭 · 전선 확인", campaignButtonStyle))
-                {
-                    ShowWorldMapTab(CampaignScreenTab.Military);
-                }
             }
             else if (diplomaticContacts != null && diplomaticContacts.Count > 0)
             {
-                if (CampaignButton("외교 탭 · 인접 세력", campaignButtonStyle))
-                {
+                if (CampaignButton("세계지도 · 외교 확인", campaignButtonStyle))
                     ShowWorldMapTab(CampaignScreenTab.Diplomacy);
-                }
             }
-            else if (CampaignButton("내정 탭 · 시설 개선", campaignButtonStyle))
+            if (CampaignButton("경제 상세", campaignButtonStyle))
             {
                 activeCampaignTab = CampaignScreenTab.Economy;
                 campaignScrollPosition = Vector2.zero;
             }
-            if (CampaignButton("군사 탭", campaignButtonStyle))
-            {
-                ShowWorldMapTab(CampaignScreenTab.Military);
-            }
             GUILayout.EndHorizontal();
-            CampaignLabel("① 내정에서 시설을 개선하고 자원을 확보하세요. ② 외교에서 전쟁을 결정하세요. ③ 군사에서 병력을 모집·이동해 전선을 공략하세요. ④ 점령과 정착을 반복해 승리 목표를 달성하세요.", campaignMutedStyle);
-            CampaignLabel("REALM STATUS", campaignSectionStyle);
-            CampaignLabel(worldBootstrap.GetCampaignEndgameSummary(), campaignStatusStyle);
-            CampaignLabel(worldBootstrap.GetPlayerCampaignObjectiveSummary(), campaignBodyStyle);
-            CampaignLabel(worldBootstrap.GetPlayerClimateCoverage(), campaignBodyStyle);
-            CampaignLabel(worldBootstrap.GetTerritoryWorldSummary(), campaignBodyStyle);
-            CampaignLabel("SELECTED LAND  /  " + worldBootstrap.GetSelectedTerritorySummary(), campaignBodyStyle);
-            CampaignLabel("MAP KEY  /  Castle: capital  •  House: settlement  •  Banner: field army  •  Colored frontier: faction border", campaignMutedStyle);
-            CampaignLabel(worldBootstrap.GetFactionHierarchySummary(), campaignBodyStyle);
-            DrawRealmRoster();
-            CampaignLabel(worldBootstrap.GetAiNationSummary(), campaignBodyStyle);
-            CampaignLabel(worldBootstrap.GetWarSystemSummary() + "  •  " + worldBootstrap.GetPlayerWarSummary(), campaignBodyStyle);
-            CampaignLabel(worldBootstrap.GetCampaignDiagnosticsSummary(), campaignMutedStyle);
-            CampaignLabel(worldBootstrap.GetPlayerVassalSummary(), campaignBodyStyle);
-            CampaignLabel(worldBootstrap.GetPlayerDiplomacySummary(), campaignBodyStyle);
-            CampaignLabel(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
-            CampaignLabel("YOUR FIELD FORCE", campaignSectionStyle);
-            CampaignLabel("Spearmen " + playerForce.spearman + "   Archers " + playerForce.archer +
-                "   Cavalry " + playerForce.cavalry + "\nRams " + playerForce.ram + "   Catapults " + playerForce.catapult, campaignBodyStyle);
-            CampaignLabel("SELECTED ORDER  " + selectedCommand.ToUpperInvariant(), campaignMutedStyle);
         }
 
         private void DrawRealmRoster()
@@ -1468,141 +1447,23 @@ namespace Eldoria.WorldPrototype
         private void DrawEconomyTab()
         {
             if (worldBootstrap == null) return;
-            CampaignLabel("TREASURY & PRODUCTION", campaignSectionStyle);
+            CampaignLabel("국고 및 생산", campaignSectionStyle);
             CampaignLabel(worldBootstrap.GetPrototypeEconomySummary(), campaignBodyStyle);
-            CampaignLabel("SELECTED SETTLEMENT", campaignSectionStyle);
+            CampaignLabel("선택한 정착지", campaignSectionStyle);
             CampaignLabel(worldBootstrap.GetSelectedTerritorySummary(), campaignBodyStyle);
-            CampaignLabel("지도에서 우리 정착지를 선택한 뒤 시설 개선을 예약하세요. 건설 비용과 작업 시간은 시설별 설정을 따릅니다. 작업 시간: " + PrototypeCampaignFacilityRules.ConstructionWorkHours + "시간.", campaignMutedStyle);
-            CampaignLabel("SETTLEMENT WORKS", campaignSectionStyle);
-            CampaignLabel("연결된 우리 영토의 미개발 타일에 정착지를 세웁니다. " + PrototypeSettlementHud.GetSettlementFoundationCostSummary(), campaignMutedStyle);
-            PrototypeTerritoryTile foundingSite;
-            string foundingSiteSummary;
-            bool hasFoundingSite = worldBootstrap.TryGetPlayerSettlementFoundingSite(
-                out foundingSite, out foundingSiteSummary);
-            CampaignLabel(foundingSiteSummary, hasFoundingSite ? campaignStatusStyle : campaignMutedStyle);
-            var settlementCost = new Eldoria.PrototypeResourceBundle {
-                wood = Eldoria.PrototypeCampaignCommandExecutor.SettlementProjectWoodCost * 2,
-                stone = Eldoria.PrototypeCampaignCommandExecutor.SettlementProjectStoneCost * 2,
-                gold = Eldoria.PrototypeCampaignCommandExecutor.SettlementProjectGoldCost * 2
-            };
-            string settlementShortage;
-            bool canFundSettlement = CanAffordPlayerCampaignCost(settlementCost, out settlementShortage);
-            bool previousGuiEnabled = GUI.enabled;
-            GUI.enabled = previousGuiEnabled && canFundSettlement && hasFoundingSite &&
-                worldBootstrap.IsCampaignRunning();
-            if (CampaignButton("정착지 건설", campaignButtonStyle))
-            {
-                string reason;
-                worldBootstrap.TryEstablishPlayerSettlement(out reason);
-                status = reason;
-            }
-            GUI.enabled = previousGuiEnabled;
-            if (!canFundSettlement)
-                CampaignLabel("건설 불가 · " + settlementShortage, campaignStatusStyle);
-            else if (!hasFoundingSite)
-                CampaignLabel("건설 불가 · " + foundingSiteSummary, campaignMutedStyle);
-            CampaignLabel("DEVELOPMENT", campaignSectionStyle);
+            CampaignLabel(worldBootstrap.GetSelectedConstructionQueueSummary(), campaignStatusStyle);
+            CampaignLabel("시설 건설", campaignSectionStyle);
+            CampaignLabel("선택한 정착지의 시설을 개선하고 생산 기반을 확충합니다. 완공 후 생산량이 반영됩니다.",
+                campaignMutedStyle);
             GUILayout.BeginHorizontal();
-            if (CampaignButton("Farm", campaignButtonStyle)) BuildIndustry("farm");
-            if (CampaignButton("Lumber", campaignButtonStyle)) BuildIndustry("lumber");
+            if (CampaignButton("농장", campaignButtonStyle)) BuildIndustry("farm");
+            if (CampaignButton("벌목장", campaignButtonStyle)) BuildIndustry("lumber");
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            if (CampaignButton("Quarry", campaignButtonStyle)) BuildIndustry("quarry");
-            if (CampaignButton("Mine", campaignButtonStyle)) BuildIndustry("mine");
-            if (CampaignButton("Market", campaignButtonStyle)) BuildIndustry("market");
+            if (CampaignButton("채석장", campaignButtonStyle)) BuildIndustry("quarry");
+            if (CampaignButton("광산", campaignButtonStyle)) BuildIndustry("mine");
+            if (CampaignButton("시장", campaignButtonStyle)) BuildIndustry("market");
             GUILayout.EndHorizontal();
-            CampaignLabel("Orders enter the same settlement construction queue used by AI factions. Production begins after completion.", campaignMutedStyle);
-            CampaignLabel("CAMPAIGN SAVE", campaignSectionStyle);
-            GUILayout.BeginHorizontal();
-            if (CampaignButton("Save World", campaignButtonStyle))
-            {
-                status = worldBootstrap.SavePrototypeWorld()
-                    ? "Campaign saved to this device."
-                    : "Save failed. The previous campaign file was preserved.";
-            }
-            if (CampaignButton("Load World", campaignButtonStyle))
-                status = worldBootstrap.LoadPrototypeWorld() ? "Saved world loaded." : "No valid saved world found.";
-            GUILayout.EndHorizontal();
-        }
-
-        private void DrawAdjacentWarFrontierOrders()
-        {
-            if (worldBootstrap == null) return;
-            int selectedX, selectedZ;
-            if (!worldBootstrap.TryGetSelectedTerritoryCoordinates(out selectedX, out selectedZ))
-                return;
-            PrototypeTerritoryTile selectedTile = worldBootstrap.GetCampaignTile(selectedX, selectedZ);
-            if (selectedTile == null || !worldBootstrap.IsPlayerRealmFaction(selectedTile.ownerFactionId))
-                return;
-
-            int[,] offsets = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
-            var targets = new List<PrototypeTerritoryTile>(4);
-            for (int i = 0; i < 4; i++)
-            {
-                int x = selectedX + offsets[i, 0];
-                int z = selectedZ + offsets[i, 1];
-                PrototypeTerritoryTile neighbor = worldBootstrap.GetCampaignTile(x, z);
-                if (neighbor == null || string.IsNullOrEmpty(neighbor.ownerFactionId) ||
-                    worldBootstrap.IsPlayerRealmFaction(neighbor.ownerFactionId) ||
-                    !worldBootstrap.IsPlayerAtWarWith(neighbor.ownerFactionId) ||
-                    !worldBootstrap.IsPlayerBorderTile(neighbor.ownerFactionId, x, z))
-                    continue;
-                targets.Add(neighbor);
-            }
-
-            if (targets.Count == 0) return;
-            CampaignLabel("NEXT HOSTILE FRONTIER", campaignSectionStyle);
-            CampaignLabel("Adjacent war targets reachable from this realm holding:", campaignMutedStyle);
-            for (int i = 0; i < targets.Count; i++)
-            {
-                PrototypeTerritoryTile target = targets[i];
-                GUILayout.BeginHorizontal();
-                CampaignLabel(target.ownerFactionId + "  /  TILE " +
-                    (target.x + 1) + "," + (target.z + 1), campaignBodyStyle);
-                if (CampaignButton("Select", campaignButtonStyle, GUILayout.Width(82f)))
-                    worldBootstrap.SelectCampaignTile(new Vector3(
-                        (target.x + 0.5f) * worldBootstrap.cellSize, 0f,
-                        (target.z + 0.5f) * worldBootstrap.cellSize));
-                GUILayout.EndHorizontal();
-            }
-        }
-
-        private void DrawRecruitmentButton(string unitType, string label)
-        {
-            Eldoria.PrototypeResourceBundle cost;
-            int amount;
-            if (!PrototypeRecruitmentRules.TryGetTerms(unitType, out cost, out amount))
-                return;
-            string shortage;
-            bool affordable = CanAffordPlayerCampaignCost(cost, out shortage);
-            bool previousEnabled = GUI.enabled;
-            GUI.enabled = previousEnabled && affordable && worldBootstrap != null &&
-                worldBootstrap.IsCampaignRunning();
-            if (CampaignButton(label + " +" + amount, campaignButtonStyle))
-            {
-                string reason;
-                worldBootstrap.TryRecruitPlayerUnit(unitType, out reason);
-                status = reason;
-            }
-            GUI.enabled = previousEnabled;
-        }
-
-        private string GetRecruitmentAvailabilitySummary()
-        {
-            string[] types = { "spearmen", "archers", "cavalry", "ram", "catapult" };
-            string[] names = { "창병", "궁병", "기병", "공성추", "투석기" };
-            var unavailable = new List<string>();
-            for (int i = 0; i < types.Length; i++)
-            {
-                Eldoria.PrototypeResourceBundle cost;
-                int amount;
-                if (!PrototypeRecruitmentRules.TryGetTerms(types[i], out cost, out amount)) continue;
-                string shortage;
-                if (!CanAffordPlayerCampaignCost(cost, out shortage))
-                    unavailable.Add(names[i] + ": " + shortage);
-            }
-            return unavailable.Count == 0 ? "모든 병종 모집 비용을 충당할 수 있습니다." :
-                "모집 대기 · " + string.Join("  /  ", unavailable.ToArray());
         }
 
         private void DrawMilitaryTab()
