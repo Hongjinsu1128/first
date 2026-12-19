@@ -1335,6 +1335,24 @@ namespace Eldoria.WorldPrototype
                 campaignMutedStyle);
         }
 
+        private bool CanAffordPlayerCampaignCost(Eldoria.PrototypeResourceBundle cost, out string reason)
+        {
+            if (gameSession == null)
+            {
+                gameSession = worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeGameSession>() :
+                    FindFirstObjectByType<PrototypeGameSession>();
+            }
+            if (gameSession == null || !gameSession.PlayerEconomy.StocksInitialized)
+            {
+                reason = "국고 정보를 불러오는 중입니다.";
+                return false;
+            }
+            var treasury = gameSession.PlayerEconomy;
+            reason = PrototypeSettlementHud.GetResourceShortageSummary(cost,
+                treasury.Wood, treasury.Stone, treasury.Iron, treasury.Food, treasury.Gold);
+            return string.IsNullOrEmpty(reason);
+        }
+
         private void DrawEconomyTab()
         {
             if (worldBootstrap == null) return;
@@ -1345,12 +1363,24 @@ namespace Eldoria.WorldPrototype
             CampaignLabel("지도에서 우리 정착지를 선택한 뒤 시설 개선을 예약하세요. 건설 비용과 작업 시간은 시설별 설정을 따릅니다. 작업 시간: " + PrototypeCampaignFacilityRules.ConstructionWorkHours + "시간.", campaignMutedStyle);
             CampaignLabel("SETTLEMENT WORKS", campaignSectionStyle);
             CampaignLabel("연결된 우리 영토의 미개발 타일에 정착지를 세웁니다. " + PrototypeSettlementHud.GetSettlementFoundationCostSummary(), campaignMutedStyle);
+            var settlementCost = new Eldoria.PrototypeResourceBundle {
+                wood = Eldoria.PrototypeCampaignCommandExecutor.SettlementProjectWoodCost * 2,
+                stone = Eldoria.PrototypeCampaignCommandExecutor.SettlementProjectStoneCost * 2,
+                gold = Eldoria.PrototypeCampaignCommandExecutor.SettlementProjectGoldCost * 2
+            };
+            string settlementShortage;
+            bool canFundSettlement = CanAffordPlayerCampaignCost(settlementCost, out settlementShortage);
+            bool previousGuiEnabled = GUI.enabled;
+            GUI.enabled = previousGuiEnabled && canFundSettlement && worldBootstrap.IsCampaignRunning();
             if (CampaignButton("Found Settlement", campaignButtonStyle))
             {
                 string reason;
-                bool founded = worldBootstrap.TryEstablishPlayerSettlement(out reason);
+                worldBootstrap.TryEstablishPlayerSettlement(out reason);
                 status = reason;
             }
+            GUI.enabled = previousGuiEnabled;
+            if (!canFundSettlement)
+                CampaignLabel("건설 불가 · " + settlementShortage, campaignStatusStyle);
             CampaignLabel("DEVELOPMENT", campaignSectionStyle);
             GUILayout.BeginHorizontal();
             if (CampaignButton("Farm", campaignButtonStyle)) BuildIndustry("farm");
@@ -1415,6 +1445,28 @@ namespace Eldoria.WorldPrototype
                         (target.z + 0.5f) * worldBootstrap.cellSize));
                 GUILayout.EndHorizontal();
             }
+        }
+
+        private void DrawRecruitmentButton(string unitType, string label)
+        {
+            Eldoria.PrototypeResourceBundle cost;
+            int amount;
+            if (!PrototypeRecruitmentRules.TryGetTerms(unitType, out cost, out amount))
+                return;
+            string shortage;
+            bool affordable = CanAffordPlayerCampaignCost(cost, out shortage);
+            bool previousEnabled = GUI.enabled;
+            GUI.enabled = previousEnabled && affordable && worldBootstrap != null &&
+                worldBootstrap.IsCampaignRunning();
+            if (CampaignButton(label + " +" + amount, campaignButtonStyle))
+            {
+                string reason;
+                worldBootstrap.TryRecruitPlayerUnit(unitType, out reason);
+                status = reason;
+            }
+            GUI.enabled = previousEnabled;
+            if (!affordable)
+                CampaignLabel(PrototypeSettlementHud.LocalizeUiText(label) + " · " + shortage, campaignMutedStyle);
         }
 
         private void DrawMilitaryTab()
@@ -1511,19 +1563,15 @@ namespace Eldoria.WorldPrototype
             {
                 CampaignLabel("RECRUITMENT  /  RESOURCES", campaignSectionStyle);
                 GUILayout.BeginHorizontal();
-                if (CampaignButton("Spearmen +" + PrototypeRecruitmentRules.GetRecruitmentAmount("spearmen"), campaignButtonStyle))
-                { string reason; worldBootstrap.TryRecruitPlayerUnit("spearmen", out reason); status = reason; }
-                if (CampaignButton("Archers +" + PrototypeRecruitmentRules.GetRecruitmentAmount("archers"), campaignButtonStyle))
-                { string reason; worldBootstrap.TryRecruitPlayerUnit("archers", out reason); status = reason; }
-                if (CampaignButton("Cavalry +" + PrototypeRecruitmentRules.GetRecruitmentAmount("cavalry"), campaignButtonStyle))
-                { string reason; worldBootstrap.TryRecruitPlayerUnit("cavalry", out reason); status = reason; }
+                DrawRecruitmentButton("spearmen", "Spearmen");
+                DrawRecruitmentButton("archers", "Archers");
+                DrawRecruitmentButton("cavalry", "Cavalry");
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                if (CampaignButton("Battering Ram +" + PrototypeRecruitmentRules.GetRecruitmentAmount("ram"), campaignButtonStyle))
-                { string reason; worldBootstrap.TryRecruitPlayerUnit("ram", out reason); status = reason; }
-                if (CampaignButton("Trebuchet +" + PrototypeRecruitmentRules.GetRecruitmentAmount("catapult"), campaignButtonStyle))
-                { string reason; worldBootstrap.TryRecruitPlayerUnit("catapult", out reason); status = reason; }
+                DrawRecruitmentButton("ram", "Battering Ram");
+                DrawRecruitmentButton("catapult", "Trebuchet");
                 GUILayout.EndHorizontal();
+
                 CampaignLabel("모집 비용  /  " + PrototypeSettlementHud.GetRecruitmentCostSummary("spearmen") + "  ·  " +
                     PrototypeSettlementHud.GetRecruitmentCostSummary("archers"), campaignMutedStyle);
                 CampaignLabel(PrototypeSettlementHud.GetRecruitmentCostSummary("cavalry") + "  ·  " +
@@ -1531,9 +1579,19 @@ namespace Eldoria.WorldPrototype
                     PrototypeSettlementHud.GetRecruitmentCostSummary("catapult"), campaignMutedStyle);
                 CampaignLabel("Recruitment consumes food and materials; food upkeep is charged each campaign hour.", campaignMutedStyle);
                 CampaignLabel(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
+                var claimCost = new Eldoria.PrototypeResourceBundle {
+                    wood = Eldoria.PrototypeCampaignCommandExecutor.FrontierClaimWoodCost,
+                    food = Eldoria.PrototypeCampaignCommandExecutor.FrontierClaimFoodCost,
+                    gold = Eldoria.PrototypeCampaignCommandExecutor.FrontierClaimGoldCost
+                };
+                string claimShortage;
+                bool canAffordClaim = CanAffordPlayerCampaignCost(claimCost, out claimShortage);
                 GUILayout.BeginHorizontal();
+                bool claimGuiEnabled = GUI.enabled;
+                GUI.enabled = claimGuiEnabled && canAffordClaim && worldBootstrap.IsCampaignRunning();
                 if (CampaignButton("변경 영토 점령 · " + PrototypeSettlementHud.GetFrontierClaimCostSummary(), campaignButtonStyle))
-                    status = worldBootstrap.TryPlayerClaimAdjacent() ? "Adjacent frontier claimed." : "Need W10 F5 G5 and a reachable unclaimed tile.";
+                    status = worldBootstrap.TryPlayerClaimAdjacent() ? "Adjacent frontier claimed." : "인접한 점령 가능 영토와 자원이 필요합니다.";
+                GUI.enabled = claimGuiEnabled;
                 if (CampaignButton("Save", campaignButtonStyle))
                 {
                     status = worldBootstrap.SavePrototypeWorld()
@@ -1543,6 +1601,8 @@ namespace Eldoria.WorldPrototype
                 if (CampaignButton("Load", campaignButtonStyle))
                     status = worldBootstrap.LoadPrototypeWorld() ? "Saved world loaded." : "No valid saved world found.";
                 GUILayout.EndHorizontal();
+                if (!canAffordClaim)
+                    CampaignLabel("영토 확장 불가 · " + claimShortage, campaignStatusStyle);
             }
 
             CampaignLabel("LATEST ENCOUNTER", campaignSectionStyle);
