@@ -405,6 +405,7 @@ namespace Eldoria
             n.stone = SaturatingResourceAdd(n.stone, production.stone);
             n.iron = SaturatingResourceAdd(n.iron, production.iron);
             n.gold = SaturatingResourceAdd(n.gold, production.gold);
+            TryAutoMarketExchange(n, territoryWorld);
             return production;
         }
 
@@ -512,6 +513,39 @@ namespace Eldoria
                 return true;
             }
             return false;
+        }
+
+        private static void TryAutoMarketExchange(PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld)
+        {
+            if (nation == null || territoryWorld == null || nation.gold <=
+                PrototypeCampaignBalanceSettings.Current.aiGoldEconomicReserve ||
+                territoryWorld.GetFactionMarketLevel(nation.factionId) < 1) return;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            string resource = null;
+            int deficit = 0, perLot = 0;
+            if (nation.food < balance.aiFoodEconomicReserve)
+            { resource = "food"; deficit = balance.aiFoodEconomicReserve - nation.food; perLot = balance.marketFoodPerLot; }
+            else if (nation.wood < balance.aiWoodEconomicReserve)
+            { resource = "wood"; deficit = balance.aiWoodEconomicReserve - nation.wood; perLot = balance.marketWoodPerLot; }
+            else if (nation.stone < balance.aiStoneEconomicReserve)
+            { resource = "stone"; deficit = balance.aiStoneEconomicReserve - nation.stone; perLot = balance.marketStonePerLot; }
+            else if (nation.iron < balance.aiIronEconomicReserve)
+            { resource = "iron"; deficit = balance.aiIronEconomicReserve - nation.iron; perLot = balance.marketIronPerLot; }
+            if (string.IsNullOrEmpty(resource) || perLot <= 0) return;
+            int goldPerLot = Math.Max(1, balance.marketGoldPerLot);
+            int lotsNeeded = (deficit + perLot - 1) / perLot;
+            int lotsAffordable = nation.gold / goldPerLot;
+            int lots = Math.Min(5, Math.Min(lotsNeeded, lotsAffordable));
+            if (lots <= 0) return;
+            var treasury = new PrototypeResourceBundle {
+                wood = nation.wood, stone = nation.stone, iron = nation.iron,
+                food = nation.food, gold = nation.gold
+            };
+            int received; string reason;
+            if (!territoryWorld.TryExchangeAtFactionMarket(nation.factionId, treasury,
+                resource, lots, out received, out reason)) return;
+            nation.wood = treasury.wood; nation.stone = treasury.stone;
+            nation.iron = treasury.iron; nation.food = treasury.food; nation.gold = treasury.gold;
         }
 
         private static void PayUpkeep(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld)
