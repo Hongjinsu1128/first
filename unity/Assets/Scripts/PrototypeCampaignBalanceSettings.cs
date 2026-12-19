@@ -82,6 +82,34 @@ namespace Eldoria
         public int combatBuildingLoyaltyMultiplier = 5;
         public int combatLossRoundingScale = 1000;
 
+        [Header("AI military and recovery")]
+        public int aiStartingSpearmenBase = 6, aiStartingSpearmenVariation = 4, aiStartingSpearmenStep = 2;
+        public int aiStartingArchersBase = 4, aiStartingArchersVariation = 3, aiStartingArchersStep = 2;
+        public int aiWartimeMilitaryBase = 24, aiWartimeMilitaryPerSettlement = 12;
+        public int aiWartimeMilitaryMinimum = 36, aiWartimeMilitaryMaximum = 120;
+        public int aiWarFoodReserve = 100;
+        public float aiArcherSupportRatio = 0.60f, aiDoctrineArcherRatio = 0.85f;
+        public float aiDoctrineCavalrySpearmanDivisor = 3f, aiCavalrySupportSpearmanDivisor = 5f;
+        public int aiDoctrineMinimumCavalry = 3, aiSupportMinimumCavalry = 2;
+        public int aiDoctrineMinimumSpearmen = 16, aiDoctrineSpearmenPerSettlement = 12;
+        public int aiMinimumSiegeEngine = 1, aiRamSettlementsDivisor = 3, aiCatapultSettlementsDivisor = 5;
+        public int aiMinimumFoodProductionReserve = 2;
+
+        [Header("AI war declaration and target scoring")]
+        public int aiWarMinimumMilitaryStrength = 24;
+        public int aiWarFoodReserveBase = 80, aiWarFoodReservePerSettlement = 18;
+        public int aiWarFoodReserveMinimum = 100, aiWarFoodReserveMaximum = 520;
+        public float aiWarDeclarationRatioAggressive = 1.28f, aiWarDeclarationRatioCautious = 1.58f;
+        public float aiWarBorderTileScore = 3.5f, aiWarCapitalTargetValue = 16f;
+        public float aiWarSettlementTierValue = 2.8f, aiWarPopulationValuePerThousand = 0.8f;
+        public float aiWarProsperityValue = 1.2f, aiWarDevelopmentLevelValue = 0.7f;
+        public float aiWarSettlementPresenceValue = 1.2f, aiWarTargetSupplyDivisor = 35f;
+        public float aiWarTargetSupplyScoreCap = 8f, aiWarPowerRatioScore = 24f;
+        public float aiWarPowerScoreMinimum = -20f, aiWarPowerScoreMaximum = 28f;
+        public float aiWarPositiveRelationPenalty = 0.42f, aiWarNegativeRelationBonus = 0.18f;
+        public int aiWarBorderExpansionSoftLimit = 8;
+        public float aiWarBorderExpansionPenalty = 0.65f, aiWarPlayerTargetPenalty = 2.5f;
+
         [Header("Construction")]
         [Min(1)] [Tooltip("Campaign hours required for normal facility construction. At the default 60 real seconds per campaign hour, 1 = about 1 minute.")]
         public int constructionWorkHours = 1;
