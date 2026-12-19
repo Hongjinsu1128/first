@@ -1343,6 +1343,18 @@ namespace Eldoria.Editor
                 "Construction, settlement projects, fortifications, field recruitment, garrisons, and UI terms all read mutable shared balance values");
             PrototypeCampaignBalanceSettings.Current = originalBalance;
 
+            PrototypeCampaignBalanceSettings pacingProbe = PrototypeCampaignBalanceSettings.CreateDefaults();
+            PrototypeCampaignBalanceSettings.Current = pacingProbe;
+            bool progressiveConstructionPacing =
+                PrototypeCampaignFacilityRules.GetConstructionWorkHours(1) == 1 &&
+                PrototypeCampaignFacilityRules.GetConstructionWorkHours(2) == 2 &&
+                PrototypeCampaignFacilityRules.GetConstructionWorkHours(3) == 5 &&
+                PrototypeCampaignFacilityRules.GetConstructionWorkHours(4) == 10 &&
+                PrototypeCampaignFacilityRules.GetConstructionWorkHours(5) == 20;
+            Check(progressiveConstructionPacing,
+                "Single-player facility construction scales from one minute to twenty minutes by target level");
+            PrototypeCampaignBalanceSettings.Current = originalBalance;
+
             var constructionWorld = new PrototypeTerritoryWorld();
             bool constructionWorldRestored = constructionWorld.Restore(world.width, world.height,
                 world.seed, world.turn, new List<string>(world.factionIds), world.CreateSaveCopy(),
