@@ -2421,7 +2421,10 @@ namespace Eldoria.WorldPrototype
                 noiseScale = Mathf.Max(0.001f, save.worldNoiseScale);
                 seed = Mathf.Clamp(save.worldSeed, 0, 99999);
                 treeCount = Mathf.Max(0, save.worldTreeCount);
-                startingFactionCount = Mathf.Clamp(save.startingFactionCount, 2, 100);
+                startingFactionCount = save.saveVersion >= 6
+                    ? Mathf.Clamp(save.startingFactionCount, 2, 100)
+                    : save.startingFactionCount >= 2 && save.startingFactionCount <= 100
+                        ? save.startingFactionCount : 30;
                 scenarioDifficulty = save.saveVersion >= 6
                     ? Mathf.Clamp(save.scenarioDifficulty, 0, 2) : 1;
                 if (regenerate) Generate();
@@ -2567,7 +2570,8 @@ namespace Eldoria.WorldPrototype
                  save.worldHeightScale < 0f || float.IsNaN(save.worldNoiseScale) ||
                  float.IsInfinity(save.worldNoiseScale) || save.worldNoiseScale <= 0f ||
                  save.worldSeed < 0 || save.worldSeed > 99999 || save.worldTreeCount < 0 ||
-                 save.startingFactionCount < 2 || save.startingFactionCount > 100))
+                 (save.saveVersion >= 6 &&
+                  (save.startingFactionCount < 2 || save.startingFactionCount > 100))))
                 return false;
             if (!HasValidLegacyPrototypeRegionData(save)) return false;
             for (int i = 0; i < LegacyPrototypeRegionCount; i++)
