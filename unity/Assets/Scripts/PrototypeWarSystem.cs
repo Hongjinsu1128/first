@@ -466,12 +466,12 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile tile = territory.tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
-                if (tile.isCapital) value += 16f;
-                value += Math.Max(0, tile.settlementTier - 1) * 2.8f;
-                value += Clamp(tile.settlementPopulation / 1000f, 0f, 5f) * 0.8f;
-                value += Clamp(tile.settlementProsperity / 100f, 0f, 1f) * 1.2f;
-                value += Clamp(tile.settlementDevelopmentLevel, 0, 5) * 0.7f;
-                if (!string.IsNullOrEmpty(tile.settlementId)) value += 1.2f;
+                if (tile.isCapital) value += PrototypeCampaignBalanceSettings.Current.aiWarCapitalTargetValue;
+                value += Math.Max(0, tile.settlementTier - 1) * PrototypeCampaignBalanceSettings.Current.aiWarSettlementTierValue;
+                value += Clamp(tile.settlementPopulation / 1000f, 0f, 5f) * PrototypeCampaignBalanceSettings.Current.aiWarPopulationValuePerThousand;
+                value += Clamp(tile.settlementProsperity / 100f, 0f, 1f) * PrototypeCampaignBalanceSettings.Current.aiWarProsperityValue;
+                value += Clamp(tile.settlementDevelopmentLevel, 0, 5) * PrototypeCampaignBalanceSettings.Current.aiWarDevelopmentLevelValue;
+                if (!string.IsNullOrEmpty(tile.settlementId)) value += PrototypeCampaignBalanceSettings.Current.aiWarSettlementPresenceValue;
             }
             return value;
         }
