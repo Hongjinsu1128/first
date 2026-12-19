@@ -229,15 +229,15 @@ namespace Eldoria.Editor
                         "시간당 +" + (2 * System.Math.Max(0, productionBalance.facilityQuarryHourlyYield)) + " 석재" &&
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(3, 4) ==
                         "시간당 +" + (4 * System.Math.Max(0, productionBalance.facilityMineHourlyYield)) + " 철" &&
-                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(4, 2) ==
-                        "시간당 +" + (2 * System.Math.Max(0, productionBalance.facilityMarketHourlyYield)) + " 금화" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(4, 2) == "금화로 자원 교환 가능" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(4, 0) == "시장 건설 필요" &&
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(5, 3) ==
                         "시간당 +" + (3 * System.Math.Max(0, productionBalance.facilityPastureHourlyYield)) + " 식량" &&
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(5, 0) == "시간당 +0 식량" &&
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(6, 1) == "보병 모집 해금" &&
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(7, 1) == "기병 모집 해금" &&
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(8, 1) == "공성 병기 모집 해금",
-                    "Domestic facility cards report hourly output using the active per-level production balance");
+                    "Domestic facility cards show production for productive facilities and exchange access for markets");
                 Check(WorldPrototypeBootstrap.FormatSettlementEconomySummary(
                     28, 14, 6, 4, 3) ==
                     "정착지 시간당 생산  식량 +28 · 목재 +14 · 석재 +6 · 철 +4 · 금화 +3",
