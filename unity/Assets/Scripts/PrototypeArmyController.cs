@@ -1439,6 +1439,11 @@ namespace Eldoria.WorldPrototype
             CampaignLabel("지도에서 우리 정착지를 선택한 뒤 시설 개선을 예약하세요. 건설 비용과 작업 시간은 시설별 설정을 따릅니다. 작업 시간: " + PrototypeCampaignFacilityRules.ConstructionWorkHours + "시간.", campaignMutedStyle);
             CampaignLabel("SETTLEMENT WORKS", campaignSectionStyle);
             CampaignLabel("연결된 우리 영토의 미개발 타일에 정착지를 세웁니다. " + PrototypeSettlementHud.GetSettlementFoundationCostSummary(), campaignMutedStyle);
+            PrototypeTerritoryTile foundingSite;
+            string foundingSiteSummary;
+            bool hasFoundingSite = worldBootstrap.TryGetPlayerSettlementFoundingSite(
+                out foundingSite, out foundingSiteSummary);
+            CampaignLabel(foundingSiteSummary, hasFoundingSite ? campaignStatusStyle : campaignMutedStyle);
             var settlementCost = new Eldoria.PrototypeResourceBundle {
                 wood = Eldoria.PrototypeCampaignCommandExecutor.SettlementProjectWoodCost * 2,
                 stone = Eldoria.PrototypeCampaignCommandExecutor.SettlementProjectStoneCost * 2,
@@ -1447,7 +1452,8 @@ namespace Eldoria.WorldPrototype
             string settlementShortage;
             bool canFundSettlement = CanAffordPlayerCampaignCost(settlementCost, out settlementShortage);
             bool previousGuiEnabled = GUI.enabled;
-            GUI.enabled = previousGuiEnabled && canFundSettlement && worldBootstrap.IsCampaignRunning();
+            GUI.enabled = previousGuiEnabled && canFundSettlement && hasFoundingSite &&
+                worldBootstrap.IsCampaignRunning();
             if (CampaignButton("Found Settlement", campaignButtonStyle))
             {
                 string reason;
@@ -1457,6 +1463,8 @@ namespace Eldoria.WorldPrototype
             GUI.enabled = previousGuiEnabled;
             if (!canFundSettlement)
                 CampaignLabel("건설 불가 · " + settlementShortage, campaignStatusStyle);
+            else if (!hasFoundingSite)
+                CampaignLabel("건설 불가 · " + foundingSiteSummary, campaignMutedStyle);
             CampaignLabel("DEVELOPMENT", campaignSectionStyle);
             GUILayout.BeginHorizontal();
             if (CampaignButton("Farm", campaignButtonStyle)) BuildIndustry("farm");
