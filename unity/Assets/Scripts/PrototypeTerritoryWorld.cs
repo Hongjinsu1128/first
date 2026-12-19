@@ -24,6 +24,14 @@ namespace Eldoria
     }
 
     [Serializable]
+    public sealed class PrototypeMarketTransportOrder
+    {
+        public int destinationX, destinationZ;
+        public int remainingHours;
+        public int wood, stone, iron, food;
+    }
+
+    [Serializable]
     public sealed class PrototypeTerritoryTile
     {
         public int x, z;
@@ -49,6 +57,11 @@ namespace Eldoria
         public int farmLevel, lumberyardLevel, quarryLevel, mineLevel, marketLevel, pastureLevel;
         // Military and realm-development buildings are persistent settlement data.
         public int barracksLevel, cavalryStableLevel, workshopLevel, smithyLevel, lordCastleLevel;
+        // Independent village inventory. Gold remains in the realm treasury.
+        public int resourceWood, resourceStone, resourceIron, resourceFood;
+        public float fractionalWood, fractionalStone, fractionalIron, fractionalFood;
+        public List<PrototypeMarketTransportOrder> marketTransportOrders =
+            new List<PrototypeMarketTransportOrder>();
         // Null is treated as an empty queue for saves created before construction queues existed.
         public List<PrototypeSettlementConstructionOrder> constructionQueue =
             new List<PrototypeSettlementConstructionOrder>();
@@ -2014,6 +2027,193 @@ namespace Eldoria
             return GetHourlyProduction(factionId, regionIndex);
         }
 
+        public static int GetSettlementStorageCapacity(PrototypeTerritoryTile tile, bool granary)
+        {
+            if (tile == null) return 0;
+            int level = granary ? tile.farmLevel : tile.lumberyardLevel + tile.quarryLevel + tile.mineLevel;
+            long capacity = 800L + Math.Max(0, level) * 500L +
+                Math.Max(0, tile.settlementTier - 1) * 400L;
+            return capacity > int.MaxValue ? int.MaxValue : (int)capacity;
+        }
+
+        public PrototypeResourceBundle GetSettlementResourceStock(string factionId, int x, int z)
+        {
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (!IsValidOwnedSettlement(tile, factionId)) return new PrototypeResourceBundle();
+            return new PrototypeResourceBundle {
+                wood=tile.resourceWood, stone=tile.resourceStone, iron=tile.resourceIron,
+                food=tile.resourceFood
+            };
+        }
+
+        public bool TrySpendSettlementResources(string factionId, int x, int z,
+            PrototypeResourceBundle cost, out string reason)
+        {
+            reason = string.Empty;
+            PrototypeTerritoryTile tile = GetTile(x, z);
+            if (!IsValidOwnedSettlement(tile, factionId) || cost == null ||
+                cost.wood < 0 || cost.stone < 0 || cost.iron < 0 || cost.food < 0 ||
+                tile.resourceWood < cost.wood || tile.resourceStone < cost.stone ||
+                tile.resourceIron < cost.iron || tile.resourceFood < cost.food)
+            {
+                reason = "선택한 마을 창고에 자원이 부족합니다.";
+                return false;
+            }
+            tile.resourceWood -= cost.wood;
+            tile.resourceStone -= cost.stone;
+            tile.resourceIron -= cost.iron;
+            tile.resourceFood -= cost.food;
+            return true;
+        }
+
+        public void InitializeSettlementInventories(string factionId, PrototypeResourceBundle legacyTreasury)
+        {
+            if (string.IsNullOrEmpty(factionId) || legacyTreasury == null || tiles == null) return;
+            PrototypeTerritoryTile capital = null;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (!IsValidOwnedSettlement(tile, factionId)) continue;
+                if (capital == null || tile.isCapital) capital = tile;
+                tile.resourceWood = Math.Max(0, tile.resourceWood);
+                tile.resourceStone = Math.Max(0, tile.resourceStone);
+                tile.resourceIron = Math.Max(0, tile.resourceIron);
+                tile.resourceFood = Math.Max(0, tile.resourceFood);
+            }
+            if (capital == null) return;
+            bool hasAnyInventory = false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (!IsValidOwnedSettlement(tile, factionId)) continue;
+                if (tile.resourceWood + (long)tile.resourceStone + tile.resourceIron + tile.resourceFood > 0)
+                { hasAnyInventory = true; break; }
+            }
+            if (!hasAnyInventory)
+            {
+                capital.resourceWood = Math.Max(0, legacyTreasury.wood);
+                capital.resourceStone = Math.Max(0, legacyTreasury.stone);
+                capital.resourceIron = Math.Max(0, legacyTreasury.iron);
+                capital.resourceFood = Math.Max(0, legacyTreasury.food);
+            }
+        }
+
+        public PrototypeResourceBundle GetFactionLocalResourceTotal(string factionId)
+        {
+            var total = new PrototypeResourceBundle();
+            if (string.IsNullOrEmpty(factionId) || tiles == null) return total;
+            long wood=0, stone=0, iron=0, food=0;
+            for (int i=0;i<tiles.Count;i++)
+            {
+                PrototypeTerritoryTile tile=tiles[i];
+                if (!IsValidOwnedSettlement(tile,factionId)) continue;
+                wood += Math.Max(0,tile.resourceWood); stone += Math.Max(0,tile.resourceStone);
+                iron += Math.Max(0,tile.resourceIron); food += Math.Max(0,tile.resourceFood);
+            }
+            total.wood=wood>int.MaxValue?int.MaxValue:(int)wood;
+            total.stone=stone>int.MaxValue?int.MaxValue:(int)stone;
+            total.iron=iron>int.MaxValue?int.MaxValue:(int)iron;
+            total.food=food>int.MaxValue?int.MaxValue:(int)food;
+            return total;
+        }
+
+        // Called once per campaign hour for every faction, using the same production,
+        // storage and garrison-upkeep rules for player and AI settlements.
+        public void AdvanceSettlementEconomyHour()
+        {
+            if (tiles == null) return;
+            for (int i=0;i<tiles.Count;i++)
+            {
+                PrototypeTerritoryTile tile=tiles[i];
+                if (tile == null || !IsValidOwnedSettlement(tile,tile.ownerFactionId)) continue;
+                PrototypeResourceBundle production=GetSettlementFacilityHourlyProduction(
+                    tile.ownerFactionId,tile.x,tile.z);
+                int woodCap=GetSettlementStorageCapacity(tile,false);
+                int foodCap=GetSettlementStorageCapacity(tile,true);
+                tile.fractionalWood += production.wood;
+                tile.fractionalStone += production.stone;
+                tile.fractionalIron += production.iron;
+                tile.fractionalFood += production.food;
+                int woodGain=(int)Math.Min(int.MaxValue,Math.Floor(tile.fractionalWood));
+                int stoneGain=(int)Math.Min(int.MaxValue,Math.Floor(tile.fractionalStone));
+                int ironGain=(int)Math.Min(int.MaxValue,Math.Floor(tile.fractionalIron));
+                int foodGain=(int)Math.Min(int.MaxValue,Math.Floor(tile.fractionalFood));
+                tile.fractionalWood -= woodGain; tile.fractionalStone -= stoneGain;
+                tile.fractionalIron -= ironGain; tile.fractionalFood -= foodGain;
+                tile.resourceWood=(int)Math.Min(woodCap,(long)tile.resourceWood+woodGain);
+                tile.resourceStone=(int)Math.Min(woodCap,(long)tile.resourceStone+stoneGain);
+                tile.resourceIron=(int)Math.Min(woodCap,(long)tile.resourceIron+ironGain);
+                tile.resourceFood=(int)Math.Min(foodCap,(long)tile.resourceFood+foodGain);
+                long upkeep=(long)Math.Max(0,tile.garrisonSpearmen)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonSpearmenHourlyFoodUpkeep)+
+                    (long)Math.Max(0,tile.garrisonArchers)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonArchersHourlyFoodUpkeep)+
+                    (long)Math.Max(0,tile.garrisonCavalry)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonCavalryHourlyFoodUpkeep)+
+                    (long)Math.Max(0,tile.garrisonRams)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonRamsHourlyFoodUpkeep)+
+                    (long)Math.Max(0,tile.garrisonCatapults)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonCatapultsHourlyFoodUpkeep);
+                tile.resourceFood=(int)Math.Max(0L,(long)tile.resourceFood-upkeep);
+            }
+            AdvanceMarketTransportOrders();
+        }
+
+        public bool TryDispatchMarketTransport(string factionId, int originX, int originZ,
+            int destinationX, int destinationZ, PrototypeResourceBundle cargo, out string reason)
+        {
+            reason=string.Empty;
+            PrototypeTerritoryTile origin=GetTile(originX,originZ);
+            PrototypeTerritoryTile destination=GetTile(destinationX,destinationZ);
+            if (cargo==null || !IsValidOwnedSettlement(origin,factionId) ||
+                !IsValidOwnedSettlement(destination,factionId) || origin==destination)
+            { reason="같은 세력의 출발지와 도착 마을을 선택해야 합니다."; return false; }
+            if (origin.marketLevel<1) { reason="출발 마을에 완공된 시장이 필요합니다."; return false; }
+            if (cargo.wood<0 || cargo.stone<0 || cargo.iron<0 || cargo.food<0 ||
+                cargo.wood+cargo.stone+cargo.iron+cargo.food<=0)
+            { reason="수송할 자원을 입력하세요."; return false; }
+            long amount=(long)cargo.wood+cargo.stone+cargo.iron+cargo.food;
+            long capacity=(long)origin.marketLevel*1000L;
+            if (amount>capacity) { reason="시장 상인 수송량을 초과했습니다."; return false; }
+            if (origin.resourceWood<cargo.wood || origin.resourceStone<cargo.stone ||
+                origin.resourceIron<cargo.iron || origin.resourceFood<cargo.food)
+            { reason="출발 마을 창고에 자원이 부족합니다."; return false; }
+            origin.resourceWood-=cargo.wood; origin.resourceStone-=cargo.stone;
+            origin.resourceIron-=cargo.iron; origin.resourceFood-=cargo.food;
+            if (origin.marketTransportOrders==null) origin.marketTransportOrders=new List<PrototypeMarketTransportOrder>();
+            int distance=Math.Abs(destinationX-originX)+Math.Abs(destinationZ-originZ);
+            origin.marketTransportOrders.Add(new PrototypeMarketTransportOrder {
+                destinationX=destinationX,destinationZ=destinationZ,
+                remainingHours=Math.Max(1,(distance+1)/2),
+                wood=cargo.wood,stone=cargo.stone,iron=cargo.iron,food=cargo.food
+            });
+            return true;
+        }
+
+        private void AdvanceMarketTransportOrders()
+        {
+            if (tiles==null) return;
+            for(int i=0;i<tiles.Count;i++)
+            {
+                PrototypeTerritoryTile origin=tiles[i];
+                if(origin==null || origin.marketTransportOrders==null) continue;
+                for(int j=origin.marketTransportOrders.Count-1;j>=0;j--)
+                {
+                    PrototypeMarketTransportOrder order=origin.marketTransportOrders[j];
+                    if(order==null) { origin.marketTransportOrders.RemoveAt(j); continue; }
+                    order.remainingHours=Math.Max(0,order.remainingHours-1);
+                    if(order.remainingHours>0) continue;
+                    PrototypeTerritoryTile destination=GetTile(order.destinationX,order.destinationZ);
+                    if(destination==null || !destination.isLand || destination.ownerFactionId!=origin.ownerFactionId)
+                    { origin.marketTransportOrders.RemoveAt(j); continue; }
+                    int woodCap=GetSettlementStorageCapacity(destination,false);
+                    int foodCap=GetSettlementStorageCapacity(destination,true);
+                    if((long)destination.resourceWood+order.wood>woodCap ||
+                       (long)destination.resourceStone+order.stone>woodCap ||
+                       (long)destination.resourceIron+order.iron>woodCap ||
+                       (long)destination.resourceFood+order.food>foodCap) continue;
+                    destination.resourceWood+=order.wood; destination.resourceStone+=order.stone;
+                    destination.resourceIron+=order.iron; destination.resourceFood+=order.food;
+                    origin.marketTransportOrders.RemoveAt(j);
+                }
+            }
+        }
+
         public PrototypeResourceBundle GetSettlementHourlyProduction(string factionId, int x, int z)
         {
             var production = new PrototypeResourceBundle();
@@ -3161,6 +3361,37 @@ namespace Eldoria
             return count;
         }
 
+        private static List<PrototypeMarketTransportOrder> CopyMarketTransportOrders(List<PrototypeMarketTransportOrder> source)
+        {
+            var copy=new List<PrototypeMarketTransportOrder>();
+            if(source==null) return copy;
+            for(int i=0;i<source.Count;i++)
+            {
+                PrototypeMarketTransportOrder order=source[i];
+                copy.Add(order==null?null:new PrototypeMarketTransportOrder {
+                    destinationX=order.destinationX,destinationZ=order.destinationZ,
+                    remainingHours=order.remainingHours,wood=order.wood,stone=order.stone,
+                    iron=order.iron,food=order.food
+                });
+            }
+            return copy;
+        }
+
+        private static bool IsValidMarketTransportOrders(List<PrototypeMarketTransportOrder> orders)
+        {
+            if(orders==null) return true;
+            if(orders.Count>128) return false;
+            for(int i=0;i<orders.Count;i++)
+            {
+                PrototypeMarketTransportOrder order=orders[i];
+                if(order==null || order.destinationX<0 || order.destinationZ<0 ||
+                    order.remainingHours<0 || order.wood<0 || order.stone<0 ||
+                    order.iron<0 || order.food<0 ||
+                    (long)order.wood+order.stone+order.iron+order.food<=0) return false;
+            }
+            return true;
+        }
+
         private static List<PrototypeSettlementConstructionOrder> CopyConstructionQueue(
             List<PrototypeSettlementConstructionOrder> source)
         {
@@ -3229,6 +3460,9 @@ namespace Eldoria
                     workshopLevel=t.workshopLevel, smithyLevel=t.smithyLevel, lordCastleLevel=t.lordCastleLevel,
                     mineLevel=t.mineLevel, marketLevel=t.marketLevel, pastureLevel=t.pastureLevel,
                     constructionQueue=CopyConstructionQueue(t.constructionQueue),
+                    resourceWood=t.resourceWood, resourceStone=t.resourceStone, resourceIron=t.resourceIron, resourceFood=t.resourceFood,
+                    fractionalWood=t.fractionalWood, fractionalStone=t.fractionalStone, fractionalIron=t.fractionalIron, fractionalFood=t.fractionalFood,
+                    marketTransportOrders=CopyMarketTransportOrders(t.marketTransportOrders),
                     familyHeirloomId=t.familyHeirloomId,
                     heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
@@ -3290,6 +3524,10 @@ namespace Eldoria
                     t.workshopLevel < 0 || t.workshopLevel > 5 || t.smithyLevel < 0 || t.smithyLevel > 5 ||
                     t.lordCastleLevel < 0 || t.lordCastleLevel > 5 ||
                     !IsValidConstructionQueue(t) ||
+                    t.resourceWood < 0 || t.resourceStone < 0 || t.resourceIron < 0 || t.resourceFood < 0 ||
+                    t.fractionalWood < 0f || t.fractionalStone < 0f || t.fractionalIron < 0f || t.fractionalFood < 0f ||
+                    t.fractionalWood >= 1f || t.fractionalStone >= 1f || t.fractionalIron >= 1f || t.fractionalFood >= 1f ||
+                    !IsValidMarketTransportOrders(t.marketTransportOrders) ||
                     (!string.IsNullOrEmpty(t.ownerFactionId) && !ids.Contains(t.ownerFactionId)) ||
                     (t.isCapital && (!t.isLand || string.IsNullOrEmpty(t.ownerFactionId) ||
                      !capitals.Add(t.ownerFactionId))) || (!t.isLand && !string.IsNullOrEmpty(t.ownerFactionId)) ||
