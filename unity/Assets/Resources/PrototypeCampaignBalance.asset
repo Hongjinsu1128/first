@@ -381,6 +381,62 @@ MonoBehaviour:
   aiCaptureWarScoreTierWeight: 2
   aiCaptureWarScoreCapitalBonus: 10
   aiCaptureWarScoreSettlementBonus: 2
+  aiCaptureWarScoreCapitalBonus: 10
+  aiCaptureWarScoreSettlementBonus: 2
+  garrisonCapacityTier1Base: 12
+  garrisonCapacityTier2Base: 30
+  garrisonCapacityTier3Base: 60
+  garrisonCapacityTier4Base: 100
+  garrisonCapacityPopulationDivisor: 1500
+  garrisonCapacityPopulationBonusCap: 12
+  garrisonCapacityCapitalPopulationBonusCap: 20
+  garrisonCapacityProsperityDivisor: 25
+  garrisonCapacityProsperityBonusCap: 4
+  garrisonCapacityDevelopmentBonusPerLevel: 2
+  garrisonCapacityMilitaryWorksBonusCap: 10
+  garrisonCapacityTier1HardCap: 24
+  garrisonCapacityTier2HardCap: 48
+  garrisonCapacityTier3HardCap: 90
+  garrisonCapacityTier4HardCap: 140
+  garrisonArcherMilitaryStrengthWeight: 1.2
+  fortificationWallRatingPerLevel: 3
+  fortificationBuildingRatingPerLevel: 4
+  aiFrontierFoodLowOutputThreshold: 8
+  aiFrontierFoodHighOutputThreshold: 16
+  aiFrontierWoodLowOutputThreshold: 6
+  aiFrontierWoodHighOutputThreshold: 12
+  aiFrontierStoneLowOutputThreshold: 4
+  aiFrontierStoneHighOutputThreshold: 8
+  aiFrontierIronLowOutputThreshold: 4
+  aiFrontierIronHighOutputThreshold: 8
+  aiFrontierGoldLowOutputThreshold: 4
+  aiFrontierGoldHighOutputThreshold: 8
+  aiFrontierLowOutputWeight: 4
+  aiFrontierMediumOutputWeight: 2
+  aiFrontierNormalOutputWeight: 1
+  aiFrontierFoodYieldLowland: 1
+  aiFrontierWoodYieldForest: 2
+  aiFrontierStoneYieldHighland: 2
+  aiFrontierStoneYieldSnow: 1
+  aiFrontierIronYieldHighland: 1
+  aiFrontierIronYieldSnow: 2
+  aiFrontierNeighborBonus: 10
+  aiFrontierSettlementBonus: 300
+  aiFrontierSettlementGoldWeight: 2
+  aiFrontierHeirloomBonus: 150
+  aiFoodProductionTarget: 12
+  aiWoodProductionTarget: 8
+  aiStoneProductionTarget: 5
+  aiIronProductionTarget: 5
+  aiGoldProductionTarget: 8
+  aiEconomicNeedProductionWeight: 4
+  aiEconomicNeedReserveDivisor: 10
+  aiFacilityFoodPriorityWeight: 2
+  aiFacilityWoodPriorityWeight: 2
+  aiFacilityStonePriorityWeight: 1
+  aiFacilityIronPriorityWeight: 1
+  aiFacilityGoldPriorityWeight: 2
+  aiFacilityPasturePriorityWeight: 1
   aiVassalDispatchMinimumMilitaryStrength: 18
   aiVassalDispatchMaximumPolicyShare: 0.32
   aiVassalDispatchDisloyalThreshold: 70
