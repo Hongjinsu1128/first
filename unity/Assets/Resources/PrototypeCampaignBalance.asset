@@ -149,6 +149,9 @@ MonoBehaviour:
   aiWarPlayerTargetPenalty: 2.5
   settlementGrowthTierMultiplier: 2
   settlementGrowthNeighborSupportMultiplier: 3
+  settlementGrowthPlainsBonus: 3
+  settlementGrowthForestBonus: 2
+  settlementGrowthHighlandBonus: 1
   settlementGrowthMinimum: 1
   settlementLowProsperityThreshold: 25
   settlementLowProsperityGrowthDivisor: 2
@@ -163,6 +166,19 @@ MonoBehaviour:
   capitalMinimumPopulation: 15000
   capitalMinimumProsperity: 60
   capitalMinimumDevelopment: 3
+  tierTwoStartingPopulation: 2800
+  hamletStartingPopulation: 420
+  capitalStartingSpearmen: 12
+  capitalStartingArchers: 6
+  ordinaryTileStartingSpearmen: 1
+  capitalMinimumWallLevel: 2
+  capitalMinimumBuildingLevel: 2
+  startingSettlementPopulation: 420
+  startingSettlementProsperity: 50
+  startingSettlementTier: 1
+  startingSettlementDevelopment: 1
+  settlementStartingSpearmen: 6
+  settlementStartingArchers: 3
   successorCapitalMinimumProsperity: 72
   successorCapitalMinimumDevelopment: 4
   successorCapitalMinimumSpearmen: 12
