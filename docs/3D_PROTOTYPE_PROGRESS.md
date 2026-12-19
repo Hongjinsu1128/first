@@ -2834,3 +2834,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Disabled controls display exact Korean shortages by resource and missing amount. Recruitment uses `PrototypeRecruitmentRules.TryGetTerms`; settlement founding uses the two canonical project stages; frontier expansion uses the shared command executor's named cost constants.
 - The availability check reads the session-owned treasury and is presentation-only: successful commands still pass through the existing shared player/AI command executor, which remains authoritative. No costs, prerequisites, AI behavior, or save fields changed.
 - Added Screen Router validation for exact shortage arithmetic and the fully-funded case. Unity compilation and Screen Router Checks remain pending in Unity 6000.6.12f1.
+
+ 
+## 2026-12-19 — Context-sensitive player onboarding and next-action shortcuts
+
+- Replaced the static first-start paragraph in the Overview panel with a live next-action recommendation based on campaign state: terminal campaign, defeated field army, active war, diplomatic contact, or domestic development.
+- Added direct shortcuts from Overview to the relevant Military, Diplomacy, or Economy panel. A defeated field army now receives an explicit recovery instruction that points the player to recruitment rather than leaving the defeat state unexplained.
+- Added Screen Router validation for the recommendation priority across terminal, defeat, war, and diplomacy states.
+- Presentation and navigation only: no combat balance, recruitment cost, war rules, campaign state, or save schema changed. Unity compilation and Screen Router Checks remain pending in Unity 6000.6.12f1.
