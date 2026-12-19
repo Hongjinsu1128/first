@@ -13,7 +13,7 @@ namespace Eldoria.WorldPrototype
     public sealed partial class WorldPrototypeBootstrap : MonoBehaviour
     {
         [Header("Prototype fixture only")]
-        [Min(45)] public int mapSize = 60; // Configurable contiguous campaign continent and visual fixture.
+        [Range(32, 128)] public int mapSize = 60; // Scenario-configurable continent size.
         [Min(0.2f)] public float cellSize = 2f;
         [Min(0f)] public float heightScale = 5.5f;
         [Min(0.001f)] public float noiseScale = 0.075f;
@@ -24,7 +24,10 @@ namespace Eldoria.WorldPrototype
         [SerializeField] private PrototypeCampaignBalanceSettings campaignBalanceSettings;
 
         [Header("Campaign faction setup")]
-        [Range(45, 54)] public int startingFactionCount = 50;
+        [Range(2, 100)] public int startingFactionCount = 30;
+        [Range(0, 2)] public int scenarioDifficulty = 1;
+        private bool scenarioSetupVisible;
+        private string scenarioSetupError = string.Empty;
         private PrototypeFactionHierarchy factionHierarchy = new PrototypeFactionHierarchy();
         private PrototypeAiNationSimulation aiNationSimulation = new PrototypeAiNationSimulation();
         private PrototypeTerritoryWorld territoryWorld = new PrototypeTerritoryWorld();
@@ -150,16 +153,23 @@ namespace Eldoria.WorldPrototype
         {
             EnsureGameSession();
             ApplyCampaignBalanceSettings();
-            Generate();
-            bool restoredCampaign = LoadPrototypeWorld();
-            SetFirstFiveMinutesGuideVisible(!restoredCampaign);
-            // A first launch should already have a recoverable checkpoint. If a
-            // save candidate exists but is invalid, preserve it for diagnosis rather
-            // than silently replacing it with a fresh world.
-            if (!restoredCampaign && !HasPrototypeSaveCandidate() && !SavePrototypeWorld())
-                Debug.LogWarning("ELDORIA: the new campaign is running, but its first automatic save failed.");
+            bool hasSaveCandidate = HasPrototypeSaveCandidate();
             if (GetComponent<PrototypeSettlementHud>() == null)
                 gameObject.AddComponent<PrototypeSettlementHud>();
+
+            if (hasSaveCandidate)
+            {
+                Generate();
+                bool restoredCampaign = LoadPrototypeWorld();
+                SetFirstFiveMinutesGuideVisible(!restoredCampaign);
+                if (!restoredCampaign)
+                    Debug.LogError("ELDORIA: a save candidate exists but could not be restored. It was preserved.");
+            }
+            else
+            {
+                scenarioSetupVisible = true;
+                SetFirstFiveMinutesGuideVisible(false);
+            }
         }
 
         private void ApplyCampaignBalanceSettings()
@@ -191,13 +201,16 @@ namespace Eldoria.WorldPrototype
         {
             EnsureGameSession();
             ApplyCampaignBalanceSettings();
-            mapSize = Mathf.Max(45, mapSize);
+            mapSize = Mathf.Clamp(mapSize, 32, 128);
+            startingFactionCount = Mathf.Clamp(startingFactionCount, 2, 100);
+            scenarioDifficulty = Mathf.Clamp(scenarioDifficulty, 0, 2);
             ClearGenerated();
             ApplyCanonicalStartingResources();
             if (factionHierarchy == null) factionHierarchy = new PrototypeFactionHierarchy();
             factionHierarchy.CreateStartingFactions(startingFactionCount);
             if (aiNationSimulation == null) aiNationSimulation = new PrototypeAiNationSimulation();
             aiNationSimulation.Initialize(factionHierarchy);
+            aiNationSimulation.SetDifficultyLevel(scenarioDifficulty);
             warSystem = new PrototypeWarSystem();
             diplomacySystem = new PrototypeDiplomacySystem();
             campaignArmySystem = new PrototypeCampaignArmySystem();
@@ -380,6 +393,7 @@ namespace Eldoria.WorldPrototype
 
         private void Update()
         {
+            if (scenarioSetupVisible) return;
             HandleWorldMapSettlementSelection();
             settlementDetailRefreshTimer -= Time.deltaTime;
             if (settlementDetailRefreshTimer <= 0f)
@@ -2154,7 +2168,7 @@ namespace Eldoria.WorldPrototype
             }
             var save = new PrototypeWorldSaveData
             {
-                saveVersion = 5,
+                saveVersion = 6,
                 fractionalProduction = (float[])fractionalProduction.Clone(),
                 fractionalFoodUpkeep = fractionalFoodUpkeep,
                 campaignChronicle = campaignChronicle.ToArray(),
@@ -2174,6 +2188,7 @@ namespace Eldoria.WorldPrototype
                 worldMapSize = mapSize, worldCellSize = cellSize, worldHeightScale = heightScale,
                 worldNoiseScale = noiseScale, worldSeed = seed, worldTreeCount = treeCount,
                 startingFactionCount = startingFactionCount,
+                scenarioDifficulty = scenarioDifficulty,
                 territoryWidth = territoryWorld == null ? 0 : territoryWorld.width,
                 territoryHeight = territoryWorld == null ? 0 : territoryWorld.height,
                 territorySeed = territoryWorld == null ? seed : territoryWorld.seed,
@@ -2254,7 +2269,7 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
 
-            if (save == null || save.saveVersion > 5 ||
+            if (save == null || save.saveVersion > 6 ||
                 !HasValidLegacyPrototypeRegionData(save) ||
                 !ValidatePrototypeSaveBeforeRestore(save))
             {
@@ -2397,13 +2412,15 @@ namespace Eldoria.WorldPrototype
                     !Mathf.Approximately(heightScale, save.worldHeightScale) ||
                     !Mathf.Approximately(noiseScale, save.worldNoiseScale) ||
                     seed != save.worldSeed || treeCount != save.worldTreeCount;
-                mapSize = Mathf.Max(45, save.worldMapSize);
+                mapSize = Mathf.Clamp(save.worldMapSize, 32, 128);
                 cellSize = Mathf.Max(0.2f, save.worldCellSize);
                 heightScale = Mathf.Max(0f, save.worldHeightScale);
                 noiseScale = Mathf.Max(0.001f, save.worldNoiseScale);
                 seed = Mathf.Clamp(save.worldSeed, 0, 99999);
                 treeCount = Mathf.Max(0, save.worldTreeCount);
-                startingFactionCount = Mathf.Clamp(save.startingFactionCount, 45, 54);
+                startingFactionCount = Mathf.Clamp(save.startingFactionCount, 2, 100);
+                scenarioDifficulty = save.saveVersion >= 6
+                    ? Mathf.Clamp(save.scenarioDifficulty, 0, 2) : 1;
                 if (regenerate) Generate();
             }
 
@@ -2437,6 +2454,7 @@ namespace Eldoria.WorldPrototype
                 aiNationSimulation.Initialize(factionHierarchy);
             else if (!aiNationSimulation.Restore(save.aiNations, factionHierarchy))
                 return false;
+            aiNationSimulation.SetDifficultyLevel(scenarioDifficulty);
             SyncAiFactionProgress();
             SyncPlayerFactionProgress();
 
@@ -3224,7 +3242,7 @@ namespace Eldoria.WorldPrototype
         public string[] battleLog;
         public List<PrototypeFaction> factions;
         public List<PrototypeAiNationState> aiNations;
-        public int worldMapSize, worldSeed, worldTreeCount, startingFactionCount;
+        public int worldMapSize, worldSeed, worldTreeCount, startingFactionCount, scenarioDifficulty;
         public float worldCellSize, worldHeightScale, worldNoiseScale;
         public int territoryWidth, territoryHeight, territorySeed, territoryTurn;
         public List<string> territoryFactionIds;
