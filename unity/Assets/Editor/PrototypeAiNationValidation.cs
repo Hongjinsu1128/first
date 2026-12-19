@@ -1028,12 +1028,13 @@ namespace Eldoria.Editor
             });
             var postWarRecoveryDiplomacy = new PrototypeDiplomacySystem();
             postWarRecoveryDiplomacy.RecordWarConclusion("AI_001", "AI_002", 0, true, 10);
-            postWarRecoveryAi.AdvanceHour(null, hierarchy, 20, 314159,
+            int postWarRecoveryProbeTurn = 10 + PrototypeMathf.Max(1, balance.postWarRecoveryWindow - 4);
+            postWarRecoveryAi.AdvanceHour(null, hierarchy, postWarRecoveryProbeTurn, 314159,
                 postWarRecoveryWars, 0, postWarRecoveryDiplomacy);
             Check(postWarRecoveryNation.MilitaryStrength > 0 &&
                 postWarRecoveryNation.currentGoal == PrototypeAiStrategicGoal.StrengthenArmy &&
                 postWarRecoveryNation.lastDecision.Contains("Recruited a spear company"),
-                "An AI sovereign with a defeated army prioritizes field-force recovery for 24 campaign hours after peace");
+                "An AI sovereign with a defeated army prioritizes field-force recovery within the configured post-war recovery window");
             var postWarFoodAi = new PrototypeAiNationSimulation();
             postWarFoodAi.Initialize(hierarchy);
             PrototypeAiNationState postWarFoodNation = postWarFoodAi.Nations[0];
@@ -1046,9 +1047,9 @@ namespace Eldoria.Editor
             postWarFoodNation.wood = 100;
             postWarFoodNation.iron = 50;
             postWarFoodNation.gold = 100;
-            postWarFoodAi.AdvanceHour(null, hierarchy, 20, 141421,
+            postWarFoodAi.AdvanceHour(null, hierarchy, postWarRecoveryProbeTurn, 141421,
                 postWarRecoveryWars, 0, postWarRecoveryDiplomacy);
-            Check(postWarFoodNation.food < 100 &&
+            Check(postWarFoodNation.food < balance.aiFoodEmergencyThreshold &&
                 postWarFoodNation.currentGoal == PrototypeAiStrategicGoal.SecureFood,
                 "A post-war AI with food below the sustainable reserve prioritizes food security before rebuilding its field army");
 
@@ -1066,7 +1067,7 @@ namespace Eldoria.Editor
             postWarEconomyNation.stone = 0;
             postWarEconomyNation.iron = 0;
             postWarEconomyNation.gold = 0;
-            postWarEconomyAi.AdvanceHour(null, hierarchy, 20, 161803,
+            postWarEconomyAi.AdvanceHour(null, hierarchy, postWarRecoveryProbeTurn, 161803,
                 postWarRecoveryWars, 0, postWarRecoveryDiplomacy);
             Check(postWarEconomyNation.currentGoal == PrototypeAiStrategicGoal.EstablishEconomy,
                 "A post-war AI with a sustainable field army prioritizes rebuilding depleted economic reserves before ordinary expansion");
@@ -1083,7 +1084,8 @@ namespace Eldoria.Editor
             expiredPostWarNation.wood = 100;
             expiredPostWarNation.iron = 50;
             expiredPostWarNation.gold = 100;
-            expiredPostWarAi.AdvanceHour(null, hierarchy, 35, 314159,
+            int expiredPostWarProbeTurn = 10 + balance.postWarRecoveryWindow + 1;
+            expiredPostWarAi.AdvanceHour(null, hierarchy, expiredPostWarProbeTurn, 314159,
                 postWarRecoveryWars, 0, postWarRecoveryDiplomacy);
             Check(expiredPostWarNation.currentGoal != PrototypeAiStrategicGoal.StrengthenArmy ||
                 expiredPostWarNation.MilitaryStrength >= 36,
@@ -1130,26 +1132,32 @@ namespace Eldoria.Editor
             bool postwarVassalTickPresent = postwarVassalTurns.Count == 1;
             PrototypeAiTurnResult postwarVassalTick = postwarVassalTickPresent
                 ? postwarVassalTurns[0] : default(PrototypeAiTurnResult);
+            PrototypeCampaignBalanceSettings vassalBalance = PrototypeCampaignBalanceSettings.Current;
+            PrototypeFaction postwarVassalFaction = postwarVassalHierarchy.Find("AI_001");
+            int discontentBeforeGenerousTribute = postwarVassalFaction != null &&
+                postwarVassalFaction.vassalTerms != null ? postwarVassalFaction.vassalTerms.discontent : 0;
+            int loyaltyBeforeGenerousTribute = postwarVassalHierarchy.GetVassalLoyalty("AI_001");
             bool postwarTributeMatchesProduction = postwarVassalTickPresent &&
                 postwarVassalTick.hourlyProduction != null && postwarVassalTick.tribute != null &&
-                postwarVassalTick.tribute.wood == postwarVassalTick.hourlyProduction.wood / 10 &&
-                postwarVassalTick.tribute.stone == postwarVassalTick.hourlyProduction.stone / 10 &&
-                postwarVassalTick.tribute.iron == postwarVassalTick.hourlyProduction.iron / 10 &&
-                postwarVassalTick.tribute.food == postwarVassalTick.hourlyProduction.food / 10 &&
-                postwarVassalTick.tribute.gold == postwarVassalTick.hourlyProduction.gold / 10;
+                postwarVassalTick.tribute.wood == postwarVassalTick.hourlyProduction.wood * vassalBalance.generousTributePercent / 100 &&
+                postwarVassalTick.tribute.stone == postwarVassalTick.hourlyProduction.stone * vassalBalance.generousTributePercent / 100 &&
+                postwarVassalTick.tribute.iron == postwarVassalTick.hourlyProduction.iron * vassalBalance.generousTributePercent / 100 &&
+                postwarVassalTick.tribute.food == postwarVassalTick.hourlyProduction.food * vassalBalance.generousTributePercent / 100 &&
+                postwarVassalTick.tribute.gold == postwarVassalTick.hourlyProduction.gold * vassalBalance.generousTributePercent / 100;
             Check(postwarSubmissionAccepted && postwarSubmissionScore >= 100 &&
                 postwarVassalMapReady && postwarVassalNation != null &&
                 postwarVassalTickPresent && postwarVassalTick.overlordId == "PLAYER" &&
                 postwarVassalTick.tributePaid && postwarTributeMatchesProduction &&
-                postwarVassalTick.vassalDiscontent == 16 &&
-                postwarVassalHierarchy.GetVassalLoyalty("AI_001") == 84,
-                "A defeated AI vassal pays the exact 10% generous tribute from hourly production and gains loyalty on the live campaign tick");
+                postwarVassalTick.vassalDiscontent == PrototypeMathf.Clamp(
+                    discontentBeforeGenerousTribute + vassalBalance.generousDiscontentDelta, 0, 100) &&
+                postwarVassalHierarchy.GetVassalLoyalty("AI_001") > loyaltyBeforeGenerousTribute,
+                "A defeated AI vassal pays the configured generous tribute from hourly production and gains loyalty on the live campaign tick");
 
-            PrototypeFaction postwarVassalFaction = postwarVassalHierarchy.Find("AI_001");
             if (postwarVassalFaction != null && postwarVassalFaction.vassalTerms != null)
             {
                 postwarVassalFaction.vassalTerms.policy = PrototypeTributePolicy.Harsh;
-                postwarVassalFaction.vassalTerms.discontent = 87;
+                postwarVassalFaction.vassalTerms.discontent = PrototypeMathf.Max(0,
+                    vassalBalance.vassalRebellionDiscontent - vassalBalance.harshDiscontentDelta);
             }
             postwarVassalTerritory.turn = 2;
             List<PrototypeAiTurnResult> postwarRebellionTurns =
@@ -1161,7 +1169,7 @@ namespace Eldoria.Editor
             Check(postwarRebellionPresent && postwarRebellion.rebelled &&
                 !postwarRebellion.tributePaid && postwarVassalHierarchy.IsSovereign("AI_001") &&
                 postwarVassalHierarchy.Find("AI_001").vassalTerms == null,
-                "A vassal reaching 90 discontent rebels on the live hourly path and immediately regains sovereignty without paying tribute");
+                "A vassal reaching the configured rebellion discontent threshold rebels on the live hourly path and immediately regains sovereignty without paying tribute");
 
             ai.Nations[0].rams = 2;
             ai.Nations[0].catapults = 1;
