@@ -140,9 +140,15 @@ namespace Eldoria.WorldPrototype
             }
 
             bool villageCost = command.type == PrototypeCampaignCommandType.EnqueueFacilityConstruction ||
-                command.type == PrototypeCampaignCommandType.Recruit;
-            PrototypeTerritoryTile localSettlement = villageCost && territoryWorld != null
-                ? territoryWorld.GetTile(command.settlementX, command.settlementZ) : null;
+                command.type == PrototypeCampaignCommandType.Recruit ||
+                command.type == PrototypeCampaignCommandType.ClaimAdjacent ||
+                command.type == PrototypeCampaignCommandType.FundSettlementProject;
+            PrototypeTerritoryTile localSettlement = null;
+            if (villageCost && territoryWorld != null)
+                localSettlement = command.type == PrototypeCampaignCommandType.EnqueueFacilityConstruction ||
+                    command.type == PrototypeCampaignCommandType.Recruit
+                    ? territoryWorld.GetTile(command.settlementX, command.settlementZ)
+                    : territoryWorld.GetFactionCapitalSettlement(command.actorFactionId);
             if (villageCost && (localSettlement == null || localSettlement.ownerFactionId != command.actorFactionId ||
                 string.IsNullOrEmpty(localSettlement.settlementId)))
             {
