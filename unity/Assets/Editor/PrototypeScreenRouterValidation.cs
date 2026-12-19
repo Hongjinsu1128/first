@@ -94,7 +94,7 @@ namespace Eldoria.Editor
                     PrototypeSettlementHud.LocalizeUiText("Spearmen 12   Archers 8") == "창병 12   궁병 8",
                     "Dynamic faction identities and field-army counts retain Korean labels");
                 Check(PrototypeArmyController.GetBattlePlanForceCountSummary(43, 18) ==
-                        "우리 야전군 병력 43 vs 적 주둔군 18" &&
+                        "우리 야전군 병력 43명 / 적 주둔군 18명" &&
                     PrototypeSettlementHud.LocalizeUiText(
                         "Your field army has been defeated. Select a friendly settlement and recruit troops to reconstitute it.")
                         .Contains("아군 정착지에서 병사를 모집하면 야전군이 재편성됩니다"),
