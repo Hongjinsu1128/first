@@ -233,7 +233,9 @@ namespace Eldoria
             KeepLargestLandComponent(mapWidth, mapHeight, connectedLand);
             int landCount = 0;
             for (int i = 0; i < connectedLand.Length; i++) if (connectedLand[i]) landCount++;
-            int requiredLandCount = ids.Count * 4 + 26;
+            // One capital and one neutral village per faction, plus the fixed relic sites.
+            // Starting territory is no longer pre-expanded to four tiles.
+            int requiredLandCount = ids.Count * 2 + 26;
             if (landCount < requiredLandCount)
             {
                 generationFailureReason = "Largest connected land component has " + landCount +
