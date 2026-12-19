@@ -184,7 +184,9 @@ namespace Eldoria.Editor
                     PrototypeTerritoryTile site = adjacentSites[i];
                     if (site == null || !site.isLand ||
                         !string.IsNullOrEmpty(site.ownerFactionId) ||
-                        !string.IsNullOrEmpty(site.settlementId)) continue;
+                        !string.IsNullOrEmpty(site.settlementId) ||
+                        !string.IsNullOrEmpty(site.familyHeirloomId) ||
+                        !string.IsNullOrEmpty(site.imperialHeirloomId)) continue;
                     site.ownerFactionId = "PLAYER";
                     site.claimedTurn = foundingPreviewWorld.turn;
                     break;
