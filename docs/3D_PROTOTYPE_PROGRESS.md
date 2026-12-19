@@ -2818,3 +2818,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Restore now recognizes only the exact empty/default placeholder shape for factions without an overlord, rejects meaningful orphaned vassal terms, and normalizes independent factions back to `vassalTerms = null` in the restored hierarchy. Eliminated-faction validation applies the same narrow placeholder rule.
 - Corrected the player-count diagnostic so it is emitted only when the saved roster truly does not contain exactly one player faction. Added a Campaign Flow regression assertion that every restored independent faction has no vassal terms.
 - No vassalage rules, political transitions, campaign roster, or save DTO fields changed. Static source review only; Unity compilation and Campaign Flow Checks remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-19 — Korean player cost guidance uses canonical campaign rules
+
+- Added a shared Korean cost formatter to the player HUD for recruitment, settlement founding, frontier claims, and facility construction. The military and economy panels now show resource names and exact quantities instead of English abbreviations or duplicated static cost prose.
+- Facility construction help reads the live `PrototypeCampaignFacilityRules.ConstructionWorkHours` value. Recruitment cost lines use `PrototypeRecruitmentRules.TryGetTerms`; settlement founding displays both canonical settlement-project stages; frontier claim display reads the command executor's canonical claim costs.
+- Promoted frontier claim resource quantities to named constants in `PrototypeCampaignCommandExecutor` and reused them for both affordability checks and treasury deductions, preventing UI/rule drift.
+- Added Screen Router validation for default costs and a changed balance-settings fixture to confirm displayed facility cost/work time follows live settings. Unity compilation and validation are pending; static source checks only.
