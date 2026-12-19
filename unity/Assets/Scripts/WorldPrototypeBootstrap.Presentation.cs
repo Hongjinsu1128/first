@@ -1431,7 +1431,8 @@ namespace Eldoria.WorldPrototype
             // make the banner read as fabric rather than a flat colored board.
             const int clothColumns = 12;
             const int clothRows = 18;
-            var clothVertices = new Vector3[(clothColumns + 1) * (clothRows + 1)];
+            int clothVertexCount = (clothColumns + 1) * (clothRows + 1);
+            var clothVertices = new Vector3[clothVertexCount * 2];
             var clothTriangles = new List<int>(clothColumns * clothRows * 12);
             for (int row = 0; row <= clothRows; row++)
             {
@@ -1449,7 +1450,9 @@ namespace Eldoria.WorldPrototype
                         Mathf.Sin(u * Mathf.PI * 17f) * 0.006f;
                     float depth = frontZ - fold * Mathf.Sin(v * Mathf.PI * 0.92f) -
                         0.012f * Mathf.Sin(v * Mathf.PI * 2f + u * 3f);
-                    clothVertices[row * (clothColumns + 1) + column] = new Vector3(x, y, depth);
+                    int vertexIndex = row * (clothColumns + 1) + column;
+                    clothVertices[vertexIndex] = new Vector3(x, y, depth);
+                    clothVertices[vertexIndex + clothVertexCount] = clothVertices[vertexIndex];
                 }
             }
             for (int row = 0; row < clothRows; row++)
@@ -1460,9 +1463,13 @@ namespace Eldoria.WorldPrototype
                     int b = a + 1;
                     int d = (row + 1) * (clothColumns + 1) + column;
                     int e = d + 1;
-                    // Both sides are rendered so the banner remains readable from
-                    // either approach direction on the strategic map.
-                    clothTriangles.AddRange(new[] { a, d, b, b, d, e, b, d, a, e, d, b });
+                    // Duplicate vertices keep front/back normals independent.
+                    // Reverse winding on the rear surface prevents normal cancellation.
+                    clothTriangles.AddRange(new[] {
+                        a, d, b, b, d, e,
+                        b + clothVertexCount, d + clothVertexCount, a + clothVertexCount,
+                        e + clothVertexCount, d + clothVertexCount, b + clothVertexCount
+                    });
                 }
             }
             CreateBannerMesh(parent, "Single Long Faction Cloth Banner", clothVertices,
