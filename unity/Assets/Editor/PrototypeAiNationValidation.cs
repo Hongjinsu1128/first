@@ -157,9 +157,9 @@ namespace Eldoria.Editor
             bool aiMarketReward = PrototypeCampaignConstructionRewards.ApplyCompletedFacility(
                 constructionRewardNation.factionId, 4, constructionRewardHierarchy, constructionRewardAi);
             Check(!nonMarketReward && playerMarketReward && aiMarketReward &&
-                constructionRewardPlayer.prestige == playerPrestigeBeforeMarket + balance.aiMarketCompletionPrestigeReward &&
+                constructionRewardPlayer.prestige == playerPrestigeBeforeMarket + balance.campaignMarketCompletionPrestigeReward &&
                 constructionRewardPlayer.profile.prestige == constructionRewardPlayer.prestige &&
-                constructionRewardNation.prestige == aiPrestigeBeforeMarket + balance.aiMarketCompletionPrestigeReward &&
+                constructionRewardNation.prestige == aiPrestigeBeforeMarket + balance.campaignMarketCompletionPrestigeReward &&
                 constructionRewardNation.markets == 1,
                 "Player and AI receive the configured prestige market reward only on construction completion");
             bool eliminatedPlayerReward = false;
