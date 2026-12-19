@@ -84,17 +84,38 @@ namespace Eldoria.WorldPrototype
                     if (!IsCampaignRunning() || territoryWorld == null ||
                         factionHierarchy == null || factionHierarchy.Find("PLAYER") == null ||
                         factionHierarchy.Find("PLAYER").isEliminated) return false;
+                    PrototypeArmyController army = FindFirstObjectByType<PrototypeArmyController>();
+                    if (army == null) return false;
+                    int currentX = Mathf.Clamp(Mathf.FloorToInt(army.transform.position.x / Mathf.Max(0.2f, cellSize)),
+                        0, territoryWorld.width - 1);
+                    int currentZ = Mathf.Clamp(Mathf.FloorToInt(army.transform.position.z / Mathf.Max(0.2f, cellSize)),
+                        0, territoryWorld.height - 1);
+                    PrototypeTerritoryTile rally = null;
+                    int bestDistance = int.MaxValue;
+                    for (int i = 0; i < territoryWorld.tiles.Count; i++)
+                    {
+                        PrototypeTerritoryTile candidate = territoryWorld.tiles[i];
+                        if (candidate == null || candidate.ownerFactionId != "PLAYER" ||
+                            string.IsNullOrEmpty(candidate.settlementId)) continue;
+                        int distance = Mathf.Abs(candidate.x-currentX)+Mathf.Abs(candidate.z-currentZ);
+                        if (distance < bestDistance) { bestDistance=distance; rally=candidate; }
+                    }
+                    if (rally == null) return false;
                     int requiredBuilding = PrototypeRecruitmentRules.GetRequiredBuilding(unitType);
-                    if (requiredBuilding < 0 || !territoryWorld.HasFacilityLevel("PLAYER", requiredBuilding))
-                        return false;
+                    if (requiredBuilding < 0) return false;
+                    int localLevel = requiredBuilding == 6 ? rally.barracksLevel :
+                        requiredBuilding == 7 ? rally.cavalryStableLevel :
+                        requiredBuilding == 8 ? rally.workshopLevel :
+                        requiredBuilding == 9 ? rally.smithyLevel :
+                        requiredBuilding == 10 ? rally.lordCastleLevel : 0;
+                    if (localLevel < 1) return false;
                     PrototypeResourceBundle cost;
                     int amount;
                     if (!PrototypeRecruitmentRules.TryGetTerms(unitType, out cost, out amount))
                         return false;
-                    return woodStock >= cost.wood && stoneStock >= cost.stone &&
-                        ironStock >= cost.iron && foodStock >= cost.food &&
-                        goldStock >= cost.gold &&
-                        FindFirstObjectByType<PrototypeArmyController>() != null;
+                    return rally.resourceWood >= cost.wood && rally.resourceStone >= cost.stone &&
+                        rally.resourceIron >= cost.iron && rally.resourceFood >= cost.food &&
+                        goldStock >= cost.gold;
                 }
 
                 public bool TryRecruitPlayerUnit(string unitType, out string reason)
