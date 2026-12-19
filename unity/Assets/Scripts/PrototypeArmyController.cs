@@ -59,6 +59,20 @@ namespace Eldoria.WorldPrototype
         private string lastBattleSummary = "No battles yet.";
         public bool IsDefeated => playerForce == null || playerForce.Total <= 0;
 
+        public static string GetPlayerNextActionGuidance(bool campaignRunning,
+            bool armyDefeated, bool hasActiveWar, bool hasDiplomaticContact)
+        {
+            if (!campaignRunning)
+                return "캠페인이 종료되었습니다. 연대기에서 최종 결과를 확인하세요.";
+            if (armyDefeated)
+                return "야전군이 전멸했습니다. 군사 탭에서 창병부터 모집해 군대를 재건하세요.";
+            if (hasActiveWar)
+                return "전쟁이 진행 중입니다. 군사 탭에서 인접 전선을 선택하고 병력 상태를 확인하세요.";
+            if (hasDiplomaticContact)
+                return "인접 세력과 접촉했습니다. 외교 탭에서 관계를 확인하고 전쟁 또는 협정을 결정하세요.";
+            return "내정 탭에서 시설을 개선하고 자원을 확보한 뒤, 세계지도에서 인접 영토로 확장하세요.";
+        }
+
         public bool TryIssueMoveOrder(Vector3 destination, out string reason)
         {
             if (worldBootstrap == null) worldBootstrap = FindFirstObjectByType<WorldPrototypeBootstrap>();
@@ -1245,9 +1259,51 @@ namespace Eldoria.WorldPrototype
         private void DrawOverviewTab()
         {
             CampaignLabel("처음 시작하기", campaignSectionStyle);
-            CampaignLabel("① 내정 탭에서 정착지를 선택하고 건물 개선을 예약하세요.  ② 세계지도에서 인접 영토를 점령하고 정착지를 건설하세요.  ③ 군사 탭에서 병력을 모집·이동하고, 외교 탭에서 전쟁과 평화를 결정하세요.  ④ 승리 목표를 달성해 대륙을 통일하세요.", campaignMutedStyle);
-            CampaignLabel("REALM STATUS", campaignSectionStyle);
             if (worldBootstrap == null) { CampaignLabel("Campaign world is unavailable.", campaignBodyStyle); return; }
+            List<string> activePlayerWars = worldBootstrap.GetPlayerActiveWarTargets();
+            List<string> diplomaticContacts = worldBootstrap.GetPlayerAdjacentFactionIds();
+            CampaignLabel("다음 행동", campaignSectionStyle);
+            CampaignLabel(GetPlayerNextActionGuidance(worldBootstrap.IsCampaignRunning(),
+                IsDefeated, activePlayerWars != null && activePlayerWars.Count > 0,
+                diplomaticContacts != null && diplomaticContacts.Count > 0), campaignStatusStyle);
+            GUILayout.BeginHorizontal();
+            if (IsDefeated)
+            {
+                if (CampaignButton("군사 탭 · 야전군 재건", campaignButtonStyle))
+                {
+                    activeCampaignTab = CampaignScreenTab.Military;
+                    campaignScrollPosition = Vector2.zero;
+                }
+            }
+            else if (activePlayerWars != null && activePlayerWars.Count > 0)
+            {
+                if (CampaignButton("군사 탭 · 전선 확인", campaignButtonStyle))
+                {
+                    activeCampaignTab = CampaignScreenTab.Military;
+                    campaignScrollPosition = Vector2.zero;
+                }
+            }
+            else if (diplomaticContacts != null && diplomaticContacts.Count > 0)
+            {
+                if (CampaignButton("외교 탭 · 인접 세력", campaignButtonStyle))
+                {
+                    activeCampaignTab = CampaignScreenTab.Diplomacy;
+                    campaignScrollPosition = Vector2.zero;
+                }
+            }
+            else if (CampaignButton("내정 탭 · 시설 개선", campaignButtonStyle))
+            {
+                activeCampaignTab = CampaignScreenTab.Economy;
+                campaignScrollPosition = Vector2.zero;
+            }
+            if (CampaignButton("군사 탭", campaignButtonStyle))
+            {
+                activeCampaignTab = CampaignScreenTab.Military;
+                campaignScrollPosition = Vector2.zero;
+            }
+            GUILayout.EndHorizontal();
+            CampaignLabel("① 내정에서 시설을 개선하고 자원을 확보하세요. ② 외교에서 전쟁을 결정하세요. ③ 군사에서 병력을 모집·이동해 전선을 공략하세요. ④ 점령과 정착을 반복해 승리 목표를 달성하세요.", campaignMutedStyle);
+            CampaignLabel("REALM STATUS", campaignSectionStyle);
             CampaignLabel(worldBootstrap.GetCampaignEndgameSummary(), campaignStatusStyle);
             CampaignLabel(worldBootstrap.GetPlayerCampaignObjectiveSummary(), campaignBodyStyle);
             CampaignLabel(worldBootstrap.GetPlayerClimateCoverage(), campaignBodyStyle);
