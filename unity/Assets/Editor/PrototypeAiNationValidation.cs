@@ -373,7 +373,7 @@ namespace Eldoria.Editor
                 out claimedCommandTile, out upgradedFacilityTile, out claimReason);
             Check(!facilityUpgradeHasCost || (!poorFacilityUpgrade && upgradedFacilityTile == null &&
                 facilitySiteAfterSuccess != null && facilitySiteAfterSuccess.farmLevel == farmLevelBeforeRejectedUpgrade &&
-                commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim,
+                commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim),
                 "Insufficient specialist facility command resources reject without treasury or territory mutation");
 
             string[] facilityActors = { "PLAYER", "AI_001" };
