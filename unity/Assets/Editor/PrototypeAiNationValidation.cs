@@ -10,10 +10,12 @@ namespace Eldoria.Editor
         [MenuItem("Eldoria/Validation/Run AI Nation Administration Checks")]
         public static void Run()
         {
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             Check(Shader.Find("Eldoria/Manhwa Vertex Terrain") != null,
                 "Manhwa terrain shader is discoverable and compiled by the active Unity project");
             var commandTreasury = new PrototypeResourceBundle {
-                wood = 20, iron = 10, food = 60, gold = 30
+                wood = balance.spearmenWood * 2, iron = balance.spearmenIron * 2,
+                food = balance.spearmenFood * 2, gold = balance.spearmenGold * 2
             };
             var commandForce = new PrototypeForce();
             var recruitCommand = new PrototypeCampaignCommand {
@@ -24,9 +26,11 @@ namespace Eldoria.Editor
             string commandReason;
             bool commandExecuted = PrototypeCampaignCommandExecutor.TryExecute(
                 recruitCommand, commandTreasury, commandForce, out commandReason);
-            Check(commandExecuted && commandForce.spearman == 5 &&
-                commandTreasury.wood == 10 && commandTreasury.iron == 5 &&
-                commandTreasury.food == 30 && commandTreasury.gold == 15,
+            Check(commandExecuted && commandForce.spearman == balance.spearmenAmount &&
+                commandTreasury.wood == balance.spearmenWood &&
+                commandTreasury.iron == balance.spearmenIron &&
+                commandTreasury.food == balance.spearmenFood &&
+                commandTreasury.gold == balance.spearmenGold,
                 "Player and AI recruitment commands share one validated execution path");
             var invalidCommand = new PrototypeCampaignCommand {
                 actorFactionId = string.Empty,
