@@ -32,7 +32,13 @@ namespace Eldoria
     public sealed class PrototypeAiNationSimulation
     {
         public List<PrototypeAiNationState> nations = new List<PrototypeAiNationState>();
+        public int difficultyLevel = 1;
         public IReadOnlyList<PrototypeAiNationState> Nations => nations;
+
+        public void SetDifficultyLevel(int level)
+        {
+            difficultyLevel = Math.Max(0, Math.Min(2, level));
+        }
 
         /// <summary>
         /// Applies the AI market reward only after the shared territory queue reports
@@ -320,14 +326,18 @@ namespace Eldoria
             return (int)result;
         }
 
-        private static int GetExpansionInterval(string factionId)
+        private int GetExpansionInterval(string factionId)
         {
             unchecked
             {
                 int hash = 23;
                 if (factionId != null)
                     for (int i = 0; i < factionId.Length; i++) hash = hash * 31 + factionId[i];
-                return Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiExpansionCooldownBaseHours) + ((hash & 0x7fffffff) % Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiExpansionCooldownVariationHours));
+                int interval = Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiExpansionCooldownBaseHours) +
+                    ((hash & 0x7fffffff) % Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiExpansionCooldownVariationHours));
+                if (difficultyLevel == 0) return Math.Max(1, (int)Math.Ceiling(interval * 1.5f));
+                if (difficultyLevel >= 2) return Math.Max(1, (int)Math.Floor(interval * 0.7f));
+                return interval;
             }
         }
 
