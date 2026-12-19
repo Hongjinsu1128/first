@@ -197,6 +197,15 @@ namespace Eldoria.Editor
                         "PLAYER", 0, 0, 1, 24, out constructionReason) &&
                     playerConstructionTile.constructionQueue[0].remainingWorkHours == 24,
                     "Subsequent player facility upgrades retain the original 24 campaign-hour duration");
+                Check(WorldPrototypeBootstrap.FormatFacilityConstructionStatus(-30, 0) ==
+                        "건설 중 · 30초 남음 · 0/30초" &&
+                    WorldPrototypeBootstrap.FormatFacilityConstructionStatus(-7, 0) ==
+                        "건설 중 · 7초 남음 · 23/30초" &&
+                    WorldPrototypeBootstrap.FormatFacilityConstructionStatus(24, 1) ==
+                        "건설 대기 2번째 · 24 캠페인 시간" &&
+                    WorldPrototypeBootstrap.FormatFacilityConstructionStatus(24, 0) ==
+                        "건설 중 · 24 캠페인 시간 남음",
+                    "Domestic facility status distinguishes the real-time first upgrade, later campaign-hour work, and queued orders");
 
                 var exposedSettlement = new PrototypeTerritoryTile {
                     settlementId = "Frontier Hold", x = 3, z = 5,
