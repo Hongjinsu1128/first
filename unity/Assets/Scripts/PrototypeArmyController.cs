@@ -1342,9 +1342,9 @@ namespace Eldoria.WorldPrototype
             CampaignLabel(worldBootstrap.GetPrototypeEconomySummary(), campaignBodyStyle);
             CampaignLabel("SELECTED SETTLEMENT", campaignSectionStyle);
             CampaignLabel(worldBootstrap.GetSelectedTerritorySummary(), campaignBodyStyle);
-            CampaignLabel("Select one of your settlement tiles on the map, then queue a facility. All facilities cost resources and require 24 campaign work hours.", campaignMutedStyle);
+            CampaignLabel("지도에서 우리 정착지를 선택한 뒤 시설 개선을 예약하세요. 건설 비용과 작업 시간은 시설별 설정을 따릅니다. 작업 시간: " + PrototypeCampaignFacilityRules.ConstructionWorkHours + "시간.", campaignMutedStyle);
             CampaignLabel("SETTLEMENT WORKS", campaignSectionStyle);
-            CampaignLabel("Found a permanent settlement on an unbuilt tile in your connected realm. Cost: W60 / S30 / G40.", campaignMutedStyle);
+            CampaignLabel("연결된 우리 영토의 미개발 타일에 정착지를 세웁니다. " + PrototypeSettlementHud.GetSettlementFoundationCostSummary(), campaignMutedStyle);
             if (CampaignButton("Found Settlement", campaignButtonStyle))
             {
                 string reason;
@@ -1524,15 +1524,15 @@ namespace Eldoria.WorldPrototype
                 if (CampaignButton("Trebuchet +" + PrototypeRecruitmentRules.GetRecruitmentAmount("catapult"), campaignButtonStyle))
                 { string reason; worldBootstrap.TryRecruitPlayerUnit("catapult", out reason); status = reason; }
                 GUILayout.EndHorizontal();
-                CampaignLabel(PrototypeRecruitmentRules.GetCostSummary("spearmen") + "  |  " +
-                    PrototypeRecruitmentRules.GetCostSummary("archers") + "  |  " +
-                    PrototypeRecruitmentRules.GetCostSummary("cavalry"), campaignMutedStyle);
-                CampaignLabel(PrototypeRecruitmentRules.GetCostSummary("ram") + "  |  " +
-                    PrototypeRecruitmentRules.GetCostSummary("catapult"), campaignMutedStyle);
+                CampaignLabel("모집 비용  /  " + PrototypeSettlementHud.GetRecruitmentCostSummary("spearmen") + "  ·  " +
+                    PrototypeSettlementHud.GetRecruitmentCostSummary("archers"), campaignMutedStyle);
+                CampaignLabel(PrototypeSettlementHud.GetRecruitmentCostSummary("cavalry") + "  ·  " +
+                    PrototypeSettlementHud.GetRecruitmentCostSummary("ram") + "  ·  " +
+                    PrototypeSettlementHud.GetRecruitmentCostSummary("catapult"), campaignMutedStyle);
                 CampaignLabel("Recruitment consumes food and materials; food upkeep is charged each campaign hour.", campaignMutedStyle);
                 CampaignLabel(worldBootstrap.GetCampaignArmySummary(), campaignBodyStyle);
                 GUILayout.BeginHorizontal();
-                if (CampaignButton("Claim Frontier  /  W10 F5 G5", campaignButtonStyle))
+                if (CampaignButton("변경 영토 점령 · " + PrototypeSettlementHud.GetFrontierClaimCostSummary(), campaignButtonStyle))
                     status = worldBootstrap.TryPlayerClaimAdjacent() ? "Adjacent frontier claimed." : "Need W10 F5 G5 and a reachable unclaimed tile.";
                 if (CampaignButton("Save", campaignButtonStyle))
                 {
