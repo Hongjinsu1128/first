@@ -32,17 +32,8 @@ namespace Eldoria.WorldPrototype
             int queuePosition)
         {
             if (queuePosition > 0)
-            {
-                string queuedDuration = remainingWorkHours < 0 ? "30초 작업" :
+                return "건설 대기 " + (queuePosition + 1) + "번째 · " +
                     Mathf.Max(0, remainingWorkHours) + " 캠페인 시간";
-                return "건설 대기 " + (queuePosition + 1) + "번째 · " + queuedDuration;
-            }
-            if (remainingWorkHours < 0)
-            {
-                int seconds = Mathf.Clamp(-remainingWorkHours, 1, 30);
-                int elapsed = 30 - seconds;
-                return "건설 중 · " + seconds + "초 남음 · " + elapsed + "/30초";
-            }
             return "건설 중 · " + Mathf.Max(0, remainingWorkHours) +
                 " 캠페인 시간 남음";
         }
