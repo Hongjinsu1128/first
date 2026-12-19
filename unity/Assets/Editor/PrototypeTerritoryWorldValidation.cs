@@ -1350,17 +1350,12 @@ namespace Eldoria.Editor
             PrototypeTerritoryTile constructionSite = null;
             bool constructionSiteFound = constructionWorldRestored &&
                 constructionWorld.TryFindFacilityConstructionSite("PLAYER", 0, out constructionSite);
-            // This block verifies ordinary timed construction, not the one-time 30-second
-            // first-upgrade path. Use an explicit mutable balance fixture and mark a
-            // different facility as already completed so the special path cannot trigger.
+            // Every facility upgrade, including the first player upgrade, uses the
+            // same configurable campaign-hour construction duration.
             PrototypeCampaignBalanceSettings constructionBalance = PrototypeCampaignBalanceSettings.CreateDefaults();
             constructionBalance.constructionWorkHours = 7;
             PrototypeCampaignBalanceSettings.Current = constructionBalance;
-            if (constructionSiteFound)
-            {
-                constructionSite.constructionQueue.Clear();
-                constructionSite.pastureLevel = 1;
-            }
+            if (constructionSiteFound) constructionSite.constructionQueue.Clear();
             var constructionTreasury = new PrototypeResourceBundle {
                 wood=19, stone=0, iron=0, food=0, gold=15
             };
