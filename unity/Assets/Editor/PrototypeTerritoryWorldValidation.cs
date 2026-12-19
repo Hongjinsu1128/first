@@ -70,6 +70,23 @@ namespace Eldoria.Editor
             Check(world.HasValidTerritoryOwnership(),
                 "Every living starting faction has exactly one capital and connected land ownership");
 
+            var foundingPreviewWorld = new PrototypeTerritoryWorld();
+            bool foundingPreviewGenerated = foundingPreviewWorld.Generate(
+                width, height, seed, ids, land, terrain);
+            PrototypeTerritoryTile foundingPreview = foundingPreviewGenerated
+                ? foundingPreviewWorld.GetSettlementEstablishmentCandidate("PLAYER", -1,
+                    foundingPreviewWorld.turn) : null;
+            PrototypeTerritoryTile foundedPreview = null;
+            bool foundingPreviewMatches = foundingPreview != null &&
+                foundingPreviewWorld.TryEstablishSettlement("PLAYER", foundingPreviewWorld.turn,
+                    out foundedPreview) && ReferenceEquals(foundingPreview, foundedPreview) &&
+                foundedPreview.settlementTier == 1 && foundedPreview.settlementPopulation == 420;
+            Check(foundingPreviewMatches,
+                "Player settlement preview identifies the exact deterministic tile used by the founding command");
+            Check(foundingPreviewWorld.GetSettlementEstablishmentCandidate("UNKNOWN") == null &&
+                foundingPreviewWorld.GetSettlementEstablishmentCandidate("PLAYER", -2) == null,
+                "Settlement founding preview rejects unknown factions and invalid region filters");
+
             List<int> playerFrontierRegions = world.GetFactionUnclaimedFrontierRegions("PLAYER");
             var expectedFrontierRegions = new bool[PrototypeTerritoryWorld.StrategicRegionCount];
             int[] frontierOffsetX = { -1, 1, 0, 0 };
