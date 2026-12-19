@@ -67,9 +67,9 @@ namespace Eldoria.Editor
                 claim, treasury, playerForce, territory, territory.turn,
                 out claimedTile, out upgradedTile, out reason);
             Check(claimed && claimedTile != null && claimedTile.ownerFactionId == "PLAYER" &&
-                treasury.wood == 500 - PrototypeCampaignCommandExecutor.FrontierClaimWoodCost &&
-                treasury.food == 2000 - PrototypeCampaignCommandExecutor.FrontierClaimFoodCost &&
-                treasury.gold == 500 - PrototypeCampaignCommandExecutor.FrontierClaimGoldCost,
+                treasury.wood == 500 - balance.frontierClaimWood &&
+                treasury.food == 2000 - balance.frontierClaimFood &&
+                treasury.gold == 500 - balance.frontierClaimGold,
                 "The new campaign can expand through the canonical player frontier command");
 
             var recruit = new PrototypeCampaignCommand
