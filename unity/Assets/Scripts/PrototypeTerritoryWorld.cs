@@ -85,7 +85,7 @@ namespace Eldoria
         public int settlementCount;
         public int totalPopulation;
         public int hourlyFood, hourlyWood, hourlyStone, hourlyIron, hourlyGold;
-        public int spearmen, archers;
+        public int spearmen, archers, cavalry, rams, catapults;
         public int constructionQueueCount;
         public int constructionWorkHoursRemaining;
     }
@@ -2953,6 +2953,9 @@ namespace Eldoria
                     hourlyGold = production.gold,
                     spearmen = garrison.spearmen,
                     archers = garrison.archers,
+                    cavalry = garrison.cavalry,
+                    rams = garrison.rams,
+                    catapults = garrison.catapults,
                     constructionQueueCount = GetRegionConstructionQueueCount(factionId, regionIndex),
                     constructionWorkHoursRemaining =
                         GetRegionConstructionWorkHoursRemaining(factionId, regionIndex)
