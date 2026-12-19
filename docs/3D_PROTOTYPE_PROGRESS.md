@@ -2793,3 +2793,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 
 - Added Korean faction ID presentation (AI_### becomes 세력 ###), ruler ranks, endgame outcomes, common action receipts, and command failure explanations.
 - No campaign rules, costs, diplomacy outcomes, AI behavior, or save data were changed. Static source checks only; Unity compile, visual layout review at multiple resolutions, and a Korean glyph/rendering check remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-19 — Complete Korean labels and guidance in player campaign panels
+
+- Extended the shared IMGUI localization table to cover the remaining English headings and help text in the Overview, Economy, and World Map panels, including realm status, troop composition, live faction roster, political status, settlement works, production, save/load, map controls, and keyboard guidance.
+- Dynamic faction identities such as `AI_003`, vassal labels, and troop-count labels continue to preserve their live values while displaying Korean terminology.
+- Added screen/UI regression assertions for translated section headings, dynamic vassal identity, troop counts, and World Map guidance.
+- No simulation, economy, diplomatic, war, save-data, or endgame rules changed. Static source inspection only; Unity compilation, Korean glyph/layout inspection, and the Editor validation suite remain pending in Unity 6000.6.12f1.
