@@ -251,12 +251,16 @@ namespace Eldoria.WorldPrototype
 
         private bool TryResumePendingSavedRouteRestore()
         {
-            if (!pendingSavedRouteRestore) return false;
-            // In Play Mode, terrain can appear before the campaign ownership map is
-            // restored. Do not build a route against an uninitialized world.
-            if (Application.isPlaying &&
-                (worldBootstrap == null || !worldBootstrap.IsCampaignRunning()))
-                return false;
+            bool campaignReady = !Application.isPlaying ||
+                (worldBootstrap != null && worldBootstrap.IsCampaignRunning());
+            return TryResumePendingSavedRouteRestore(campaignReady);
+        }
+
+        // The readiness value is explicit so the editor validation can exercise
+        // route reconstruction independently from the live-world loading gate.
+        private bool TryResumePendingSavedRouteRestore(bool campaignReady)
+        {
+            if (!pendingSavedRouteRestore || !campaignReady) return false;
             if (terrainCollider == null) FindTerrain();
             if (terrainCollider == null) return false;
 
