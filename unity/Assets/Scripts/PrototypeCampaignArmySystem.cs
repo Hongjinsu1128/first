@@ -527,7 +527,7 @@ namespace Eldoria
                 if (combat.winner == "attacker")
                     wars.AddWarScore(war.attackerId, war.defenderId, 10);
                 else if (combat.winner == "defender")
-                    wars.AddWarScore(war.defenderId, war.attackerId, 10);
+                    wars.AddWarScore(war.defenderId, war.attackerId, PrototypeCampaignBalanceSettings.Current.campaignBattleVictoryWarScore);
                 else
                     wars.AddWarScore(war.attackerId, war.defenderId, 0);
 
@@ -541,7 +541,7 @@ namespace Eldoria
                         result.territoryCaptured = true; result.capturedX = dx; result.capturedZ = dz;
                         PrototypeTerritoryTile captured = territory.GetTile(dx, dz);
                         wars.AddTerritorialWarScore(war.attackerId, war.defenderId, GetCaptureWarScore(captured));
-                        if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) attacker.prestige += 12;
+                        if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) attacker.prestige = SaturatingAdd(attacker.prestige, PrototypeCampaignBalanceSettings.Current.campaignSettlementCapturePrestigeReward);
                         if (defenderEliminated)
                             FinalizeFactionElimination(hierarchy, territory, wars, diplomacy,
                                 war.defenderId, currentTurn);
@@ -560,7 +560,7 @@ namespace Eldoria
                         result.territoryCaptured = true; result.capturedX = ax; result.capturedZ = az;
                         PrototypeTerritoryTile captured = territory.GetTile(ax, az);
                         wars.AddTerritorialWarScore(war.defenderId, war.attackerId, GetCaptureWarScore(captured));
-                        if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) defender.prestige += 12;
+                        if (captured != null && !string.IsNullOrEmpty(captured.settlementId)) defender.prestige = SaturatingAdd(defender.prestige, PrototypeCampaignBalanceSettings.Current.campaignSettlementCapturePrestigeReward);
                         if (attackerEliminated)
                             FinalizeFactionElimination(hierarchy, territory, wars, diplomacy,
                                 war.attackerId, currentTurn);
@@ -648,10 +648,10 @@ namespace Eldoria
                         continue;
 
                     int distance = PrototypeMathf.Abs(army.tileX - x) + PrototypeMathf.Abs(army.tileZ - z);
-                    int strategicValue = (string.IsNullOrEmpty(tile.settlementId) ? 0 : 4) +
-                        PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * 2 +
-                        (tile.isCapital ? 12 : 0);
-                    int score = distance * 20 - strategicValue;
+                    int strategicValue = (string.IsNullOrEmpty(tile.settlementId) ? 0 : PrototypeCampaignBalanceSettings.Current.aiTargetSettlementValue) +
+                        PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * PrototypeCampaignBalanceSettings.Current.aiTargetTierWeight +
+                        (tile.isCapital ? PrototypeCampaignBalanceSettings.Current.aiTargetCapitalValue : 0);
+                    int score = distance * PrototypeCampaignBalanceSettings.Current.aiTargetDistanceWeight - strategicValue;
                     if (score > bestScore ||
                         (score == bestScore && (z > targetZ ||
                          (z == targetZ && x >= targetX)))) continue;
@@ -884,11 +884,12 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = territory.tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
                 int distance = PrototypeMathf.Abs(tile.x - army.tileX) + PrototypeMathf.Abs(tile.z - army.tileZ);
-                int protection = tile.wallLevel * 3 + tile.buildingLevel * 2 +
-                    PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * 4 +
-                    (tile.isCapital ? 12 : 0) +
-                    (!string.IsNullOrEmpty(tile.settlementId) ? 3 : 0);
-                int score = distance * 4 - protection;
+                int protection = tile.wallLevel * PrototypeCampaignBalanceSettings.Current.aiRetreatWallProtectionWeight +
+                    tile.buildingLevel * PrototypeCampaignBalanceSettings.Current.aiRetreatBuildingProtectionWeight +
+                    PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * PrototypeCampaignBalanceSettings.Current.aiRetreatTierProtectionWeight +
+                    (tile.isCapital ? PrototypeCampaignBalanceSettings.Current.aiRetreatCapitalProtectionValue : 0) +
+                    (!string.IsNullOrEmpty(tile.settlementId) ? PrototypeCampaignBalanceSettings.Current.aiRetreatSettlementProtectionValue : 0);
+                int score = distance * PrototypeCampaignBalanceSettings.Current.aiRetreatDistanceWeight - protection;
                 if (score >= bestScore) continue;
                 bestScore = score;
                 best = tile;
@@ -917,22 +918,22 @@ namespace Eldoria
 
         public static int GetPostBattleRecoveryCooldown(float lossRatio, int siegeDamage)
         {
-            int casualtyRecovery = PrototypeMathf.CeilToInt(PrototypeMathf.Clamp01(lossRatio) * 4f);
-            int siegeRecovery = siegeDamage > 0 ? 1 : 0;
-            return PrototypeMathf.Clamp(2 + casualtyRecovery + siegeRecovery, 2, 7);
+            int casualtyRecovery = PrototypeMathf.CeilToInt(PrototypeMathf.Clamp01(lossRatio) * PrototypeCampaignBalanceSettings.Current.aiPostBattleCasualtyRecoveryMultiplier);
+            int siegeRecovery = siegeDamage > 0 ? PrototypeCampaignBalanceSettings.Current.aiPostBattleSiegeRecoveryHours : 0;
+            return PrototypeMathf.Clamp(PrototypeCampaignBalanceSettings.Current.aiPostBattleRecoveryBase + casualtyRecovery + siegeRecovery, PrototypeCampaignBalanceSettings.Current.aiPostBattleRecoveryMinimum, PrototypeCampaignBalanceSettings.Current.aiPostBattleRecoveryMaximum);
         }
 
         private static int GetSiegeWallDamage(PrototypeAiNationState attacker)
         {
             if (attacker == null) return 0;
-            return PrototypeMathf.Clamp((attacker.rams > 0 ? 1 : 0) +
-                PrototypeMathf.Min(2, attacker.catapults), 0, 3);
+            return PrototypeMathf.Clamp((attacker.rams > 0 ? PrototypeCampaignBalanceSettings.Current.aiSiegeRamWallDamage : 0) +
+                PrototypeMathf.Min(PrototypeCampaignBalanceSettings.Current.aiSiegeCatapultWallDamageCap, attacker.catapults) * PrototypeCampaignBalanceSettings.Current.aiSiegeCatapultWallDamagePerUnit, 0, PrototypeCampaignBalanceSettings.Current.aiSiegeWallDamageMaximum);
         }
 
         private static int GetSiegeBuildingDamage(PrototypeAiNationState attacker)
         {
             if (attacker == null || attacker.catapults <= 0) return 0;
-            return PrototypeMathf.Clamp(1 + (attacker.catapults - 1) / 3, 1, 2);
+            return PrototypeMathf.Clamp(PrototypeCampaignBalanceSettings.Current.aiSiegeBuildingDamageBase + (attacker.catapults - 1) / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiSiegeBuildingDamageCatapultsPerLevel), PrototypeCampaignBalanceSettings.Current.aiSiegeBuildingDamageMinimum, PrototypeCampaignBalanceSettings.Current.aiSiegeBuildingDamageMaximum);
         }
 
         internal static int GetSiegeWallDamage(PrototypeAiNationState attacker,
@@ -1060,17 +1061,18 @@ namespace Eldoria
             int distance = PrototypeMathf.Abs(ownX - attackerArmy.tileX) +
                 PrototypeMathf.Abs(ownZ - attackerArmy.tileZ) +
                 PrototypeMathf.Abs(x - defenderPosition.tileX) + PrototypeMathf.Abs(z - defenderPosition.tileZ);
-            int strategicValue = (border.isCapital ? 24 : 0) +
-                PrototypeMathf.Clamp(border.settlementTier, 0, 4) * 4 +
-                PrototypeMathf.Clamp(border.settlementProsperity / 10, 0, 10) +
-                PrototypeMathf.Clamp(border.settlementDevelopmentLevel, 0, 5) * 2;
-            int defensiveCost = (border.garrisonSpearmen + border.garrisonArchers) * 2 +
-                border.wallLevel * 7 + border.buildingLevel * 4 +
-                PrototypeMathf.Clamp(border.loyalty, 0, 100) / 20;
-            int approachCost = GetMovementTerrainCost(border.terrainClass) * 3;
-            int siegeReadinessPenalty = border.wallLevel >= 4 && attackerState != null &&
-                attackerState.rams + attackerState.catapults <= 0 ? 18 : 0;
-            int score = distance * 12 + defensiveCost + approachCost +
+            int strategicValue = (border.isCapital ? PrototypeCampaignBalanceSettings.Current.aiRealmTargetCapitalValue : 0) +
+                PrototypeMathf.Clamp(border.settlementTier, 0, 4) * PrototypeCampaignBalanceSettings.Current.aiRealmTargetTierWeight +
+                PrototypeMathf.Clamp(border.settlementProsperity / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiRealmTargetProsperityDivisor), 0, PrototypeCampaignBalanceSettings.Current.aiRealmTargetProsperityCap) +
+                PrototypeMathf.Clamp(border.settlementDevelopmentLevel, 0, 5) * PrototypeCampaignBalanceSettings.Current.aiRealmTargetDevelopmentWeight;
+            int defensiveCost = (border.garrisonSpearmen + border.garrisonArchers) * PrototypeCampaignBalanceSettings.Current.aiRealmTargetGarrisonWeight +
+                border.wallLevel * PrototypeCampaignBalanceSettings.Current.aiRealmTargetWallWeight +
+                border.buildingLevel * PrototypeCampaignBalanceSettings.Current.aiRealmTargetBuildingWeight +
+                PrototypeMathf.Clamp(border.loyalty, 0, 100) / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiRealmTargetLoyaltyDivisor);
+            int approachCost = GetMovementTerrainCost(border.terrainClass) * PrototypeCampaignBalanceSettings.Current.aiRealmTargetApproachWeight;
+            int siegeReadinessPenalty = border.wallLevel >= PrototypeCampaignBalanceSettings.Current.aiRealmTargetSiegeWallLevel && attackerState != null &&
+                attackerState.rams + attackerState.catapults <= 0 ? PrototypeCampaignBalanceSettings.Current.aiRealmTargetSiegePenalty : 0;
+            int score = distance * PrototypeCampaignBalanceSettings.Current.aiRealmTargetDistanceWeight + defensiveCost + approachCost +
                 siegeReadinessPenalty - strategicValue;
             if (score >= best) return;
             best = score;
@@ -1118,17 +1120,20 @@ namespace Eldoria
                 PrototypeMathf.Abs(x - armyB.tileX) + PrototypeMathf.Abs(z - armyB.tileZ);
             // Prefer an accessible weak point with meaningful strategic value.
             // Distance remains dominant; defenses discourage suicidal attacks on fortified tiles.
-            int strategicValue = (b.isCapital ? 24 : 0) + PrototypeMathf.Clamp(b.settlementTier, 0, 4) * 4 +
-                PrototypeMathf.Clamp(b.settlementProsperity / 10, 0, 10) +
-                PrototypeMathf.Clamp(b.settlementDevelopmentLevel, 0, 5) * 2;
-            int defensiveCost = (b.garrisonSpearmen + b.garrisonArchers) * 2 +
-                b.wallLevel * 7 + b.buildingLevel * 4 + PrototypeMathf.Clamp(b.loyalty, 0, 100) / 20;
+            int strategicValue = (b.isCapital ? PrototypeCampaignBalanceSettings.Current.aiRealmTargetCapitalValue : 0) +
+                PrototypeMathf.Clamp(b.settlementTier, 0, 4) * PrototypeCampaignBalanceSettings.Current.aiRealmTargetTierWeight +
+                PrototypeMathf.Clamp(b.settlementProsperity / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiRealmTargetProsperityDivisor), 0, PrototypeCampaignBalanceSettings.Current.aiRealmTargetProsperityCap) +
+                PrototypeMathf.Clamp(b.settlementDevelopmentLevel, 0, 5) * PrototypeCampaignBalanceSettings.Current.aiRealmTargetDevelopmentWeight;
+            int defensiveCost = (b.garrisonSpearmen + b.garrisonArchers) * PrototypeCampaignBalanceSettings.Current.aiRealmTargetGarrisonWeight +
+                b.wallLevel * PrototypeCampaignBalanceSettings.Current.aiRealmTargetWallWeight +
+                b.buildingLevel * PrototypeCampaignBalanceSettings.Current.aiRealmTargetBuildingWeight +
+                PrototypeMathf.Clamp(b.loyalty, 0, 100) / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiRealmTargetLoyaltyDivisor);
             // Prefer a practical lowland approach when two frontier targets are otherwise comparable.
             // This is a local approach modifier; owned-territory connectivity remains enforced by pathfinding.
-            int approachCost = GetMovementTerrainCost(b.terrainClass) * 3;
-            int siegeReadinessPenalty = b.wallLevel >= 4 && attackerState != null &&
-                attackerState.rams + attackerState.catapults <= 0 ? 18 : 0;
-            int score = distance * 12 + defensiveCost + approachCost +
+            int approachCost = GetMovementTerrainCost(b.terrainClass) * PrototypeCampaignBalanceSettings.Current.aiRealmTargetApproachWeight;
+            int siegeReadinessPenalty = b.wallLevel >= PrototypeCampaignBalanceSettings.Current.aiRealmTargetSiegeWallLevel && attackerState != null &&
+                attackerState.rams + attackerState.catapults <= 0 ? PrototypeCampaignBalanceSettings.Current.aiRealmTargetSiegePenalty : 0;
+            int score = distance * PrototypeCampaignBalanceSettings.Current.aiRealmTargetDistanceWeight + defensiveCost + approachCost +
                 siegeReadinessPenalty - strategicValue;
             if (score >= best) return;
             best = score; ax = ownX; az = ownZ; bx = x; bz = z;
@@ -1196,10 +1201,10 @@ namespace Eldoria
         {
             switch (terrainClass)
             {
-                case 1: return 2; // Forest
-                case 2: return 4; // Highland
-                case 3: return 5; // Snow
-                default: return 1; // Plains and ordinary lowland
+                case 1: return PrototypeCampaignBalanceSettings.Current.aiTerrainForestMovementCost; // Forest
+                case 2: return PrototypeCampaignBalanceSettings.Current.aiTerrainHighlandMovementCost; // Highland
+                case 3: return PrototypeCampaignBalanceSettings.Current.aiTerrainSnowMovementCost; // Snow
+                default: return PrototypeCampaignBalanceSettings.Current.aiTerrainDefaultMovementCost; // Plains and ordinary lowland
             }
         }
 
@@ -1242,7 +1247,7 @@ namespace Eldoria
                     !((memberWar.attackerId == sovereignId && memberWar.defenderId == opponentRoot) ||
                       (memberWar.defenderId == sovereignId && memberWar.attackerId == opponentRoot))) continue;
                 PrototypeAiNationState nation = FindNation(nations, member.factionId);
-                if (nation == null || nation.MilitaryStrength < 18) continue;
+                if (nation == null || nation.MilitaryStrength < PrototypeCampaignBalanceSettings.Current.aiVassalDispatchMinimumMilitaryStrength) continue;
 
                 int discontent = member.vassalTerms == null ? 0 : member.vassalTerms.discontent;
                 PrototypeVassalState loyaltyState = PrototypeVassalRules.GetVassalState(discontent);
@@ -1251,9 +1256,10 @@ namespace Eldoria
                     continue;
                 PrototypeTributePolicy policy = member.vassalTerms == null
                     ? PrototypeTributePolicy.Standard : member.vassalTerms.policy;
-                float policyShare = PrototypeMathf.Min(0.32f, PrototypeVassalRules.GetStrikeDispatchRate(policy));
-                float loyaltyFactor = discontent >= 70 ? 0.5f :
-                    discontent >= 45 ? 0.75f : discontent <= 20 ? 1f : 0.9f;
+                float policyShare = PrototypeMathf.Min(PrototypeCampaignBalanceSettings.Current.aiVassalDispatchMaximumPolicyShare, PrototypeVassalRules.GetStrikeDispatchRate(policy));
+                float loyaltyFactor = discontent >= PrototypeCampaignBalanceSettings.Current.aiVassalDispatchDisloyalThreshold ? PrototypeCampaignBalanceSettings.Current.aiVassalDispatchDisloyalFactor :
+                    discontent >= PrototypeCampaignBalanceSettings.Current.aiVassalDispatchRestlessThreshold ? PrototypeCampaignBalanceSettings.Current.aiVassalDispatchRestlessFactor :
+                    discontent <= PrototypeCampaignBalanceSettings.Current.aiVassalDispatchLoyalThreshold ? PrototypeCampaignBalanceSettings.Current.aiVassalDispatchLoyalFactor : PrototypeCampaignBalanceSettings.Current.aiVassalDispatchNeutralFactor;
                 float share = policyShare * loyaltyFactor;
                 var record = new PrototypeVassalDispatchRecord {
                     factionId = member.factionId,
@@ -1265,11 +1271,10 @@ namespace Eldoria
                 };
                 int dispatchedTroops = record.spearmen + record.archers + record.cavalry +
                     record.rams + record.catapults;
-                int currentMilitaryStrength = nation.spearmen + nation.archers +
-                    nation.cavalry * 2 + nation.rams * 2 + nation.catapults * 3;
-                int reserveStrength = PrototypeMathf.Max(0, nation.settlements) * 8;
-                int dispatchStrength = record.spearmen + record.archers +
-                    record.cavalry * 2 + record.rams * 2 + record.catapults * 3;
+                int currentMilitaryStrength = nation.MilitaryStrength;
+                int reserveStrength = PrototypeMathf.Max(0, nation.settlements) * PrototypeCampaignBalanceSettings.Current.aiVassalDispatchReservePerSettlement;
+                int dispatchStrength = record.spearmen * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiInfantryStrengthWeight) + record.archers * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiInfantryStrengthWeight) +
+                    record.cavalry * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCavalryStrengthWeight) + record.rams * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiRamStrengthWeight) + record.catapults * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCatapultStrengthWeight);
                 int availableStrength = PrototypeMathf.Max(0, currentMilitaryStrength - reserveStrength);
                 if (dispatchStrength > availableStrength && dispatchStrength > 0)
                 {
@@ -1281,8 +1286,8 @@ namespace Eldoria
                     record.catapults = PrototypeMathf.FloorToInt(record.catapults * reserveFactor);
                     dispatchedTroops = record.spearmen + record.archers + record.cavalry +
                         record.rams + record.catapults;
-                    dispatchStrength = record.spearmen + record.archers +
-                        record.cavalry * 2 + record.rams * 2 + record.catapults * 3;
+                    dispatchStrength = record.spearmen * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiInfantryStrengthWeight) + record.archers * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiInfantryStrengthWeight) +
+                        record.cavalry * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCavalryStrengthWeight) + record.rams * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiRamStrengthWeight) + record.catapults * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCatapultStrengthWeight);
                 }
                 int fieldTroops = record.spearmen + record.archers + record.cavalry;
                 if (fieldTroops <= 0)
@@ -1292,9 +1297,9 @@ namespace Eldoria
                     dispatchedTroops = 0;
                     dispatchStrength = 0;
                 }
-                int foodReserve = PrototypeMathf.Clamp(30 + nation.settlements * 12, 30, 180);
+                int foodReserve = PrototypeMathf.Clamp(PrototypeCampaignBalanceSettings.Current.aiVassalDispatchFoodReserveBase + nation.settlements * PrototypeCampaignBalanceSettings.Current.aiVassalDispatchFoodReservePerSettlement, PrototypeCampaignBalanceSettings.Current.aiVassalDispatchFoodReserveMinimum, PrototypeCampaignBalanceSettings.Current.aiVassalDispatchFoodReserveMaximum);
                 int availableFood = PrototypeMathf.Max(0, nation.food - foodReserve);
-                int affordableTroops = availableFood * 8;
+                int affordableTroops = availableFood * PrototypeCampaignBalanceSettings.Current.aiVassalDispatchTroopsPerFood;
                 if (dispatchedTroops > affordableTroops && dispatchedTroops > 0)
                 {
                     float affordability = affordableTroops / (float)dispatchedTroops;
@@ -1351,7 +1356,7 @@ namespace Eldoria
                 PrototypeFaction vassal = hierarchy == null ? null : hierarchy.Find(record.factionId);
                 if (vassal != null && vassal.vassalTerms != null && record.casualties > 0)
                     vassal.vassalTerms.discontent = PrototypeMathf.Clamp(vassal.vassalTerms.discontent +
-                        PrototypeMathf.Max(1, PrototypeMathf.CeilToInt(record.casualties / 12f)), 0, 100);
+                        PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiVassalDispatchCasualtyMinimumDiscontent, PrototypeMathf.CeilToInt(record.casualties / (float)Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiVassalDispatchCasualtyDiscontentDivisor))), 0, 100);
             }
             return totalCasualties;
         }
@@ -1360,9 +1365,9 @@ namespace Eldoria
         {
             if (force == null) return 0;
             long total = (long)Math.Max(0, force.spearman) + Math.Max(0, force.archer) +
-                (long)Math.Max(0, force.cavalry) * 2L +
-                (long)Math.Max(0, force.ram) * 2L +
-                (long)Math.Max(0, force.catapult) * 3L;
+                (long)Math.Max(0, force.cavalry) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCavalryStrengthWeight) +
+                (long)Math.Max(0, force.ram) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiRamStrengthWeight) +
+                (long)Math.Max(0, force.catapult) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiCatapultStrengthWeight);
             return total > int.MaxValue ? int.MaxValue : (int)total;
         }
 
