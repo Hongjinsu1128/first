@@ -3158,6 +3158,26 @@ namespace Eldoria.WorldPrototype
             return true;
         }
 
+        public string[] GetPrototypeResourceCardDetails()
+        {
+            PrototypeResourceBundle production = GetPlayerHourlyProduction();
+            return new[]
+            {
+                "목재|" + woodStock.ToString("N0") + "|+" + production.wood.ToString("N0") + "/시간",
+                "석재|" + stoneStock.ToString("N0") + "|+" + production.stone.ToString("N0") + "/시간",
+                "철|" + ironStock.ToString("N0") + "|+" + production.iron.ToString("N0") + "/시간",
+                "식량|" + foodStock.ToString("N0") + "|" + FormatHourlyDelta(production.food - playerFoodUpkeepPerHour) + "/시간",
+                "금화|" + goldStock.ToString("N0") + "|+" + production.gold.ToString("N0") + "/시간"
+            };
+        }
+
+        public PrototypeForce GetPlayerGarrisonForceSnapshot()
+        {
+            return territoryWorld == null
+                ? new PrototypeForce()
+                : territoryWorld.GetFactionGarrisonForceSnapshot("PLAYER");
+        }
+
         public string[] GetPrototypeResourceCardSummaries()
         {
             PrototypeResourceBundle production = GetPlayerHourlyProduction();
