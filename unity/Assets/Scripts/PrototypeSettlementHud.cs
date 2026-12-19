@@ -1053,8 +1053,10 @@ namespace Eldoria.WorldPrototype
                     bool available = playerSettlement && level >= 0 && level < 5 &&
                         world.CanUpgradeSelectedSettlementFacility(i);
                     Eldoria.PrototypeResourceBundle cost;
-                    int workHours;
-                    bool hasTerms = Eldoria.PrototypeCampaignFacilityRules.TryGetTerms(i, out cost, out workHours);
+                    bool hasTerms = Eldoria.PrototypeCampaignFacilityRules.TryGetTerms(i, out cost, out _);
+                    int workHours = hasTerms
+                        ? Eldoria.PrototypeCampaignFacilityRules.GetConstructionWorkHours(level >= 0 ? level + 1 : 1)
+                        : 0;
                     string label = level < 0 ? FacilityNames[i] + "\n건물 없음" :
                         FacilityNames[i] + "  레벨 " + level + " · " +
                         world.GetSelectedFacilityProductionSummary(i) + "\n목" + (hasTerms ? cost.wood : 0) +
