@@ -1210,8 +1210,74 @@ namespace Eldoria.WorldPrototype
             foreach (KeyValuePair<string, List<Vector3>> pair in vertices)
                 CreateTerritoryBorderLayer("Frontier " + pair.Key, pair.Value,
                     triangles[pair.Key], borderColors[pair.Key]);
+            BuildCampaignTileGridLines();
             UpdateSelectedTerritoryOutline();
             BuildCampaignSettlementMarkers();
+        }
+
+        // Subtle tile seams expose the underlying square strategy grid without
+        // competing with the stronger faction-frontier colors.
+        private void BuildCampaignTileGridLines()
+        {
+            if (generatedRoot == null || territoryWorld == null || territoryWorld.tiles == null) return;
+
+            const float lineWidth = 0.035f;
+            const float terrainLift = 0.045f;
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            float halfWidth = lineWidth * 0.5f;
+
+            for (int z = 0; z < territoryWorld.height; z++)
+            for (int x = 0; x < territoryWorld.width; x++)
+            {
+                PrototypeTerritoryTile tile = territoryWorld.GetTile(x, z);
+                if (tile == null || !tile.isLand) continue;
+
+                PrototypeTerritoryTile east = territoryWorld.GetTile(x + 1, z);
+                if (east != null && east.isLand)
+                    AddCampaignTileGridSegment(new Vector2((x + 1) * cellSize, z * cellSize),
+                        new Vector2((x + 1) * cellSize, (z + 1) * cellSize),
+                        halfWidth, terrainLift, vertices, triangles);
+
+                PrototypeTerritoryTile south = territoryWorld.GetTile(x, z + 1);
+                if (south != null && south.isLand)
+                    AddCampaignTileGridSegment(new Vector2(x * cellSize, (z + 1) * cellSize),
+                        new Vector2((x + 1) * cellSize, (z + 1) * cellSize),
+                        halfWidth, terrainLift, vertices, triangles);
+            }
+
+            if (triangles.Count == 0) return;
+            var mesh = new Mesh { name = "Campaign Tile Grid Seams" };
+            mesh.indexFormat = vertices.Count > 65535
+                ? UnityEngine.Rendering.IndexFormat.UInt32
+                : UnityEngine.Rendering.IndexFormat.UInt16;
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            var gridObject = new GameObject("Subtle Campaign Tile Grid");
+            gridObject.transform.SetParent(generatedRoot, false);
+            gridObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = gridObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = CreateSimpleMaterial(new Color(0.20f, 0.23f, 0.18f));
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
+
+        private void AddCampaignTileGridSegment(Vector2 start, Vector2 end, float halfWidth,
+            float terrainLift, List<Vector3> vertices, List<int> triangles)
+        {
+            Vector2 direction = (end - start).normalized;
+            Vector2 perpendicular = new Vector2(-direction.y, direction.x) * halfWidth;
+            int first = vertices.Count;
+            Vector2[] corners = { start - perpendicular, start + perpendicular,
+                end - perpendicular, end + perpendicular };
+            for (int i = 0; i < corners.Length; i++)
+                vertices.Add(new Vector3(corners[i].x,
+                    HeightAt(corners[i].x, corners[i].y) + terrainLift, corners[i].y));
+            triangles.Add(first); triangles.Add(first + 1); triangles.Add(first + 2);
+            triangles.Add(first + 2); triangles.Add(first + 1); triangles.Add(first + 3);
         }
 
         private void BuildCampaignSettlementMarkers()
