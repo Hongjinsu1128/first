@@ -25,12 +25,12 @@ namespace Eldoria.WorldPrototype
 
             switch (facilityType)
             {
-                case 0: return "시간당 +" + (level * PrototypeCampaignBalanceSettings.Current.facilityFarmHourlyYield) + " 식량";
-                case 1: return "시간당 +" + (level * PrototypeCampaignBalanceSettings.Current.facilityLumberyardHourlyYield) + " 목재";
-                case 2: return "시간당 +" + (level * PrototypeCampaignBalanceSettings.Current.facilityQuarryHourlyYield) + " 석재";
-                case 3: return "시간당 +" + (level * PrototypeCampaignBalanceSettings.Current.facilityMineHourlyYield) + " 철";
-                case 4: return "시간당 +" + (level * PrototypeCampaignBalanceSettings.Current.facilityMarketHourlyYield) + " 금화";
-                default: return "시간당 +" + (level * PrototypeCampaignBalanceSettings.Current.facilityPastureHourlyYield) + " 식량";
+                case 0: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityFarmHourlyYield)) + " 식량";
+                case 1: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityLumberyardHourlyYield)) + " 목재";
+                case 2: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityQuarryHourlyYield)) + " 석재";
+                case 3: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityMineHourlyYield)) + " 철";
+                case 4: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityMarketHourlyYield)) + " 금화";
+                default: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityPastureHourlyYield)) + " 식량";
             }
         }
     }
