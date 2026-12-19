@@ -320,6 +320,10 @@ namespace Eldoria
                         });
                     n.wood=reconciledStock.wood; n.stone=reconciledStock.stone;
                     n.iron=reconciledStock.iron; n.food=reconciledStock.food;
+                    TryDispatchAiMarketCaravan(n, territoryWorld);
+                    PrototypeResourceBundle afterCaravan = territoryWorld.GetFactionLocalResourceTotal(n.factionId);
+                    n.wood=afterCaravan.wood; n.stone=afterCaravan.stone;
+                    n.iron=afterCaravan.iron; n.food=afterCaravan.food;
                 }
                 // AI decisions can change settlement counts, prestige, and heirloom
                 // progress after the opening-of-hour reconciliation (for example,
@@ -585,6 +589,48 @@ namespace Eldoria
                 return true;
             }
             return false;
+        }
+
+        private static void TryDispatchAiMarketCaravan(
+            PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld)
+        {
+            if(nation==null || territoryWorld==null) return;
+            PrototypeTerritoryTile source=null, destination=null;
+            int sourceStock=-1, destinationStock=int.MaxValue, resourceIndex=-1;
+            for(int i=0;i<territoryWorld.tiles.Count;i++)
+            {
+                PrototypeTerritoryTile tile=territoryWorld.tiles[i];
+                if(tile==null || tile.ownerFactionId!=nation.factionId ||
+                    string.IsNullOrEmpty(tile.settlementId)) continue;
+                if(tile.marketLevel>0 && (tile.marketTransportOrders==null ||
+                    tile.marketTransportOrders.Count==0))
+                {
+                    int[] stocks={tile.resourceWood,tile.resourceStone,tile.resourceIron,tile.resourceFood};
+                    for(int r=0;r<stocks.Length;r++)
+                        if(stocks[r]>sourceStock) { sourceStock=stocks[r]; source=tile; resourceIndex=r; }
+                }
+                int localMinimum=Math.Min(Math.Min(tile.resourceWood,tile.resourceStone),
+                    Math.Min(tile.resourceIron,tile.resourceFood));
+                if(localMinimum<destinationStock) { destinationStock=localMinimum; destination=tile; }
+            }
+            if(source==null || destination==null || source==destination || sourceStock<250) return;
+            int sourceValue=resourceIndex==0?source.resourceWood:resourceIndex==1?source.resourceStone:
+                resourceIndex==2?source.resourceIron:source.resourceFood;
+            int destinationValue=resourceIndex==0?destination.resourceWood:resourceIndex==1?destination.resourceStone:
+                resourceIndex==2?destination.resourceIron:destination.resourceFood;
+            if(sourceValue<=destinationValue+150) return;
+            int capacity=PrototypeTerritoryWorld.GetSettlementStorageCapacity(destination,resourceIndex==3);
+            int amount=Math.Min(250,Math.Min(source.marketLevel*1000,
+                Math.Min(sourceValue-150,Math.Max(0,capacity-destinationValue))));
+            if(amount<=0) return;
+            var cargo=new PrototypeResourceBundle();
+            if(resourceIndex==0)cargo.wood=amount;
+            else if(resourceIndex==1)cargo.stone=amount;
+            else if(resourceIndex==2)cargo.iron=amount;
+            else cargo.food=amount;
+            string ignored;
+            territoryWorld.TryDispatchMarketTransport(nation.factionId,source.x,source.z,
+                destination.x,destination.z,cargo,out ignored);
         }
 
         private static void TryAutoMarketExchange(PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld)
