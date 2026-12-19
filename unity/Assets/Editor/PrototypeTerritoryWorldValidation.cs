@@ -434,15 +434,15 @@ namespace Eldoria.Editor
             PrototypeTerritoryTile integrityTail = null;
             if (integrityCapital != null)
             {
-                PrototypeTerritoryTile[] adjacent = {
+                PrototypeTerritoryTile[] integrityNeighbors = {
                     integrityWorld.GetTile(integrityCapital.x - 1, integrityCapital.z),
                     integrityWorld.GetTile(integrityCapital.x + 1, integrityCapital.z),
                     integrityWorld.GetTile(integrityCapital.x, integrityCapital.z - 1),
                     integrityWorld.GetTile(integrityCapital.x, integrityCapital.z + 1)
                 };
-                for (int n = 0; n < adjacent.Length && integrityBridge == null; n++)
+                for (int n = 0; n < integrityNeighbors.Length && integrityBridge == null; n++)
                 {
-                    PrototypeTerritoryTile candidate = adjacent[n];
+                    PrototypeTerritoryTile candidate = integrityNeighbors[n];
                     if (candidate == null || !candidate.isLand || !string.IsNullOrEmpty(candidate.ownerFactionId))
                         continue;
                     PrototypeTerritoryTile[] next = {
@@ -468,19 +468,20 @@ namespace Eldoria.Editor
             if (integrityChainBuilt) integrityBridge.ownerFactionId = "AI_001";
             Check(integrityChainBuilt && integrityWorld.HasValidTerritoryOwnership(),
                 "Territory integrity validation recovers after the ownership record is restored");
-            if (integrityProbe != null)
+            if (integrityChainBuilt && integrityTail != null)
             {
-                integrityProbe.isCapital = true;
-                Check(!world.HasValidFactionTerritory("AI_001"),
+                integrityTail.isCapital = true;
+                Check(!integrityWorld.HasValidFactionTerritory("AI_001"),
                     "Territory integrity validation rejects multiple capitals for one faction");
-                integrityProbe.isCapital = false;
-                bool wasLand = integrityProbe.isLand;
-                integrityProbe.isLand = false;
-                Check(!world.HasValidFactionTerritory("AI_001"),
+                integrityTail.isCapital = false;
+                bool wasLand = integrityTail.isLand;
+                integrityTail.isLand = false;
+                Check(!integrityWorld.HasValidFactionTerritory("AI_001"),
                     "Territory integrity validation rejects ownership of non-land tiles");
-                integrityProbe.isLand = wasLand;
+                integrityTail.isLand = wasLand;
             }
-            Check(world.HasValidTerritoryOwnership(),
+            Check(integrityChainBuilt && integrityWorld.HasValidTerritoryOwnership() &&
+                world.HasValidTerritoryOwnership(),
                 "Territory integrity validation remains valid after probe data is restored");
             Check(world.CountFamilyHeirloomSites() == 20,
                 "Twenty unique neutral family-heirloom villages are seeded across the continent");
