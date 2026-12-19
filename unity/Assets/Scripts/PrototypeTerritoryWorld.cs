@@ -1394,13 +1394,31 @@ namespace Eldoria
                 return false;
             }
             bool firstPlayerUpgrade = factionId == "PLAYER" && currentLevel == 0 &&
-                !HasAnyCompletedPlayerFacilityUpgrade();
+                !HasAnyCompletedPlayerFacilityUpgrade() && !HasPendingFirstPlayerUpgrade();
             tile.constructionQueue.Add(new PrototypeSettlementConstructionOrder {
                 facilityType=facilityType, targetLevel=currentLevel + 1,
                 remainingWorkHours=firstPlayerUpgrade ? 0 : workHours,
                 remainingWorkSeconds=firstPlayerUpgrade ? 30 : 0
             });
             return true;
+        }
+
+        private bool HasPendingFirstPlayerUpgrade()
+        {
+            if (tiles == null) return false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != "PLAYER" ||
+                    tile.constructionQueue == null) continue;
+                for (int q = 0; q < tile.constructionQueue.Count; q++)
+                {
+                    PrototypeSettlementConstructionOrder order = tile.constructionQueue[q];
+                    if (order != null && order.targetLevel == 1 &&
+                        order.remainingWorkSeconds > 0) return true;
+                }
+            }
+            return false;
         }
 
         private bool HasAnyCompletedPlayerFacilityUpgrade()
