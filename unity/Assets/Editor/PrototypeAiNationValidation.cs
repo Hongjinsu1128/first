@@ -214,6 +214,30 @@ namespace Eldoria.Editor
             var closedFrontierTerritory = new PrototypeTerritoryWorld();
             Check(closedFrontierTerritory.Generate(60, 60, 271828, factionIds, land, terrain),
                 "AI closed-frontier scenario receives a deterministic territory fixture");
+            // This regression exercises the post-expansion settlement-project branch.
+            // Give AI_003 the minimum owned land needed for that branch before closing
+            // every remaining frontier tile with AI_002.
+            PrototypeTerritoryTile ai003Capital = null;
+            for (int i = 0; i < closedFrontierTerritory.tiles.Count; i++)
+                if (closedFrontierTerritory.tiles[i] != null &&
+                    closedFrontierTerritory.tiles[i].isCapital &&
+                    closedFrontierTerritory.tiles[i].ownerFactionId == "AI_003")
+                { ai003Capital = closedFrontierTerritory.tiles[i]; break; }
+            if (ai003Capital != null)
+            {
+                int region = closedFrontierTerritory.GetRegionIndex(ai003Capital.x, ai003Capital.z);
+                int seeded = 0;
+                for (int i = 0; i < closedFrontierTerritory.tiles.Count && seeded < 2; i++)
+                {
+                    PrototypeTerritoryTile site = closedFrontierTerritory.tiles[i];
+                    if (site == null || !site.isLand || site == ai003Capital ||
+                        !string.IsNullOrEmpty(site.ownerFactionId) ||
+                        closedFrontierTerritory.GetRegionIndex(site.x, site.z) != region) continue;
+                    site.ownerFactionId = "AI_003";
+                    site.claimedTurn = closedFrontierTerritory.turn;
+                    seeded++;
+                }
+            }
             for (int tileIndex = 0; tileIndex < closedFrontierTerritory.tiles.Count; tileIndex++)
             {
                 PrototypeTerritoryTile tile = closedFrontierTerritory.tiles[tileIndex];
@@ -598,6 +622,29 @@ namespace Eldoria.Editor
                 settlementTreasury.gold == 0,
                 "Shared settlement project command funds both stages and charges exact costs");
 
+            // Settlement-development planning requires three owned tiles in one region.
+            // Starting realms now have one capital, so this scenario explicitly supplies
+            // two post-expansion holdings rather than relying on a four-tile free start.
+            PrototypeTerritoryTile ai001Capital = null;
+            for (int i = 0; i < commandTerritory.tiles.Count; i++)
+                if (commandTerritory.tiles[i] != null && commandTerritory.tiles[i].isCapital &&
+                    commandTerritory.tiles[i].ownerFactionId == "AI_001")
+                { ai001Capital = commandTerritory.tiles[i]; break; }
+            if (ai001Capital != null)
+            {
+                int region = commandTerritory.GetRegionIndex(ai001Capital.x, ai001Capital.z);
+                int seeded = 0;
+                for (int i = 0; i < commandTerritory.tiles.Count && seeded < 2; i++)
+                {
+                    PrototypeTerritoryTile site = commandTerritory.tiles[i];
+                    if (site == null || !site.isLand || site == ai001Capital ||
+                        !string.IsNullOrEmpty(site.ownerFactionId) ||
+                        commandTerritory.GetRegionIndex(site.x, site.z) != region) continue;
+                    site.ownerFactionId = "AI_001";
+                    site.claimedTurn = commandTerritory.turn;
+                    seeded++;
+                }
+            }
             var prematureSettlementCommand = new PrototypeCampaignCommand {
                 actorFactionId = "AI_001",
                 type = PrototypeCampaignCommandType.EstablishSettlement,
