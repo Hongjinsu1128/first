@@ -1115,7 +1115,7 @@ namespace Eldoria.Editor
                 for (int battleIndex = 0; battleIndex < hourlySupportBattles.Count; battleIndex++)
                 {
                     PrototypeCampaignBattleResult hourlyBattle = hourlySupportBattles[battleIndex];
-                    if (hourlyBattle == null || hourlyBattle.winner != "attacker" ||
+                    if (hourlyBattle.winner != "attacker" ||
                         hourlyBattle.supportingVassals != 1) continue;
                     supportBattles = hourlySupportBattles;
                     supportBattleTurn = turn;
