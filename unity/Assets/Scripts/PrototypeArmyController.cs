@@ -1190,15 +1190,20 @@ namespace Eldoria.WorldPrototype
             float guiScale = PrototypeHudLayout.Scale;
             Matrix4x4 previousMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(guiScale, guiScale, 1f));
-            if (screenRouter != null && screenRouter.IsWorldMap)
+            if (screenRouter != null && screenRouter.IsDomestic)
+            {
+                // PrototypeSettlementHud owns the split domestic layout. Do not draw
+                // this legacy full-screen backdrop or duplicate management panel over
+                // the village scene.
+                GUI.matrix = previousMatrix;
+                return;
+            }
+            if (screenRouter == null || screenRouter.IsWorldMap)
             {
                 DrawWorldMapPanel();
                 GUI.matrix = previousMatrix;
                 return;
             }
-            // Domestic management is a separate screen: fully cover the strategic map behind its HUD.
-            GUI.DrawTexture(new Rect(0, 0, Screen.width / guiScale, Screen.height / guiScale),
-                campaignDomesticBackdropTexture, ScaleMode.StretchToFill);
             Rect panel = GetCampaignPanelRect();
             GUI.BeginGroup(panel);
             GUI.DrawTexture(new Rect(0, 0, panel.width, panel.height), campaignPanelTexture);
