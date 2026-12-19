@@ -271,6 +271,8 @@ namespace Eldoria.Editor
             // food production exceeds the old fixed 400-spearman fixture.
             int reserveSpearmen = PrototypeMathf.Max(400, reserveHourlyProduction + 200);
             int reserveFieldArmyUpkeep = reserveSpearmen + reserveGarrisonUpkeep;
+            int reserveFoodAfterTick = balance.aiFoodEmergencyThreshold +
+                (balance.aiFoodTreasuryReserve - balance.aiFoodEmergencyThreshold) / 2;
             if (reserveFrontierNation != null)
             {
                 reserveFrontierNation.spearmen = reserveSpearmen;
@@ -278,9 +280,9 @@ namespace Eldoria.Editor
                 reserveFrontierNation.cavalry = 0;
                 reserveFrontierNation.rams = 0;
                 reserveFrontierNation.catapults = 0;
-                // The normal hourly production and upkeep phase leaves exactly 150 food:
-                // enough to avoid the food-crisis goal, but below the next full upkeep reserve.
-                reserveFrontierNation.food = reserveFieldArmyUpkeep + 150 - reserveHourlyProduction;
+                // Position the post-upkeep treasury between the configured emergency
+                // and expansion reserve thresholds, so the test remains valid after tuning.
+                reserveFrontierNation.food = reserveFieldArmyUpkeep + reserveFoodAfterTick - reserveHourlyProduction;
             }
             int reserveFrontierCooldownBefore = reserveFrontierNation == null
                 ? 0 : reserveFrontierNation.nextExpansionTurn;
@@ -291,7 +293,9 @@ namespace Eldoria.Editor
                 reserveFrontierTurns[0].factionId == "AI_001";
             Check(reserveFrontierResultFound && reserveFrontierNation != null &&
                 !reserveFrontierTurns[0].territoryClaimed &&
-                reserveFrontierNation.food == 150 &&
+                reserveFoodAfterTick > balance.aiFoodEmergencyThreshold &&
+                reserveFoodAfterTick < balance.aiFoodTreasuryReserve &&
+                reserveFrontierNation.food == reserveFoodAfterTick &&
                 reserveFrontierNation.nextExpansionTurn == reserveFrontierCooldownBefore &&
                 reserveFrontierNation.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings,
                 "AI delays frontier spending when it would consume the next hourly field-army food reserve");
@@ -980,7 +984,7 @@ namespace Eldoria.Editor
             recruitNation.familyHeirlooms = 2;
             recruitNation.food = 500; recruitNation.iron = 100; recruitNation.gold = 500;
             recruitAi.AdvanceHour();
-            Check(recruitNation.archers >= 6,
+            Check(recruitNation.archers >= balance.archersAmount,
                 "AI army composition recruits ranged support instead of only spearmen");
 
             var reserveAi = new PrototypeAiNationSimulation();
@@ -993,7 +997,7 @@ namespace Eldoria.Editor
             reserveNation.ownedTiles = 0;
             reserveNation.prestige = balance.grandLordPrestigeRequired;
             reserveNation.familyHeirlooms = 2;
-            reserveNation.food = 160;
+            reserveNation.food = PrototypeMathf.Max(0, balance.aiFoodEconomicReserve - 1);
             reserveNation.iron = 100;
             reserveNation.gold = 500;
             reserveAi.AdvanceHour();
@@ -1104,7 +1108,7 @@ namespace Eldoria.Editor
             expiredPostWarAi.AdvanceHour(null, hierarchy, expiredPostWarProbeTurn, 314159,
                 postWarRecoveryWars, 0, postWarRecoveryDiplomacy);
             Check(expiredPostWarNation.currentGoal != PrototypeAiStrategicGoal.StrengthenArmy ||
-                expiredPostWarNation.MilitaryStrength >= 36,
+                expiredPostWarNation.MilitaryStrength >= balance.aiWartimeMilitaryMinimum,
                 "Post-war emergency army recovery expires after its bounded recovery window");
 
             // A postwar submission must continue through the live AI hourly path:
