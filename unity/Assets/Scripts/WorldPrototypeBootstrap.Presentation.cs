@@ -1047,10 +1047,11 @@ namespace Eldoria.WorldPrototype
             PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
             if (tile == null || tile.ownerFactionId != "PLAYER" || string.IsNullOrEmpty(tile.settlementId))
                 return false;
-            int level = facility == 0 ? tile.farmLevel : facility == 1 ? tile.lumberyardLevel :
-                facility == 2 ? tile.quarryLevel : facility == 3 ? tile.mineLevel :
-                facility == 4 ? tile.marketLevel : facility == 5 ? tile.pastureLevel : -1;
-            if (facility < 0 || facility > 5 || level < 0 || level >= 5) return false;
+            int level = GetSelectedFacilityLevel(facility);
+            if (facility < 0 || facility > 10 || level < 0 || level >= 5) return false;
+            if (facility != 10 && level > 0 &&
+                tile.lordCastleLevel < level)
+                return false;
             PrototypeResourceBundle cost;
             int workHours;
             if (!PrototypeCampaignFacilityRules.TryGetTerms(facility, out cost, out workHours))
@@ -1061,7 +1062,7 @@ namespace Eldoria.WorldPrototype
 
         public int GetSelectedFacilityLevel(int facility)
         {
-            if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0 || facility < 0 || facility > 5) return -1;
+            if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0 || facility < 0 || facility > 10) return -1;
             PrototypeTerritoryTile tile = territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
             if (tile == null || string.IsNullOrEmpty(tile.settlementId)) return -1;
             switch (facility)
@@ -1071,7 +1072,13 @@ namespace Eldoria.WorldPrototype
                 case 2: return tile.quarryLevel;
                 case 3: return tile.mineLevel;
                 case 4: return tile.marketLevel;
-                default: return tile.pastureLevel;
+                case 5: return tile.pastureLevel;
+                case 6: return tile.barracksLevel;
+                case 7: return tile.cavalryStableLevel;
+                case 8: return tile.workshopLevel;
+                case 9: return tile.smithyLevel;
+                case 10: return tile.lordCastleLevel;
+                default: return -1;
             }
         }
 
@@ -1101,7 +1108,12 @@ namespace Eldoria.WorldPrototype
                     order.facilityType == 2 ? "채석장" :
                     order.facilityType == 3 ? "광산" :
                     order.facilityType == 4 ? "시장" :
-                    order.facilityType == 5 ? "목장" : "알 수 없는 건물";
+                    order.facilityType == 5 ? "목장" :
+                    order.facilityType == 6 ? "병영" :
+                    order.facilityType == 7 ? "기병대" :
+                    order.facilityType == 8 ? "공방" :
+                    order.facilityType == 9 ? "대장간" :
+                    order.facilityType == 10 ? "영주성" : "알 수 없는 건물";
                 summary += "\n" + (displayed == 0 ? "진행 중: " : "다음: ") +
                     facilityName + " 레벨 " + order.targetLevel + " — " +
                     System.Math.Max(0, order.remainingWorkHours) + "시간";
