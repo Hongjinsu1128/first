@@ -50,7 +50,7 @@ namespace Eldoria.WorldPrototype
         private int realmRosterTotalOwnedLand;
         private static bool campaignStylesReady;
         private static Font campaignKoreanFont;
-        private static Texture2D campaignPanelTexture, campaignAccentTexture, campaignButtonTexture, campaignButtonHoverTexture;
+        private static Texture2D campaignPanelTexture, campaignDomesticBackdropTexture, campaignAccentTexture, campaignButtonTexture, campaignButtonHoverTexture;
         private static GUIStyle campaignHeaderStyle, campaignSubheaderStyle, campaignSectionStyle;
         private static GUIStyle campaignBodyStyle, campaignMutedStyle, campaignStatusStyle;
         private static GUIStyle campaignButtonStyle, campaignTabStyle, campaignActiveTabStyle;
@@ -1122,6 +1122,7 @@ namespace Eldoria.WorldPrototype
             campaignKoreanFont = Font.CreateDynamicFontFromOSFont(
                 new[] { "Malgun Gothic", "맑은 고딕", "Arial" }, 14);
             campaignPanelTexture = MakeCampaignTexture(new Color(0.035f, 0.052f, 0.068f, 0.96f));
+            campaignDomesticBackdropTexture = MakeCampaignTexture(new Color(0.025f, 0.035f, 0.045f, 1f));
             campaignAccentTexture = MakeCampaignTexture(new Color(0.72f, 0.54f, 0.27f, 1f));
             campaignButtonTexture = MakeCampaignTexture(new Color(0.105f, 0.14f, 0.16f, 1f));
             campaignButtonHoverTexture = MakeCampaignTexture(new Color(0.19f, 0.23f, 0.22f, 1f));
@@ -1189,6 +1190,9 @@ namespace Eldoria.WorldPrototype
                 GUI.matrix = previousMatrix;
                 return;
             }
+            // Domestic management is a separate screen: fully cover the strategic map behind its HUD.
+            GUI.DrawTexture(new Rect(0, 0, Screen.width / guiScale, Screen.height / guiScale),
+                campaignDomesticBackdropTexture, ScaleMode.StretchToFill);
             Rect panel = GetCampaignPanelRect();
             GUI.BeginGroup(panel);
             GUI.DrawTexture(new Rect(0, 0, panel.width, panel.height), campaignPanelTexture);
@@ -1559,8 +1563,8 @@ private string GetRecruitmentAvailabilitySummary()
 
         private void DrawMilitaryTab()
         {
-            CampaignLabel("FIELD COMMAND", campaignSectionStyle);
-            CampaignLabel("Select a tile on the map, then issue a march order here. For hostile territory, declare war first and click a bordering enemy tile.", campaignMutedStyle);
+            CampaignLabel("야전군 조작 순서", campaignSectionStyle);
+            CampaignLabel("① 아래의 ‘내 야전군 선택’ 버튼을 누릅니다. ② 지도에서 이동할 아군 영토를 클릭합니다. ③ ‘선택한 아군 영토로 행군’을 누릅니다. 적 영토는 먼저 외교 탭에서 선전포고해야 합니다.", campaignMutedStyle);
             if (worldBootstrap != null)
             {
                 GUILayout.BeginHorizontal();
@@ -1576,7 +1580,7 @@ private string GetRecruitmentAvailabilitySummary()
                     status = reason;
                 }
                 GUI.enabled = previousMoveEnabled;
-                if (CampaignButton("야전군 위치 선택", campaignButtonStyle))
+                if (CampaignButton("① 내 야전군 선택 / 현재 위치 확인", campaignButtonStyle))
                 {
                     string reason;
                     bool located = worldBootstrap.TrySelectPlayerArmyPosition(out reason);
@@ -1592,7 +1596,7 @@ private string GetRecruitmentAvailabilitySummary()
                         campaignStatusStyle);
                 DrawAdjacentWarFrontierOrders();
             }
-            CampaignLabel("YOUR FIELD ARMY  S:" + playerForce.spearman + "  A:" + playerForce.archer +
+            CampaignLabel((selected ? "선택 상태 · " : "미선택 · ") + "내 야전군  창병:" + playerForce.spearman + "  A:" + playerForce.archer +
                 "  C:" + playerForce.cavalry + "  R:" + playerForce.ram + "  T:" + playerForce.catapult, campaignBodyStyle);
             if (worldBootstrap != null)
             {
