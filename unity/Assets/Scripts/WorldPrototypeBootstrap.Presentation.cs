@@ -1404,9 +1404,14 @@ namespace Eldoria.WorldPrototype
             CreateBannerPiece(parent, PrimitiveType.Cylinder, "Capital Banner Spear Finial",
                 new Vector3(poleX, baseY + 1.13f, poleZ),
                 new Vector3(0.075f, 0.17f, 0.075f), gold, Vector3.zero);
-            CreateBannerPiece(parent, PrimitiveType.Cone, "Capital Banner Spear Point",
-                new Vector3(poleX, baseY + 1.34f, poleZ),
-                new Vector3(0.10f, 0.25f, 0.10f), gold, Vector3.zero);
+            CreateBannerMesh(parent, "Capital Banner Spear Point",
+                new[]
+                {
+                    new Vector3(poleX - 0.065f, baseY + 1.20f, poleZ - 0.025f),
+                    new Vector3(poleX + 0.065f, baseY + 1.20f, poleZ - 0.025f),
+                    new Vector3(poleX, baseY + 1.49f, poleZ - 0.025f)
+                },
+                new[] { 0, 2, 1 }, gold);
             CreateBannerPiece(parent, PrimitiveType.Sphere, "Capital Banner Finial Collar",
                 new Vector3(poleX, baseY + 0.98f, poleZ),
                 new Vector3(0.11f, 0.11f, 0.11f), gold, Vector3.zero);
