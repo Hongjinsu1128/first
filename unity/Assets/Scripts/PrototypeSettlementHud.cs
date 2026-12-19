@@ -814,6 +814,19 @@ namespace Eldoria.WorldPrototype
             return parts.Count == 0 ? "무료" : string.Join(" · ", parts.ToArray());
         }
 
+        public static string GetResourceShortageSummary(Eldoria.PrototypeResourceBundle cost,
+            int wood, int stone, int iron, int food, int gold)
+        {
+            if (cost == null) return "비용 정보를 확인할 수 없습니다.";
+            var shortages = new System.Collections.Generic.List<string>();
+            if (wood < cost.wood) shortages.Add("목재 " + (cost.wood - wood) + " 부족");
+            if (stone < cost.stone) shortages.Add("석재 " + (cost.stone - stone) + " 부족");
+            if (iron < cost.iron) shortages.Add("철 " + (cost.iron - iron) + " 부족");
+            if (food < cost.food) shortages.Add("식량 " + (cost.food - food) + " 부족");
+            if (gold < cost.gold) shortages.Add("금화 " + (cost.gold - gold) + " 부족");
+            return shortages.Count == 0 ? string.Empty : string.Join(" · ", shortages.ToArray());
+        }
+
         public static string GetRecruitmentCostSummary(string unitType)
         {
             Eldoria.PrototypeResourceBundle cost;
