@@ -168,9 +168,9 @@ MonoBehaviour:
   capitalMinimumDevelopment: 3
   tierTwoStartingPopulation: 2800
   hamletStartingPopulation: 420
-  capitalStartingSpearmen: 12
-  capitalStartingArchers: 6
-  ordinaryTileStartingSpearmen: 1
+  capitalStartingSpearmen: 5
+  capitalStartingArchers: 0
+  ordinaryTileStartingSpearmen: 0
   capitalMinimumWallLevel: 2
   capitalMinimumBuildingLevel: 2
   startingSettlementPopulation: 420
