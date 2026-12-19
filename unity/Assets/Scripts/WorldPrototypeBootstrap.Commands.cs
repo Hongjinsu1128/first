@@ -79,6 +79,24 @@ namespace Eldoria.WorldPrototype
                     return true;
                 }
 
+                public bool CanRecruitPlayerUnit(string unitType)
+                {
+                    if (!IsCampaignRunning() || territoryWorld == null ||
+                        factionHierarchy == null || factionHierarchy.Find("PLAYER") == null ||
+                        factionHierarchy.Find("PLAYER").isEliminated) return false;
+                    int requiredBuilding = PrototypeRecruitmentRules.GetRequiredBuilding(unitType);
+                    if (requiredBuilding < 0 || !territoryWorld.HasFacilityLevel("PLAYER", requiredBuilding))
+                        return false;
+                    PrototypeResourceBundle cost;
+                    int amount;
+                    if (!PrototypeRecruitmentRules.TryGetTerms(unitType, out cost, out amount))
+                        return false;
+                    return woodStock >= cost.wood && stoneStock >= cost.stone &&
+                        ironStock >= cost.iron && foodStock >= cost.food &&
+                        goldStock >= cost.gold &&
+                        FindFirstObjectByType<PrototypeArmyController>() != null;
+                }
+
                 public bool TryRecruitPlayerUnit(string unitType, out string reason)
                 {
                     if (!IsCampaignRunning() || territoryWorld == null || factionHierarchy == null ||
