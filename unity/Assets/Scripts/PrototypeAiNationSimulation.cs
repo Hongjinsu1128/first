@@ -76,9 +76,7 @@ namespace Eldoria
                     stone = startingResources.stone,
                     iron = startingResources.iron,
                     food = startingResources.food,
-                    gold = startingResources.gold,
-                    spearmen = balance.capitalStartingSpearmen,
-                    archers = balance.capitalStartingArchers
+                    gold = startingResources.gold
                 });
             }
         }
@@ -555,8 +553,12 @@ namespace Eldoria
 
         private static void PayUpkeep(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld)
         {
-            long upkeep = GetFieldArmyHourlyFoodUpkeep(n);
-            if (territoryWorld != null) upkeep += territoryWorld.GetFactionGarrisonUpkeep(n.factionId);
+            // In a campaign world, settlement garrisons are the single source
+            // of recurring military food upkeep. The legacy abstract force ledger
+            // is retained only for isolated no-map simulations and old test fixtures.
+            long upkeep = territoryWorld == null ? GetFieldArmyHourlyFoodUpkeep(n) : 0L;
+            if (territoryWorld != null)
+                upkeep += Math.Max(0, territoryWorld.GetFactionGarrisonUpkeep(n.factionId));
             n.food = (int)Math.Max(0L, (long)Math.Max(0, n.food) - upkeep);
             if (n.food == 0) n.foodShortageHours = AddCampaignTurns(n.foodShortageHours, 1);
             else n.foodShortageHours = 0;
