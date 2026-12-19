@@ -917,7 +917,8 @@ namespace Eldoria.WorldPrototype
         public bool IsPointerOverHud(Vector2 screenPosition)
         {
             PrototypeHudRects rects = PrototypeHudLayout.Current(showChronicle);
-            Vector2 guiPosition = screenPosition / rects.scale;
+            // Input.mousePosition uses a bottom-left origin; IMGUI rectangles use top-left.
+            Vector2 guiPosition = new Vector2(screenPosition.x, Screen.height - screenPosition.y) / rects.scale;
             return rects.topBar.Contains(guiPosition) ||
                 (world != null && world.ShouldShowFirstFiveMinutesGuide &&
                     !firstFiveMinutesGuideDismissed && !confirmNewCampaign &&
