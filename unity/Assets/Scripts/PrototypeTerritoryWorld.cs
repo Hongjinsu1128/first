@@ -1411,7 +1411,7 @@ namespace Eldoria
             }
             tile.constructionQueue.Add(new PrototypeSettlementConstructionOrder {
                 facilityType=facilityType, targetLevel=currentLevel + 1,
-                remainingWorkHours=workHours
+                remainingWorkHours=PrototypeCampaignFacilityRules.GetConstructionWorkHours(currentLevel + 1)
             });
             return true;
         }
