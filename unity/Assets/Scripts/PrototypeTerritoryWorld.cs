@@ -277,11 +277,6 @@ namespace Eldoria
                     PrototypeTerritoryTile candidate = tiles[index];
                     if (!candidate.isLand || candidate.terrainClass == 3 ||
                         !string.IsNullOrEmpty(candidate.ownerFactionId)) continue;
-                    // A capital must have three free orthogonal land neighbors for its
-                    // connected four-tile starting realm. Keep capitals from consuming
-                    // one another's reserved core space.
-                    if (CountAvailableLandNeighbors(candidate) < 3)
-                        continue;
                     double nearest = nearestCapitalDistance[index];
                     if (capitals.Count == 0)
                     {
@@ -327,44 +322,6 @@ namespace Eldoria
                 capital.settlementDevelopmentLevel = PrototypeCampaignBalanceSettings.Current.generatedCapitalDevelopment;
                 SetInitialSpecialistFacility(capital, 2);
 
-                // Reserve the complete four-tile starting core immediately. Later
-                // capitals can only use land that remains free after this reservation.
-                var coreNeighbors = new List<PrototypeTerritoryTile>(4);
-                PrototypeTerritoryTile neighbor = GetTile(capital.x - 1, capital.z);
-                if (neighbor != null && neighbor.isLand && neighbor.terrainClass != 3 &&
-                    string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
-                neighbor = GetTile(capital.x + 1, capital.z);
-                if (neighbor != null && neighbor.isLand && neighbor.terrainClass != 3 &&
-                    string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
-                neighbor = GetTile(capital.x, capital.z - 1);
-                if (neighbor != null && neighbor.isLand && neighbor.terrainClass != 3 &&
-                    string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
-                neighbor = GetTile(capital.x, capital.z + 1);
-                if (neighbor != null && neighbor.isLand && neighbor.terrainClass != 3 &&
-                    string.IsNullOrEmpty(neighbor.ownerFactionId)) coreNeighbors.Add(neighbor);
-                for (int coreIndex = 0; coreIndex < 3; coreIndex++)
-                {
-                    int bestNeighbor = -1;
-                    int bestNeighborScore = int.MinValue;
-                    for (int n = 0; n < coreNeighbors.Count; n++)
-                    {
-                        PrototypeTerritoryTile option = coreNeighbors[n];
-                        if (option == null || !string.IsNullOrEmpty(option.ownerFactionId)) continue;
-                        int terrainValue = option.terrainClass == 0 ? 4 :
-                            option.terrainClass == 1 ? 3 : option.terrainClass == 2 ? 2 : 1;
-                        int score = terrainValue * 100 + StableTieBreak(option.x, option.z, factionIds[factionIndex], coreIndex);
-                        if (score > bestNeighborScore) { bestNeighborScore = score; bestNeighbor = n; }
-                    }
-                    if (bestNeighbor < 0)
-                    {
-                        generationFailureReason = "Could not reserve the connected starting core for " +
-                            factionIds[factionIndex] + " (faction index " + factionIndex + ").";
-                        return false;
-                    }
-                    PrototypeTerritoryTile reserved = coreNeighbors[bestNeighbor];
-                    reserved.ownerFactionId = factionIds[factionIndex];
-                    reserved.claimedTurn = 0;
-                }
                 capitals.Add(best);
                 for (int index = 0; index < tiles.Count; index++)
                 {
@@ -378,7 +335,7 @@ namespace Eldoria
             }
             if (!SeedInitialRealms())
             {
-                generationFailureReason = "Initial realm expansion failed: a faction could not receive its connected four-tile starting core.";
+                generationFailureReason = "Initial realm validation failed: a faction has no starting capital.";
                 return false;
             }
             if (!PlaceFamilyHeirloomSites())
@@ -517,30 +474,16 @@ namespace Eldoria
 
         private bool SeedInitialRealms()
         {
-            // Every sovereign begins with one capital and a connected four-tile core.
-            // Additional settlements must be founded or claimed during the campaign.
+            // Each sovereign begins with exactly one owned tile: its capital.
+            // All expansion beyond the capital happens through campaign commands.
             for (int factionIndex = 0; factionIndex < factionIds.Count; factionIndex++)
             {
                 string factionId = factionIds[factionIndex];
-                PrototypeTerritoryTile capital = null;
+                bool hasCapital = false;
                 for (int i = 0; i < tiles.Count; i++)
                     if (tiles[i] != null && tiles[i].isCapital &&
-                        tiles[i].ownerFactionId == factionId) { capital = tiles[i]; break; }
-                if (capital == null) return false;
-
-                var holdings = new List<PrototypeTerritoryTile> { capital };
-                for (int i = 0; i < tiles.Count; i++)
-                {
-                    PrototypeTerritoryTile reserved = tiles[i];
-                    if (reserved != null && reserved != capital &&
-                        reserved.ownerFactionId == factionId)
-                        holdings.Add(reserved);
-                }
-                if (holdings.Count != 4) return false;
-
-                // A sovereign begins with one visible settlement: its capital.
-                // The other three owned tiles form its starting territory, not extra towns.
-                // Neutral villages are generated separately across unclaimed land.
+                        tiles[i].ownerFactionId == factionId) { hasCapital = true; break; }
+                if (!hasCapital) return false;
             }
             return true;
         }
