@@ -393,8 +393,9 @@ namespace Eldoria
                         n.quarries, PrototypeCampaignBalanceSettings.Current.aiStoneYieldPerQuarry),
                     iron = SaturatingScaledYield(land, PrototypeCampaignBalanceSettings.Current.aiIronBaseYieldPerLand,
                         n.mines, PrototypeCampaignBalanceSettings.Current.aiIronYieldPerMine),
-                    gold = SaturatingScaledYield(land, PrototypeCampaignBalanceSettings.Current.aiGoldBaseYieldPerLand,
-                        n.markets, PrototypeCampaignBalanceSettings.Current.aiGoldYieldPerMarket)
+                    // Legacy no-map simulation has no settlement population/castle source;
+                    // markets no longer create gold, so this path must not synthesize it.
+                    gold = 0
                 }
                 : territoryWorld.GetHourlyProduction(n.factionId);
             if (diplomacySystem != null)
