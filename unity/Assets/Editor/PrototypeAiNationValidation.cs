@@ -674,7 +674,8 @@ namespace Eldoria.Editor
             Check(ai.Nations[0].nextExpansionTurn >= 1 + balance.aiExpansionCooldownBaseHours,
                 "Autonomous expansion receives a deterministic multi-hour cooldown instead of claiming every hour");
             int expectedFirstHourFood = startingFood + first[0].hourlyProduction.food -
-                territory.GetFactionGarrisonUpkeep(first[0].factionId);
+                territory.GetFactionGarrisonUpkeep(first[0].factionId) -
+                (first[0].territoryClaimed ? balance.frontierClaimFood : 0);
             Check(ai.Nations[0].turnsOperated == 1 &&
                 ai.Nations[0].food == System.Math.Max(0, expectedFirstHourFood),
                 "AI economy produces food and pays its authoritative settlement-garrison upkeep deterministically");
