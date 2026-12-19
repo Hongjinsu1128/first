@@ -54,6 +54,52 @@ MonoBehaviour:
   disloyalIndependenceCheckChance: 0.15
   loyalTributeMultiplierPercent: 100
   restlessTributeMultiplierPercent: 75
+  combatSpearmanAttack: 35
+  combatArcherAttack: 60
+  combatCavalryAttack: 95
+  combatRamAttack: 30
+  combatCatapultAttack: 55
+  combatSpearmanDefense: 58
+  combatArcherDefense: 28
+  combatCavalryDefense: 33
+  combatRamDefense: 20
+  combatCatapultDefense: 10
+  combatRamAttackMultiplier: 0.6
+  combatPlainsCavalryAttackMultiplier: 1.12
+  combatHighlandCavalryAttackMultiplier: 0.88
+  combatForestArcherAttackMultiplier: 1.1
+  combatHighlandDefenseMultiplier: 1.12
+  combatSnowDefenseMultiplier: 1.1
+  combatGarrisonArcherDefenseMultiplier: 1.15
+  combatCavalryShareDefault: 0.33
+  combatInfantryShareDefault: 0.34
+  combatSpearmanVsCavalryMultiplier: 1.35
+  combatArcherVsInfantryMultiplier: 1.3
+  combatArcherVsOtherMultiplier: 1.25
+  combatCavalryVsOtherMultiplierA: 1.35
+  combatCavalryVsOtherMultiplierB: 1.5
+  combatCatapultVsInfantryMultiplier: 1.2
+  combatRaidLossCap: 0.65
+  combatRaidBaseLoss: 0.25
+  combatRaidMinimumPowerRatio: 0.4
+  combatRaidMaximumPowerRatio: 2.2
+  combatSkirmishMinimumLossCap: 0.4
+  combatSkirmishMaximumLossCap: 0.5
+  combatSkirmishDefaultLossCap: 0.45
+  combatSkirmishMaximumPowerRatio: 2.5
+  combatSkirmishMinimumPowerRatio: 0.4
+  combatAssaultMaximumLoss: 0.95
+  combatAssaultBaseLoss: 0.45
+  combatWallDefensePerLevel: 0.04
+  combatWallDamageDivisor: 4
+  combatBuildingDamageDivisor: 5
+  combatSkirmishMinimumLoyaltyDamage: 3
+  combatSkirmishLoyaltyBaseDamage: 10
+  combatSkirmishBuildingLoyaltyMultiplier: 4
+  combatAssaultLoyaltyBaseDamage: 20
+  combatAssaultSurvivorLoyaltyMultiplier: 15
+  combatBuildingLoyaltyMultiplier: 5
+  combatLossRoundingScale: 1000
   constructionWorkHours: 1
   farmWood: 20
   farmGold: 15
