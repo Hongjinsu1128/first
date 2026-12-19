@@ -65,7 +65,7 @@ namespace Eldoria.WorldPrototype
                 hasSavedWorldMapView = true;
             }
             target.position = settlementPosition;
-            distance = 24f;
+            distance = 38f;
         }
 
         public void ExitDomesticView()
