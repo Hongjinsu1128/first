@@ -166,6 +166,10 @@ namespace Eldoria.WorldPrototype
         {
             if (campaignBalanceSettings == null)
                 campaignBalanceSettings = PrototypeCampaignBalanceSettings.CreateDefaults();
+
+            // Apply the six-hour construction balance even to scenes whose serialized
+            // prototype settings still contain the former 24-hour default.
+            campaignBalanceSettings.constructionWorkHours = 6;
             PrototypeCampaignBalanceSettings.Current = campaignBalanceSettings;
         }
 
