@@ -149,6 +149,10 @@ namespace Eldoria.Editor
                     Check(PrototypeSettlementHud.GetFacilityConstructionCostSummary(0) ==
                         "목재 27 · 금화 15 · 작업 36시간",
                         "Facility cost and work-hour presentation follows live campaign balance settings");
+                    balance.constructionLevel2WorkHours = 48;
+                    Check(PrototypeCampaignFacilityRules.GetConstructionWorkHours(1) == 36 &&
+                        PrototypeCampaignFacilityRules.GetConstructionWorkHours(2) == 48,
+                        "Facility construction duration follows the configured target level without a first-upgrade exception");
                 }
                 finally
                 {
