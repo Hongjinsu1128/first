@@ -52,19 +52,21 @@ namespace Eldoria.Editor
                     "이 화면을 열어 두어도 캠페인 시간은 계속 흐릅니다.",
                     "World-map help text is fully localized rather than exposing English instructions");
 
-                Check(PrototypeSettlementHud.GetRecruitmentCostSummary("spearmen") ==
-                    "창병 5명 모집 · 비용: 목재 10 · 철 5 · 식량 30 · 금화 15" &&
-                    PrototypeSettlementHud.GetFrontierClaimCostSummary() ==
-                    "목재 10 · 식량 5 · 금화 5" &&
-                    PrototypeSettlementHud.GetSettlementFoundationCostSummary() ==
-                    "정착지 건설 총비용: 목재 60 · 석재 30 · 금화 40",
-                    "Player-facing recruitment, frontier, and settlement costs match canonical campaign rules");
-                Eldoria.PrototypeCampaignBalanceSettings balance =
+                Eldoria.PrototypeCampaignBalanceSettings previousBalance =
                     Eldoria.PrototypeCampaignBalanceSettings.Current;
-                int previousWorkHours = balance.constructionWorkHours;
-                int previousFarmWood = balance.farmWood;
+                Eldoria.PrototypeCampaignBalanceSettings.Current =
+                    Eldoria.PrototypeCampaignBalanceSettings.CreateDefaults();
                 try
                 {
+                    Check(PrototypeSettlementHud.GetRecruitmentCostSummary("spearmen") ==
+                        "창병 5명 모집 · 비용: 목재 10 · 철 5 · 식량 30 · 금화 15" &&
+                        PrototypeSettlementHud.GetFrontierClaimCostSummary() ==
+                        "목재 10 · 식량 5 · 금화 5" &&
+                        PrototypeSettlementHud.GetSettlementFoundationCostSummary() ==
+                        "정착지 건설 총비용: 목재 60 · 석재 30 · 금화 40",
+                        "Player-facing recruitment, frontier, and settlement costs match canonical campaign rules");
+                    Eldoria.PrototypeCampaignBalanceSettings balance =
+                        Eldoria.PrototypeCampaignBalanceSettings.Current;
                     balance.constructionWorkHours = 36;
                     balance.farmWood = 27;
                     Check(PrototypeSettlementHud.GetFacilityConstructionCostSummary(0) ==
@@ -73,8 +75,7 @@ namespace Eldoria.Editor
                 }
                 finally
                 {
-                    balance.constructionWorkHours = previousWorkHours;
-                    balance.farmWood = previousFarmWood;
+                    Eldoria.PrototypeCampaignBalanceSettings.Current = previousBalance;
                 }
 
                 router.ScreenChanged -= listener;
