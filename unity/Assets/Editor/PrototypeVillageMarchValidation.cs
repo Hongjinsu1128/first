@@ -91,6 +91,7 @@ namespace Eldoria.Editor
                 "Arrival resolves combat against the target settlement garrison and creates a returning order");
             if (!resolved || restoredOrder == null) return;
 
+            int survivorsExpectedToReturn = restoredOrder.force.Total;
             List<string> returns = restoredMarches.AdvanceHour();
             bool returnReady = returns.Contains(orderId) &&
                 restoredOrder.status == PrototypeVillageMarchStatus.ReadyToReturn;
@@ -98,7 +99,7 @@ namespace Eldoria.Editor
             Check(returnReady && completed &&
                 restoredOrder.status == PrototypeVillageMarchStatus.Completed &&
                 restoredOrder.force != null && restoredOrder.force.Total == 0 &&
-                source.garrisonSpearmen >= 10,
+                source.garrisonSpearmen == 10 + survivorsExpectedToReturn,
                 "Surviving troops complete their return to the source settlement garrison");
 
             var invalidMarches = new PrototypeVillageMarchSystem();
