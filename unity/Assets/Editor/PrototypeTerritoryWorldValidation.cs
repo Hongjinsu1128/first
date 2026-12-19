@@ -302,7 +302,23 @@ namespace Eldoria.Editor
                 "Capital succession fixture preserves connected realms and a legal shared frontier");
             if (!captureFrontPrepared) return;
             PrototypeTerritoryTile defeatedCapitalProbe = FindCapital(captureProbe, "AI_001");
-            PrototypeTerritoryTile replacementCapitalProbe = FindSettlement(captureProbe, "TOWN_AI_001");
+            PrototypeTerritoryTile replacementCapitalProbe = null;
+            if (defeatedCapitalProbe != null)
+            {
+                for (int i = 0; i < captureProbe.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = captureProbe.tiles[i];
+                    if (candidate == null || candidate.ownerFactionId != "AI_001" ||
+                        candidate == defeatedCapitalProbe) continue;
+                    replacementCapitalProbe = candidate;
+                    replacementCapitalProbe.settlementId = "TEST_SUCCESSOR_AI_001";
+                    replacementCapitalProbe.settlementTier = 2;
+                    replacementCapitalProbe.settlementPopulation = 2500;
+                    replacementCapitalProbe.settlementProsperity = 65;
+                    replacementCapitalProbe.settlementDevelopmentLevel = 2;
+                    break;
+                }
+            }
             bool captureProbeEliminated = false;
             bool replacementCaptureSucceeded = defeatedCapitalProbe != null &&
                 captureProbe.TryCaptureCapital("AI_001", "PLAYER",
