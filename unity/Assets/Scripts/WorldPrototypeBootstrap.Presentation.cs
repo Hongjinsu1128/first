@@ -1879,24 +1879,8 @@ namespace Eldoria.WorldPrototype
 
         private void BuildRoadNetwork()
         {
-            // Settlements are authored landmarks; their connecting roads are routed over the
-            // generated landform, preferring gentle slopes and avoiding water.
-            float size = mapSize * cellSize;
-            Vector2 keep = FindSettlementSite(new Vector2(size * 0.70f, size * 0.58f), cellSize * 4.5f);
-            Vector2 westHamlet = FindSettlementSite(new Vector2(size * 0.43f, size * 0.42f), cellSize * 3.5f);
-            Vector2 northHamlet = FindSettlementSite(new Vector2(size * 0.61f, size * 0.23f), cellSize * 3.5f);
-            Vector2 eastHamlet = FindSettlementSite(new Vector2(size * 0.86f, size * 0.73f), cellSize * 3.5f);
-            Vector2 westernCity = FindSettlementSite(new Vector2(size * 0.24f, size * 0.76f), cellSize * 3.0f);
-            Vector2 southernMarket = FindSettlementSite(new Vector2(size * 0.55f, size * 0.86f), cellSize * 3.5f);
-            CreateTerrainRoad("West Trade Road", westHamlet, keep, cellSize * 0.34f);
-            CreateTerrainRoad("North Ridge Road", northHamlet, keep, cellSize * 0.30f);
-            CreateTerrainRoad("East Village Road", keep, eastHamlet, cellSize * 0.32f);
-            CreateTerrainRoad("Western King's Road", westernCity, westHamlet, cellSize * 0.40f);
-            CreateTerrainRoad("Southern Market Road", keep, southernMarket, cellSize * 0.38f);
-            CreateHamlet("West Hamlet", westHamlet, 7);
-            CreateHamlet("North Hamlet", northHamlet, 6);
-            CreateHamlet("East Hamlet", eastHamlet, 8);
-            CreateHamlet("Southern Market", southernMarket, 11);
+            // Render roads only between real campaign settlements. Do not spawn
+            // decorative hamlets or authored landmark roads on the strategic map.
             BuildCampaignTradeRoads();
         }
 
