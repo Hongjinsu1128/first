@@ -54,6 +54,7 @@ namespace Eldoria.Editor
                     "Each sovereign begins with exactly one capital tile; expansion is earned through campaign commands");
                 PrototypeTerritoryTile capitalTile = FindCapital(world, ids[i]);
                 Check(capitalTile != null && capitalTile.terrainClass != 3 &&
+                    balance.capitalStartingSpearmen == 5 && balance.capitalStartingArchers == 0 &&
                     capitalTile.garrisonSpearmen == balance.capitalStartingSpearmen &&
                     capitalTile.garrisonArchers == balance.capitalStartingArchers &&
                     capitalTile.garrisonCavalry == 0 && capitalTile.garrisonRams == 0 &&
