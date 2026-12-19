@@ -20,6 +20,8 @@ namespace Eldoria
         public int targetLevel;
         // Work is measured in campaign hours; the campaign clock consumes it.
         public int remainingWorkHours;
+        // Optional real-time work for the one-time player onboarding upgrade.
+        public int remainingWorkSeconds;
     }
 
     [Serializable]
@@ -1391,11 +1393,73 @@ namespace Eldoria
                 reason = "Facility is already at maximum level or fully queued.";
                 return false;
             }
+            bool firstPlayerUpgrade = factionId == "PLAYER" && currentLevel == 0 &&
+                !HasAnyCompletedPlayerFacilityUpgrade();
             tile.constructionQueue.Add(new PrototypeSettlementConstructionOrder {
                 facilityType=facilityType, targetLevel=currentLevel + 1,
-                remainingWorkHours=workHours
+                remainingWorkHours=firstPlayerUpgrade ? 0 : workHours,
+                remainingWorkSeconds=firstPlayerUpgrade ? 30 : 0
             });
             return true;
+        }
+
+        private bool HasAnyCompletedPlayerFacilityUpgrade()
+        {
+            if (tiles == null) return false;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != "PLAYER") continue;
+                if (tile.farmLevel > 0 || tile.lumberyardLevel > 0 ||
+                    tile.quarryLevel > 0 || tile.mineLevel > 0 ||
+                    tile.marketLevel > 0 || tile.pastureLevel > 0) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Consumes real elapsed seconds for the player's one-time first facility upgrade.
+        /// This deliberately does not advance the campaign simulation clock.
+        /// </summary>
+        public int AdvanceSettlementConstructionSeconds(int elapsedSeconds,
+            List<PrototypeCompletedSettlementConstruction> completedOrders)
+        {
+            if (elapsedSeconds <= 0 || tiles == null) return 0;
+            int completed = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != "PLAYER" ||
+                    string.IsNullOrEmpty(tile.settlementId) ||
+                    tile.constructionQueue == null || tile.constructionQueue.Count == 0) continue;
+                int remainingSeconds = elapsedSeconds;
+                while (remainingSeconds > 0 && tile.constructionQueue.Count > 0)
+                {
+                    PrototypeSettlementConstructionOrder order = tile.constructionQueue[0];
+                    if (order == null || order.remainingWorkSeconds <= 0 ||
+                        order.remainingWorkHours > 0 || order.facilityType < 0 ||
+                        order.facilityType > 5 ||
+                        order.targetLevel != GetFacilityLevel(tile, order.facilityType) + 1)
+                        break;
+                    int applied = Math.Min(remainingSeconds, order.remainingWorkSeconds);
+                    order.remainingWorkSeconds -= applied;
+                    remainingSeconds -= applied;
+                    if (order.remainingWorkSeconds > 0) break;
+                    if (completedOrders != null)
+                        completedOrders.Add(new PrototypeCompletedSettlementConstruction {
+                            factionId=tile.ownerFactionId, settlementId=tile.settlementId,
+                            facilityType=order.facilityType, completedLevel=order.targetLevel
+                        });
+                    SetFacilityLevel(tile, order.facilityType, order.targetLevel);
+                    tile.settlementDevelopmentLevel = PrototypeMathf.Clamp(
+                        tile.settlementDevelopmentLevel + 1, 1, 5);
+                    tile.settlementProsperity = PrototypeMathf.Clamp(
+                        tile.settlementProsperity + 1, 0, 100);
+                    tile.constructionQueue.RemoveAt(0);
+                    completed++;
+                }
+            }
+            return completed;
         }
 
         /// <summary>
@@ -2895,7 +2959,8 @@ namespace Eldoria
                 PrototypeSettlementConstructionOrder order = source[i];
                 copy.Add(order == null ? null : new PrototypeSettlementConstructionOrder {
                     facilityType=order.facilityType, targetLevel=order.targetLevel,
-                    remainingWorkHours=order.remainingWorkHours
+                    remainingWorkHours=order.remainingWorkHours,
+                    remainingWorkSeconds=order.remainingWorkSeconds
                 });
             }
             return copy;
@@ -2916,7 +2981,8 @@ namespace Eldoria
                 if (order == null || string.IsNullOrEmpty(tile.settlementId) ||
                     order.facilityType < 0 || order.facilityType > 5 ||
                     order.targetLevel < 1 || order.targetLevel > 5 ||
-                    order.remainingWorkHours <= 0 ||
+                    order.remainingWorkHours < 0 || order.remainingWorkSeconds < 0 ||
+                    (order.remainingWorkHours == 0 && order.remainingWorkSeconds == 0) ||
                     order.targetLevel != lastTargetByFacility[order.facilityType] + 1)
                     return false;
                 lastTargetByFacility[order.facilityType] = order.targetLevel;
