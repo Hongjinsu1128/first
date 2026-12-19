@@ -1423,15 +1423,28 @@ namespace Eldoria.WorldPrototype
                 // domestic screen. Do not scatter resource props around strategic map markers.
                 int development = Mathf.Clamp(tile.settlementDevelopmentLevel, 1, 5);
                 int homes = Mathf.Clamp(development + tier - 2, 0, 6);
+                // Arrange homes as two compact, readable street rows behind the hall.
+                // This is presentation-only; population and development values are unchanged.
+                float houseWidth = 0.22f + tier * 0.025f;
+                float houseHeight = houseWidth * 0.72f;
+                Color houseTimber = new Color(0.38f, 0.29f, 0.21f);
+                Color houseRoof = tier >= 3
+                    ? new Color(0.30f, 0.20f, 0.17f)
+                    : new Color(0.34f, 0.22f, 0.15f);
                 for (int home = 0; home < homes; home++)
                 {
-                    float angle = home * 2.39996f;
-                    Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) *
-                        footprint * (1.05f + (home % 2) * 0.22f);
+                    int row = home / 3;
+                    int column = home % 3;
+                    float xOffset = (column - 1) * footprint * 0.72f;
+                    float zOffset = -footprint * (1.08f + row * 0.68f);
+                    Vector3 housePosition = new Vector3(xOffset, 0f, zOffset);
                     CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Residential House",
-                        offset + new Vector3(0f, 0.10f, 0f),
-                        new Vector3(0.20f, 0.20f, 0.18f),
-                        new Color(0.38f, 0.29f, 0.21f));
+                        housePosition + new Vector3(0f, houseHeight * 0.5f, 0f),
+                        new Vector3(houseWidth, houseHeight, houseWidth * 0.82f), houseTimber);
+                    CreateCone(detailsRoot, "Residential House Roof",
+                        housePosition + new Vector3(0f, houseHeight + houseWidth * 0.30f, 0f),
+                        new Vector3(houseWidth * 0.78f, houseWidth * 0.62f, houseWidth * 0.78f),
+                        houseRoof);
                 }
                 if (capital)
                     CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Keep Gate",
