@@ -1748,13 +1748,46 @@ namespace Eldoria.Editor
         private static bool PrepareCapitalFrontier(PrototypeTerritoryWorld world,
             string attacker, string defender)
         {
-            if (!PrototypeValidationTerritoryFactory.PrepareAdjacentRealm(world, attacker, defender))
+            if (world == null ||
+                !PrototypeValidationTerritoryFactory.PrepareAdjacentRealm(world, attacker, defender))
                 return false;
-            PrototypeTerritoryTile attackerCapital = FindCapital(world, attacker);
-            PrototypeTerritoryTile defenderCapital = FindCapital(world, defender);
-            return attackerCapital != null && defenderCapital != null &&
-                Mathf.Abs(attackerCapital.x - defenderCapital.x) +
-                Mathf.Abs(attackerCapital.z - defenderCapital.z) == 1;
+
+            // The world generator intentionally spaces sovereign capitals apart.
+            // A siege regression needs an adjacent capital pair, so promote a legal
+            // adjacent border settlement pair in this isolated fixture rather than
+            // relying on a rare random seed to place the generated capitals together.
+            PrototypeTerritoryTile attackerBorder = null;
+            PrototypeTerritoryTile defenderBorder = null;
+            for (int i = 0; i < world.tiles.Count && attackerBorder == null; i++)
+            {
+                PrototypeTerritoryTile a = world.tiles[i];
+                if (a == null || a.ownerFactionId != attacker || !a.isLand) continue;
+                for (int j = 0; j < world.tiles.Count; j++)
+                {
+                    PrototypeTerritoryTile d = world.tiles[j];
+                    if (d == null || d.ownerFactionId != defender || !d.isLand) continue;
+                    if (Mathf.Abs(a.x - d.x) + Mathf.Abs(a.z - d.z) != 1) continue;
+                    attackerBorder = a;
+                    defenderBorder = d;
+                    break;
+                }
+            }
+            if (attackerBorder == null || defenderBorder == null) return false;
+
+            for (int i = 0; i < world.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = world.tiles[i];
+                if (tile == null) continue;
+                if (tile.ownerFactionId == attacker || tile.ownerFactionId == defender)
+                    tile.isCapital = false;
+            }
+            attackerBorder.isCapital = true;
+            defenderBorder.isCapital = true;
+            if (string.IsNullOrEmpty(attackerBorder.settlementId))
+                attackerBorder.settlementId = "SIEGE_CAPITAL_" + attacker;
+            if (string.IsNullOrEmpty(defenderBorder.settlementId))
+                defenderBorder.settlementId = "SIEGE_CAPITAL_" + defender;
+            return true;
         }
 
         private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
