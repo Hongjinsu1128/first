@@ -32,8 +32,8 @@ namespace Eldoria.Editor
             var territory = new PrototypeTerritoryWorld();
             bool generated = territory.Generate(width, height, 73191, factionIds, land, terrain);
             Check(generated && hierarchy.Factions.Count == 45 &&
-                territory.CountOwnedTiles("PLAYER") >= 4,
-                "A new campaign creates the configured sovereign roster and the player's four-tile core");
+                territory.CountOwnedTiles("PLAYER") == 1,
+                "A new campaign creates the configured sovereign roster and the player's single-capital starting realm");
             if (!generated)
             {
                 Debug.LogError("ELDORIA CAMPAIGN FLOW: setup failed; remaining integration checks skipped.");
