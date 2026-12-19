@@ -1192,14 +1192,13 @@ namespace Eldoria
             return TryEstablishSettlement(factionId, buildTurn, -1, out established);
         }
 
-        public bool TryEstablishSettlement(string factionId, int buildTurn,
-            int preferredRegionIndex, out PrototypeTerritoryTile established)
+        public PrototypeTerritoryTile GetSettlementEstablishmentCandidate(string factionId,
+            int preferredRegionIndex = -1, int buildTurn = 0)
         {
-            established = null;
             if (preferredRegionIndex < -1 || preferredRegionIndex >= StrategicRegionCount ||
                 string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
                 factionIds == null || !factionIds.Contains(factionId) ||
-                tiles == null || tiles.Count != width * height) return false;
+                tiles == null || tiles.Count != width * height) return null;
 
             int bestIndex = -1;
             int bestScore = int.MinValue;
@@ -1208,7 +1207,8 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || !tile.isLand || tile.ownerFactionId != factionId ||
                     tile.isCapital || !string.IsNullOrEmpty(tile.settlementId) ||
-                    (preferredRegionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != preferredRegionIndex)) continue;
+                    (preferredRegionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != preferredRegionIndex))
+                    continue;
                 int neighbors = CountOwnedCardinalNeighbors(tile.x, tile.z, factionId);
                 int terrainScore = tile.terrainClass == 0 ? 4 :
                     tile.terrainClass == 1 ? 3 : tile.terrainClass == 2 ? 1 : -2;
@@ -1220,8 +1220,21 @@ namespace Eldoria
                     bestIndex = i;
                 }
             }
-            if (bestIndex < 0) return false;
-            established = tiles[bestIndex];
+            return bestIndex < 0 ? null : tiles[bestIndex];
+        }
+
+        public bool TryEstablishSettlement(string factionId, int buildTurn,
+            int preferredRegionIndex, out PrototypeTerritoryTile established)
+        {
+            established = null;
+            if (preferredRegionIndex < -1 || preferredRegionIndex >= StrategicRegionCount ||
+                string.IsNullOrEmpty(factionId) || IsFactionEliminated(factionId) ||
+                factionIds == null || !factionIds.Contains(factionId) ||
+                tiles == null || tiles.Count != width * height) return false;
+
+            established = GetSettlementEstablishmentCandidate(factionId,
+                preferredRegionIndex, buildTurn);
+            if (established == null) return false;
             established.settlementId = "SETTLEMENT_" + factionId + "_" +
                 established.x + "_" + established.z;
             established.claimedTurn = PrototypeMathf.Max(0, buildTurn);
