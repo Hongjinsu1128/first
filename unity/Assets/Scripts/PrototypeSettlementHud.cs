@@ -1077,8 +1077,9 @@ namespace Eldoria.WorldPrototype
                     selectedLevel < 5 && world.CanUpgradeSelectedSettlementFacility(selectedFacilityIndex);
                 string selectedFacilityLabel = selectedFacilityIndex >= 0 &&
                     selectedFacilityIndex < FacilityNames.Length
-                    ? FacilityNames[selectedFacilityIndex] + "  Lv." + Mathf.Max(0, selectedLevel)
-                    : "Choose a building to inspect its 3D model.";
+                    ? FacilityNames[selectedFacilityIndex] + "  Lv." + Mathf.Max(0, selectedLevel) +
+                        " · " + world.GetSelectedFacilityConstructionStatus(selectedFacilityIndex)
+                    : "자원 슬롯을 선택해 레벨과 건설 상태를 확인하세요.";
                 DrawLabel(new Rect(left + 14f, buttonTop + 91f, panelWidth - 270f, 30f),
                     "선택한 자원 시설  " + selectedFacilityLabel, bodyStyle);
                 GUI.enabled = canUpgradeSelected;
