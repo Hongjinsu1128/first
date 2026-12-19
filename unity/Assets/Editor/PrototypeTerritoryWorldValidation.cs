@@ -1611,7 +1611,7 @@ namespace Eldoria.Editor
                 else
                     legacyConstructionQueueTile.constructionQueue.Clear();
                 legacyConstructionQueueTile.constructionQueue.Add(new PrototypeSettlementConstructionOrder {
-                    facilityType=0, targetLevel=1, remainingWorkHours=-1
+                    facilityType=1, targetLevel=1, remainingWorkHours=-1
                 });
             }
             var legacyConstructionQueueWorld = new PrototypeTerritoryWorld();
