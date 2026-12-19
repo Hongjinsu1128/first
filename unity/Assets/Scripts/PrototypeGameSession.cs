@@ -214,7 +214,10 @@ namespace Eldoria.WorldPrototype
         public void RefreshRuntimeReferences()
         {
             if (World == null) World = GetComponent<WorldPrototypeBootstrap>();
-            if (Screens == null) Screens = GetComponent<PrototypeScreenRouter>();
+            // The GameObject owns exactly one canonical router. Re-resolve it even
+            // when a stale reference was assigned during component initialization.
+            Screens = GetComponent<PrototypeScreenRouter>();
+            if (Screens == null) Screens = gameObject.AddComponent<PrototypeScreenRouter>();
             if (PlayerArmy == null) PlayerArmy = FindFirstObjectByType<PrototypeArmyController>();
         }
     }
