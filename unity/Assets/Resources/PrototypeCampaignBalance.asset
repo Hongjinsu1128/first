@@ -100,6 +100,53 @@ MonoBehaviour:
   combatAssaultSurvivorLoyaltyMultiplier: 15
   combatBuildingLoyaltyMultiplier: 5
   combatLossRoundingScale: 1000
+  aiStartingSpearmenBase: 6
+  aiStartingSpearmenVariation: 4
+  aiStartingSpearmenStep: 2
+  aiStartingArchersBase: 4
+  aiStartingArchersVariation: 3
+  aiStartingArchersStep: 2
+  aiWartimeMilitaryBase: 24
+  aiWartimeMilitaryPerSettlement: 12
+  aiWartimeMilitaryMinimum: 36
+  aiWartimeMilitaryMaximum: 120
+  aiWarFoodReserve: 100
+  aiArcherSupportRatio: 0.6
+  aiDoctrineArcherRatio: 0.85
+  aiDoctrineCavalrySpearmanDivisor: 3
+  aiCavalrySupportSpearmanDivisor: 5
+  aiDoctrineMinimumCavalry: 3
+  aiSupportMinimumCavalry: 2
+  aiDoctrineMinimumSpearmen: 16
+  aiDoctrineSpearmenPerSettlement: 12
+  aiMinimumSiegeEngine: 1
+  aiRamSettlementsDivisor: 3
+  aiCatapultSettlementsDivisor: 5
+  aiMinimumFoodProductionReserve: 2
+  aiWarMinimumMilitaryStrength: 24
+  aiWarFoodReserveBase: 80
+  aiWarFoodReservePerSettlement: 18
+  aiWarFoodReserveMinimum: 100
+  aiWarFoodReserveMaximum: 520
+  aiWarDeclarationRatioAggressive: 1.28
+  aiWarDeclarationRatioCautious: 1.58
+  aiWarBorderTileScore: 3.5
+  aiWarCapitalTargetValue: 16
+  aiWarSettlementTierValue: 2.8
+  aiWarPopulationValuePerThousand: 0.8
+  aiWarProsperityValue: 1.2
+  aiWarDevelopmentLevelValue: 0.7
+  aiWarSettlementPresenceValue: 1.2
+  aiWarTargetSupplyDivisor: 35
+  aiWarTargetSupplyScoreCap: 8
+  aiWarPowerRatioScore: 24
+  aiWarPowerScoreMinimum: -20
+  aiWarPowerScoreMaximum: 28
+  aiWarPositiveRelationPenalty: 0.42
+  aiWarNegativeRelationBonus: 0.18
+  aiWarBorderExpansionSoftLimit: 8
+  aiWarBorderExpansionPenalty: 0.65
+  aiWarPlayerTargetPenalty: 2.5
   constructionWorkHours: 1
   farmWood: 20
   farmGold: 15
