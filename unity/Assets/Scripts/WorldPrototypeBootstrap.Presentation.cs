@@ -1298,8 +1298,8 @@ namespace Eldoria.WorldPrototype
             for (int i = 0; i < territoryWorld.tiles.Count; i++)
             {
                 PrototypeTerritoryTile tile = territoryWorld.tiles[i];
-                if (tile == null || !tile.isLand || string.IsNullOrEmpty(tile.settlementId) ||
-                    (tile.isCapital && tile.ownerFactionId == "PLAYER")) continue;
+                if (tile == null || !tile.isLand || string.IsNullOrEmpty(tile.settlementId))
+                    continue;
                 float x = (tile.x + 0.5f) * cellSize;
                 float z = (tile.z + 0.5f) * cellSize;
                 int tier = Mathf.Clamp(tile.settlementTier, 1, 4);
