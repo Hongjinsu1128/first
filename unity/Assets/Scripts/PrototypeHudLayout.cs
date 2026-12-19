@@ -18,6 +18,7 @@ namespace Eldoria.WorldPrototype
         public Rect diagnosticsPanel;
         public Rect commandPanel;
         public Rect chroniclePanel;
+        public Rect firstFiveMinutesGuide;
     }
 
     public static class PrototypeHudLayout
@@ -72,6 +73,8 @@ namespace Eldoria.WorldPrototype
             rects.width = w;
             rects.height = h;
             rects.topBar = new Rect(Margin, Margin, w - 2f * Margin, TopBarHeight);
+            rects.firstFiveMinutesGuide = new Rect((w - 560f) * 0.5f,
+                (h - 250f) * 0.5f, 560f, 250f);
             rects.leftPanel = new Rect(Margin, top, leftWidth, columnHeight);
 
             float settlementHeight = Mathf.Min(SettlementPanelHeight, columnHeight);
