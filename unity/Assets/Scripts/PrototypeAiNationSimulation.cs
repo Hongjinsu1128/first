@@ -215,7 +215,11 @@ namespace Eldoria
                 bool currentlyAtWar = warSystem != null && warSystem.IsFactionAtWar(n.factionId);
                 bool recentlyConcludedWar = !currentlyAtWar &&
                     HasRecentWarConclusion(n.factionId, diplomacySystem, currentTurn);
-                if (currentlyAtWar && n.food >= PrototypeCampaignBalanceSettings.Current.aiWarFoodReserve &&
+                bool canRebuildDefeatedFieldArmy = n.MilitaryStrength == 0 &&
+                    (CanAffordRecruitment(n, "spearmen") || CanAffordRecruitment(n, "archers"));
+                if (currentlyAtWar &&
+                    (n.food >= PrototypeCampaignBalanceSettings.Current.aiWarFoodReserve ||
+                     canRebuildDefeatedFieldArmy) &&
                     n.MilitaryStrength < wartimeRecoveryTarget)
                     n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
                 else if (recentlyConcludedWar)
