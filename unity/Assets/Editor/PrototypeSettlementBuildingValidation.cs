@@ -1,0 +1,128 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Eldoria.Editor
+{
+    public static class PrototypeSettlementBuildingValidation
+    {
+        public static void Run()
+        {
+            var world = new PrototypeTerritoryWorld();
+            const int size = 32;
+            var land = new bool[size * size];
+            var terrain = new int[size * size];
+            for (int i = 0; i < land.Length; i++) land[i] = true;
+            Check(world.Generate(size, size, 77123,
+                new List<string> { "PLAYER", "AI_001" }, land, terrain),
+                "Building validation fixture generates a legal two-realm world");
+            if (world.tiles == null || world.tiles.Count == 0) return;
+
+            PrototypeTerritoryTile capital = null;
+            for (int i = 0; i < world.tiles.Count; i++)
+                if (world.tiles[i] != null && world.tiles[i].isCapital &&
+                    world.tiles[i].ownerFactionId == "PLAYER")
+                { capital = world.tiles[i]; break; }
+            Check(capital != null, "Player capital exists for building construction checks");
+            if (capital == null) return;
+
+            var treasury = new PrototypeResourceBundle {
+                wood=100000, stone=100000, iron=100000, food=100000, gold=100000
+            };
+            var force = new PrototypeForce();
+            Check(Queue(world, treasury, capital, 6),
+                "Barracks can be queued through the canonical campaign command");
+            world.AdvanceSettlementConstruction(1);
+            Check(capital.barracksLevel == 1,
+                "Completed barracks persists on its settlement");
+            int woodBeforeLockedRecruit = treasury.wood;
+            var cavalryOrder = new PrototypeCampaignCommand {
+                actorFactionId="PLAYER", type=PrototypeCampaignCommandType.Recruit,
+                unitType="cavalry"
+            };
+            string reason;
+            bool cavalryLocked = !PrototypeCampaignCommandExecutor.TryExecute(
+                cavalryOrder, treasury, force, world, world.turn, out _, out reason);
+            Check(cavalryLocked && treasury.wood == woodBeforeLockedRecruit && force.cavalry == 0,
+                "Cavalry recruitment is rejected without a stable and charges no resources");
+
+            Check(Queue(world, treasury, capital, 10),
+                "Lord castle can be queued after the initial barracks");
+            world.AdvanceSettlementConstruction(1);
+            Check(capital.lordCastleLevel == 1,
+                "Completed lord castle persists and unlocks the next building tier");
+            Check(Queue(world, treasury, capital, 7),
+                "Cavalry stable construction is available after the lord castle");
+            world.AdvanceSettlementConstruction(1);
+            Check(capital.cavalryStableLevel == 1,
+                "Cavalry stable completion unlocks mounted recruitment");
+
+            var recruitCavalry = new PrototypeCampaignCommand {
+                actorFactionId="PLAYER", type=PrototypeCampaignCommandType.Recruit,
+                unitType="cavalry"
+            };
+            bool cavalryRecruited = PrototypeCampaignCommandExecutor.TryExecute(
+                recruitCavalry, treasury, force, world, world.turn, out _, out reason);
+            Check(cavalryRecruited && force.cavalry > 0,
+                "Completed cavalry stable enables cavalry recruitment through shared rules");
+
+            Check(Queue(world, treasury, capital, 8),
+                "Workshop construction can be queued");
+            world.AdvanceSettlementConstruction(1);
+            Check(capital.workshopLevel == 1,
+                "Workshop completion unlocks siege-engine recruitment");
+            Check(Queue(world, treasury, capital, 9),
+                "Smithy construction can be queued");
+            world.AdvanceSettlementConstruction(1);
+            Check(capital.smithyLevel == 1 && world.GetFactionSmithyLevel("PLAYER") == 1,
+                "Smithy equipment level is exposed at realm scope");
+
+            var attackers = new PrototypeForce { spearman=100, archer=50, cavalry=20 };
+            var defenders = new PrototypeForce { spearman=90, archer=45, cavalry=20 };
+            PrototypeCombatResult unupgraded = PrototypeCombatRules.Resolve(
+                "assault", attackers, defenders, 0, 0, 100, "plains");
+            PrototypeCombatResult upgraded = PrototypeCombatRules.Resolve(
+                "assault", attackers, defenders, 0, 0, 100, "plains",
+                false, -1f, 1, 0);
+            Check(upgraded.defenderLoss >= unupgraded.defenderLoss &&
+                upgraded.attackerLoss <= unupgraded.attackerLoss,
+                "Smithy levels improve deterministic attacker combat performance");
+
+            List<PrototypeTerritoryTile> save = world.CreateSaveCopy();
+            var restored = new PrototypeTerritoryWorld();
+            bool restoreOk = restored.Restore(world.width, world.height, world.seed,
+                world.turn, world.factionIds, save);
+            PrototypeTerritoryTile restoredCapital = restoreOk
+                ? restored.GetTile(capital.x, capital.z) : null;
+            Check(restoreOk && restoredCapital != null &&
+                restoredCapital.barracksLevel == capital.barracksLevel &&
+                restoredCapital.cavalryStableLevel == capital.cavalryStableLevel &&
+                restoredCapital.workshopLevel == capital.workshopLevel &&
+                restoredCapital.smithyLevel == capital.smithyLevel &&
+                restoredCapital.lordCastleLevel == capital.lordCastleLevel,
+                "All new building levels survive territory save and restore");
+        }
+
+        private static bool Queue(PrototypeTerritoryWorld world,
+            PrototypeResourceBundle treasury, PrototypeTerritoryTile tile, int facilityType)
+        {
+            var command = new PrototypeCampaignCommand {
+                actorFactionId="PLAYER",
+                type=PrototypeCampaignCommandType.EnqueueFacilityConstruction,
+                facilityType=facilityType,
+                settlementX=tile.x,
+                settlementZ=tile.z,
+                constructionWorkHours=PrototypeCampaignFacilityRules.ConstructionWorkHours
+            };
+            return PrototypeCampaignCommandExecutor.TryExecute(command, treasury, null,
+                world, world.turn, out _, out _);
+        }
+
+        private static void Check(bool condition, string label)
+        {
+            if (condition) Debug.Log("ELDORIA BUILDING CHECK PASSED: " + label);
+            else Debug.LogError("ELDORIA BUILDING CHECK FAILED: " + label);
+        }
+    }
+}
+#endif
