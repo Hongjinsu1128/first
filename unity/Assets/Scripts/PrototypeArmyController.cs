@@ -1279,6 +1279,8 @@ namespace Eldoria.WorldPrototype
                 GUI.enabled = previousEnabled;
             }
             GUILayout.Space(8);
+            if (!PrototypeScreenPresentation.CanShowWorldMapTab(activeCampaignTab.ToString()))
+                activeCampaignTab = CampaignScreenTab.Military;
             GUILayout.BeginHorizontal();
             DrawCampaignTabButton("야전군", CampaignScreenTab.Military);
             DrawCampaignTabButton("외교", CampaignScreenTab.Diplomacy);
