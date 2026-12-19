@@ -2724,7 +2724,7 @@ namespace Eldoria
             reason = string.Empty;
             if (string.IsNullOrEmpty(factionId) || treasury == null || tiles == null || IsFactionEliminated(factionId))
             {
-                reason = "The faction or treasury is unavailable.";
+                reason = "세력 또는 자금 정보가 유효하지 않습니다.";
                 return false;
             }
             int totalMarketLevel = GetFactionMarketLevel(factionId);
