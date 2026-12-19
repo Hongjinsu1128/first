@@ -4,6 +4,84 @@ namespace Eldoria.WorldPrototype
 {
     public sealed partial class PrototypeSettlementHud
     {
+        private static GUIStyle domesticStockValueStyle;
+
+        private void DrawDomesticResourceCards(float resourceAreaWidth)
+        {
+            string[] cards = world.GetPrototypeResourceCardDetails();
+            float gap = 5f;
+            float cardWidth = (resourceAreaWidth - gap * 4f) / 5f;
+            if (domesticStockValueStyle == null && titleStyle != null)
+            {
+                domesticStockValueStyle = new GUIStyle(titleStyle);
+                domesticStockValueStyle.fontSize = 16;
+                domesticStockValueStyle.alignment = TextAnchor.MiddleCenter;
+                domesticStockValueStyle.clipping = TextClipping.Clip;
+            }
+
+            for (int i = 0; i < cards.Length && i < 5; i++)
+            {
+                string[] parts = cards[i].Split('|');
+                if (parts.Length != 3) continue;
+                Rect card = new Rect(24f + i * (cardWidth + gap), 16f, cardWidth, 40f);
+                GUI.Box(card, GUIContent.none, panelStyle);
+                DrawLabel(new Rect(card.x + 5f, card.y + 1f, card.width - 10f, 10f),
+                    parts[0], bodyStyle);
+                DrawLabel(new Rect(card.x + 5f, card.y + 10f, card.width - 10f, 19f),
+                    parts[1], domesticStockValueStyle ?? titleStyle);
+                if (i == 3)
+                    GUI.Label(new Rect(card.x + 5f, card.y + 28f, card.width - 10f, 10f),
+                        new GUIContent(parts[2], world.GetPrototypeFoodFlowTooltip()), bodyStyle);
+                else
+                    DrawLabel(new Rect(card.x + 5f, card.y + 28f, card.width - 10f, 10f),
+                        parts[2], bodyStyle);
+            }
+        }
+
+        private void DrawDomesticMilitaryOverview(float screenWidth, float scale)
+        {
+            float panelWidth = Mathf.Clamp(screenWidth * 0.19f, 250f, 310f);
+            float panelHeight = 258f;
+            Rect rect = new Rect(screenWidth - panelWidth - 14f,
+                PrototypeHudLayout.Margin + PrototypeHudLayout.TopBarHeight + 14f,
+                panelWidth, panelHeight);
+            Color previous = GUI.backgroundColor;
+            GUI.backgroundColor = new Color(0.10f, 0.12f, 0.11f, 0.96f);
+            GUI.Box(rect, GUIContent.none, panelStyle);
+            GUI.backgroundColor = previous;
+
+            float x = rect.x + 11f;
+            float y = rect.y + 8f;
+            float w = rect.width - 22f;
+            PrototypeForce garrison = world.GetPlayerGarrisonForceSnapshot();
+            PrototypeArmyController army = FindFirstObjectByType<PrototypeArmyController>();
+            PrototypeForce field = army == null ? new PrototypeForce() : army.GetForceSnapshot();
+            int total = garrison.Total + field.Total;
+
+            DrawLabel(new Rect(x, y, w, 22f), "왕국 병력 현황", titleStyle);
+            y += 25f;
+            DrawLabel(new Rect(x, y, w, 20f), "총 보유 병력  " + total.ToString("N0") + "명", bodyStyle);
+            y += 23f;
+            DrawLabel(new Rect(x, y, w, 20f), "야전군 · " + field.Total.ToString("N0") + "명", titleStyle);
+            y += 20f;
+            DrawLabel(new Rect(x, y, w, 34f),
+                "창병 " + field.spearman.ToString("N0") + "  ·  궁병 " + field.archer.ToString("N0") +
+                "\n기병 " + field.cavalry.ToString("N0") + "  ·  공성추 " + field.ram.ToString("N0") +
+                "  ·  투석기 " + field.catapult.ToString("N0)", bodyStyle);
+            y += 37f;
+            DrawLabel(new Rect(x, y, w, 20f), "이동 상태", titleStyle);
+            y += 19f;
+            DrawLabel(new Rect(x, y, w, 30f),
+                army == null ? "야전군 정보 없음" : army.GetDomesticMovementSummary(), bodyStyle);
+            y += 34f;
+            DrawLabel(new Rect(x, y, w, 20f), "정착지 주둔군 · " + garrison.Total.ToString("N0") + "명", titleStyle);
+            y += 20f;
+            DrawLabel(new Rect(x, y, w, 32f),
+                "창병 " + garrison.spearman.ToString("N0") +
+                "  ·  궁병 " + garrison.archer.ToString("N0") +
+                "\n왕국 내 모든 정착지 합계", bodyStyle);
+        }
+
         private void DrawDomesticVillagePanel(Rect rect)
         {
             float left = rect.x;
