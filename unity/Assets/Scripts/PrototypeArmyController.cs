@@ -1970,6 +1970,7 @@ namespace Eldoria.WorldPrototype
             }
             CampaignLabel(worldBootstrap.GetPlayerVassalSummary(), campaignBodyStyle);
             CampaignLabel(worldBootstrap.GetPlayerDiplomacySummary(), campaignBodyStyle);
+            DrawRealmRoster();
         }
 
         private static int VisibleIndex(string value, string[] values)
