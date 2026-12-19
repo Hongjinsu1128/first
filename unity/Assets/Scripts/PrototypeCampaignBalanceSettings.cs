@@ -112,6 +112,7 @@ namespace Eldoria
 
         [Header("Settlement growth and prosperity")]
         public int settlementGrowthTierMultiplier = 2, settlementGrowthNeighborSupportMultiplier = 3;
+        public int settlementGrowthPlainsBonus = 3, settlementGrowthForestBonus = 2, settlementGrowthHighlandBonus = 1;
         public int settlementGrowthMinimum = 1, settlementLowProsperityThreshold = 25;
         public int settlementLowProsperityGrowthDivisor = 2;
         public int settlementProsperitySupportThreshold = 2, settlementProsperitySupportDelta = 1;
@@ -119,6 +120,12 @@ namespace Eldoria
         public int settlementDevelopmentBase = 1, settlementDevelopmentProsperityDivisor = 35;
         public int settlementDevelopmentMinimum = 1, settlementDevelopmentMaximum = 5;
         public int capitalMinimumPopulation = 15000, capitalMinimumProsperity = 60, capitalMinimumDevelopment = 3;
+        public int tierTwoStartingPopulation = 2800, hamletStartingPopulation = 420;
+        public int capitalStartingSpearmen = 12, capitalStartingArchers = 6, ordinaryTileStartingSpearmen = 1;
+        public int capitalMinimumWallLevel = 2, capitalMinimumBuildingLevel = 2;
+        public int startingSettlementPopulation = 420, startingSettlementProsperity = 50;
+        public int startingSettlementTier = 1, startingSettlementDevelopment = 1;
+        public int settlementStartingSpearmen = 6, settlementStartingArchers = 3;
         public int successorCapitalMinimumProsperity = 72, successorCapitalMinimumDevelopment = 4;
         public int successorCapitalMinimumSpearmen = 12, successorCapitalMinimumArchers = 6;
         public int newSettlementMinimumSpearmen = 6, newSettlementMinimumArchers = 3;
