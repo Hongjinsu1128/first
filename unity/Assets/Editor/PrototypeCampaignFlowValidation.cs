@@ -106,7 +106,7 @@ namespace Eldoria.Editor
                 recruit, treasury, playerForce, territory, territory.turn,
                 out claimedTile, out upgradedTile, out reason);
             Check(recruited && playerForce.spearman > 20,
-                "The same new campaign can recruit its first field-army reinforcement");
+                "LEGACY COMPATIBILITY: the old player field-army recruitment path remains exercised until village recruitment is connected");
 
             territory.turn++;
             List<PrototypeAiTurnResult> aiResults = ai.AdvanceHour(
@@ -255,7 +255,7 @@ namespace Eldoria.Editor
                 loaded.playerCavalry == playerForce.cavalry &&
                 loaded.playerRam == playerForce.ram &&
                 loaded.playerCatapult == playerForce.catapult,
-                "Campaign JSON preserves player field-army deployment and all troop types");
+                "LEGACY COMPATIBILITY: campaign JSON still preserves the old player field-army deployment during migration");
         }
 
         private static void Check(bool condition, string label)
