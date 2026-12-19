@@ -147,6 +147,36 @@ MonoBehaviour:
   aiWarBorderExpansionSoftLimit: 8
   aiWarBorderExpansionPenalty: 0.65
   aiWarPlayerTargetPenalty: 2.5
+  settlementGrowthTierMultiplier: 2
+  settlementGrowthNeighborSupportMultiplier: 3
+  settlementGrowthMinimum: 1
+  settlementLowProsperityThreshold: 25
+  settlementLowProsperityGrowthDivisor: 2
+  settlementProsperitySupportThreshold: 2
+  settlementProsperitySupportDelta: 1
+  settlementProsperityNoSupportDelta: -1
+  settlementProsperityMaximum: 100
+  settlementDevelopmentBase: 1
+  settlementDevelopmentProsperityDivisor: 35
+  settlementDevelopmentMinimum: 1
+  settlementDevelopmentMaximum: 5
+  capitalMinimumPopulation: 15000
+  capitalMinimumProsperity: 60
+  capitalMinimumDevelopment: 3
+  successorCapitalMinimumProsperity: 72
+  successorCapitalMinimumDevelopment: 4
+  successorCapitalMinimumSpearmen: 12
+  successorCapitalMinimumArchers: 6
+  newSettlementMinimumSpearmen: 6
+  newSettlementMinimumArchers: 3
+  newSettlementMinimumWallLevel: 1
+  newSettlementMinimumBuildingLevel: 1
+  settlementSiteMaturityTierWeight: 8
+  settlementSiteMaturityDevelopmentWeight: 25
+  settlementSitePopulationDivisor: 100
+  settlementSitePopulationCap: 150
+  settlementSiteQueueOrderPenalty: 15
+  settlementSiteQueuedLevelPenalty: 12
   constructionWorkHours: 1
   farmWood: 20
   farmGold: 15
