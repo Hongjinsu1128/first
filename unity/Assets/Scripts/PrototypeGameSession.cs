@@ -139,27 +139,50 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
 
+            bool villageCost = command.type == PrototypeCampaignCommandType.EnqueueFacilityConstruction ||
+                command.type == PrototypeCampaignCommandType.Recruit;
+            PrototypeTerritoryTile localSettlement = villageCost && territoryWorld != null
+                ? territoryWorld.GetTile(command.settlementX, command.settlementZ) : null;
+            if (villageCost && (localSettlement == null || localSettlement.ownerFactionId != command.actorFactionId ||
+                string.IsNullOrEmpty(localSettlement.settlementId)))
+            {
+                reason = "해당 명령을 실행할 마을을 찾을 수 없습니다.";
+                return false;
+            }
+
             var treasury = new PrototypeResourceBundle
             {
-                wood = PlayerEconomy.Wood,
-                stone = PlayerEconomy.Stone,
-                iron = PlayerEconomy.Iron,
-                food = PlayerEconomy.Food,
+                wood = villageCost ? localSettlement.resourceWood : PlayerEconomy.Wood,
+                stone = villageCost ? localSettlement.resourceStone : PlayerEconomy.Stone,
+                iron = villageCost ? localSettlement.resourceIron : PlayerEconomy.Iron,
+                food = villageCost ? localSettlement.resourceFood : PlayerEconomy.Food,
                 gold = PlayerEconomy.Gold
             };
+            int initialWood = treasury.wood, initialStone = treasury.stone,
+                initialIron = treasury.iron, initialFood = treasury.food, initialGold = treasury.gold;
             if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, force,
                 territoryWorld, campaignTurn, out claimedTile, out upgradedTile, out reason))
                 return false;
 
-            int woodSpent = PlayerEconomy.Wood - treasury.wood;
-            int stoneSpent = PlayerEconomy.Stone - treasury.stone;
-            int ironSpent = PlayerEconomy.Iron - treasury.iron;
-            int foodSpent = PlayerEconomy.Food - treasury.food;
-            int goldSpent = PlayerEconomy.Gold - treasury.gold;
-            PlayerEconomy.Wood = treasury.wood;
-            PlayerEconomy.Stone = treasury.stone;
-            PlayerEconomy.Iron = treasury.iron;
-            PlayerEconomy.Food = treasury.food;
+            int woodSpent = initialWood - treasury.wood;
+            int stoneSpent = initialStone - treasury.stone;
+            int ironSpent = initialIron - treasury.iron;
+            int foodSpent = initialFood - treasury.food;
+            int goldSpent = initialGold - treasury.gold;
+            if (villageCost)
+            {
+                localSettlement.resourceWood = treasury.wood;
+                localSettlement.resourceStone = treasury.stone;
+                localSettlement.resourceIron = treasury.iron;
+                localSettlement.resourceFood = treasury.food;
+            }
+            else
+            {
+                PlayerEconomy.Wood = treasury.wood;
+                PlayerEconomy.Stone = treasury.stone;
+                PlayerEconomy.Iron = treasury.iron;
+                PlayerEconomy.Food = treasury.food;
+            }
             PlayerEconomy.Gold = treasury.gold;
             if (woodSpent != 0 || stoneSpent != 0 || ironSpent != 0 ||
                 foodSpent != 0 || goldSpent != 0)
