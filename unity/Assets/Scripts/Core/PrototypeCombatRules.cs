@@ -16,8 +16,9 @@ namespace Eldoria.WorldPrototype
     {
         public static PrototypeCombatResult Resolve(string command, PrototypeForce atk, PrototypeForce def,
             int wallLevel, int buildingLevel, int loyalty, string terrain = "plains",
-            bool isDefenderGarrison = false, float skirmishCapRatio = 0.45f)
+            bool isDefenderGarrison = false, float skirmishCapRatio = -1f)
         {
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             if (atk == null) atk = new PrototypeForce();
             if (def == null) def = new PrototypeForce();
 
@@ -34,54 +35,55 @@ namespace Eldoria.WorldPrototype
             int defRam = SafeUnitCount(def.ram);
             int defCatapult = SafeUnitCount(def.catapult);
 
-            float cavAtkMod = terrain == "plains" ? 1.12f : terrain == "highland" ? 0.88f : 1f;
-            float archerAtkMod = terrain == "forest" ? 1.10f : 1f;
-            float terrainDefenseMod = terrain == "highland" ? 1.12f : terrain == "snow" ? 1.10f : 1f;
+            float cavAtkMod = terrain == "plains" ? balance.combatPlainsCavalryAttackMultiplier : terrain == "highland" ? balance.combatHighlandCavalryAttackMultiplier : 1f;
+            float archerAtkMod = terrain == "forest" ? balance.combatForestArcherAttackMultiplier : 1f;
+            float terrainDefenseMod = terrain == "highland" ? balance.combatHighlandDefenseMultiplier : terrain == "snow" ? balance.combatSnowDefenseMultiplier : 1f;
             float total = (float)((long)defSpearman + defArcher + defCavalry + defRam + defCatapult);
-            float cavShare = total > 0f ? defCavalry / total : 0.33f;
-            float infShare = total > 0f ? defSpearman / total : 0.34f;
+            float cavShare = total > 0f ? defCavalry / total : balance.combatCavalryShareDefault;
+            float infShare = total > 0f ? defSpearman / total : balance.combatInfantryShareDefault;
             float otherShare = PrototypeMathf.Max(0f, 1f - cavShare - infShare);
             float atkPower =
-                atkSpearman * 35f * (cavShare * 1.35f + (1f - cavShare)) +
-                atkArcher * 60f * archerAtkMod * (infShare * 1.30f + otherShare * 1.25f + cavShare) +
-                atkCavalry * 95f * cavAtkMod * ((otherShare * 1.35f) + (otherShare * 1.50f) + cavShare + infShare) +
-                atkRam * 30f * 0.60f +
-                atkCatapult * 55f * (infShare * 1.20f + (1f - infShare));
-            float archerDefenseMod = isDefenderGarrison ? 1.15f : 1f;
-            float defPower = (defSpearman * 58f + defArcher * 28f * archerDefenseMod +
-                defCavalry * 33f + defRam * 20f + defCatapult * 10f) *
-                (1f + PrototypeMathf.Max(0, wallLevel) * 0.04f) * terrainDefenseMod;
+                atkSpearman * balance.combatSpearmanAttack * (cavShare * balance.combatSpearmanVsCavalryMultiplier + (1f - cavShare)) +
+                atkArcher * balance.combatArcherAttack * archerAtkMod * (infShare * balance.combatArcherVsInfantryMultiplier + otherShare * balance.combatArcherVsOtherMultiplier + cavShare) +
+                atkCavalry * balance.combatCavalryAttack * cavAtkMod * ((otherShare * balance.combatCavalryVsOtherMultiplierA) + (otherShare * balance.combatCavalryVsOtherMultiplierB) + cavShare + infShare) +
+                atkRam * balance.combatRamAttack * balance.combatRamAttackMultiplier +
+                atkCatapult * balance.combatCatapultAttack * (infShare * balance.combatCatapultVsInfantryMultiplier + (1f - infShare));
+            float archerDefenseMod = isDefenderGarrison ? balance.combatGarrisonArcherDefenseMultiplier : 1f;
+            float defPower = (defSpearman * balance.combatSpearmanDefense + defArcher * balance.combatArcherDefense * archerDefenseMod +
+                defCavalry * balance.combatCavalryDefense + defRam * balance.combatRamDefense + defCatapult * balance.combatCatapultDefense) *
+                (1f + PrototypeMathf.Max(0, wallLevel) * balance.combatWallDefensePerLevel) * terrainDefenseMod;
             float ratio = atkPower / PrototypeMathf.Max(1f, defPower);
             float atkLoss = 0f, defLoss = 0f, siege = 0f;
             if (command == "raid")
             {
-                atkLoss = RoundRatio(PrototypeMathf.Min(0.65f, 0.25f / PrototypeMathf.Max(0.4f, ratio)));
-                defLoss = RoundRatio(PrototypeMathf.Min(0.65f, 0.25f * PrototypeMathf.Min(2.2f, ratio)));
+                atkLoss = RoundRatio(PrototypeMathf.Min(balance.combatRaidLossCap, balance.combatRaidBaseLoss / PrototypeMathf.Max(balance.combatRaidMinimumPowerRatio, ratio)));
+                defLoss = RoundRatio(PrototypeMathf.Min(balance.combatRaidLossCap, balance.combatRaidBaseLoss * PrototypeMathf.Min(balance.combatRaidMaximumPowerRatio, ratio)));
             }
             else if (command == "skirmish")
             {
-                float cap = PrototypeMathf.Clamp(skirmishCapRatio, 0.40f, 0.50f);
-                if (ratio >= 1f) { defLoss = cap; atkLoss = RoundRatio(cap / PrototypeMathf.Min(2.5f, ratio)); }
-                else { atkLoss = cap; defLoss = RoundRatio(cap * PrototypeMathf.Max(0.4f, ratio)); }
+                float requestedCap = skirmishCapRatio > 0f ? skirmishCapRatio : balance.combatSkirmishDefaultLossCap;
+                float cap = PrototypeMathf.Clamp(requestedCap, balance.combatSkirmishMinimumLossCap, balance.combatSkirmishMaximumLossCap);
+                if (ratio >= 1f) { defLoss = cap; atkLoss = RoundRatio(cap / PrototypeMathf.Min(balance.combatSkirmishMaximumPowerRatio, ratio)); }
+                else { atkLoss = cap; defLoss = RoundRatio(cap * PrototypeMathf.Max(balance.combatSkirmishMinimumPowerRatio, ratio)); }
                 siege = cap;
             }
             else
             {
-                if (ratio >= 1f) { defLoss = 1f; atkLoss = RoundRatio(PrototypeMathf.Min(0.95f, 0.45f / (float)Math.Sqrt(ratio))); siege = 1f; }
-                else { atkLoss = 1f; defLoss = RoundRatio(PrototypeMathf.Min(0.95f, 0.45f * (float)Math.Sqrt(ratio))); }
+                if (ratio >= 1f) { defLoss = 1f; atkLoss = RoundRatio(PrototypeMathf.Min(balance.combatAssaultMaximumLoss, balance.combatAssaultBaseLoss / (float)Math.Sqrt(ratio))); siege = 1f; }
+                else { atkLoss = 1f; defLoss = RoundRatio(PrototypeMathf.Min(balance.combatAssaultMaximumLoss, balance.combatAssaultBaseLoss * (float)Math.Sqrt(ratio))); }
             }
             int wallDamage = wallLevel > 0 && siege > 0f
-                ? PrototypeMathf.FloorToInt(atkRam * siege / (wallLevel * 4f)) : 0;
+                ? PrototypeMathf.FloorToInt(atkRam * siege / (wallLevel * balance.combatWallDamageDivisor)) : 0;
             int survivors = PrototypeMathf.FloorToInt(atkCatapult * (1f - atkLoss));
             int buildingDamage = buildingLevel > 0 && siege > 0f
-                ? PrototypeMathf.FloorToInt(survivors * siege / (buildingLevel * 5f)) : 0;
+                ? PrototypeMathf.FloorToInt(survivors * siege / (buildingLevel * balance.combatBuildingDamageDivisor)) : 0;
             int loyaltyDelta = 0;
             if (command == "skirmish" && defLoss > atkLoss)
-                loyaltyDelta = -PrototypeMathf.Max(3, PrototypeMathf.FloorToInt(10f * siege + buildingDamage * 4f));
+                loyaltyDelta = -PrototypeMathf.Max(PrototypeMathf.RoundToInt(balance.combatSkirmishMinimumLoyaltyDamage), PrototypeMathf.FloorToInt(balance.combatSkirmishLoyaltyBaseDamage * siege + buildingDamage * balance.combatSkirmishBuildingLoyaltyMultiplier));
             else if ((command == "assault" || command == "vassal_strike") && defLoss >= 1f)
-                loyaltyDelta = SaturatingInt(-(20L +
-                    PrototypeMathf.FloorToInt((1f - atkLoss) * 15f) +
-                    (long)buildingDamage * 5L));
+                loyaltyDelta = SaturatingInt(-((long)balance.combatAssaultLoyaltyBaseDamage +
+                    PrototypeMathf.FloorToInt((1f - atkLoss) * balance.combatAssaultSurvivorLoyaltyMultiplier) +
+                    (long)buildingDamage * balance.combatBuildingLoyaltyMultiplier));
             long nextLoyalty = (long)loyalty + loyaltyDelta;
             string winner = defLoss > atkLoss ? "attacker" :
                 atkLoss > defLoss ? "defender" : "draw";
@@ -109,7 +111,8 @@ namespace Eldoria.WorldPrototype
 
         private static float RoundRatio(float value)
         {
-            return PrototypeMathf.RoundToInt(value * 1000f) / 1000f;
+            return PrototypeMathf.RoundToInt(value * PrototypeCampaignBalanceSettings.Current.combatLossRoundingScale) /
+                (float)PrototypeCampaignBalanceSettings.Current.combatLossRoundingScale;
         }
     }
 }
