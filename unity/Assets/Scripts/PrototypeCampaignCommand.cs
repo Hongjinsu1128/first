@@ -44,6 +44,20 @@ namespace Eldoria
     {
         public static int ConstructionWorkHours => System.Math.Max(1, PrototypeCampaignBalanceSettings.Current.constructionWorkHours);
 
+        public static int GetConstructionWorkHours(int targetLevel)
+        {
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            switch (targetLevel)
+            {
+                case 1: return System.Math.Max(1, balance.constructionWorkHours);
+                case 2: return System.Math.Max(1, balance.constructionLevel2WorkHours);
+                case 3: return System.Math.Max(1, balance.constructionLevel3WorkHours);
+                case 4: return System.Math.Max(1, balance.constructionLevel4WorkHours);
+                case 5: return System.Math.Max(1, balance.constructionLevel5WorkHours);
+                default: return System.Math.Max(1, balance.constructionLevel5WorkHours);
+            }
+        }
+
         public static bool TryGetTerms(int facilityType, out PrototypeResourceBundle cost,
             out int workHours)
         {
