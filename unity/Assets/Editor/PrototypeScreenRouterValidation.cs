@@ -211,15 +211,23 @@ namespace Eldoria.Editor
                     WorldPrototypeBootstrap.FormatFacilityConstructionStatus(24, 1, 60) ==
                         "건설 대기 2번째 · 24 캠페인 시간 · 실제 약 24분",
                     "Domestic facility status displays campaign-hour work and estimated real time without a first-upgrade exception");
-                Check(WorldPrototypeBootstrap.FormatFacilityProductionSummary(0, 1) == "시간당 +2 식량" &&
-                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(1, 3) == "시간당 +6 목재" &&
-                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(2, 2) == "시간당 +2 석재" &&
-                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(3, 4) == "시간당 +4 철" &&
-                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(4, 2) == "시간당 +4 금화" &&
-                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(5, 3) == "시간당 +3 식량" &&
+                Eldoria.PrototypeCampaignBalanceSettings productionBalance =
+                    Eldoria.PrototypeCampaignBalanceSettings.Current;
+                Check(WorldPrototypeBootstrap.FormatFacilityProductionSummary(0, 1) ==
+                        "시간당 +" + System.Math.Max(0, productionBalance.facilityFarmHourlyYield) + " 식량" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(1, 3) ==
+                        "시간당 +" + (3 * System.Math.Max(0, productionBalance.facilityLumberyardHourlyYield)) + " 목재" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(2, 2) ==
+                        "시간당 +" + (2 * System.Math.Max(0, productionBalance.facilityQuarryHourlyYield)) + " 석재" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(3, 4) ==
+                        "시간당 +" + (4 * System.Math.Max(0, productionBalance.facilityMineHourlyYield)) + " 철" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(4, 2) ==
+                        "시간당 +" + (2 * System.Math.Max(0, productionBalance.facilityMarketHourlyYield)) + " 금화" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(5, 3) ==
+                        "시간당 +" + (3 * System.Math.Max(0, productionBalance.facilityPastureHourlyYield)) + " 식량" &&
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(5, 0) == "시간당 +0 식량" &&
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(6, 1) == "생산 없음",
-                    "Domestic facility cards report hourly output using the existing per-level production rules");
+                    "Domestic facility cards report hourly output using the active per-level production balance");
                 Check(WorldPrototypeBootstrap.FormatSettlementEconomySummary(
                     28, 14, 6, 4, 3) ==
                     "정착지 시간당 생산  식량 +28 · 목재 +14 · 석재 +6 · 철 +4 · 금화 +3",
