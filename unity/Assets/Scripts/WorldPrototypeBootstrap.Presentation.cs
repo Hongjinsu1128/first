@@ -935,18 +935,28 @@ namespace Eldoria.WorldPrototype
                     Mathf.Max(0, tile.garrisonArchers);
                 int capacity = territoryWorld.GetSettlementGarrisonCapacity(tile);
                 bool exposed = IsPlayerSettlementExposedToWar(tile);
-                string statusLabel = exposed ? "전선" :
-                    garrison == 0 && tile.wallLevel == 0 && tile.buildingLevel == 0
-                        ? "방어 취약" : "내륙";
-                summary += "\n" + (i + 1) + ". " + tile.settlementId + " [" +
-                    (tile.x + 1) + "," + (tile.z + 1) + "] · " + statusLabel +
-                    " · 주둔 " + garrison + "/" + capacity + " · 성벽 " +
-                    Mathf.Max(0, tile.wallLevel) + " · 방어 시설 " +
-                    Mathf.Max(0, tile.buildingLevel);
+                summary += "\n" + FormatSettlementDefenseOverviewEntry(
+                    i + 1, tile, capacity, exposed);
             }
             if (settlements.Count > limit)
                 summary += "\n그 외 " + (settlements.Count - limit) + "곳은 지도에서 선택해 확인하세요.";
             return summary;
+        }
+
+        public static string FormatSettlementDefenseOverviewEntry(int index,
+            PrototypeTerritoryTile tile, int capacity, bool exposed)
+        {
+            if (tile == null || string.IsNullOrEmpty(tile.settlementId)) return string.Empty;
+            int garrison = Mathf.Max(0, tile.garrisonSpearmen) +
+                Mathf.Max(0, tile.garrisonArchers);
+            string statusLabel = exposed ? "전선" :
+                garrison == 0 && tile.wallLevel == 0 && tile.buildingLevel == 0
+                    ? "방어 취약" : "내륙";
+            return Mathf.Max(1, index) + ". " + tile.settlementId + " [" +
+                (tile.x + 1) + "," + (tile.z + 1) + "] · " + statusLabel +
+                " · 주둔 " + garrison + "/" + Mathf.Max(0, capacity) +
+                " · 성벽 " + Mathf.Max(0, tile.wallLevel) +
+                " · 방어 시설 " + Mathf.Max(0, tile.buildingLevel);
         }
 
         private bool IsPlayerSettlementExposedToWar(PrototypeTerritoryTile tile)
