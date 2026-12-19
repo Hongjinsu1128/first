@@ -106,7 +106,7 @@ namespace Eldoria.Editor
             };
             Check(PrototypeAiNationSimulation.ShouldPrioritizeEconomicStability(
                     foodPolicyNation, weakMaterialProduction, 35),
-                "AI restores depleted timber, stone, iron, or gold production before optional growth even when food is sustainable");
+                "AI prioritizes economic stability when its gold reserve is depleted, even while food production remains sustainable");
             foodPolicyNation.wood = 500;
             foodPolicyNation.stone = 500;
             foodPolicyNation.iron = 500;
@@ -478,7 +478,7 @@ namespace Eldoria.Editor
                     int expectedWoodDelta = facilityType == 1 ? activeBalance.facilityLumberyardHourlyYield : 0;
                     int expectedStoneDelta = facilityType == 2 ? activeBalance.facilityQuarryHourlyYield : 0;
                     int expectedIronDelta = facilityType == 3 ? activeBalance.facilityMineHourlyYield : 0;
-                    int expectedGoldDelta = facilityType == 4 ? activeBalance.facilityMarketHourlyYield : 0;
+                    int expectedGoldDelta = 0; // Markets unlock exchange; they never produce gold.
                     bool productionDeltaMatches =
                         productionAfter.food - productionBefore.food == expectedFoodDelta &&
                         productionAfter.wood - productionBefore.wood == expectedWoodDelta &&
