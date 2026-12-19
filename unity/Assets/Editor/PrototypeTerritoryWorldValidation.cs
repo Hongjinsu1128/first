@@ -371,9 +371,9 @@ namespace Eldoria.Editor
             Check(world.CountImperialHeirloomSites() == 6,
                 "Six ancient imperial heirloom ruins are seeded for King progression");
             PrototypeResourceBundle startingYield = world.GetHourlyProduction("AI_001");
-            Check(startingYield.food >= 4 && startingYield.gold >= 2 &&
+            Check(startingYield.food >= 2 && startingYield.gold >= 1 &&
                 startingYield.wood + startingYield.stone + startingYield.iron > 0,
-                "The capital and its owned realm provide recurring food, gold, and material income");
+                "The single starting capital and its owned terrain provide recurring food, gold, and material income");
             PrototypeTerritoryTile productionProbe = FindCapital(world, "AI_001");
             int savedProductionSpecialization = productionProbe == null ? -1 : productionProbe.settlementSpecialization;
             if (productionProbe != null) productionProbe.settlementSpecialization = -1;
