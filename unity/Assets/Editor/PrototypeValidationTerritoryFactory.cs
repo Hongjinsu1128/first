@@ -3,10 +3,10 @@ using System.Collections.Generic;
 namespace Eldoria.Editor
 {
     /// <summary>
-    /// Builds deterministic, legal adjacent-realm fixtures for campaign system checks.
-    /// One non-capital tile from the attacker's connected starting core becomes the
-    /// defender's new capital. Neutral frontier tiles and two diagonal connectors form
-    /// a connected realm that remains connected even if the new capital is captured.
+    /// Builds deterministic, connected adjacent-realm fixtures for campaign system checks.
+    /// Starting worlds contain only sovereign capitals; this fixture constructs a small
+    /// defender realm from unclaimed land beside the attacker so war and diplomacy checks
+    /// do not depend on obsolete free starting territory.
     /// </summary>
     public static class PrototypeValidationTerritoryFactory
     {
