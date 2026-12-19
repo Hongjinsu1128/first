@@ -483,7 +483,9 @@ namespace Eldoria
                     string.IsNullOrEmpty(tile.ownerFactionId)) continue;
                 if (tile.settlementTier <= 0) tile.settlementTier = tile.isCapital ? 4 : 1;
                 if (tile.settlementPopulation <= 0)
-                    tile.settlementPopulation = tile.isCapital ? 15000 : tile.settlementTier == 2 ? 2800 : 420;
+                    tile.settlementPopulation = tile.isCapital ? PrototypeCampaignBalanceSettings.Current.capitalMinimumPopulation :
+                        tile.settlementTier == 2 ? PrototypeCampaignBalanceSettings.Current.tierTwoStartingPopulation :
+                        PrototypeCampaignBalanceSettings.Current.hamletStartingPopulation;
 
                 int support = 0;
                 PrototypeTerritoryTile neighbor;
@@ -492,20 +494,31 @@ namespace Eldoria
                 neighbor = GetTile(tile.x, tile.z - 1); if (neighbor != null && neighbor.ownerFactionId == tile.ownerFactionId) support++;
                 neighbor = GetTile(tile.x, tile.z + 1); if (neighbor != null && neighbor.ownerFactionId == tile.ownerFactionId) support++;
 
-                int terrainBonus = tile.terrainClass == 0 ? 3 : tile.terrainClass == 1 ? 2 :
-                    tile.terrainClass == 2 ? 1 : 0;
-                int growth = PrototypeMathf.Max(1, tile.settlementTier * 2 + support * 3 + terrainBonus);
-                if (tile.settlementProsperity < 25) growth = PrototypeMathf.Max(1, growth / 2);
+                int terrainBonus = tile.terrainClass == 0 ? PrototypeCampaignBalanceSettings.Current.settlementGrowthPlainsBonus :
+                    tile.terrainClass == 1 ? PrototypeCampaignBalanceSettings.Current.settlementGrowthForestBonus :
+                    tile.terrainClass == 2 ? PrototypeCampaignBalanceSettings.Current.settlementGrowthHighlandBonus : 0;
+                int growth = PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.settlementGrowthMinimum,
+                    tile.settlementTier * PrototypeCampaignBalanceSettings.Current.settlementGrowthTierMultiplier +
+                    support * PrototypeCampaignBalanceSettings.Current.settlementGrowthNeighborSupportMultiplier + terrainBonus);
+                if (tile.settlementProsperity < PrototypeCampaignBalanceSettings.Current.settlementLowProsperityThreshold)
+                    growth = PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.settlementGrowthMinimum,
+                        growth / Math.Max(1, PrototypeCampaignBalanceSettings.Current.settlementLowProsperityGrowthDivisor));
                 int previousPopulation = tile.settlementPopulation;
                 int previousProsperity = tile.settlementProsperity;
                 tile.settlementPopulation += growth;
                 tile.settlementProsperity = PrototypeMathf.Clamp(tile.settlementProsperity +
-                    (support >= 2 ? 1 : support == 0 ? -1 : 0), 0, 100);
+                    (support >= PrototypeCampaignBalanceSettings.Current.settlementProsperitySupportThreshold ?
+                        PrototypeCampaignBalanceSettings.Current.settlementProsperitySupportDelta :
+                        support == 0 ? PrototypeCampaignBalanceSettings.Current.settlementProsperityNoSupportDelta : 0),
+                    0, PrototypeCampaignBalanceSettings.Current.settlementProsperityMaximum);
                 if (tile.settlementPopulation != previousPopulation ||
                     tile.settlementProsperity != previousProsperity)
                     changed = true;
 
-                int nextDevelopment = PrototypeMathf.Clamp(1 + tile.settlementTier + tile.settlementProsperity / 35, 1, 5);
+                int nextDevelopment = PrototypeMathf.Clamp(PrototypeCampaignBalanceSettings.Current.settlementDevelopmentBase + tile.settlementTier +
+                    tile.settlementProsperity / Math.Max(1, PrototypeCampaignBalanceSettings.Current.settlementDevelopmentProsperityDivisor),
+                    PrototypeCampaignBalanceSettings.Current.settlementDevelopmentMinimum,
+                    PrototypeCampaignBalanceSettings.Current.settlementDevelopmentMaximum);
                 if (tile.settlementDevelopmentLevel != nextDevelopment)
                 {
                     tile.settlementDevelopmentLevel = nextDevelopment;
@@ -799,10 +812,11 @@ namespace Eldoria
                 tile.ownerFactionId = factionId;
                 tile.claimedTurn = PrototypeMathf.Max(0, claimTurn);
                 tile.isCapital = tile == capital;
-                tile.garrisonSpearmen = tile == capital ? 12 : 1;
-                tile.garrisonArchers = tile == capital ? 6 : 0;
-                tile.wallLevel = tile == capital ? PrototypeMathf.Max(2, tile.wallLevel) : tile.wallLevel;
-                tile.buildingLevel = tile == capital ? PrototypeMathf.Max(2, tile.buildingLevel) : tile.buildingLevel;
+                tile.garrisonSpearmen = tile == capital ? PrototypeCampaignBalanceSettings.Current.capitalStartingSpearmen :
+                    PrototypeCampaignBalanceSettings.Current.ordinaryTileStartingSpearmen;
+                tile.garrisonArchers = tile == capital ? PrototypeCampaignBalanceSettings.Current.capitalStartingArchers : 0;
+                tile.wallLevel = tile == capital ? PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.capitalMinimumWallLevel, tile.wallLevel) : tile.wallLevel;
+                tile.buildingLevel = tile == capital ? PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.capitalMinimumBuildingLevel, tile.buildingLevel) : tile.buildingLevel;
                 tile.loyalty = 100;
                 if (!string.IsNullOrEmpty(tile.familyHeirloomId)) tile.heirloomOwnerFactionId = factionId;
                 if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = factionId;
@@ -811,9 +825,9 @@ namespace Eldoria
             if (string.IsNullOrEmpty(capital.settlementId))
                 capital.settlementId = "RECONSTRUCTED_CAPITAL_" + factionId + "_" + capital.x + "_" + capital.z;
             capital.settlementTier = 4;
-            capital.settlementPopulation = PrototypeMathf.Max(15000, capital.settlementPopulation);
-            capital.settlementProsperity = PrototypeMathf.Max(60, capital.settlementProsperity);
-            capital.settlementDevelopmentLevel = PrototypeMathf.Max(3, capital.settlementDevelopmentLevel);
+            capital.settlementPopulation = PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.capitalMinimumPopulation, capital.settlementPopulation);
+            capital.settlementProsperity = PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.capitalMinimumProsperity, capital.settlementProsperity);
+            capital.settlementDevelopmentLevel = PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.capitalMinimumDevelopment, capital.settlementDevelopmentLevel);
             capital.settlementSpecialization = DetermineSettlementSpecialization(capital);
             if (eliminatedFactionIds != null) eliminatedFactionIds.Remove(factionId);
             if (!HasValidFactionTerritory(factionId))
@@ -1157,15 +1171,15 @@ namespace Eldoria
                 if (string.IsNullOrEmpty(replacement.settlementId))
                     replacement.settlementId = "CAPITAL_" + fromFactionId;
                 replacement.settlementTier = 4;
-                replacement.settlementPopulation = PrototypeMathf.Max(replacement.settlementPopulation, 15000);
-                replacement.settlementProsperity = PrototypeMathf.Max(replacement.settlementProsperity, 72);
-                replacement.settlementDevelopmentLevel = PrototypeMathf.Max(replacement.settlementDevelopmentLevel, 4);
+                replacement.settlementPopulation = PrototypeMathf.Max(replacement.settlementPopulation, PrototypeCampaignBalanceSettings.Current.capitalMinimumPopulation);
+                replacement.settlementProsperity = PrototypeMathf.Max(replacement.settlementProsperity, PrototypeCampaignBalanceSettings.Current.successorCapitalMinimumProsperity);
+                replacement.settlementDevelopmentLevel = PrototypeMathf.Max(replacement.settlementDevelopmentLevel, PrototypeCampaignBalanceSettings.Current.successorCapitalMinimumDevelopment);
                 if (replacement.settlementSpecialization < 0 || replacement.settlementSpecialization > 4)
                     replacement.settlementSpecialization = DetermineSettlementSpecialization(replacement);
-                replacement.garrisonSpearmen = PrototypeMathf.Max(replacement.garrisonSpearmen, 12);
-                replacement.garrisonArchers = PrototypeMathf.Max(replacement.garrisonArchers, 6);
-                replacement.wallLevel = PrototypeMathf.Max(replacement.wallLevel, 2);
-                replacement.buildingLevel = PrototypeMathf.Max(replacement.buildingLevel, 2);
+                replacement.garrisonSpearmen = PrototypeMathf.Max(replacement.garrisonSpearmen, PrototypeCampaignBalanceSettings.Current.successorCapitalMinimumSpearmen);
+                replacement.garrisonArchers = PrototypeMathf.Max(replacement.garrisonArchers, PrototypeCampaignBalanceSettings.Current.successorCapitalMinimumArchers);
+                replacement.wallLevel = PrototypeMathf.Max(replacement.wallLevel, PrototypeCampaignBalanceSettings.Current.capitalMinimumWallLevel);
+                replacement.buildingLevel = PrototypeMathf.Max(replacement.buildingLevel, PrototypeCampaignBalanceSettings.Current.capitalMinimumBuildingLevel);
                 replacement.loyalty = 100;
             }
             if (replacement == null)
@@ -1238,16 +1252,16 @@ namespace Eldoria
             established.settlementId = "SETTLEMENT_" + factionId + "_" +
                 established.x + "_" + established.z;
             established.claimedTurn = PrototypeMathf.Max(0, buildTurn);
-            established.garrisonSpearmen = PrototypeMathf.Max(established.garrisonSpearmen, 6);
-            established.garrisonArchers = PrototypeMathf.Max(established.garrisonArchers, 3);
-            established.wallLevel = PrototypeMathf.Max(established.wallLevel, 1);
-            established.buildingLevel = PrototypeMathf.Max(established.buildingLevel, 1);
+            established.garrisonSpearmen = PrototypeMathf.Max(established.garrisonSpearmen, PrototypeCampaignBalanceSettings.Current.settlementStartingSpearmen);
+            established.garrisonArchers = PrototypeMathf.Max(established.garrisonArchers, PrototypeCampaignBalanceSettings.Current.settlementStartingArchers);
+            established.wallLevel = PrototypeMathf.Max(established.wallLevel, PrototypeCampaignBalanceSettings.Current.newSettlementMinimumWallLevel);
+            established.buildingLevel = PrototypeMathf.Max(established.buildingLevel, PrototypeCampaignBalanceSettings.Current.newSettlementMinimumBuildingLevel);
             established.loyalty = 100;
-            established.settlementTier = 1;
-            established.settlementPopulation = 420;
-            established.settlementProsperity = 50;
+            established.settlementTier = PrototypeCampaignBalanceSettings.Current.startingSettlementTier;
+            established.settlementPopulation = PrototypeCampaignBalanceSettings.Current.startingSettlementPopulation;
+            established.settlementProsperity = PrototypeCampaignBalanceSettings.Current.startingSettlementProsperity;
             established.settlementSpecialization = DetermineSettlementSpecialization(established);
-            established.settlementDevelopmentLevel = 1;
+            established.settlementDevelopmentLevel = PrototypeCampaignBalanceSettings.Current.startingSettlementDevelopment;
             SetInitialSpecialistFacility(established, 1);
             return true;
         }
@@ -1343,13 +1357,14 @@ namespace Eldoria
                 // Keep a strong geographic specialization preference, then favor
                 // settlements mature enough to support another permanent investment.
                 int affinity = tile.settlementSpecialization == matchingSpecialization ? 500 : 0;
-                int maturityScore = PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * 8 +
+                int maturityScore = PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * PrototypeCampaignBalanceSettings.Current.settlementSiteMaturityTierWeight +
                     PrototypeMathf.Clamp(tile.settlementProsperity, 0, 100) +
-                    PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * 25 +
-                    PrototypeMathf.Min(150, PrototypeMathf.Max(0, tile.settlementPopulation) / 100);
+                    PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * PrototypeCampaignBalanceSettings.Current.settlementSiteMaturityDevelopmentWeight +
+                    PrototypeMathf.Min(PrototypeCampaignBalanceSettings.Current.settlementSitePopulationCap,
+                        PrototypeMathf.Max(0, tile.settlementPopulation) / Math.Max(1, PrototypeCampaignBalanceSettings.Current.settlementSitePopulationDivisor));
                 int queueLoadPenalty = tile.constructionQueue == null ? 0 :
-                    PrototypeMathf.Min(60, tile.constructionQueue.Count * 15);
-                int score = affinity + maturityScore - queuedLevel * 12 - queueLoadPenalty;
+                    PrototypeMathf.Min(60, tile.constructionQueue.Count * PrototypeCampaignBalanceSettings.Current.settlementSiteQueueOrderPenalty);
+                int score = affinity + maturityScore - queuedLevel * PrototypeCampaignBalanceSettings.Current.settlementSiteQueuedLevelPenalty - queueLoadPenalty;
                 if (score > bestScore) { bestScore = score; selectedTile = tile; }
             }
             return selectedTile != null;
