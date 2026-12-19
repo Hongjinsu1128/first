@@ -661,6 +661,9 @@ namespace Eldoria.Editor
 
             territory.turn = 1;
             int aiFirstNationTilesBefore = territory.CountOwnedTiles("AI_001");
+            // Snapshot the authoritative garrison burden before the tick mutates
+            // territory; the post-tick value is not a valid input to a pre-tick ledger check.
+            int firstHourGarrisonUpkeep = territory.GetFactionGarrisonUpkeep("AI_001");
             var first = ai.AdvanceHour(territory);
             int claimed = 0;
             for (int i = 0; i < first.Count; i++) if (first[i].territoryClaimed) claimed++;
@@ -674,11 +677,18 @@ namespace Eldoria.Editor
             Check(ai.Nations[0].nextExpansionTurn >= 1 + balance.aiExpansionCooldownBaseHours,
                 "Autonomous expansion receives a deterministic multi-hour cooldown instead of claiming every hour");
             int expectedFirstHourFood = startingFood + first[0].hourlyProduction.food -
-                territory.GetFactionGarrisonUpkeep(first[0].factionId) -
+                firstHourGarrisonUpkeep -
                 (first[0].territoryClaimed ? balance.frontierClaimFood : 0);
+            int actualFirstHourFood = ai.Nations[0].food;
             Check(ai.Nations[0].turnsOperated == 1 &&
-                ai.Nations[0].food == System.Math.Max(0, expectedFirstHourFood),
-                "AI economy produces food and pays its authoritative settlement-garrison upkeep deterministically");
+                actualFirstHourFood == System.Math.Max(0, expectedFirstHourFood),
+                "AI economy produces food and pays its authoritative settlement-garrison upkeep deterministically" +
+                " | start=" + startingFood +
+                ", production=" + first[0].hourlyProduction.food +
+                ", garrisonUpkeep=" + firstHourGarrisonUpkeep +
+                ", claimCost=" + (first[0].territoryClaimed ? balance.frontierClaimFood : 0) +
+                ", expected=" + System.Math.Max(0, expectedFirstHourFood) +
+                ", actual=" + actualFirstHourFood);
 
             var reconstructionAi = new PrototypeAiNationSimulation();
             reconstructionAi.Initialize(hierarchy);
