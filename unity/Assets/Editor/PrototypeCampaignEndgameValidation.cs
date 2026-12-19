@@ -89,7 +89,7 @@ namespace Eldoria.Editor
                 !PrototypeCampaignEndgameRules.Evaluate(survivingArmyTerritory,
                     survivingArmyHierarchy, survivingArmies, survivingArmyOutcome, 241) &&
                 survivingArmyOutcome.outcome == PrototypeCampaignOutcome.InProgress,
-                "A landless hostile sovereign with a regrouping field army still prevents continental victory");
+                "LEGACY COMPATIBILITY: a landless hostile sovereign with a surviving field-army record still blocks victory until army migration removes this authority");
 
             var incomplete = new PrototypeCampaignEndgameState();
             var incompleteHierarchy = new PrototypeFactionHierarchy();
