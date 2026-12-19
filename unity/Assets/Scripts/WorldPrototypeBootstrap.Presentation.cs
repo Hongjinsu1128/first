@@ -1238,14 +1238,16 @@ namespace Eldoria.WorldPrototype
                 float x = (tile.x + 0.5f) * cellSize;
                 float z = (tile.z + 0.5f) * cellSize;
                 int tier = Mathf.Clamp(tile.settlementTier, 1, 4);
-                bool capital = tier == 4 || tile.isCapital;
-                var settlement = new GameObject((capital ? "Capital " : tier == 3 ? "City " :
+                // Settlement tier describes urban scale; only the explicit capital flag
+                // grants the sovereign keep silhouette.
+                bool capital = tile.isCapital;
+                var settlement = new GameObject((capital ? "Capital " : tier >= 3 ? "City " :
                     tier == 2 ? "Town " : "Hamlet ") + tile.settlementId).transform;
                 settlement.SetParent(campaignSettlementVisualRoot, false);
                 settlement.localPosition = new Vector3(x, HeightAt(x, z) + 0.06f, z);
                 Color factionColor = GetCampaignFactionColor(tile.ownerFactionId);
                 // Shared settlement footprint is needed by both the realm marker and hall.
-                float footprint = capital ? 1.42f : tier == 3 ? 1.0f : tier == 2 ? 0.82f : 0.62f;
+                float footprint = capital ? 1.42f : tier >= 3 ? 1.0f : tier == 2 ? 0.82f : 0.62f;
                 if (IsPlayerRealmFaction(tile.ownerFactionId))
                 {
                     // A restrained gold ground ring makes friendly realm settlements
@@ -1258,15 +1260,15 @@ namespace Eldoria.WorldPrototype
                 Color timber = tier >= 3 ? new Color(0.36f, 0.34f, 0.30f) :
                     tier == 2 ? new Color(0.31f, 0.25f, 0.18f) : new Color(0.27f, 0.21f, 0.16f);
                 // A capital remains visually dominant even when its settlement tier is still low.
-                float height = capital ? 1.28f : tier == 3 ? 0.82f : tier == 2 ? 0.62f : 0.46f;
+                float height = capital ? 1.28f : tier >= 3 ? 0.90f : tier == 2 ? 0.62f : 0.46f;
                 Vector3 hallSize = new Vector3(footprint, height, footprint * 0.90f);
                 CreatePrimitive(settlement, PrimitiveType.Cube, capital ? "Keep" :
-                    tier == 3 ? "Stone Hall" : tier == 2 ? "Town Hall" : "Hearth Hall",
+                    tier >= 3 ? "City Hall" : tier == 2 ? "Town Hall" : "Village Hall",
                     new Vector3(0f, hallSize.y * 0.5f, 0f), hallSize, timber);
                 // Timber roofs carry the settlement silhouette; faction identity is
                 // restricted to a narrow ridge strip so dozens of towns do not become neon dots.
                 Color roofColor = capital ? new Color(0.29f, 0.22f, 0.17f) :
-                    tier >= 3 ? new Color(0.34f, 0.27f, 0.21f) : new Color(0.31f, 0.23f, 0.17f);
+                    tier >= 3 ? new Color(0.39f, 0.37f, 0.33f) : new Color(0.31f, 0.23f, 0.17f);
                 CreatePrimitive(settlement, PrimitiveType.Cube, "Roof",
                     new Vector3(0f, hallSize.y + 0.08f, 0f),
                     new Vector3(footprint * 1.18f, 0.16f, footprint * 1.04f), roofColor);
