@@ -2854,7 +2854,7 @@ This is presentation-only blockout work. It does not change campaign map size, d
 ## 2026-12-19 — Player settlement founding preview
 
 - Extracted the existing deterministic settlement-site scoring into `PrototypeTerritoryWorld.GetSettlementEstablishmentCandidate`; the actual founding command now uses that same method, so preview and execution cannot select different tiles.
-- Added a player-facing founding-site preview with tile coordinates and terrain specialization. The Economy screen disables the founding button when no eligible undeveloped owned tile exists and explains the unmet condition before the player spends resources.
+- Added a player-facing founding-site preview with tile coordinates and terrain-derived specialization predicted by the same classifier used when the settlement is created. The Economy screen disables the founding button when no eligible undeveloped owned tile exists and explains the unmet condition before the player spends resources.
 - Existing settlement eligibility, candidate scoring, project costs, prestige award, and command execution remain unchanged. No save schema changes.
 - Added Territory Expansion regression coverage that compares the previewed tile with the exact tile founded by the existing command.
 - Static source review only; Unity compilation and Territory Expansion / Screen Router / Campaign Flow checks remain pending.
