@@ -1124,28 +1124,38 @@ namespace Eldoria.WorldPrototype
 
         private void DrawMarketExchangePanel(float width, float height)
         {
-            const float panelWidth = 390f;
-            const float panelHeight = 238f;
+            const float panelWidth = 410f;
+            const float panelHeight = 310f;
             float left = (width - panelWidth) * 0.5f;
             float top = (height - panelHeight) * 0.5f;
+            int capacity = Mathf.Max(1, world.GetPlayerMarketOrderCapacity());
             GUI.Box(new Rect(left, top, panelWidth, panelHeight), GUIContent.none, panelStyle);
             DrawLabel(new Rect(left + 16f, top + 12f, panelWidth - 32f, 26f), "시장 교환", titleStyle);
-            DrawLabel(new Rect(left + 16f, top + 42f, panelWidth - 32f, 40f),
-                "금화 10개를 지불해 원하는 자원으로 교환합니다. 시장 레벨이 높을수록 한 번에 더 많이 거래할 수 있습니다.", bodyStyle);
+            DrawLabel(new Rect(left + 16f, top + 42f, panelWidth - 32f, 42f),
+                "금화를 지불해 원하는 자원을 교환합니다. 우리 왕국의 시장 레벨 합계에 따라 주문 한도가 늘어납니다. 현재 한도: " + capacity + "묶음", bodyStyle);
             string[] resources = { "wood", "stone", "iron", "food" };
-            string[] labels = { "목재 +15", "석재 +12", "철 +8", "식량 +30" };
+            string[] labels = { "목재", "석재", "철", "식량" };
+            int[] perLot = { 15, 12, 8, 30 };
             for (int i = 0; i < resources.Length; i++)
             {
-                int col = i % 2, row = i / 2;
-                Rect button = new Rect(left + 16f + col * 180f, top + 94f + row * 42f, 168f, 34f);
-                if (DrawButton(button, labels[i] + " / 금화 -10", buttonStyle))
+                float y = top + 92f + i * 45f;
+                if (DrawButton(new Rect(left + 16f, y, 178f, 34f),
+                    labels[i] + " +" + perLot[i] + " / 금화 10", buttonStyle))
                 {
                     int received; string reason;
                     bool success = world.TryExchangePlayerResourcesAtMarket(resources[i], 1, out received, out reason);
-                    feedback = success ? "시장 교환 완료: " + labels[i] : reason;
+                    feedback = success ? "시장 교환 완료: " + labels[i] + " " + received + "개 획득" : reason;
+                }
+                int batchOutput = perLot[i] * capacity;
+                if (DrawButton(new Rect(left + 204f, y, 190f, 34f),
+                    labels[i] + " +" + batchOutput + " / 금화 " + (capacity * 10), buttonStyle))
+                {
+                    int received; string reason;
+                    bool success = world.TryExchangePlayerResourcesAtMarket(resources[i], capacity, out received, out reason);
+                    feedback = success ? "시장 대량 교환 완료: " + labels[i] + " " + received + "개 획득" : reason;
                 }
             }
-            if (DrawButton(new Rect(left + 16f, top + 190f, panelWidth - 32f, 32f), "CLOSE", campaignControlStyle))
+            if (DrawButton(new Rect(left + 16f, top + 276f, panelWidth - 32f, 26f), "닫기", campaignControlStyle))
                 showMarketPanel = false;
         }
 
