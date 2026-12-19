@@ -6,7 +6,7 @@ namespace Eldoria.WorldPrototype
     {
         public string GetSelectedFacilityConstructionStatus(int facilityType)
         {
-            if (facilityType < 0 || facilityType > 5 || territoryWorld == null ||
+            if (facilityType < 0 || facilityType > 10 || territoryWorld == null ||
                 selectedTerritoryX < 0 || selectedTerritoryZ < 0)
                 return "건설 상태를 확인할 수 없습니다.";
 
