@@ -391,9 +391,13 @@ namespace Eldoria
         private bool PlaceNeutralVillages(int targetCount)
         {
             if (targetCount <= 0) return true;
-            var placed = new List<PrototypeTerritoryTile>();
+            var settlementSites = new List<PrototypeTerritoryTile>();
+            for (int i = 0; i < tiles.Count; i++)
+                if (tiles[i] != null && !string.IsNullOrEmpty(tiles[i].settlementId))
+                    settlementSites.Add(tiles[i]);
+
             var random = new System.Random(seed ^ 0x4E455554);
-            int minimumSpacingSquared = 16;
+            const int minimumSpacingSquared = 16;
             for (int village = 1; village <= targetCount; village++)
             {
                 int bestIndex = -1;
@@ -410,10 +414,9 @@ namespace Eldoria
 
                     int nearestSquared = int.MaxValue;
                     bool spaced = true;
-                    for (int t = 0; t < tiles.Count; t++)
+                    for (int t = 0; t < settlementSites.Count; t++)
                     {
-                        PrototypeTerritoryTile existing = tiles[t];
-                        if (existing == null || string.IsNullOrEmpty(existing.settlementId)) continue;
+                        PrototypeTerritoryTile existing = settlementSites[t];
                         int dx = candidate.x - existing.x;
                         int dz = candidate.z - existing.z;
                         int distanceSquared = dx * dx + dz * dz;
@@ -434,9 +437,9 @@ namespace Eldoria
                 site.settlementSpecialization = DetermineSettlementSpecialization(site);
                 site.settlementDevelopmentLevel = 1;
                 site.loyalty = 100;
-                placed.Add(site);
+                settlementSites.Add(site);
             }
-            return placed.Count == targetCount;
+            return true;
         }
 
         public int CountNeutralSettlements()
