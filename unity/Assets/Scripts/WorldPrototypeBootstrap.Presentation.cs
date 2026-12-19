@@ -1071,8 +1071,9 @@ namespace Eldoria.WorldPrototype
             int workHours;
             if (!PrototypeCampaignFacilityRules.TryGetTerms(facility, out cost, out workHours))
                 return false;
-            return woodStock >= cost.wood && stoneStock >= cost.stone && ironStock >= cost.iron &&
-                foodStock >= cost.food && goldStock >= cost.gold;
+            return tile.resourceWood >= cost.wood && tile.resourceStone >= cost.stone &&
+                tile.resourceIron >= cost.iron && tile.resourceFood >= cost.food &&
+                goldStock >= cost.gold;
         }
 
         public int GetSelectedFacilityLevel(int facility)
