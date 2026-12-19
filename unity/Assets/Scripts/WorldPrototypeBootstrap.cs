@@ -217,6 +217,7 @@ namespace Eldoria.WorldPrototype
             warSystem = new PrototypeWarSystem();
             diplomacySystem = new PrototypeDiplomacySystem();
             campaignArmySystem = new PrototypeCampaignArmySystem();
+            villageMarchSystem = new PrototypeVillageMarchSystem();
             campaignEndgame = new PrototypeCampaignEndgameState();
             mainRiverPath.Clear();
             for (int i = 0; i < prototypeRegionOwners.Length; i++) prototypeRegionOwners[i] = "Unclaimed";
