@@ -60,6 +60,40 @@ namespace Eldoria.Editor
             Check(capital.farmLevel == 3,
                 "Economic facility level three completes without a lord castle");
 
+            PrototypeTerritoryTile localCastleSite = null;
+            PrototypeTerritoryTile remoteCastleSite = null;
+            for (int i = 0; i < world.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile candidate = world.tiles[i];
+                if (candidate == null || candidate.ownerFactionId != "PLAYER" ||
+                    candidate == capital || !string.IsNullOrEmpty(candidate.settlementId))
+                    continue;
+                if (localCastleSite == null) localCastleSite = candidate;
+                else { remoteCastleSite = candidate; break; }
+            }
+            if (localCastleSite != null && remoteCastleSite != null)
+            {
+                localCastleSite.settlementId = "VALIDATION_LOCAL_CASTLE";
+                localCastleSite.barracksLevel = 1;
+                localCastleSite.lordCastleLevel = 1;
+                remoteCastleSite.settlementId = "VALIDATION_NO_CASTLE";
+                remoteCastleSite.barracksLevel = 1;
+                remoteCastleSite.lordCastleLevel = 0;
+                Check(Queue(world, treasury, localCastleSite, 6),
+                    "A settlement's own lord castle unlocks its military building tier");
+                Check(!Queue(world, treasury, remoteCastleSite, 6),
+                    "A different settlement's lord castle never unlocks this settlement's military building tier");
+                world.AdvanceSettlementConstruction(
+                    PrototypeCampaignFacilityRules.GetConstructionWorkHours(2));
+                Check(localCastleSite.barracksLevel == 2 &&
+                    remoteCastleSite.barracksLevel == 1,
+                    "Military building progression follows each settlement's local castle level");
+            }
+            else
+            {
+                Check(false, "Building validation fixture provides two additional owned settlement sites for local castle scope");
+            }
+
             Check(Queue(world, treasury, capital, 6),
                 "Barracks can be queued through the canonical campaign command");
             world.AdvanceSettlementConstruction(1);
