@@ -54,12 +54,14 @@ namespace Eldoria.Editor
                     "Each sovereign begins with a connected four-tile realm and two settlements");
                 PrototypeTerritoryTile capitalTile = FindCapital(world, ids[i]);
                 PrototypeTerritoryTile townTile = FindSettlement(world, "TOWN_" + ids[i]);
-                Check(capitalTile != null && capitalTile.garrisonSpearmen == 12 &&
-                    capitalTile.garrisonArchers == 6 && capitalTile.wallLevel == 2 &&
-                    capitalTile.buildingLevel == 2 && capitalTile.loyalty == 100 &&
-                    townTile != null && townTile.garrisonSpearmen == 6 &&
-                    townTile.garrisonArchers == 3 && townTile.wallLevel == 1 &&
-                    townTile.buildingLevel == 1 && townTile.loyalty == 100,
+                Check(capitalTile != null && capitalTile.garrisonSpearmen == balance.capitalStartingSpearmen &&
+                    capitalTile.garrisonArchers == balance.capitalStartingArchers &&
+                    capitalTile.wallLevel == balance.capitalMinimumWallLevel &&
+                    capitalTile.buildingLevel == balance.capitalMinimumBuildingLevel && capitalTile.loyalty == 100 &&
+                    townTile != null && townTile.garrisonSpearmen == balance.generatedTownSpearmen &&
+                    townTile.garrisonArchers == balance.generatedTownArchers &&
+                    townTile.wallLevel == balance.generatedTownWallLevel &&
+                    townTile.buildingLevel == balance.generatedTownBuildingLevel && townTile.loyalty == 100,
                     "Starting capitals and towns receive garrisons, fortifications, and full loyalty");
                 int provinceTileTotal = 0;
                 for (int province = 0; province < 9; province++)
@@ -482,9 +484,10 @@ namespace Eldoria.Editor
             Check(restored.HasValidTerritoryOwnership(),
                 "Restored campaign retains one connected capital per living faction");
             PrototypeTerritoryTile restoredCapital = FindCapital(restored, "AI_001");
-            Check(restoredCapital != null && restoredCapital.garrisonSpearmen == 12 &&
-                restoredCapital.garrisonArchers == 6 && restoredCapital.wallLevel == 2 &&
-                restoredCapital.buildingLevel == 2 && restoredCapital.loyalty == 100,
+            Check(restoredCapital != null && restoredCapital.garrisonSpearmen == balance.capitalStartingSpearmen &&
+                restoredCapital.garrisonArchers == balance.capitalStartingArchers &&
+                restoredCapital.wallLevel == balance.capitalMinimumWallLevel &&
+                restoredCapital.buildingLevel == balance.capitalMinimumBuildingLevel && restoredCapital.loyalty == 100,
                 "Garrisons, walls, buildings, and loyalty survive territory save and restore");
             Check(restored.CountFamilyHeirloomSites() == 20 && restored.CountImperialHeirloomSites() == 6,
                 "Family villages and imperial ruins survive save and restore");
