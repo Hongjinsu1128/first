@@ -164,7 +164,7 @@ namespace Eldoria
             reason = string.Empty;
             PrototypeFaction overlord = hierarchy == null ? null : hierarchy.Find(overlordId);
             PrototypeFaction defeated = hierarchy == null ? null : hierarchy.Find(defeatedId);
-            if (warScore < 35 || overlord == null || defeated == null ||
+            if (warScore < PrototypeCampaignBalanceSettings.Current.aiWarSubmissionScoreThreshold || overlord == null || defeated == null ||
                 overlord.isEliminated || defeated.isEliminated ||
                 !overlord.IsIndependent || !defeated.IsIndependent)
             {
@@ -175,10 +175,10 @@ namespace Eldoria
                 (float)Math.Max(1, defeated.controlledSettlements);
             var terms = new PrototypeVassalRecord {
                 vassalId = defeatedId, policy = PrototypeTributePolicy.Generous,
-                discontent = warScore >= 75 ? 10 : warScore >= 55 ? 18 : 28,
+                discontent = warScore >= PrototypeCampaignBalanceSettings.Current.aiDefeatedVassalHighWarScore ? PrototypeCampaignBalanceSettings.Current.aiDefeatedVassalHighDiscontent : warScore >= PrototypeCampaignBalanceSettings.Current.aiDefeatedVassalMediumWarScore ? PrototypeCampaignBalanceSettings.Current.aiDefeatedVassalMediumDiscontent : PrototypeCampaignBalanceSettings.Current.aiDefeatedVassalLowDiscontent,
                 powerRatio = powerRatio, hasExistingOverlord = false,
                 overlordPrestigeHigher = overlord.prestige > defeated.prestige,
-                isAdjacent = sharesFrontier, sharesEnemy = false, warPressure = 50f
+                isAdjacent = sharesFrontier, sharesEnemy = false, warPressure = PrototypeCampaignBalanceSettings.Current.vassalWarPressureCap
             };
             return TryAcceptIndependentVassal(hierarchy, wars, diplomacy,
                 overlordId, defeatedId, terms, currentTurn,
