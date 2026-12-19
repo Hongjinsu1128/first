@@ -169,6 +169,7 @@ namespace Eldoria
         public int aiWoodBaseYieldPerLand = 1, aiWoodYieldPerLumberyard = 2;
         public int aiStoneBaseYieldPerLand = 1, aiStoneYieldPerQuarry = 1;
         public int aiIronBaseYieldPerLand = 1, aiIronYieldPerMine = 1;
+        // Retained for old balance-asset compatibility; market and land no longer generate gold.
         public int aiGoldBaseYieldPerLand = 0, aiGoldYieldPerMarket = 0;
         public int aiFoodEconomicReserve = 220, aiWoodEconomicReserve = 150, aiStoneEconomicReserve = 120;
         public int aiIronEconomicReserve = 90, aiGoldEconomicReserve = 150;
@@ -264,7 +265,9 @@ namespace Eldoria
         public int garrisonSpearmenHourlyFoodUpkeep = 1, garrisonArchersHourlyFoodUpkeep = 1;
         public int facilityFarmHourlyYield = 2, facilityPastureHourlyYield = 1;
         public int facilityLumberyardHourlyYield = 2, facilityQuarryHourlyYield = 1;
-        public int facilityMineHourlyYield = 1, facilityMarketHourlyYield = 0;
+        public int facilityMineHourlyYield = 1;
+        // Retained as a serialized compatibility field; market production is exchange-only.
+        public int facilityMarketHourlyYield = 0;
         [Header("Gold income and market exchange")]
         [Min(1)] public int goldIncomePopulationPerUnit = 1000;
         [Min(0)] public int goldIncomePerLordCastleLevel = 3;
