@@ -67,7 +67,7 @@ namespace Eldoria
         public void CreateStartingFactions(int count)
         {
             factions.Clear();
-            int safeCount = Math.Max(45, Math.Min(54, count));
+            int safeCount = Math.Max(2, Math.Min(100, count));
             for (int i = 0; i < safeCount; i++)
             {
                 factions.Add(new PrototypeFaction
