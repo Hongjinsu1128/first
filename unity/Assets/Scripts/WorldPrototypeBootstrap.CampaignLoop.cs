@@ -73,7 +73,7 @@ namespace Eldoria.WorldPrototype
                     if (result.tributePaid && result.tribute != null)
                     {
                         if (result.overlordId == "PLAYER") AddPlayerResources(result.tribute);
-                        else aiNationSimulation.AddResources(result.overlordId, result.tribute);
+                        else aiNationSimulation.AddResources(result.overlordId, result.tribute, territoryWorld);
                         PrototypeFaction tributeFaction = factionHierarchy == null ? null :
                             factionHierarchy.Find(result.factionId);
                         PrototypeTributePolicy policy = tributeFaction == null ||
