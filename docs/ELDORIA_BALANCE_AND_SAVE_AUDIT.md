@@ -54,8 +54,33 @@ The four-tile opening-core guarantee is a world-generation/AI progression contra
 - Legacy negative construction-time sentinels are normalized when construction queues are copied/restored; the removed 30-second first-upgrade exception is not reintroduced.
 - Save writes retain the existing temporary-file/backup replacement flow.
 
-## 4. Validation boundary
 
-Editor validation coverage exists for the AI nation administration, campaign JSON round-trip, legacy v2 payload shape, territory construction queues, and cross-system integrity. This audit adds checks for AI tuning configuration, configurable AI unit valuation, and configurable post-battle recovery. The balance class and Resources asset currently contain 569 matching serialized tuning fields; the asset was checked for duplicate keys.
+## 4. Active short-session playtest profile
+
+The checked-in `Resources/PrototypeCampaignBalance.asset` currently uses an accelerated **short-session test profile**. This is a temporary test configuration, not the intended release balance. The balance asset remains the runtime source of truth; this section records why its active values differ from the normal baseline.
+
+| Area | Active test values | Purpose |
+|---|---|---|
+| Starting treasury (identical kit for every sovereign) | Wood 600, Stone 500, Iron 350, Food 3,000, Gold 600 | Let every faction test construction, recruitment, and expansion immediately |
+| Facility hourly yields | Farm 6, Pasture 3, Lumberyard 6, Quarry 3, Mine 3, Market 6 | Make the effect of a completed facility visible within a short session |
+| Construction work | Base 1h; levels 2–5: 1h, 2h, 3h, 4h | Exercise queueing and upgrades without long waits |
+| Facility costs | Reduced to roughly half of the normal asset values | Allow testing several facility types |
+| Field recruitment costs | Reduced; unit batch sizes and upkeep rules unchanged | Exercise multiple unit types while retaining resource trade-offs |
+| Settlement garrison costs | Reduced; recruitment batch sizes unchanged | Test settlement defense recruitment |
+| Settlement project | Wood 15, Stone 8, Gold 10 | Make settlement development testable early |
+| Frontier claim | Wood 5, Food 3, Gold 2 | Exercise neutral-settlement/territory expansion early |
+| Settlement growth | Tier multiplier 3, neighbor multiplier 4, prosperity support threshold 1 and support delta 2 | Make growth/prosperity feedback easier to observe |
+| AI expansion cadence | Base 1 campaign hour + variation 1 | Observe AI expansion sooner |
+| AI prolonged-war/stalemate checks | 24h; 16h / 12h / 8h | Reach AI war-resolution paths sooner |
+| Treaty durations | Alliance 12h, other treaties 8h | Exercise diplomacy in shorter tests |
+
+The profile deliberately does **not** remove unit upkeep, disable costs, change unit batch sizes, alter combat power/loss formulas, change faction count, or change deterministic generation. All sovereigns continue to receive the same starting resource bundle. Geography-dependent production remains distinct from equal starting treasury.
+
+To restore the previous baseline, restore the prior values in `PrototypeCampaignBalance.asset` using version control; do not copy this temporary profile into a release build without a separate balance review. Existing saves retain their state, but future orders and AI decisions use the currently installed balance asset.
+
+## 5. Validation boundary
+
+
+Editor validation coverage exists for the AI nation administration, campaign JSON round-trip, legacy v2 payload shape, territory construction queues, and cross-system integrity. This audit adds checks for AI tuning configuration, configurable AI unit valuation, and configurable post-battle recovery. The short-session profile changes only serialized balance values and does not add save fields. The balance class and Resources asset currently contain 569 matching serialized tuning fields; the asset was checked for duplicate keys.
 
 Static repository checks can verify source structure and serialized setting coverage. They cannot substitute for opening the project in Unity, compiling scripts/shaders, running the full Editor validation menu, or playing a campaign. Those runtime checks remain pending in the Unity environment.
