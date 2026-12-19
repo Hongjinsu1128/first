@@ -168,9 +168,23 @@ namespace Eldoria.Editor
                 connector.garrisonArchers = 1;
             }
 
-            // Put the second settlement on a genuine shared-border tile so both
-            // capital succession and non-capital peace transfers have legal targets.
-            PrototypeTerritoryTile town = chosenFrontier[0];
+            // Keep one of the defender capital's cardinal neighbors as the actual
+            // attacker-owned front tile. Capital capture requires direct adjacency;
+            // merely bordering a nearby neutral/settlement tile is not sufficient.
+            PrototypeTerritoryTile attackFront = chosenFrontier[0];
+            attackFront.ownerFactionId = attackerId;
+            attackFront.claimedTurn = world.turn;
+            attackFront.garrisonSpearmen = 0;
+            attackFront.garrisonArchers = 0;
+            attackFront.garrisonCavalry = attackFront.garrisonRams = attackFront.garrisonCatapults = 0;
+
+            // Keep a separate surviving settlement in the defender realm so capital
+            // succession and non-capital peace transfers exercise real holdings.
+            PrototypeTerritoryTile town = null;
+            for (int i = 0; i < chosenNeighbors.Length; i++)
+                if (chosenNeighbors[i] != null && chosenNeighbors[i] != attackFront)
+                { town = chosenNeighbors[i]; break; }
+            if (town == null) return false;
             town.settlementId = "TOWN_" + defenderId;
             town.settlementTier = 2;
             town.settlementPopulation = 2800;
