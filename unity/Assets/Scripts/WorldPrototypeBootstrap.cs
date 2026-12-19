@@ -223,7 +223,8 @@ namespace Eldoria.WorldPrototype
             // Decorative hamlets, borough walls, harbor props, farms, forests and bridge
             // are intentionally omitted so they cannot be mistaken for player buildings.
             BuildRoadNetwork();
-            BuildSettlement();
+            // Campaign settlements, including neutral villages, are rendered from territory data.
+            // Do not add a second decorative keep over the player's actual capital.
             BuildArmy();
             BuildEnemyGarrison();
             InitializePrototypeEconomy();
