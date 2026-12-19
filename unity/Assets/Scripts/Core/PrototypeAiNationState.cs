@@ -13,7 +13,9 @@ namespace Eldoria
         public string factionId;
         public int wood = 80, stone = 60, iron = 35, food = 180, gold = 90;
         public int farms, lumberyards, quarries, mines, markets;
-        public int spearmen = 8, archers = 4, cavalry, rams, catapults;
+        // Starting forces are created on capital settlement garrisons, never duplicated here.
+        // These fields represent only a separately recruited mobile field army.
+        public int spearmen, archers, cavalry, rams, catapults;
         public int prestige;
         public int familyHeirlooms;
         public int imperialHeirlooms;
