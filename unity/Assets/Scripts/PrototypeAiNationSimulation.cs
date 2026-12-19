@@ -873,10 +873,6 @@ namespace Eldoria
             int workHours;
             if (!PrototypeCampaignFacilityRules.TryGetTerms(facilityType, out cost, out workHours))
                 return false;
-            var treasury = new PrototypeResourceBundle {
-                wood=nation.wood, stone=nation.stone, iron=nation.iron,
-                food=nation.food, gold=nation.gold
-            };
             PrototypeTerritoryTile site = null;
             int bestScore = int.MinValue;
             for (int i = 0; i < territoryWorld.tiles.Count; i++)
@@ -904,7 +900,13 @@ namespace Eldoria
                     (candidate.isCapital ? 10 : 0);
                 if (score > bestScore) { bestScore = score; site = candidate; }
             }
-            if (site == null) return false;
+            if (site == null || site.resourceWood < cost.wood ||
+                site.resourceStone < cost.stone || site.resourceIron < cost.iron ||
+                site.resourceFood < cost.food || nation.gold < cost.gold) return false;
+            var treasury = new PrototypeResourceBundle {
+                wood=site.resourceWood, stone=site.resourceStone, iron=site.resourceIron,
+                food=site.resourceFood, gold=nation.gold
+            };
 
             var command = new PrototypeCampaignCommand {
                 actorFactionId=nation.factionId,
@@ -919,8 +921,12 @@ namespace Eldoria
             if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, null,
                 territoryWorld, territoryWorld.turn, out ignored, out reason))
                 return false;
-            nation.wood=treasury.wood; nation.stone=treasury.stone;
-            nation.iron=treasury.iron; nation.food=treasury.food; nation.gold=treasury.gold;
+            site.resourceWood=treasury.wood; site.resourceStone=treasury.stone;
+            site.resourceIron=treasury.iron; site.resourceFood=treasury.food;
+            nation.gold=treasury.gold;
+            PrototypeResourceBundle total=territoryWorld.GetFactionLocalResourceTotal(nation.factionId);
+            nation.wood=total.wood; nation.stone=total.stone;
+            nation.iron=total.iron; nation.food=total.food;
             return true;
         }
 
