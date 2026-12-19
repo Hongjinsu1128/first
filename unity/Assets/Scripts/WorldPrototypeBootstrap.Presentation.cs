@@ -1056,9 +1056,23 @@ namespace Eldoria.WorldPrototype
             if (tile == null || tile.ownerFactionId != "PLAYER" || string.IsNullOrEmpty(tile.settlementId))
                 return false;
             int level = GetSelectedFacilityLevel(facility);
-            if (facility < 0 || facility > 10 || level < 0 || level >= 5) return false;
-            if (facility != 10 && level > 0 &&
-                tile.lordCastleLevel < level)
+            if (facility < 0 || facility > 10 || level < 0) return false;
+            int queuedLevel = level;
+            int effectiveCastleLevel = tile.lordCastleLevel;
+            if (tile.constructionQueue != null)
+            {
+                for (int i = 0; i < tile.constructionQueue.Count; i++)
+                {
+                    PrototypeSettlementConstructionOrder order = tile.constructionQueue[i];
+                    if (order == null) continue;
+                    if (order.facilityType == facility) queuedLevel = order.targetLevel;
+                    if (order.facilityType == 10)
+                        effectiveCastleLevel = Mathf.Max(effectiveCastleLevel, order.targetLevel);
+                }
+            }
+            if (queuedLevel >= 5) return false;
+            if (facility != 10 && queuedLevel > 0 &&
+                effectiveCastleLevel < queuedLevel)
                 return false;
             PrototypeResourceBundle cost;
             int workHours;
