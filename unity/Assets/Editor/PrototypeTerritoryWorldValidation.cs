@@ -204,7 +204,10 @@ namespace Eldoria.Editor
                     out foundedPreview) && ReferenceEquals(foundingPreview, foundedPreview) &&
                 foundedPreview.settlementTier == balance.startingSettlementTier &&
                 foundedPreview.settlementPopulation == balance.startingSettlementPopulation &&
-                foundedPreview.settlementSpecialization == predictedSpecialization;
+                foundedPreview.settlementSpecialization == -1 && foundedPreview.farmLevel == 1 &&
+                foundedPreview.lumberyardLevel == 0 && foundedPreview.quarryLevel == 0 &&
+                foundedPreview.mineLevel == 0 && foundedPreview.marketLevel == 0 &&
+                foundedPreview.pastureLevel == 0;
             Check(foundingPreviewMatches,
                 "Player settlement preview identifies the exact deterministic tile used by the founding command");
             Check(foundingPreviewWorld.GetSettlementEstablishmentCandidate("UNKNOWN") == null &&
@@ -478,10 +481,10 @@ namespace Eldoria.Editor
                 if (growthCapital != null)
                 {
                     growthCapital.settlementTier = 1;
-                    growthCapital.settlementPopulation = 899;
+                    growthCapital.settlementPopulation = 999;
                     growthCapital.settlementProsperity = 70;
                     growthCapital.settlementDevelopmentLevel = 1;
-                    growthCapital.settlementSpecialization = 0;
+                    growthCapital.settlementSpecialization = -1;
                 }
                 PrototypeResourceBundle yieldBeforeGrowth = growthCapital == null
                     ? new PrototypeResourceBundle()
@@ -493,13 +496,10 @@ namespace Eldoria.Editor
                     : growthProbe.GetSettlementHourlyProduction(growthActor,
                         growthCapital.x, growthCapital.z);
                 bool settlementGrowthIncreasedEconomy = growthCapital != null &&
-                    growthCapital.settlementPopulation > 899 &&
+                    growthCapital.settlementPopulation > 999 &&
                     growthCapital.settlementTier == 2 &&
                     growthCapital.settlementDevelopmentLevel >= 4 &&
-                    yieldAfterGrowth.food + yieldAfterGrowth.wood + yieldAfterGrowth.stone +
-                        yieldAfterGrowth.iron + yieldAfterGrowth.gold >
-                    yieldBeforeGrowth.food + yieldBeforeGrowth.wood + yieldBeforeGrowth.stone +
-                        yieldBeforeGrowth.iron + yieldBeforeGrowth.gold;
+                    yieldAfterGrowth.gold > yieldBeforeGrowth.gold;
                 var growthRoundTrip = new PrototypeTerritoryWorld();
                 bool growthRoundTripRestored = growthAdvanced && growthRoundTrip.Restore(
                     growthProbe.width, growthProbe.height, growthProbe.seed, growthProbe.turn,
@@ -522,7 +522,7 @@ namespace Eldoria.Editor
                     restoredGrowthYield.iron == yieldAfterGrowth.iron &&
                     restoredGrowthYield.gold == yieldAfterGrowth.gold,
                     "Daily settlement growth raises " + growthActor +
-                    " population, development, tier and hourly economy; growth and yield survive save/restore");
+                    " population, development and tier; population-based gold income and growth survive save/restore");
             }
             PrototypeTerritoryTile overflowProbe = FindCapital(world, "AI_001");
             int savedSpearmen = overflowProbe.garrisonSpearmen, savedArchers = overflowProbe.garrisonArchers;
