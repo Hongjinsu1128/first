@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using System.Reflection;
 using Eldoria.WorldPrototype;
 using UnityEditor;
 using UnityEngine;
@@ -291,7 +292,12 @@ namespace Eldoria.Editor
             if (Screen.width >= 640 && Screen.height >= 480)
             {
                 var hudProbe = new GameObject("Eldoria HUD Hit-Test Validation");
+                PrototypeScreenRouter router = hudProbe.AddComponent<PrototypeScreenRouter>();
                 PrototypeSettlementHud hud = hudProbe.AddComponent<PrototypeSettlementHud>();
+                FieldInfo routerField = typeof(PrototypeSettlementHud).GetField(
+                    "screenRouter", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (routerField != null) routerField.SetValue(hud, router);
+
                 float scale = Mathf.Clamp(Screen.width / 1500f, 0.72f, 1.15f);
                 Vector2 resourceBarPoint = new Vector2(Screen.width * 0.5f, 24f * scale);
                 Vector2 managementPanelPoint = new Vector2(Screen.width * 0.5f,
@@ -299,11 +305,20 @@ namespace Eldoria.Editor
                 Vector2 commandPanelPoint = new Vector2(Screen.width - 180f * scale,
                     318f * scale);
                 Vector2 worldPoint = new Vector2(Screen.width - 4f, Screen.height * 0.5f);
-                Check(hud.IsPointerOverHud(resourceBarPoint) &&
+
+                bool domesticHitTests = routerField != null &&
+                    hud.IsPointerOverHud(resourceBarPoint) &&
                     hud.IsPointerOverHud(managementPanelPoint) &&
+                    !hud.IsPointerOverHud(commandPanelPoint) &&
+                    !hud.IsPointerOverHud(worldPoint);
+                router.ShowWorldMap();
+                bool worldMapHitTests = routerField != null &&
+                    hud.IsPointerOverHud(resourceBarPoint) &&
+                    !hud.IsPointerOverHud(managementPanelPoint) &&
                     hud.IsPointerOverHud(commandPanelPoint) &&
-                    !hud.IsPointerOverHud(worldPoint),
-                    "HUD hit-testing blocks map orders over resource, settlement and realm command panels while leaving the world clickable");
+                    !hud.IsPointerOverHud(worldPoint);
+                Check(domesticHitTests && worldMapHitTests,
+                    "HUD hit-testing blocks orders over shared, domestic and world-map panels while leaving uncovered map areas clickable on both screens");
                 Object.DestroyImmediate(hudProbe);
             }
             else
