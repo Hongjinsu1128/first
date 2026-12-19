@@ -2249,6 +2249,9 @@ namespace Eldoria
                 !IsValidOwnedSettlement(destination,factionId) || origin==destination)
             { reason="같은 세력의 출발지와 도착 마을을 선택해야 합니다."; return false; }
             if (origin.marketLevel<1) { reason="출발 마을에 완공된 시장이 필요합니다."; return false; }
+            if (origin.marketTransportOrders != null &&
+                origin.marketTransportOrders.Count >= origin.marketLevel)
+            { reason="시장 상인이 모두 운송 중입니다."; return false; }
             if (cargo.wood<0 || cargo.stone<0 || cargo.iron<0 || cargo.food<0 ||
                 cargo.wood+cargo.stone+cargo.iron+cargo.food<=0)
             { reason="수송할 자원을 입력하세요."; return false; }
