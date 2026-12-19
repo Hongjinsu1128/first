@@ -153,6 +153,18 @@ namespace Eldoria.Editor
             if (loaded != null && !factionsRestored)
                 Debug.LogError("ELDORIA CAMPAIGN FLOW RESTORE FAILURE: " +
                     (restoredHierarchy.LastRestoreFailureReason ?? "No hierarchy failure detail was reported."));
+            int independentFactionVassalTermCount = 0;
+            if (factionsRestored)
+            {
+                for (int factionIndex = 0; factionIndex < restoredHierarchy.Factions.Count; factionIndex++)
+                {
+                    PrototypeFaction faction = restoredHierarchy.Factions[factionIndex];
+                    if (faction != null && string.IsNullOrEmpty(faction.overlordId) &&
+                        faction.vassalTerms != null) independentFactionVassalTermCount++;
+                }
+            }
+            Check(factionsRestored && independentFactionVassalTermCount == 0,
+                "JSON null-vassal placeholders normalize to null for independent factions");
             bool territoryRestored = factionsRestored && restoredTerritory.Restore(
                 loaded.territoryWidth, loaded.territoryHeight, loaded.territorySeed,
                 loaded.territoryTurn, loaded.territoryFactionIds, loaded.territoryTiles,
