@@ -284,7 +284,9 @@ namespace Eldoria.Editor
                     PrototypeTerritoryTile candidate = adjacentSites[i];
                     if (candidate == null || !candidate.isLand ||
                         !string.IsNullOrEmpty(candidate.ownerFactionId) ||
-                        !string.IsNullOrEmpty(candidate.settlementId)) continue;
+                        !string.IsNullOrEmpty(candidate.settlementId) ||
+                        !string.IsNullOrEmpty(candidate.familyHeirloomId) ||
+                        !string.IsNullOrEmpty(candidate.imperialHeirloomId)) continue;
                     specialistTown = candidate;
                     specialistTown.ownerFactionId = "PLAYER";
                     specialistTown.claimedTurn = specialistPlanningWorld.turn;
