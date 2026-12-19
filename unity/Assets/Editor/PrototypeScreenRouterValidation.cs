@@ -172,42 +172,33 @@ namespace Eldoria.Editor
                 };
                 string constructionReason;
                 var completedConstruction = new System.Collections.Generic.List<PrototypeCompletedSettlementConstruction>();
-                bool playerFirstUpgradeQueued = constructionWorld.TryEnqueueFacilityConstruction(
+                bool playerUpgradeQueued = constructionWorld.TryEnqueueFacilityConstruction(
                     "PLAYER", 0, 0, 0, 24, out constructionReason);
                 bool aiUpgradeQueued = constructionWorld.TryEnqueueFacilityConstruction(
                     "AI_001", 1, 0, 0, 24, out constructionReason);
-                Check(playerFirstUpgradeQueued && aiUpgradeQueued &&
-                    playerConstructionTile.constructionQueue[0].remainingWorkHours == -30 &&
+                Check(playerUpgradeQueued && aiUpgradeQueued &&
+                    playerConstructionTile.constructionQueue[0].remainingWorkHours == 24 &&
                     aiConstructionTile.constructionQueue[0].remainingWorkHours == 24,
-                    "Only the player's first facility upgrade receives the 30-second duration; AI keeps 24 campaign hours");
+                    "Player and AI facility construction use the same campaign-hour duration");
                 constructionWorld.AdvanceSettlementConstruction(1, completedConstruction);
-                Check(playerConstructionTile.constructionQueue[0].remainingWorkHours == -30 &&
-                    aiConstructionTile.constructionQueue[0].remainingWorkHours == 23,
-                    "Campaign-hour advancement does not consume the player's real-time first upgrade");
-                Check(constructionWorld.AdvanceSettlementConstructionSeconds(29, completedConstruction) == 0 &&
-                    playerConstructionTile.constructionQueue[0].remainingWorkHours == -1 &&
-                    playerConstructionTile.farmLevel == 0,
-                    "The first player facility remains under construction through the first 29 real seconds");
-                Check(constructionWorld.AdvanceSettlementConstructionSeconds(1, completedConstruction) == 1 &&
-                    playerConstructionTile.farmLevel == 1 &&
-                    completedConstruction.Count == 1 &&
-                    completedConstruction[0].factionId == "PLAYER",
-                    "The first player facility completes exactly after 30 real seconds");
+                Check(playerConstructionTile.constructionQueue[0].remainingWorkHours == 23 &&
+                    aiConstructionTile.constructionQueue[0].remainingWorkHours == 23 &&
+                    completedConstruction.Count == 0,
+                    "Campaign-hour advancement reduces player and AI construction queues equally");
+                constructionWorld.AdvanceSettlementConstruction(23, completedConstruction);
+                Check(playerConstructionTile.farmLevel == 1 &&
+                    aiConstructionTile.farmLevel == 1 &&
+                    completedConstruction.Count == 2,
+                    "Player and AI facility construction complete after the same 24 campaign hours");
                 Check(constructionWorld.TryEnqueueFacilityConstruction(
                         "PLAYER", 0, 0, 1, 24, out constructionReason) &&
                     playerConstructionTile.constructionQueue[0].remainingWorkHours == 24,
-                    "Subsequent player facility upgrades retain the original 24 campaign-hour duration");
-                Check(WorldPrototypeBootstrap.FormatFacilityConstructionStatus(-30, 0) ==
-                        "건설 중 · 30초 남음 · 0/30초" &&
-                    WorldPrototypeBootstrap.FormatFacilityConstructionStatus(-7, 0) ==
-                        "건설 중 · 7초 남음 · 23/30초" &&
-                    WorldPrototypeBootstrap.FormatFacilityConstructionStatus(24, 1) ==
-                        "건설 대기 2번째 · 24 캠페인 시간" &&
-                    WorldPrototypeBootstrap.FormatFacilityConstructionStatus(-30, 1) ==
-                        "건설 대기 2번째 · 30초 작업" &&
-                    WorldPrototypeBootstrap.FormatFacilityConstructionStatus(24, 0) ==
-                        "건설 중 · 24 캠페인 시간 남음",
-                    "Domestic facility status distinguishes the real-time first upgrade, later campaign-hour work, and queued orders");
+                    "Subsequent facility upgrades retain the configured campaign-hour duration");
+                Check(WorldPrototypeBootstrap.FormatFacilityConstructionStatus(24, 0, 60) ==
+                        "건설 중 · 24 캠페인 시간 · 실제 약 24분 남음" &&
+                    WorldPrototypeBootstrap.FormatFacilityConstructionStatus(24, 1, 60) ==
+                        "건설 대기 2번째 · 24 캠페인 시간 · 실제 약 24분",
+                    "Domestic facility status displays campaign-hour work and estimated real time without a first-upgrade exception");
                 Check(WorldPrototypeBootstrap.FormatFacilityProductionSummary(0, 1) == "시간당 +2 식량" &&
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(1, 3) == "시간당 +6 목재" &&
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(2, 2) == "시간당 +2 석재" &&
