@@ -24,7 +24,7 @@ namespace Eldoria.WorldPrototype
             { "CAMPAIGN INTEGRITY CHECK", "캠페인 무결성 검사" },
             { "VILLAGE OVERVIEW", "정착지 관리" },
             { "SELECTED BUILDING", "선택한 건물" },
-            { "QUEUE UPGRADE", "개선 예약" },
+            { "건설 예약", "개선 예약" },
             { "Fortify Walls", "성벽 강화" },
             { "Defensive Works", "방어 시설" },
             { "GARRISON", "주둔군" },
@@ -255,7 +255,7 @@ namespace Eldoria.WorldPrototype
             { "SHORTAGE", "부족" },
             { "Food shortage", "식량 부족" },
             { "Campaign", "캠페인" },
-            { "Choose a building to inspect its 3D model.", "건물을 선택하면 마을의 3D 모습과 개선 정보를 확인할 수 있습니다." },
+            { "Choose a resource slot to inspect its level and upgrade.", "건물을 선택하면 마을의 3D 모습과 개선 정보를 확인할 수 있습니다." },
             { "Unclaimed", "미점령" },
             { "Open land", "미개발 영토" },
             { "Snow / Alpine", "설원 / 고산" },
@@ -1067,7 +1067,7 @@ namespace Eldoria.WorldPrototype
                     {
                         selectedFacilityIndex = i;
                         world.SetSelectedFacilityForPresentation(i);
-                        feedback = FacilityNames[i] + " selected in the village.";
+                        feedback = FacilityNames[i] + " 내정 슬롯을 선택했습니다.";
                     }
                     GUI.enabled = true;
                 }
@@ -1080,7 +1080,7 @@ namespace Eldoria.WorldPrototype
                     ? FacilityNames[selectedFacilityIndex] + "  Lv." + Mathf.Max(0, selectedLevel)
                     : "Choose a building to inspect its 3D model.";
                 DrawLabel(new Rect(left + 14f, buttonTop + 91f, panelWidth - 270f, 30f),
-                    "SELECTED BUILDING  " + selectedFacilityLabel, bodyStyle);
+                    "선택한 자원 시설  " + selectedFacilityLabel, bodyStyle);
                 GUI.enabled = canUpgradeSelected;
                 if (DrawButton(new Rect(left + panelWidth - 242f, buttonTop + 91f, 228f, 30f),
                     "QUEUE UPGRADE", campaignControlStyle))
@@ -1165,7 +1165,7 @@ namespace Eldoria.WorldPrototype
                 DrawLabel(new Rect(left + 14f, queueTop + 50f, panelWidth - 28f, 34f),
                     commandStatus + "  " + stateHint, bodyStyle);
                 DrawLabel(new Rect(left + 14, top + panelHeight - 23f, panelWidth - 28, 18),
-                    "MAP KEY: GOLD BORDER = YOUR REALM  |  CITY MARKER = SETTLEMENT  |  CLICK A TILE TO INSPECT.  Facility levels cap at 5.",
+                    "지도: 금색 테두리 = 우리 세력  |  도시 표식 = 정착지. 자원 시설은 내정 화면에서 관리합니다.",
                     bodyStyle);
     
     
