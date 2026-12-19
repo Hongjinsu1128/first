@@ -1373,6 +1373,26 @@ namespace Eldoria.Editor
                 regionProbe.GetRegionGarrisonStrength("PLAYER", 9).Total == 0,
                 "Regional production and garrison summaries partition faction totals without changing campaign rates");
             PrototypeTerritoryTile playerCapitalForEconomy = FindCapital(regionProbe, "PLAYER");
+            if (playerCapitalForEconomy == null && regionProbeRestored)
+            {
+                // The production probe owns only region zero, which is not guaranteed
+                // to contain the generated capital. Give one owned land tile an
+                // explicit settlement identity so this check exercises the public
+                // settlement query instead of depending on capital placement.
+                for (int siteIndex = 0; siteIndex < regionProbe.tiles.Count; siteIndex++)
+                {
+                    PrototypeTerritoryTile candidate = regionProbe.tiles[siteIndex];
+                    if (candidate == null || !candidate.isLand ||
+                        candidate.ownerFactionId != "PLAYER") continue;
+                    candidate.settlementId = "VALIDATION_PLAYER_SETTLEMENT";
+                    candidate.settlementPopulation = System.Math.Max(
+                        candidate.settlementPopulation, balance.goldIncomePopulationPerUnit);
+                    candidate.lordCastleLevel = System.Math.Max(1, candidate.lordCastleLevel);
+                    candidate.settlementTier = System.Math.Max(1, candidate.settlementTier);
+                    playerCapitalForEconomy = candidate;
+                    break;
+                }
+            }
             PrototypeResourceBundle capitalHourlyProduction = playerCapitalForEconomy == null
                 ? new PrototypeResourceBundle()
                 : regionProbe.GetSettlementHourlyProduction("PLAYER",
