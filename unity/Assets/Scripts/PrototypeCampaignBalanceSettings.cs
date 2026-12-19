@@ -193,7 +193,10 @@ namespace Eldoria
         public int aiDefenseInvestmentReserveIron = 90, aiDefenseInvestmentReserveGold = 150;
         public int aiLegacyFacilityLevelTarget = 2;
         public int aiCavalryStrengthWeight = 2, aiRamStrengthWeight = 2, aiCatapultStrengthWeight = 3;
-        public int aiCavalryFoodUpkeep = 2, aiRamFoodUpkeep = 2, aiCatapultFoodUpkeep = 3;
+        public int aiInfantryFoodUpkeep = 1, aiCavalryFoodUpkeep = 2, aiRamFoodUpkeep = 2, aiCatapultFoodUpkeep = 3;
+        public int aiExpansionCooldownBaseHours = 4, aiExpansionCooldownVariationHours = 4;
+        public int aiProductionLandDivisor = 6;
+        public float aiMaximumLootShare = 0.25f;
 
         [Header("War exhaustion and political submission")]
         public int aiWarSubmissionScoreThreshold = 35, aiWarPeaceBorderTransferScoreThreshold = 20;
