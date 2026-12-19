@@ -46,9 +46,6 @@ namespace Eldoria.Editor
                 garrisonSnapshot.archer == expectedGarrisonArchers,
                 "Domestic overview garrison totals match unit counts across owned territory");
 
-            // This test needs three owned settlement sites to exercise local castle scope.
-            // Starting worlds intentionally grant only the capital; create fixture holdings
-            // explicitly instead of depending on obsolete automatic starting territory.
             // The castle-scope test needs the capital plus exactly two additional
             // owned sites. Build them as an orthogonally connected chain so the fixture
             // obeys the same realm-continuity invariant as a real campaign.
