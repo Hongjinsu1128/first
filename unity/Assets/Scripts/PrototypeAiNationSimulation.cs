@@ -724,7 +724,7 @@ namespace Eldoria
                 food=nation.food, gold=nation.gold
             };
             PrototypeTerritoryTile site = null;
-            int bestQueue = int.MaxValue;
+            int bestScore = int.MinValue;
             for (int i = 0; i < territoryWorld.tiles.Count; i++)
             {
                 PrototypeTerritoryTile candidate = territoryWorld.tiles[i];
@@ -733,8 +733,22 @@ namespace Eldoria
                 int queueCount = candidate.constructionQueue == null ? 0 :
                     candidate.constructionQueue.Count;
                 if (queueCount >= 32) continue;
-                int score = queueCount * 100 + (candidate.isCapital ? 0 : 1);
-                if (score < bestQueue) { bestQueue = score; site = candidate; }
+
+                // Keep the lord castle with the settlement whose military
+                // facilities it must unlock. Conversely, place new military
+                // facilities where that settlement already has its own castle.
+                int localMilitaryLevels = Math.Max(0, candidate.barracksLevel) +
+                    Math.Max(0, candidate.cavalryStableLevel) +
+                    Math.Max(0, candidate.workshopLevel) +
+                    Math.Max(0, candidate.smithyLevel);
+                int castleCompatibility = facilityType == PrototypeCampaignFacilityRules.LordCastle
+                    ? localMilitaryLevels * 1000
+                    : facilityType >= PrototypeCampaignFacilityRules.Barracks &&
+                      facilityType <= PrototypeCampaignFacilityRules.Smithy
+                        ? Math.Max(0, candidate.lordCastleLevel) * 1000 : 0;
+                int score = castleCompatibility - queueCount * 100 +
+                    (candidate.isCapital ? 10 : 0);
+                if (score > bestScore) { bestScore = score; site = candidate; }
             }
             if (site == null) return false;
 
