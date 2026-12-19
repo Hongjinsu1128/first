@@ -3176,8 +3176,8 @@ namespace Eldoria.WorldPrototype
             PrototypeResourceBundle production = GetPlayerHourlyProduction();
             int consumption = Mathf.Max(0, playerFoodUpkeepPerHour);
             int net = production.food - consumption;
-            return "식량 시간당 흐름\\n생산  +" + production.food + "\\n소모  -" + consumption +
-                "\\n순증감  " + FormatHourlyDelta(net);
+            return "식량 시간당 흐름\n생산  +" + production.food + "\n소모  -" + consumption +
+                "\n순증감  " + FormatHourlyDelta(net);
         }
 
         private static string FormatHourlyDelta(int value)
