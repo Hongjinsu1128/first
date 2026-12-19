@@ -72,6 +72,30 @@ namespace Eldoria.Editor
                 treasury.gold == 500 - balance.frontierClaimGold,
                 "The new campaign can expand through the canonical player frontier command");
 
+            PrototypeTerritoryTile playerCapital = null;
+            for (int tileIndex = 0; tileIndex < territory.tiles.Count; tileIndex++)
+            {
+                PrototypeTerritoryTile candidate = territory.tiles[tileIndex];
+                if (candidate != null && candidate.ownerFactionId == "PLAYER" &&
+                    candidate.isCapital && !string.IsNullOrEmpty(candidate.settlementId))
+                { playerCapital = candidate; break; }
+            }
+            var barracks = new PrototypeCampaignCommand {
+                actorFactionId = "PLAYER",
+                type = PrototypeCampaignCommandType.EnqueueFacilityConstruction,
+                facilityType = 6,
+                settlementX = playerCapital == null ? -1 : playerCapital.x,
+                settlementZ = playerCapital == null ? -1 : playerCapital.z,
+                constructionWorkHours = PrototypeCampaignFacilityRules.ConstructionWorkHours
+            };
+            bool barracksQueued = playerCapital != null &&
+                PrototypeCampaignCommandExecutor.TryExecute(barracks, treasury, null,
+                    territory, territory.turn, out claimedTile, out reason);
+            int barracksCompleted = barracksQueued
+                ? territory.AdvanceSettlementConstruction(PrototypeCampaignFacilityRules.GetConstructionWorkHours(1)) : 0;
+            Check(barracksQueued && barracksCompleted == 1 && playerCapital.barracksLevel == 1,
+                "The new campaign completes its first barracks before recruiting infantry");
+
             var recruit = new PrototypeCampaignCommand
             {
                 actorFactionId = "PLAYER",
