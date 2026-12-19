@@ -20,6 +20,7 @@ The following live AI decision values are read from `PrototypeCampaignBalanceSet
 - Strategic target-selection and retreat scoring weights, terrain movement costs, capture prestige/war-score rewards, and siege damage.
 - Vassal strike dispatch thresholds, troop-share factors, reserve formulas, food affordability, and casualty-driven discontent.
 - Player-versus-AI battle engagement distance and capture war-score composition.
+- Settlement garrison capacity, upkeep, facility yields, fortification ratings, and AI frontier/settlement/defense site-selection weights.
 
 The shared campaign command path remains authoritative for recruitment, facility costs, construction, settlement projects, and defense costs. AI does not receive a separate price table.
 
@@ -55,6 +56,6 @@ The four-tile opening-core guarantee is a world-generation/AI progression contra
 
 ## 4. Validation boundary
 
-Editor validation coverage exists for the AI nation administration, campaign JSON round-trip, legacy v2 payload shape, territory construction queues, and cross-system integrity. This audit adds checks for AI tuning configuration, configurable AI unit valuation, and configurable post-battle recovery. The balance class and Resources asset currently contain 472 matching serialized tuning fields; the asset was checked for duplicate keys.
+Editor validation coverage exists for the AI nation administration, campaign JSON round-trip, legacy v2 payload shape, territory construction queues, and cross-system integrity. This audit adds checks for AI tuning configuration, configurable AI unit valuation, and configurable post-battle recovery. The balance class and Resources asset currently contain 569 matching serialized tuning fields; the asset was checked for duplicate keys.
 
 Static repository checks can verify source structure and serialized setting coverage. They cannot substitute for opening the project in Unity, compiling scripts/shaders, running the full Editor validation menu, or playing a campaign. Those runtime checks remain pending in the Unity environment.
