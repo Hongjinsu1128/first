@@ -860,14 +860,7 @@ namespace Eldoria.WorldPrototype
             string settlementDetails = string.IsNullOrEmpty(tile.settlementId) ? string.Empty :
                 "  ·  정착지 등급 " + tile.settlementTier + "  ·  인구 " + tile.settlementPopulation +
                 "  ·  특화 " + specialization + "  ·  개발도 " + tile.settlementDevelopmentLevel +
-                "  ·  번영도 " + tile.settlementProsperity +
-                "\n경제 시설 레벨 — 농장 " + tile.farmLevel +
-                "  ·  벌목장 " + tile.lumberyardLevel + "  ·  채석장 " + tile.quarryLevel +
-                "\n광산 " + tile.mineLevel + "  ·  시장 " + tile.marketLevel +
-                "  ·  목장 " + tile.pastureLevel +
-                "\n군사 시설 — 병영 " + tile.barracksLevel +
-                "  ·  기병대 " + tile.cavalryStableLevel + "  ·  공방 " + tile.workshopLevel +
-                "\n대장간 " + tile.smithyLevel + "  ·  영주성 " + tile.lordCastleLevel;
+                "  ·  번영도 " + tile.settlementProsperity;
             string relic = !string.IsNullOrEmpty(tile.imperialHeirloomId) ? "  ·  제국 유물" :
                 !string.IsNullOrEmpty(tile.familyHeirloomId) ? "  ·  가문 유물" : string.Empty;
             selectedTerritorySummary = "영토 " + (x + 1) + "," + (z + 1) +
