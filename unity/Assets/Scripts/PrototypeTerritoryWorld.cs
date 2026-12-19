@@ -1252,6 +1252,13 @@ namespace Eldoria
             return true;
         }
 
+        public int GetSettlementSpecializationPreview(PrototypeTerritoryTile site)
+        {
+            if (site == null || !site.isLand || string.IsNullOrEmpty(site.ownerFactionId) ||
+                !string.IsNullOrEmpty(site.settlementId)) return -1;
+            return DetermineSettlementSpecialization(site);
+        }
+
         // Classify a settlement from its own terrain and the surrounding 3x3 land mix.
         // This makes the economy respond to geography instead of assigning every town
         // the same generic food-and-gold bonus.
