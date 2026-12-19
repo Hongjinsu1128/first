@@ -3555,6 +3555,9 @@ namespace Eldoria
                     workshopLevel=t.workshopLevel, smithyLevel=t.smithyLevel, lordCastleLevel=t.lordCastleLevel,
                     mineLevel=t.mineLevel, marketLevel=t.marketLevel, pastureLevel=t.pastureLevel,
                     constructionQueue=CopyConstructionQueue(t.constructionQueue),
+                    resourceWood=t.resourceWood, resourceStone=t.resourceStone, resourceIron=t.resourceIron, resourceFood=t.resourceFood,
+                    fractionalWood=t.fractionalWood, fractionalStone=t.fractionalStone, fractionalIron=t.fractionalIron, fractionalFood=t.fractionalFood,
+                    marketTransportOrders=CopyMarketTransportOrders(t.marketTransportOrders),
                     familyHeirloomId=t.familyHeirloomId,
                     heirloomOwnerFactionId=t.heirloomOwnerFactionId, imperialHeirloomId=t.imperialHeirloomId,
                     imperialHeirloomOwnerFactionId=t.imperialHeirloomOwnerFactionId
