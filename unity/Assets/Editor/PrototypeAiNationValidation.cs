@@ -884,7 +884,7 @@ namespace Eldoria.Editor
             var economyAi = new PrototypeAiNationSimulation();
             economyAi.Initialize(hierarchy);
             var economyNation = economyAi.Nations[0];
-            economyNation.settlements = balance.kingSettlementsRequired; economyNation.regions = balance.kingRegionsRequired; economyNation.prestige = balance.aiKingPrestigeTarget;
+            economyNation.settlements = balance.kingSettlementsRequired; economyNation.regions = balance.kingRegionsRequired; economyNation.prestige = balance.kingPrestigeRequired;
             economyNation.familyHeirlooms = balance.kingFamilyHeirloomsRequired; economyNation.imperialHeirlooms = balance.kingImperialHeirloomsRequired;
             economyNation.ownedTiles = 8;
             economyNation.spearmen = 90; economyNation.archers = 0; economyNation.cavalry = 0;
@@ -900,7 +900,7 @@ namespace Eldoria.Editor
             recruitAi.Initialize(hierarchy);
             var recruitNation = recruitAi.Nations[0];
             recruitNation.spearmen = 30; recruitNation.archers = 0;
-            recruitNation.settlements = 5; recruitNation.ownedTiles = 5; recruitNation.prestige = balance.aiPrestigeEntryThreshold;
+            recruitNation.settlements = 5; recruitNation.ownedTiles = 5; recruitNation.prestige = balance.grandLordPrestigeRequired;
             recruitNation.familyHeirlooms = 2;
             recruitNation.food = 500; recruitNation.iron = 100; recruitNation.gold = 500;
             recruitAi.AdvanceHour();
@@ -915,7 +915,7 @@ namespace Eldoria.Editor
             reserveNation.cavalry = 0;
             reserveNation.settlements = 4;
             reserveNation.ownedTiles = 0;
-            reserveNation.prestige = balance.aiPrestigeEntryThreshold;
+            reserveNation.prestige = balance.grandLordPrestigeRequired;
             reserveNation.familyHeirlooms = 2;
             reserveNation.food = 160;
             reserveNation.iron = 100;
