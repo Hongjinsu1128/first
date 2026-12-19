@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8a4e2f0d7c6b4a1e9f3d5c7b2a6e1f40, type: 3}
   m_Name: PrototypeCampaignBalance
   m_EditorClassIdentifier:
-  frontierClaimWood: 10
-  frontierClaimFood: 5
-  frontierClaimGold: 5
+  frontierClaimWood: 5
+  frontierClaimFood: 3
+  frontierClaimGold: 2
   postWarRecoveryWindow: 24
   kingSettlementsRequired: 8
   kingRegionsRequired: 2
@@ -147,16 +147,16 @@ MonoBehaviour:
   aiWarBorderExpansionSoftLimit: 8
   aiWarBorderExpansionPenalty: 0.65
   aiWarPlayerTargetPenalty: 2.5
-  settlementGrowthTierMultiplier: 2
-  settlementGrowthNeighborSupportMultiplier: 3
+  settlementGrowthTierMultiplier: 3
+  settlementGrowthNeighborSupportMultiplier: 4
   settlementGrowthPlainsBonus: 3
   settlementGrowthForestBonus: 2
   settlementGrowthHighlandBonus: 1
   settlementGrowthMinimum: 1
   settlementLowProsperityThreshold: 25
   settlementLowProsperityGrowthDivisor: 2
-  settlementProsperitySupportThreshold: 2
-  settlementProsperitySupportDelta: 1
+  settlementProsperitySupportThreshold: 1
+  settlementProsperitySupportDelta: 2
   settlementProsperityNoSupportDelta: -1
   settlementProsperityMaximum: 100
   settlementDevelopmentBase: 1
@@ -213,8 +213,8 @@ MonoBehaviour:
   settlementSitePopulationCap: 150
   settlementSiteQueueOrderPenalty: 15
   settlementSiteQueuedLevelPenalty: 12
-  allianceDurationHours: 36
-  otherTreatyDurationHours: 24
+  allianceDurationHours: 12
+  otherTreatyDurationHours: 8
   treatyBaseAcceptanceScore: 20
   treatyPrestigeDivisor: 20
   treatyPrestigeBonusMinimum: -10
@@ -247,11 +247,11 @@ MonoBehaviour:
   aiNonAggressionThresholdMartial: 20
   aiNonAggressionThresholdNormal: 15
   tradeIncomePerPact: 2
-  startingWood: 100
-  startingStone: 80
-  startingIron: 50
-  startingFood: 1000
-  startingGold: 100
+  startingWood: 600
+  startingStone: 500
+  startingIron: 350
+  startingFood: 3000
+  startingGold: 600
   aiFoodBaseYieldPerLand: 8
   aiFoodYieldPerFarm: 6
   aiWoodBaseYieldPerLand: 1
@@ -311,16 +311,16 @@ MonoBehaviour:
   aiCavalryFoodUpkeep: 2
   aiRamFoodUpkeep: 2
   aiCatapultFoodUpkeep: 3
-  aiExpansionCooldownBaseHours: 4
-  aiExpansionCooldownVariationHours: 4
+  aiExpansionCooldownBaseHours: 1
+  aiExpansionCooldownVariationHours: 1
   aiProductionLandDivisor: 6
   aiMaximumLootShare: 0.25
   aiWarSubmissionScoreThreshold: 35
   aiWarPeaceBorderTransferScoreThreshold: 20
-  aiWarProlongedPeaceDuration: 72
-  aiWarStalemateFewBattlesLimit: 48
-  aiWarStalemateMediumBattlesLimit: 40
-  aiWarStalemateManyBattlesLimit: 32
+  aiWarProlongedPeaceDuration: 24
+  aiWarStalemateFewBattlesLimit: 16
+  aiWarStalemateMediumBattlesLimit: 12
+  aiWarStalemateManyBattlesLimit: 8
   aiWarStalemateMediumBattleThreshold: 3
   aiWarStalemateManyBattleThreshold: 6
   aiWarPlayerRelationDeclarationThreshold: 35
@@ -437,12 +437,12 @@ MonoBehaviour:
   aiFacilityPasturePriorityWeight: 1
   garrisonSpearmenHourlyFoodUpkeep: 1
   garrisonArchersHourlyFoodUpkeep: 1
-  facilityFarmHourlyYield: 2
-  facilityPastureHourlyYield: 1
-  facilityLumberyardHourlyYield: 2
-  facilityQuarryHourlyYield: 1
-  facilityMineHourlyYield: 1
-  facilityMarketHourlyYield: 2
+  facilityFarmHourlyYield: 6
+  facilityPastureHourlyYield: 3
+  facilityLumberyardHourlyYield: 6
+  facilityQuarryHourlyYield: 3
+  facilityMineHourlyYield: 3
+  facilityMarketHourlyYield: 6
   aiGarrisonPlacementUnitPenalty: 4
   aiGarrisonPlacementTierBonusWeight: 2
   aiDefensePriorityHostileEdgeWeight: 100
@@ -512,61 +512,61 @@ MonoBehaviour:
   vassalPeacefulReleaseInfluenceRatioThreshold: 1.15
   vassalPeacefulReleaseDiscontentThreshold: 85
   constructionWorkHours: 1
-  constructionLevel2WorkHours: 2
-  constructionLevel3WorkHours: 5
-  constructionLevel4WorkHours: 10
-  constructionLevel5WorkHours: 20
-  farmWood: 20
-  farmGold: 15
-  lumberyardWood: 30
-  lumberyardGold: 25
-  quarryWood: 25
-  quarryGold: 25
-  mineWood: 35
-  mineStone: 15
-  mineGold: 30
-  marketWood: 25
-  marketStone: 25
-  marketGold: 35
-  pastureWood: 30
-  pastureStone: 15
-  pastureGold: 25
-  spearmenWood: 10
-  spearmenIron: 5
-  spearmenFood: 30
-  spearmenGold: 15
+  constructionLevel2WorkHours: 1
+  constructionLevel3WorkHours: 2
+  constructionLevel4WorkHours: 3
+  constructionLevel5WorkHours: 4
+  farmWood: 10
+  farmGold: 8
+  lumberyardWood: 15
+  lumberyardGold: 13
+  quarryWood: 13
+  quarryGold: 13
+  mineWood: 18
+  mineStone: 8
+  mineGold: 15
+  marketWood: 13
+  marketStone: 13
+  marketGold: 18
+  pastureWood: 15
+  pastureStone: 8
+  pastureGold: 13
+  spearmenWood: 5
+  spearmenIron: 3
+  spearmenFood: 15
+  spearmenGold: 8
   spearmenAmount: 5
-  archersWood: 15
-  archersIron: 3
-  archersFood: 30
-  archersGold: 15
+  archersWood: 8
+  archersIron: 2
+  archersFood: 15
+  archersGold: 8
   archersAmount: 5
-  cavalryWood: 10
-  cavalryIron: 15
-  cavalryFood: 50
-  cavalryGold: 35
+  cavalryWood: 5
+  cavalryIron: 8
+  cavalryFood: 25
+  cavalryGold: 18
   cavalryAmount: 2
-  ramWood: 30
-  ramIron: 10
-  ramFood: 30
-  ramGold: 25
+  ramWood: 15
+  ramIron: 5
+  ramFood: 15
+  ramGold: 13
   ramAmount: 1
-  catapultWood: 40
-  catapultIron: 15
-  catapultFood: 40
-  catapultGold: 35
+  catapultWood: 20
+  catapultIron: 8
+  catapultFood: 20
+  catapultGold: 18
   catapultAmount: 1
-  garrisonSpearmenFood: 20
-  garrisonSpearmenIron: 6
-  garrisonSpearmenGold: 14
+  garrisonSpearmenFood: 10
+  garrisonSpearmenIron: 3
+  garrisonSpearmenGold: 7
   garrisonSpearmenAmount: 4
-  garrisonArchersFood: 24
-  garrisonArchersIron: 9
-  garrisonArchersGold: 18
+  garrisonArchersFood: 12
+  garrisonArchersIron: 5
+  garrisonArchersGold: 9
   garrisonArchersAmount: 3
-  settlementProjectWood: 30
-  settlementProjectStone: 15
-  settlementProjectGold: 20
+  settlementProjectWood: 15
+  settlementProjectStone: 8
+  settlementProjectGold: 10
   wallWoodBase: 18
   wallWoodPerLevel: 12
   wallStoneBase: 22
