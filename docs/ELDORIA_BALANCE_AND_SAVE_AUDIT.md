@@ -16,6 +16,10 @@ The following live AI decision values are read from `PrototypeCampaignBalanceSet
 - AI field-unit valuation and food upkeep weights.
 - Expansion cooldown base/variation, abstract production land divisor, and maximum loot share.
 - Legacy abstract-economy facility investment target.
+- AI field-army retreat thresholds, siege-readiness thresholds, cooldowns, and post-battle recovery.
+- Strategic target-selection and retreat scoring weights, terrain movement costs, capture prestige/war-score rewards, and siege damage.
+- Vassal strike dispatch thresholds, troop-share factors, reserve formulas, food affordability, and casualty-driven discontent.
+- Player-versus-AI battle engagement distance and capture war-score composition.
 
 The shared campaign command path remains authoritative for recruitment, facility costs, construction, settlement projects, and defense costs. AI does not receive a separate price table.
 
@@ -32,6 +36,7 @@ Examples: unit power/upkeep weights, resource costs/yields, reserve thresholds, 
 - Facility type IDs, command enum values, and resource-field mappings; these are serialized/API identities, not balance.
 - Queue maximums and settlement-project stage count where they define command/state validity. These must be changed as a coordinated rule/schema change, not by tuning an isolated number.
 - UI layout coordinates, mesh dimensions, and camera geometry; these are presentation settings, not campaign balance.
+- AI state field initializers that are superseded by canonical initialization; they remain serialized fallback defaults for older/missing-field payloads and are not the active starting-kit source.
 
 ### Intentional boundary
 The four-tile opening-core guarantee is a world-generation/AI progression contract shared by the opening map layout and AI expansion planner. It remains a rule until the world-generation contract is redesigned as a whole.
@@ -50,6 +55,6 @@ The four-tile opening-core guarantee is a world-generation/AI progression contra
 
 ## 4. Validation boundary
 
-Editor validation coverage exists for the AI nation administration, campaign JSON round-trip, legacy v2 payload shape, territory construction queues, and cross-system integrity. This audit adds checks for AI tuning configuration and configurable AI unit valuation.
+Editor validation coverage exists for the AI nation administration, campaign JSON round-trip, legacy v2 payload shape, territory construction queues, and cross-system integrity. This audit adds checks for AI tuning configuration, configurable AI unit valuation, and configurable post-battle recovery. The balance class and Resources asset currently contain 475 matching serialized tuning fields; the asset was checked for duplicate keys.
 
 Static repository checks can verify source structure and serialized setting coverage. They cannot substitute for opening the project in Unity, compiling scripts/shaders, running the full Editor validation menu, or playing a campaign. Those runtime checks remain pending in the Unity environment.
