@@ -1388,7 +1388,11 @@ namespace Eldoria.Editor
                 capitalHourlyProduction.wood >= playerCapitalForEconomy.lumberyardLevel * 2 &&
                 capitalHourlyProduction.stone >= playerCapitalForEconomy.quarryLevel &&
                 capitalHourlyProduction.iron >= playerCapitalForEconomy.mineLevel &&
-                capitalHourlyProduction.gold >= playerCapitalForEconomy.marketLevel * 2 &&
+                capitalHourlyProduction.gold >=
+                    playerCapitalForEconomy.settlementPopulation /
+                        System.Math.Max(1, balance.goldIncomePopulationPerUnit) +
+                    playerCapitalForEconomy.lordCastleLevel *
+                        System.Math.Max(0, balance.goldIncomePerLordCastleLevel) &&
                 unauthorizedSettlementProduction.food == 0 && unauthorizedSettlementProduction.wood == 0 &&
                 unauthorizedSettlementProduction.stone == 0 && unauthorizedSettlementProduction.iron == 0 &&
                 unauthorizedSettlementProduction.gold == 0 &&
@@ -1611,7 +1615,7 @@ namespace Eldoria.Editor
             {
                 PrototypeTerritoryTile candidate = legacyConstructionQueueSave[legacyTileIndex];
                 if (candidate == null || candidate.ownerFactionId != "PLAYER" ||
-                    string.IsNullOrEmpty(candidate.settlementId) || candidate.farmLevel != 0)
+                    string.IsNullOrEmpty(candidate.settlementId) || candidate.lumberyardLevel != 0)
                     continue;
                 legacyConstructionQueueTile = candidate;
                 break;
