@@ -181,6 +181,7 @@ namespace Eldoria
         public int aiMaterialWoodReserve = 120, aiMaterialWoodRecoveryOutput = 3;
         public int aiMaterialStoneReserve = 90, aiMaterialStoneRecoveryOutput = 2;
         public int aiMaterialIronReserve = 60, aiMaterialIronRecoveryOutput = 2;
+        // Legacy serialized reserve values; AI no longer treats gold as facility production.
         public int aiMaterialGoldReserve = 100, aiMaterialGoldRecoveryOutput = 2;
         public int aiFoodTreasuryReserve = 220;
         public int aiFoodEmergencyThreshold = 90;
