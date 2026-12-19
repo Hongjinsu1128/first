@@ -512,8 +512,20 @@ namespace Eldoria.WorldPrototype
         private void AddPlayerResources(PrototypeResourceBundle bundle)
         {
             if (bundle == null) return;
-            woodStock += Mathf.Max(0, bundle.wood); stoneStock += Mathf.Max(0, bundle.stone);
-            ironStock += Mathf.Max(0, bundle.iron); foodStock += Mathf.Max(0, bundle.food);
+            if (territoryWorld != null)
+            {
+                PrototypeResourceBundle local = territoryWorld.GetFactionLocalResourceTotal("PLAYER");
+                local.wood = (int)Math.Min(int.MaxValue, (long)local.wood + Math.Max(0, bundle.wood));
+                local.stone = (int)Math.Min(int.MaxValue, (long)local.stone + Math.Max(0, bundle.stone));
+                local.iron = (int)Math.Min(int.MaxValue, (long)local.iron + Math.Max(0, bundle.iron));
+                local.food = (int)Math.Min(int.MaxValue, (long)local.food + Math.Max(0, bundle.food));
+                territoryWorld.SetFactionLocalResourceTotal("PLAYER", local);
+            }
+            else
+            {
+                woodStock += Mathf.Max(0, bundle.wood); stoneStock += Mathf.Max(0, bundle.stone);
+                ironStock += Mathf.Max(0, bundle.iron); foodStock += Mathf.Max(0, bundle.food);
+            }
             goldStock += Mathf.Max(0, bundle.gold);
         }
 
