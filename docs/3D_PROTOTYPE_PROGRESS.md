@@ -2801,3 +2801,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Dynamic faction identities such as `AI_003`, vassal labels, and troop-count labels continue to preserve their live values while displaying Korean terminology.
 - Added screen/UI regression assertions for translated section headings, dynamic vassal identity, troop counts, and World Map guidance.
 - No simulation, economy, diplomatic, war, save-data, or endgame rules changed. Static source inspection only; Unity compilation, Korean glyph/layout inspection, and the Editor validation suite remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-19 — Correct Korean localization precedence and diagnose campaign restore failures
+
+- Corrected the earlier `VASSAL OF` mapping so the longer political label is translated before any generic vassal replacement. Removed the duplicate late mapping that was shadowed by the first-entry-wins lookup.
+- Consolidated the World Map campaign-clock help translation so its canonical first match is the same Korean sentence asserted by the screen validation. The dynamic vassal identity and troop-count examples now match the actual replacement order.
+- Added a non-serialized `LastRestoreFailureReason` diagnostic to faction-hierarchy restoration. The campaign-flow fixture now reports the exact failed invariant and separately checks a direct hierarchy snapshot restore before JSON serialization, distinguishing a domain snapshot defect from a JSON round-trip defect.
+- The army route fixture now synchronizes edited collider transforms before pathfinding and reports the second save/load round-trip state. Runtime route restoration waits for both the campaign world and its restored ownership state to be active; a pending order is consumed only after route reconstruction succeeds.
+- No diplomacy, war, economy, territorial ownership, movement speed, or save DTO fields were changed. Static source/delimiter and localization-order checks only; Unity compilation and Editor validation remain pending.
