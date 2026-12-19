@@ -38,14 +38,46 @@ namespace Eldoria.Editor
                 treasury.food == foodBefore - spearmenCost.food &&
                 treasury.gold == goldBefore - spearmenCost.gold,
                 "Spearmen recruitment applies the configured canonical costs and batch size exactly");
-            Check(PrototypeRecruitmentRules.TryRecruit(treasury, force, "archers", out reason) &&
-                force.archer == archersAmount, "Archer recruitment adds the configured ranged company");
-            Check(PrototypeRecruitmentRules.TryRecruit(treasury, force, "cavalry", out reason) &&
-                force.cavalry == cavalryAmount, "Cavalry recruitment adds the configured mounted company");
-            Check(PrototypeRecruitmentRules.TryRecruit(treasury, force, "ram", out reason) &&
-                force.ram == ramAmount, "Ram recruitment adds the configured siege engine");
-            Check(PrototypeRecruitmentRules.TryRecruit(treasury, force, "catapult", out reason) &&
-                force.catapult == catapultAmount, "Catapult recruitment adds the configured ranged siege engine");
+            woodBefore = treasury.wood; ironBefore = treasury.iron;
+            foodBefore = treasury.food; goldBefore = treasury.gold;
+            bool archersRecruited = PrototypeRecruitmentRules.TryRecruit(
+                treasury, force, "archers", out reason);
+            Check(archersTermsAvailable && archersRecruited && force.archer == archersAmount &&
+                treasury.wood == woodBefore - archersCost.wood &&
+                treasury.iron == ironBefore - archersCost.iron &&
+                treasury.food == foodBefore - archersCost.food &&
+                treasury.gold == goldBefore - archersCost.gold,
+                "Archer recruitment applies configured costs and batch size exactly");
+            woodBefore = treasury.wood; ironBefore = treasury.iron;
+            foodBefore = treasury.food; goldBefore = treasury.gold;
+            bool cavalryRecruited = PrototypeRecruitmentRules.TryRecruit(
+                treasury, force, "cavalry", out reason);
+            Check(cavalryTermsAvailable && cavalryRecruited && force.cavalry == cavalryAmount &&
+                treasury.wood == woodBefore - cavalryCost.wood &&
+                treasury.iron == ironBefore - cavalryCost.iron &&
+                treasury.food == foodBefore - cavalryCost.food &&
+                treasury.gold == goldBefore - cavalryCost.gold,
+                "Cavalry recruitment applies configured costs and batch size exactly");
+            woodBefore = treasury.wood; ironBefore = treasury.iron;
+            foodBefore = treasury.food; goldBefore = treasury.gold;
+            bool ramRecruited = PrototypeRecruitmentRules.TryRecruit(
+                treasury, force, "ram", out reason);
+            Check(ramTermsAvailable && ramRecruited && force.ram == ramAmount &&
+                treasury.wood == woodBefore - ramCost.wood &&
+                treasury.iron == ironBefore - ramCost.iron &&
+                treasury.food == foodBefore - ramCost.food &&
+                treasury.gold == goldBefore - ramCost.gold,
+                "Ram recruitment applies configured costs and batch size exactly");
+            woodBefore = treasury.wood; ironBefore = treasury.iron;
+            foodBefore = treasury.food; goldBefore = treasury.gold;
+            bool catapultRecruited = PrototypeRecruitmentRules.TryRecruit(
+                treasury, force, "catapult", out reason);
+            Check(catapultTermsAvailable && catapultRecruited && force.catapult == catapultAmount &&
+                treasury.wood == woodBefore - catapultCost.wood &&
+                treasury.iron == ironBefore - catapultCost.iron &&
+                treasury.food == foodBefore - catapultCost.food &&
+                treasury.gold == goldBefore - catapultCost.gold,
+                "Catapult recruitment applies configured costs and batch size exactly");
 
             var poorTreasury = new PrototypeResourceBundle { wood=1, iron=0, food=0, gold=0 };
             var unchangedForce = new PrototypeForce { spearman=7 };
