@@ -198,7 +198,7 @@ namespace Eldoria.WorldPrototype
                 .Replace("PAUSED", "일시정지")
                 .Replace("INDEPENDENT", "독립")
                 .Replace("ELIMINATED", "멸망")
-                .Replace("VASSAL OF", "봉신:")
+                .Replace("VASSAL OF", "종주국:")
                 .Replace("TILE", "타일")
                 .Replace("OWNED", "소유")
                 .Replace("PAUSE", "일시정지")
