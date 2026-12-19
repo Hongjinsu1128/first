@@ -105,8 +105,7 @@ namespace Eldoria.Editor
                     PrototypeTerritoryTile neighbor = duplicate.GetTile(
                         neutralProbe.x + offsets[direction, 0],
                         neutralProbe.z + offsets[direction, 1]);
-                    if (neighbor == null || !neighbor.isLand || !string.IsNullOrEmpty(neighbor.ownerFactionId))
-                        continue;
+                    if (neighbor == null || !neighbor.isLand) continue;
                     neighbor.ownerFactionId = "PLAYER";
                     neutralVillageCanBeClaimed = duplicate.TryClaimTile(
                         "PLAYER", neutralProbe.x, neutralProbe.z, duplicate.turn) &&
