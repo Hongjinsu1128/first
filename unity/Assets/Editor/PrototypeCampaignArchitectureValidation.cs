@@ -70,12 +70,22 @@ namespace Eldoria.Editor
                 "PayUpkeep", BindingFlags.NonPublic | BindingFlags.Static);
             if (upkeepProbe != null && payUpkeep != null)
             {
-                int foodBeforeUpkeep = upkeepProbe.food;
-                int expectedGarrisonUpkeep = territory.GetFactionGarrisonUpkeep(upkeepProbe.factionId);
+                PrototypeResourceBundle legacyStock = new PrototypeResourceBundle {
+                    wood=upkeepProbe.wood, stone=upkeepProbe.stone, iron=upkeepProbe.iron,
+                    food=upkeepProbe.food, gold=upkeepProbe.gold
+                };
+                territory.InitializeSettlementInventories(upkeepProbe.factionId, legacyStock);
+                PrototypeTerritoryTile upkeepCapital = FindCapital(territory, upkeepProbe.factionId);
+                int capitalFoodBefore = upkeepCapital == null ? 0 : upkeepCapital.resourceFood;
+                int expectedFieldArmyUpkeep = 0;
                 payUpkeep.Invoke(null, new object[] { upkeepProbe, territory });
-                int actualFoodSpent = foodBeforeUpkeep - upkeepProbe.food;
-                Check(actualFoodSpent == expectedGarrisonUpkeep,
-                    "AI hourly food upkeep is charged once from settlement garrisons, with no separate field-army upkeep");
+                int capitalFoodAfter = upkeepCapital == null ? 0 : upkeepCapital.resourceFood;
+                Check(upkeepCapital != null && capitalFoodBefore == capitalFoodAfter &&
+                    upkeepProbe.spearmen == 0 && upkeepProbe.archers == 0 &&
+                    upkeepProbe.cavalry == 0 && upkeepProbe.rams == 0 &&
+                    upkeepProbe.catapults == 0 &&
+                    upkeepProbe.food == territory.GetFactionLocalResourceTotal(upkeepProbe.factionId).food,
+                    "AI garrison upkeep is owned by village economy; PayUpkeep charges only separately recruited field forces");
             }
             else
             {
