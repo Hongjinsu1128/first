@@ -28,14 +28,15 @@ namespace Eldoria.WorldPrototype
             return "건설 예약 가능";
         }
 
-        public static string FormatFacilityConstructionStatus(int remainingWorkHours,
+        private string FormatFacilityConstructionStatus(int remainingWorkHours,
             int queuePosition)
         {
+            int hours = Mathf.Max(0, remainingWorkHours);
+            int realMinutes = Mathf.CeilToInt(hours * Mathf.Max(5f, prototypeHourSeconds) / 60f);
+            string duration = hours + " 캠페인 시간 · 실제 약 " + realMinutes + "분";
             if (queuePosition > 0)
-                return "건설 대기 " + (queuePosition + 1) + "번째 · " +
-                    Mathf.Max(0, remainingWorkHours) + " 캠페인 시간";
-            return "건설 중 · " + Mathf.Max(0, remainingWorkHours) +
-                " 캠페인 시간 남음";
+                return "건설 대기 " + (queuePosition + 1) + "번째 · " + duration;
+            return "건설 중 · " + duration + " 남음";
         }
     }
 }
