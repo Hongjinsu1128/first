@@ -1613,8 +1613,8 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
-                upkeep += (long)Math.Max(0, tile.garrisonSpearmen) * PrototypeCampaignBalanceSettings.Current.garrisonSpearmenHourlyFoodUpkeep +
-                    (long)Math.Max(0, tile.garrisonArchers) * PrototypeCampaignBalanceSettings.Current.garrisonArchersHourlyFoodUpkeep;
+                upkeep += (long)Math.Max(0, tile.garrisonSpearmen) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.garrisonSpearmenHourlyFoodUpkeep) +
+                    (long)Math.Max(0, tile.garrisonArchers) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.garrisonArchersHourlyFoodUpkeep);
             }
             return ClampLongToInt(upkeep);
         }
@@ -1634,12 +1634,12 @@ namespace Eldoria
         {
             if (tile == null || string.IsNullOrEmpty(tile.settlementId)) return 0;
             int tier = PrototypeMathf.Clamp(tile.settlementTier, 1, 4);
-            int baseCapacity = tier == 1 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier1Base : tier == 2 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier2Base : tier == 3 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier3Base : PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier4Base;
-            int populationBonus = PrototypeMathf.Clamp(tile.settlementPopulation / Math.Max(1, PrototypeCampaignBalanceSettings.Current.garrisonCapacityPopulationDivisor), 0, tier == 4 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityCapitalPopulationBonusCap : PrototypeCampaignBalanceSettings.Current.garrisonCapacityPopulationBonusCap);
-            int prosperityBonus = PrototypeMathf.Clamp(tile.settlementProsperity / Math.Max(1, PrototypeCampaignBalanceSettings.Current.garrisonCapacityProsperityDivisor), 0, PrototypeCampaignBalanceSettings.Current.garrisonCapacityProsperityBonusCap);
-            int developmentBonus = PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * PrototypeCampaignBalanceSettings.Current.garrisonCapacityDevelopmentBonusPerLevel;
-            int militaryWorksBonus = PrototypeMathf.Clamp(tile.buildingLevel, 0, PrototypeCampaignBalanceSettings.Current.garrisonCapacityMilitaryWorksBonusCap);
-            int hardCap = tier == 1 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier1HardCap : tier == 2 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier2HardCap : tier == 3 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier3HardCap : PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier4HardCap;
+            int baseCapacity = Math.Max(0, tier == 1 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier1Base : tier == 2 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier2Base : tier == 3 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier3Base : PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier4Base);
+            int populationBonus = PrototypeMathf.Clamp(tile.settlementPopulation / Math.Max(1, PrototypeCampaignBalanceSettings.Current.garrisonCapacityPopulationDivisor), 0, tier == 4 ? Math.Max(0, PrototypeCampaignBalanceSettings.Current.garrisonCapacityCapitalPopulationBonusCap) : Math.Max(0, PrototypeCampaignBalanceSettings.Current.garrisonCapacityPopulationBonusCap));
+            int prosperityBonus = PrototypeMathf.Clamp(tile.settlementProsperity / Math.Max(1, PrototypeCampaignBalanceSettings.Current.garrisonCapacityProsperityDivisor), 0, Math.Max(0, PrototypeCampaignBalanceSettings.Current.garrisonCapacityProsperityBonusCap));
+            int developmentBonus = PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.garrisonCapacityDevelopmentBonusPerLevel);
+            int militaryWorksBonus = PrototypeMathf.Clamp(tile.buildingLevel, 0, Math.Max(0, PrototypeCampaignBalanceSettings.Current.garrisonCapacityMilitaryWorksBonusCap));
+            int hardCap = Math.Max(0, tier == 1 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier1HardCap : tier == 2 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier2HardCap : tier == 3 ? PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier3HardCap : PrototypeCampaignBalanceSettings.Current.garrisonCapacityTier4HardCap);
             return PrototypeMathf.Min(hardCap, baseCapacity + populationBonus + prosperityBonus +
                 developmentBonus + militaryWorksBonus);
         }
@@ -1653,7 +1653,7 @@ namespace Eldoria
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId) continue;
                 strength += Math.Max(0, tile.garrisonSpearmen);
-                strength += Math.Max(0, tile.garrisonArchers) * PrototypeCampaignBalanceSettings.Current.garrisonArcherMilitaryStrengthWeight;
+                strength += Math.Max(0, tile.garrisonArchers) * Math.Max(0f, PrototypeCampaignBalanceSettings.Current.garrisonArcherMilitaryStrengthWeight);
             }
             return ClampLongToInt((long)Math.Round(Math.Min(int.MaxValue, strength)));
         }
@@ -1666,7 +1666,7 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile tile = tiles[i];
                 if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
-                rating += (long)Math.Max(0, tile.wallLevel) * PrototypeCampaignBalanceSettings.Current.fortificationWallRatingPerLevel + (long)Math.Max(0, tile.buildingLevel) * PrototypeCampaignBalanceSettings.Current.fortificationBuildingRatingPerLevel;
+                rating += (long)Math.Max(0, tile.wallLevel) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.fortificationWallRatingPerLevel) + (long)Math.Max(0, tile.buildingLevel) * Math.Max(0, PrototypeCampaignBalanceSettings.Current.fortificationBuildingRatingPerLevel);
             }
             return ClampLongToInt(rating);
         }
@@ -1865,11 +1865,11 @@ namespace Eldoria
             var production = new PrototypeResourceBundle();
             PrototypeTerritoryTile tile = GetTile(x, z);
             if (IsFactionEliminated(factionId) || !IsValidOwnedSettlement(tile, factionId)) return production;
-            production.food = tile.farmLevel * PrototypeCampaignBalanceSettings.Current.facilityFarmHourlyYield + tile.pastureLevel * PrototypeCampaignBalanceSettings.Current.facilityPastureHourlyYield;
-            production.wood = tile.lumberyardLevel * PrototypeCampaignBalanceSettings.Current.facilityLumberyardHourlyYield;
-            production.stone = tile.quarryLevel * PrototypeCampaignBalanceSettings.Current.facilityQuarryHourlyYield;
-            production.iron = tile.mineLevel * PrototypeCampaignBalanceSettings.Current.facilityMineHourlyYield;
-            production.gold = tile.marketLevel * PrototypeCampaignBalanceSettings.Current.facilityMarketHourlyYield;
+            production.food = tile.farmLevel * Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityFarmHourlyYield) + tile.pastureLevel * Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityPastureHourlyYield);
+            production.wood = tile.lumberyardLevel * Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityLumberyardHourlyYield);
+            production.stone = tile.quarryLevel * Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityQuarryHourlyYield);
+            production.iron = tile.mineLevel * Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityMineHourlyYield);
+            production.gold = tile.marketLevel * Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityMarketHourlyYield);
             return production;
         }
 
