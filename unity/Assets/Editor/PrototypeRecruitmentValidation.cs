@@ -16,12 +16,18 @@ namespace Eldoria.Editor
             string reason;
             PrototypeResourceBundle spearmenCost, archersCost, cavalryCost, ramCost, catapultCost;
             int spearmenAmount, archersAmount, cavalryAmount, ramAmount, catapultAmount;
-            bool termsAvailable =
-                PrototypeRecruitmentRules.TryGetTerms("spearmen", out spearmenCost, out spearmenAmount) &&
-                PrototypeRecruitmentRules.TryGetTerms("archers", out archersCost, out archersAmount) &&
-                PrototypeRecruitmentRules.TryGetTerms("cavalry", out cavalryCost, out cavalryAmount) &&
-                PrototypeRecruitmentRules.TryGetTerms("ram", out ramCost, out ramAmount) &&
+            bool spearmenTermsAvailable =
+                PrototypeRecruitmentRules.TryGetTerms("spearmen", out spearmenCost, out spearmenAmount);
+            bool archersTermsAvailable =
+                PrototypeRecruitmentRules.TryGetTerms("archers", out archersCost, out archersAmount);
+            bool cavalryTermsAvailable =
+                PrototypeRecruitmentRules.TryGetTerms("cavalry", out cavalryCost, out cavalryAmount);
+            bool ramTermsAvailable =
+                PrototypeRecruitmentRules.TryGetTerms("ram", out ramCost, out ramAmount);
+            bool catapultTermsAvailable =
                 PrototypeRecruitmentRules.TryGetTerms("catapult", out catapultCost, out catapultAmount);
+            bool termsAvailable = spearmenTermsAvailable && archersTermsAvailable &&
+                cavalryTermsAvailable && ramTermsAvailable && catapultTermsAvailable;
             int woodBefore = treasury.wood, ironBefore = treasury.iron;
             int foodBefore = treasury.food, goldBefore = treasury.gold;
             bool spearmenRecruited = PrototypeRecruitmentRules.TryRecruit(
@@ -96,15 +102,34 @@ namespace Eldoria.Editor
                 wood=requiredSpearmenCost.wood, iron=requiredSpearmenCost.iron,
                 food=requiredSpearmenCost.food, gold=System.Math.Max(0, requiredSpearmenCost.gold - 1)
             };
-            Check(!PrototypeRecruitmentRules.TryRecruit(woodShort, new PrototypeForce(), "spearmen", out reason) &&
-                !PrototypeRecruitmentRules.TryRecruit(ironShort, new PrototypeForce(), "spearmen", out reason) &&
-                !PrototypeRecruitmentRules.TryRecruit(foodShort, new PrototypeForce(), "spearmen", out reason) &&
-                !PrototypeRecruitmentRules.TryRecruit(goldShort, new PrototypeForce(), "spearmen", out reason) &&
-                woodShort.wood == System.Math.Max(0, requiredSpearmenCost.wood - 1) &&
-                ironShort.iron == System.Math.Max(0, requiredSpearmenCost.iron - 1) &&
-                foodShort.food == System.Math.Max(0, requiredSpearmenCost.food - 1) &&
-                goldShort.gold == System.Math.Max(0, requiredSpearmenCost.gold - 1),
-                "Each configured recruitment resource independently rejects an underfunded order without partial charge");
+            bool anyPositiveRecruitmentCost = requiredSpearmenCost.wood > 0 ||
+                requiredSpearmenCost.iron > 0 || requiredSpearmenCost.food > 0 ||
+                requiredSpearmenCost.gold > 0;
+            bool woodShortRejected = requiredSpearmenCost.wood <= 0 ||
+                RejectsWithoutMutation(woodShort);
+            bool ironShortRejected = requiredSpearmenCost.iron <= 0 ||
+                RejectsWithoutMutation(ironShort);
+            bool foodShortRejected = requiredSpearmenCost.food <= 0 ||
+                RejectsWithoutMutation(foodShort);
+            bool goldShortRejected = requiredSpearmenCost.gold <= 0 ||
+                RejectsWithoutMutation(goldShort);
+            Check(anyPositiveRecruitmentCost && woodShortRejected && ironShortRejected &&
+                foodShortRejected && goldShortRejected,
+                "Each positive configured recruitment cost independently rejects an underfunded order without partial charge");
+        }
+
+        private static bool RejectsWithoutMutation(PrototypeResourceBundle treasury)
+        {
+            int wood = treasury.wood, iron = treasury.iron, food = treasury.food, gold = treasury.gold;
+            var force = new PrototypeForce { spearman=2, archer=3, cavalry=4, ram=1, catapult=1 };
+            int spearmen = force.spearman, archers = force.archer, cavalry = force.cavalry;
+            int rams = force.ram, catapults = force.catapult;
+            string reason;
+            bool rejected = !PrototypeRecruitmentRules.TryRecruit(treasury, force, "spearmen", out reason);
+            return rejected && treasury.wood == wood && treasury.iron == iron &&
+                treasury.food == food && treasury.gold == gold &&
+                force.spearman == spearmen && force.archer == archers &&
+                force.cavalry == cavalry && force.ram == rams && force.catapult == catapults;
         }
 
         private static void Check(bool condition, string label)
