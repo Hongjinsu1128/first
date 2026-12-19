@@ -1,10 +1,14 @@
 ## 2026-12-20 — Repair campaign validation regressions across AI, territory, and war
 
-- AI campaign initialization now leaves starting troops in capital settlement garrisons only; the abstract nation force ledger starts empty. Campaign-world hourly upkeep charges settlement garrisons once, while the legacy no-map simulation retains its isolated upkeep behavior.
+- AI campaign initialization now leaves starting troops in capital settlement garrisons only; the abstract nation force ledger starts empty. Later troops recruited as a mobile field army remain a separate force and pay their own hourly upkeep in addition to settlement garrisons.
 - Closed-frontier AI development now protects an affordable settlement project from the generic economic-stability override. Settlement-region selection uses the realm-wide land threshold already enforced by the AI planner instead of incorrectly requiring the threshold to be met again inside one strategic region.
 - A defeated AI with no mobile force may prioritize an affordable first recruitment company during an active war, allowing its existing campaign-army record to be reused for recovery.
 - Corrected the capital-succession validation fixture so its connector geometry follows the same first attack-front direction, and isolated the autonomous realm-peace scenario from a previous treaty that consumed its only eligible border tile.
 - Settlement production validation now derives facility output expectations from the active campaign balance rather than hard-coded yield multipliers.
+- AI nation state no longer has implicit 8-spearman/4-archer defaults, preventing newly initialized realms from silently recreating a duplicate field army.
+- A defeated AI now prioritizes its first affordable spear company before optional doctrine or static garrison spending during wartime.
+- AI food accounting validation now checks production minus actual settlement-garrison upkeep, rather than assuming every starting army has a legacy field-force upkeep charge.
+- Campaign army battle validation now allows the army to march from its capital over multiple campaign hours before requiring the first successful frontier engagement.
 - Changes are committed to the feature branch. Static source review only; Unity compilation and the full Editor validation suite must still be run in Unity.
 
 ## 2026-12-19 — Preserve exact army route endpoints during repeated restoration
