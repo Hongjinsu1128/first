@@ -36,6 +36,30 @@ namespace Eldoria
             }
         }
 
+        public static int GetRequiredBuilding(string unitType)
+        {
+            switch ((unitType ?? string.Empty).Trim().ToLowerInvariant())
+            {
+                case "spearmen":
+                case "archers": return 6; // Barracks
+                case "cavalry": return 7; // Cavalry stable
+                case "ram":
+                case "catapult": return 8; // Workshop
+                default: return -1;
+            }
+        }
+
+        public static string GetRequiredBuildingName(string unitType)
+        {
+            switch (GetRequiredBuilding(unitType))
+            {
+                case 6: return "병영";
+                case 7: return "기병대";
+                case 8: return "공방";
+                default: return "모집 건물";
+            }
+        }
+
         public static int GetRecruitmentAmount(string unitType)
         {
             PrototypeResourceBundle ignoredCost;
