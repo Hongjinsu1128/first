@@ -264,7 +264,14 @@ namespace Eldoria
         public int garrisonSpearmenHourlyFoodUpkeep = 1, garrisonArchersHourlyFoodUpkeep = 1;
         public int facilityFarmHourlyYield = 2, facilityPastureHourlyYield = 1;
         public int facilityLumberyardHourlyYield = 2, facilityQuarryHourlyYield = 1;
-        public int facilityMineHourlyYield = 1, facilityMarketHourlyYield = 2;
+        public int facilityMineHourlyYield = 1, facilityMarketHourlyYield = 0;
+        [Header("Gold income and market exchange")]
+        [Min(1)] public int goldIncomePopulationPerUnit = 1000;
+        [Min(0)] public int goldIncomePerLordCastleLevel = 3;
+        [Min(1)] public int marketGoldPerLot = 10;
+        [Min(0)] public int marketWoodPerLot = 15, marketStonePerLot = 12;
+        [Min(0)] public int marketIronPerLot = 8, marketFoodPerLot = 30;
+        [Min(1)] public int marketLotsPerLevel = 5;
         public int aiGarrisonPlacementUnitPenalty = 4, aiGarrisonPlacementTierBonusWeight = 2;
         public int aiDefensePriorityHostileEdgeWeight = 100, aiDefensePriorityHostileFactionWeight = 24;
         public int aiDefensePriorityCapitalBase = 80, aiDefensePriorityCapitalGapWeight = 8;
