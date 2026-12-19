@@ -1168,6 +1168,9 @@ namespace Eldoria
             if (!string.IsNullOrEmpty(tile.imperialHeirloomId)) tile.imperialHeirloomOwnerFactionId = toFactionId;
             tile.garrisonSpearmen = 0;
             tile.garrisonArchers = 0;
+            tile.garrisonCavalry = 0;
+            tile.garrisonRams = 0;
+            tile.garrisonCatapults = 0;
             tile.loyalty = 100;
             return true;
         }
@@ -1243,6 +1246,9 @@ namespace Eldoria
             capital.claimedTurn = PrototypeMathf.Max(0, turn);
             capital.garrisonSpearmen = 0;
             capital.garrisonArchers = 0;
+            capital.garrisonCavalry = 0;
+            capital.garrisonRams = 0;
+            capital.garrisonCatapults = 0;
             capital.loyalty = 100;
             if (replacement != null)
             {
