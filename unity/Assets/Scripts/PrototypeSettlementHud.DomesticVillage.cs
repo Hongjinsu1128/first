@@ -74,12 +74,12 @@ namespace Eldoria.WorldPrototype
             DrawLabel(new Rect(x, y, w, 30f),
                 army == null ? "야전군 정보 없음" : army.GetDomesticMovementSummary(), bodyStyle);
             y += 34f;
-            DrawLabel(new Rect(x, y, w, 20f), "정착지 주둔군 · " + garrison.Total.ToString("N0") + "명", titleStyle);
+            DrawLabel(new Rect(x, y, w, 20f), "영토 주둔군 · " + garrison.Total.ToString("N0") + "명", titleStyle);
             y += 20f;
             DrawLabel(new Rect(x, y, w, 32f),
                 "창병 " + garrison.spearman.ToString("N0") +
                 "  ·  궁병 " + garrison.archer.ToString("N0") +
-                "\n왕국 내 모든 정착지 합계", bodyStyle);
+                "\n왕국 내 모든 영토의 주둔 병력 합계", bodyStyle);
         }
 
         private void DrawDomesticVillagePanel(Rect rect)
