@@ -3117,7 +3117,7 @@ namespace Eldoria.WorldPrototype
         {
             if (!IsCampaignRunning()) return false;
             PrototypeTerritoryTile tile = GetSelectedPlayerSettlement();
-            if (tile == null) return false;
+            if (tile == null || tile.barracksLevel < 1) return false;
             PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             int company = GetSelectedGarrisonRecruitmentAmount(archers);
             int total = tile.garrisonSpearmen + tile.garrisonArchers;
