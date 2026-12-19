@@ -161,6 +161,28 @@ namespace Eldoria
         public int aiNonAggressionThresholdMartial = 20, aiNonAggressionThresholdNormal = 15;
         public int tradeIncomePerPact = 2;
 
+        [Header("Starting campaign resources")]
+        public int startingWood = 100, startingStone = 80, startingIron = 50, startingFood = 1000, startingGold = 100;
+
+        [Header("AI abstract production and economic reserves")]
+        public int aiFoodBaseYieldPerLand = 8, aiFoodYieldPerFarm = 6;
+        public int aiWoodBaseYieldPerLand = 1, aiWoodYieldPerLumberyard = 2;
+        public int aiStoneBaseYieldPerLand = 1, aiStoneYieldPerQuarry = 1;
+        public int aiIronBaseYieldPerLand = 1, aiIronYieldPerMine = 1;
+        public int aiGoldBaseYieldPerLand = 1, aiGoldYieldPerMarket = 1;
+        public int aiFoodEconomicReserve = 220, aiWoodEconomicReserve = 150, aiStoneEconomicReserve = 120;
+        public int aiIronEconomicReserve = 90, aiGoldEconomicReserve = 150;
+        public int aiAgrarianFoodReserve = 260, aiMercantileGoldReserve = 190;
+        public int aiIndustrialIronReserve = 120, aiMartialIronReserve = 100;
+        public int aiDefenseWallWoodReserve = 80, aiDefenseWallStoneReserve = 70;
+        public int aiDefenseWallIronReserve = 35, aiDefenseWallGoldReserve = 60;
+        public int aiDefenseWorksWoodReserve = 90, aiDefenseWorksStoneReserve = 65;
+        public int aiMaterialWoodReserve = 120, aiMaterialWoodRecoveryOutput = 3;
+        public int aiMaterialStoneReserve = 90, aiMaterialStoneRecoveryOutput = 2;
+        public int aiMaterialIronReserve = 60, aiMaterialIronRecoveryOutput = 2;
+        public int aiMaterialGoldReserve = 100, aiMaterialGoldRecoveryOutput = 2;
+        public int aiFoodTreasuryReserve = 220;
+
         [Header("Construction")]
         [Min(1)] [Tooltip("Campaign hours required for normal facility construction. At the default 60 real seconds per campaign hour, 1 = about 1 minute.")]
         public int constructionWorkHours = 1;
