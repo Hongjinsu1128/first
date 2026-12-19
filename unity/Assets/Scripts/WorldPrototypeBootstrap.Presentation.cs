@@ -1040,6 +1040,11 @@ namespace Eldoria.WorldPrototype
                 ? tile : null;
         }
 
+        public int GetFactionSmithyLevel(string factionId)
+        {
+            return territoryWorld == null ? 0 : territoryWorld.GetFactionSmithyLevel(factionId);
+        }
+
         public bool CanUpgradeSelectedSettlementFacility(int facility)
         {
             if (!IsCampaignRunning() || territoryWorld == null ||
