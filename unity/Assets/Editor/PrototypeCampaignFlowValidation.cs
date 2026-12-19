@@ -142,6 +142,9 @@ namespace Eldoria.Editor
             var restoredDiplomacy = new PrototypeDiplomacySystem();
             var restoredArmies = new PrototypeCampaignArmySystem();
             bool factionsRestored = loaded != null && restoredHierarchy.Restore(loaded.factions);
+            if (loaded != null && !factionsRestored)
+                Debug.LogError("ELDORIA CAMPAIGN FLOW RESTORE FAILURE: " +
+                    (restoredHierarchy.LastRestoreFailureReason ?? "No hierarchy failure detail was reported."));
             bool territoryRestored = factionsRestored && restoredTerritory.Restore(
                 loaded.territoryWidth, loaded.territoryHeight, loaded.territorySeed,
                 loaded.territoryTurn, loaded.territoryFactionIds, loaded.territoryTiles,
