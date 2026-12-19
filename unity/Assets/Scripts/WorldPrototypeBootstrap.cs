@@ -443,6 +443,29 @@ namespace Eldoria.WorldPrototype
             return new PrototypeResourceBundle { wood=wood, stone=stone, iron=iron, food=food, gold=gold };
         }
 
+        public bool TryExchangePlayerResourcesAtMarket(string resourceType, int lots,
+            out int received, out string reason)
+        {
+            received = 0;
+            reason = string.Empty;
+            if (!IsCampaignRunning() || territoryWorld == null)
+            {
+                reason = "The campaign is not running.";
+                return false;
+            }
+            var treasury = new PrototypeResourceBundle {
+                wood = Mathf.Max(0, woodStock), stone = Mathf.Max(0, stoneStock),
+                iron = Mathf.Max(0, ironStock), food = Mathf.Max(0, foodStock),
+                gold = Mathf.Max(0, goldStock)
+            };
+            if (!territoryWorld.TryExchangeAtFactionMarket("PLAYER", treasury,
+                resourceType, lots, out received, out reason)) return false;
+            woodStock = treasury.wood; stoneStock = treasury.stone;
+            ironStock = treasury.iron; foodStock = treasury.food; goldStock = treasury.gold;
+            RecordCampaignEvent("Market exchanged " + lots + " gold lots for " + resourceType + ".");
+            return true;
+        }
+
         private PrototypeResourceBundle RemovePlayerResources(PrototypeResourceBundle requested)
         {
             if (requested == null) return new PrototypeResourceBundle();
