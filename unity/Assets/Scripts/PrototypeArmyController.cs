@@ -1529,7 +1529,7 @@ namespace Eldoria.WorldPrototype
                 }
                 CampaignLabel("FIELD ARMY POSITION  /  " + deployment, campaignStatusStyle);
             }
-            if (worldBootstrap != null)
+            if (PrototypeScreenPresentation.IsDomestic(screenRouter) && worldBootstrap != null)
             {
                 CampaignLabel("REALM MILITARY POWER  " + worldBootstrap.GetPlayerTotalMilitaryStrength() +
                     "  |  GARRISON " + worldBootstrap.GetPlayerGarrisonMilitaryStrength() +
@@ -1711,14 +1711,6 @@ namespace Eldoria.WorldPrototype
                 if (CampaignButton("변경 영토 점령 · " + PrototypeSettlementHud.GetFrontierClaimCostSummary(), campaignButtonStyle))
                     status = worldBootstrap.TryPlayerClaimAdjacent() ? "Adjacent frontier claimed." : "인접한 점령 가능 영토와 자원이 필요합니다.";
                 GUI.enabled = claimGuiEnabled;
-                if (CampaignButton("Save", campaignButtonStyle))
-                {
-                    status = worldBootstrap.SavePrototypeWorld()
-                        ? "Campaign saved to this device."
-                        : "Save failed. The previous campaign file was preserved.";
-                }
-                if (CampaignButton("Load", campaignButtonStyle))
-                    status = worldBootstrap.LoadPrototypeWorld() ? "Saved world loaded." : "No valid saved world found.";
                 GUILayout.EndHorizontal();
                 if (!canAffordClaim)
                     CampaignLabel("영토 확장 불가 · " + claimShortage, campaignStatusStyle);
