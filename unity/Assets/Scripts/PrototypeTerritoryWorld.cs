@@ -3044,6 +3044,22 @@ namespace Eldoria
             return count;
         }
 
+        public List<string> GetOwnedFamilyHeirloomIds(string factionId)
+        {
+            var result = new List<string>();
+            if (tiles == null || string.IsNullOrEmpty(factionId)) return result;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || string.IsNullOrEmpty(tile.familyHeirloomId) ||
+                    tile.heirloomOwnerFactionId != factionId) continue;
+                if (!result.Contains(tile.familyHeirloomId))
+                    result.Add(tile.familyHeirloomId);
+            }
+            result.Sort(StringComparer.Ordinal);
+            return result;
+        }
+
         public int CountImperialHeirloomSites()
         {
             int count = 0;
