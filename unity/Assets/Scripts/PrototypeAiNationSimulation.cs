@@ -1115,7 +1115,14 @@ namespace Eldoria
                             Math.Max(0, territoryWorld.GetFactionGarrisonUpkeep(n.factionId));
                         int safeCurrentUpkeep = currentUpkeep > int.MaxValue
                             ? int.MaxValue : (int)currentUpkeep;
-                        if (ShouldDeferOptionalMilitaryGrowth(n, currentProduction, safeCurrentUpkeep))
+                        // A fully defeated field army is not optional growth:
+                        // it has no mobile force to defend the realm or return to the
+                        // front. Allow its first recovery company when the shared
+                        // recruitment affordability check (including the new company's
+                        // next-hour food upkeep) succeeds. Existing forces still defer
+                        // discretionary reinforcement while food production recovers.
+                        if (n.MilitaryStrength > 0 &&
+                            ShouldDeferOptionalMilitaryGrowth(n, currentProduction, safeCurrentUpkeep))
                             return "Paused optional recruitment while food production recovers.";
                     }
                     // During an active war, restore the mobile field force before spending
