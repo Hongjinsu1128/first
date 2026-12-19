@@ -740,7 +740,7 @@ namespace Eldoria
                     hierarchy.GetPoliticalRoot(playerBorder.ownerFactionId) != "PLAYER") continue;
                 int playerDistance = PrototypeMathf.Abs(playerPosition.tileX - px) +
                     PrototypeMathf.Abs(playerPosition.tileZ - pz);
-                bool fieldArmyEngaged = playerForce != null && playerForce.Total > 0 && playerDistance <= 2;
+                bool fieldArmyEngaged = playerForce != null && playerForce.Total > 0 && playerDistance <= PrototypeCampaignBalanceSettings.Current.aiPlayerBattleEngagementDistance;
                 var result = new PrototypeCampaignBattleResult {
                     attackerId=war.attackerId, defenderId="PLAYER",
                     capturedX=-1, capturedZ=-1, playerArmyEngaged=fieldArmyEngaged
@@ -969,8 +969,8 @@ namespace Eldoria
                         PrototypeMathf.Max(0, dispatch.catapults - losses[4]));
                 }
             }
-            return PrototypeMathf.Clamp((rams > 0 ? 1 : 0) +
-                PrototypeMathf.Min(2, catapults), 0, 3);
+            return PrototypeMathf.Clamp((rams > 0 ? PrototypeCampaignBalanceSettings.Current.aiSiegeRamWallDamage : 0) +
+                PrototypeMathf.Min(PrototypeCampaignBalanceSettings.Current.aiSiegeCatapultWallDamageCap, catapults) * PrototypeCampaignBalanceSettings.Current.aiSiegeCatapultWallDamagePerUnit, 0, PrototypeCampaignBalanceSettings.Current.aiSiegeWallDamageMaximum);
         }
 
         public static int GetSiegeBuildingDamage(int survivingOwnCatapults,
@@ -989,7 +989,7 @@ namespace Eldoria
                 }
             }
             if (catapults <= 0) return 0;
-            return PrototypeMathf.Clamp(1 + (catapults - 1) / 3, 1, 2);
+            return PrototypeMathf.Clamp(PrototypeCampaignBalanceSettings.Current.aiSiegeBuildingDamageBase + (catapults - 1) / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiSiegeBuildingDamageCatapultsPerLevel), PrototypeCampaignBalanceSettings.Current.aiSiegeBuildingDamageMinimum, PrototypeCampaignBalanceSettings.Current.aiSiegeBuildingDamageMaximum);
         }
 
         private static bool FindNearestBorderPairAgainstRealm(
@@ -1484,8 +1484,8 @@ namespace Eldoria
         private static int GetGarrisonStrength(PrototypeTerritoryTile tile)
         {
             if (tile == null) return 0;
-            return SaturatingAdd(Math.Max(0, tile.garrisonSpearmen),
-                Math.Max(0, tile.garrisonArchers));
+            return SaturatingMultiply(SaturatingAdd(Math.Max(0, tile.garrisonSpearmen),
+                Math.Max(0, tile.garrisonArchers)), Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiInfantryStrengthWeight));
         }
 
         public static int SaturatingAdd(int left, int right)
@@ -1534,10 +1534,11 @@ namespace Eldoria
 
         private static int GetCaptureWarScore(PrototypeTerritoryTile tile)
         {
-            if (tile == null) return 8;
-            return 8 + PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * 2 +
-                (tile.isCapital ? 10 : 0) +
-                (!string.IsNullOrEmpty(tile.settlementId) ? 2 : 0);
+            if (tile == null) return PrototypeCampaignBalanceSettings.Current.aiCaptureWarScoreBase;
+            return PrototypeCampaignBalanceSettings.Current.aiCaptureWarScoreBase +
+                PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * PrototypeCampaignBalanceSettings.Current.aiCaptureWarScoreTierWeight +
+                (tile.isCapital ? PrototypeCampaignBalanceSettings.Current.aiCaptureWarScoreCapitalBonus : 0) +
+                (!string.IsNullOrEmpty(tile.settlementId) ? PrototypeCampaignBalanceSettings.Current.aiCaptureWarScoreSettlementBonus : 0);
         }
 
         private void FinalizeFactionElimination(PrototypeFactionHierarchy hierarchy,
