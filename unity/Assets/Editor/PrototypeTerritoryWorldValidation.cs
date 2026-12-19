@@ -601,6 +601,9 @@ namespace Eldoria.Editor
             else if (claimFoodCost > 0) insufficientClaimTreasury.food--;
             else if (claimGoldCost > 0) insufficientClaimTreasury.gold--;
             bool hasClaimShortage = claimWoodCost > 0 || claimFoodCost > 0 || claimGoldCost > 0;
+            int rejectedWoodBefore = insufficientClaimTreasury.wood;
+            int rejectedFoodBefore = insufficientClaimTreasury.food;
+            int rejectedGoldBefore = insufficientClaimTreasury.gold;
             int ownershipBeforeRejectedCommand = claimCommandWorldA.CountOwnedTiles("PLAYER");
             bool rejectedInsufficientClaim = hasClaimShortage &&
                 !PrototypeCampaignCommandExecutor.TryExecute(
@@ -608,9 +611,9 @@ namespace Eldoria.Editor
                     out commandClaimA, out claimCommandReasonA);
             Check(rejectedInsufficientClaim && commandClaimA == null &&
                 claimCommandWorldA.CountOwnedTiles("PLAYER") == ownershipBeforeRejectedCommand &&
-                insufficientClaimTreasury.wood == (claimWoodCost > 0 && claimWoodCost == insufficientClaimTreasury.wood + 1 ? claimWoodCost - 1 : claimWoodCost) &&
-                insufficientClaimTreasury.food == (claimWoodCost == 0 && claimFoodCost > 0 ? claimFoodCost - 1 : claimFoodCost) &&
-                insufficientClaimTreasury.gold == (claimWoodCost == 0 && claimFoodCost == 0 && claimGoldCost > 0 ? claimGoldCost - 1 : claimGoldCost),
+                insufficientClaimTreasury.wood == rejectedWoodBefore &&
+                insufficientClaimTreasury.food == rejectedFoodBefore &&
+                insufficientClaimTreasury.gold == rejectedGoldBefore,
                 "Shared frontier claim rejects a configured resource shortage without changing ownership or treasury");
 
             bool nonAdjacentRejected = false;
