@@ -716,6 +716,13 @@ namespace Eldoria.Editor
             int foodCrisisSpearmenBefore = foodSecurityNation.spearmen;
             int foodCrisisArchersBefore = foodSecurityNation.archers;
             int foodCrisisCavalryBefore = foodSecurityNation.cavalry;
+            PrototypeCampaignBalanceSettings foodSecurityOriginalBalance =
+                PrototypeCampaignBalanceSettings.Current;
+            PrototypeCampaignBalanceSettings foodSecurityBalance =
+                PrototypeCampaignBalanceSettings.CreateDefaults();
+            // Keep the farm visibly in progress across the two hourly AI decisions.
+            foodSecurityBalance.constructionWorkHours = 2;
+            PrototypeCampaignBalanceSettings.Current = foodSecurityBalance;
             var foodSecurityTerritory = new PrototypeTerritoryWorld();
             var foodSecurityFactionIds = new List<string>();
             for (int factionIndex = 0; factionIndex < foodSecurityHierarchy.Factions.Count; factionIndex++)
@@ -763,6 +770,7 @@ namespace Eldoria.Editor
                 foodSecurityNation.archers == foodCrisisArchersBefore &&
                 foodSecurityNation.cavalry == foodCrisisCavalryBefore,
                 "AI food-security priority preserves field-army strength instead of spending crisis reserves on recruitment");
+            PrototypeCampaignBalanceSettings.Current = foodSecurityOriginalBalance;
 
             var settlementBuilder = new PrototypeTerritoryWorld();
             Check(settlementBuilder.Generate(60, 60, 271828, factionIds, land, terrain),
