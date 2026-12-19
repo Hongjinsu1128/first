@@ -92,8 +92,10 @@ namespace Eldoria.Editor
                 neutralMaxZ = Math.Max(neutralMaxZ, tile.z);
                 if (neutralProbe == null) neutralProbe = tile;
             }
-            Check(neutralSitesDeterministic && neutralMinX < neutralMaxX && neutralMinZ < neutralMaxZ,
-                "Neutral villages are unowned, distributed across the map, and deterministic for a fixed seed");
+            Check(neutralSitesDeterministic &&
+                neutralMaxX - neutralMinX >= width / 2 &&
+                neutralMaxZ - neutralMinZ >= height / 2,
+                "Neutral villages are unowned, spread across the map, and deterministic for a fixed seed");
 
             bool neutralVillageCanBeClaimed = false;
             if (neutralProbe != null)
