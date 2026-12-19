@@ -72,6 +72,11 @@ namespace Eldoria
                 case 3: cost.wood=NonNegative(balance.mineWood); cost.stone=NonNegative(balance.mineStone); cost.gold=NonNegative(balance.mineGold); return true;
                 case 4: cost.wood=NonNegative(balance.marketWood); cost.stone=NonNegative(balance.marketStone); cost.gold=NonNegative(balance.marketGold); return true;
                 case 5: cost.wood=NonNegative(balance.pastureWood); cost.stone=NonNegative(balance.pastureStone); cost.gold=NonNegative(balance.pastureGold); return true;
+                case 6: cost.wood=NonNegative(balance.barracksWood); cost.stone=NonNegative(balance.barracksStone); cost.gold=NonNegative(balance.barracksGold); return true;
+                case 7: cost.wood=NonNegative(balance.cavalryStableWood); cost.stone=NonNegative(balance.cavalryStableStone); cost.gold=NonNegative(balance.cavalryStableGold); return true;
+                case 8: cost.wood=NonNegative(balance.workshopWood); cost.stone=NonNegative(balance.workshopStone); cost.iron=NonNegative(balance.workshopIron); cost.gold=NonNegative(balance.workshopGold); return true;
+                case 9: cost.wood=NonNegative(balance.smithyWood); cost.stone=NonNegative(balance.smithyStone); cost.iron=NonNegative(balance.smithyIron); cost.gold=NonNegative(balance.smithyGold); return true;
+                case 10: cost.wood=NonNegative(balance.lordCastleWood); cost.stone=NonNegative(balance.lordCastleStone); cost.iron=NonNegative(balance.lordCastleIron); cost.gold=NonNegative(balance.lordCastleGold); return true;
                 default: cost=null; workHours=0; return false;
             }
         }
@@ -146,6 +151,14 @@ namespace Eldoria
             switch (command.type)
             {
                 case PrototypeCampaignCommandType.Recruit:
+                    int requiredBuilding = PrototypeRecruitmentRules.GetRequiredBuilding(command.unitType);
+                    if (territoryWorld != null && requiredBuilding >= 0 &&
+                        !territoryWorld.HasFacilityLevel(command.actorFactionId, requiredBuilding))
+                    {
+                        reason = PrototypeRecruitmentRules.GetRequiredBuildingName(command.unitType) +
+                            " 건설이 완료되어야 해당 병종을 모집할 수 있습니다.";
+                        return false;
+                    }
                     return PrototypeRecruitmentRules.TryRecruit(
                         treasury, force, command.unitType, out reason);
                 case PrototypeCampaignCommandType.UpgradeSpecialistFacility:
