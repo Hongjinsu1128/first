@@ -60,7 +60,8 @@ namespace Eldoria
 
         private static int GetTreatyEndTurn(int startTurn, PrototypeTreatyType treaty)
         {
-            int duration = treaty == PrototypeTreatyType.Alliance ? 36 : 24;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            int duration = treaty == PrototypeTreatyType.Alliance ? balance.allianceDurationHours : balance.otherTreatyDurationHours;
             long endTurn = (long)startTurn + duration;
             return endTurn > int.MaxValue ? int.MaxValue : (int)endTurn;
         }
@@ -137,13 +138,17 @@ namespace Eldoria
             PrototypeDiplomacyRelation relation = GetOrCreate(proposerId, targetId);
             bool sharedEnemy = wars != null && wars.SharesActiveEnemy(proposerId, targetId);
             int powerBonus = Clamp((int)Math.Round(
-                (proposer.prestige - target.prestige) / 20f), -10, 10);
-            acceptanceScore = relation.relationScore + 20 + powerBonus + (sharedEnemy ? 20 : 0);
-            int threshold = treaty == PrototypeTreatyType.NonAggression ? 30 :
-                treaty == PrototypeTreatyType.TradePact ? 45 : 65;
+                (proposer.prestige - target.prestige) / (float)Math.Max(1, PrototypeCampaignBalanceSettings.Current.treatyPrestigeDivisor)),
+                PrototypeCampaignBalanceSettings.Current.treatyPrestigeBonusMinimum,
+                PrototypeCampaignBalanceSettings.Current.treatyPrestigeBonusMaximum);
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            acceptanceScore = relation.relationScore + balance.treatyBaseAcceptanceScore + powerBonus +
+                (sharedEnemy ? balance.treatySharedEnemyAcceptanceBonus : 0);
+            int threshold = treaty == PrototypeTreatyType.NonAggression ? balance.nonAggressionAcceptanceThreshold :
+                treaty == PrototypeTreatyType.TradePact ? balance.tradePactAcceptanceThreshold : balance.allianceAcceptanceThreshold;
             if (acceptanceScore < threshold)
             {
-                relation.relationScore = Clamp(relation.relationScore - 3, -100, 100);
+                relation.relationScore = Clamp(relation.relationScore - PrototypeCampaignBalanceSettings.Current.rejectedTreatyRelationPenalty, -100, 100);
                 relation.lastInteractionTurn = Math.Max(0, currentTurn);
                 reason = "Treaty rejected. Acceptance score " + acceptanceScore + " / " + threshold + ".";
                 return false;
@@ -153,7 +158,7 @@ namespace Eldoria
             relation.startTurn = Math.Max(0, currentTurn);
             relation.endTurn = GetTreatyEndTurn(relation.startTurn, treaty);
             relation.lastInteractionTurn = relation.startTurn;
-            relation.relationScore = Clamp(relation.relationScore + 10, -100, 100);
+            relation.relationScore = Clamp(relation.relationScore + PrototypeCampaignBalanceSettings.Current.formedTreatyRelationBonus, -100, 100);
             reason = treaty + " formed until campaign turn " + relation.endTurn +
                 " (acceptance score " + acceptanceScore + ").";
             return true;
@@ -170,7 +175,7 @@ namespace Eldoria
             int safeTurn = Math.Max(0, currentTurn);
             PrototypeDiplomacyRelation relation = GetOrCreate(
                 formerOverlordId, independentFactionId);
-            relation.relationScore = Clamp(relation.relationScore + 10, -100, 100);
+            relation.relationScore = Clamp(relation.relationScore + PrototypeCampaignBalanceSettings.Current.adjacentRelationDrift0, -100, 100);
             relation.lastInteractionTurn = safeTurn;
             return independentFactionId + " established independent relations with " +
                 formerOverlordId + " (relations " + relation.relationScore + ").";
@@ -187,7 +192,7 @@ namespace Eldoria
             relation.treaty = PrototypeTreatyType.None;
             relation.endTurn = Math.Max(0, currentTurn);
             relation.lastInteractionTurn = Math.Max(0, currentTurn);
-            relation.relationScore = Clamp(relation.relationScore - 30, -100, 100);
+            relation.relationScore = Clamp(relation.relationScore - PrototypeCampaignBalanceSettings.Current.brokenTreatyRelationPenalty, -100, 100);
             reason = "Treaty broken. Relations deteriorated.";
             return true;
         }
@@ -202,21 +207,23 @@ namespace Eldoria
                 if (relation.treaty != PrototypeTreatyType.None && relation.endTurn <= currentTurn)
                 {
                     relation.treaty = PrototypeTreatyType.None;
-                    relation.relationScore = Clamp(relation.relationScore - 5, -100, 100);
+                    relation.relationScore = Clamp(relation.relationScore - PrototypeCampaignBalanceSettings.Current.expiredTreatyRelationPenalty, -100, 100);
                 }
                 bool atWar = wars != null &&
                     wars.GetActiveWar(relation.factionA, relation.factionB) != null;
                 bool adjacent = territory != null &&
                     territory.AreFactionsAdjacent(relation.factionA, relation.factionB);
-                int driftInterval = atWar ? 6 : (adjacent ? 6 : 24);
+                PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+                int driftInterval = atWar ? balance.wartimeRelationDriftInterval :
+                    (adjacent ? balance.adjacentRelationDriftInterval : balance.distantRelationDriftInterval);
                 if (GetElapsedTurns(currentTurn, relation.lastInteractionTurn) >= driftInterval)
                 {
                     if (atWar)
-                        relation.relationScore = Clamp(relation.relationScore - 2, -100, 100);
+                        relation.relationScore = Clamp(relation.relationScore + PrototypeCampaignBalanceSettings.Current.wartimeRelationDrift, -100, 100);
                     else if (adjacent)
                         relation.relationScore = Clamp(relation.relationScore + 1, -100, 100);
                     else if (relation.treaty == PrototypeTreatyType.None)
-                        relation.relationScore = Clamp(relation.relationScore - 1, -100, 100);
+                        relation.relationScore = Clamp(relation.relationScore + PrototypeCampaignBalanceSettings.Current.distantRelationDrift, -100, 100);
                     relation.lastInteractionTurn = currentTurn;
                 }
             }
@@ -250,7 +257,7 @@ namespace Eldoria
                 if (!sameRealm && !lostSovereignty) continue;
                 relation.treaty = PrototypeTreatyType.None;
                 relation.endTurn = Math.Max(0, currentTurn);
-                relation.relationScore = Clamp(relation.relationScore + 5, -100, 100);
+                relation.relationScore = Clamp(relation.relationScore + PrototypeCampaignBalanceSettings.Current.sovereignRelationBonus, -100, 100);
                 relation.lastInteractionTurn = Math.Max(0, currentTurn);
                 changes.Add(relation.factionA + " and " + relation.factionB +
                     (sameRealm ? " ended sovereign treaties after entering the same realm." :
@@ -275,7 +282,10 @@ namespace Eldoria
                 relation.treaty = PrototypeTreatyType.None;
                 relation.endTurn = safeTurn;
             }
-            int impact = whitePeace ? 8 : Clamp(18 + safeBattleCount * 2, 18, 40);
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            int impact = whitePeace ? balance.whitePeaceRelationImpact :
+                Clamp(balance.costlyPeaceBaseImpact + safeBattleCount * balance.costlyPeacePerBattleImpact,
+                    balance.costlyPeaceBaseImpact, balance.costlyPeaceMaximumImpact);
             relation.relationScore = Clamp(relation.relationScore - impact, -100, 100);
             relation.lastInteractionTurn = safeTurn;
             relation.lastWarConclusionTurn = safeTurn;
@@ -307,9 +317,12 @@ namespace Eldoria
                     int doctrineB = GetDiplomaticDoctrine(b.factionId);
                     bool mercantile = doctrineA == 1 || doctrineB == 1;
                     bool martial = doctrineA == 3 || doctrineB == 3;
-                    int allianceThreshold = martial ? 36 : 42;
-                    int tradeThreshold = mercantile ? 20 : (martial ? 32 : 25);
-                    int nonAggressionThreshold = martial ? 20 : 15;
+                    PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+                    int allianceThreshold = martial ? balance.aiAllianceThresholdMartial : balance.aiAllianceThresholdNormal;
+                    int tradeThreshold = mercantile ? balance.aiTradeThresholdMercantile :
+                        (martial ? balance.aiTradeThresholdMartial : balance.aiTradeThresholdNormal);
+                    int nonAggressionThreshold = martial ? balance.aiNonAggressionThresholdMartial :
+                        balance.aiNonAggressionThresholdNormal;
                     PrototypeTreatyType desired = sharedEnemy &&
                         relation.relationScore >= allianceThreshold
                         ? PrototypeTreatyType.Alliance
@@ -347,7 +360,7 @@ namespace Eldoria
                 if (relation == null || (relation.factionA != factionId && relation.factionB != factionId) ||
                     GetTreaty(relation.factionA, relation.factionB, currentTurn) != PrototypeTreatyType.TradePact)
                     continue;
-                bonus += 2;
+                bonus += PrototypeCampaignBalanceSettings.Current.tradeIncomePerPact;
             }
             return bonus;
         }
