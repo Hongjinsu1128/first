@@ -2053,6 +2053,7 @@ namespace Eldoria
             PrototypeTerritoryTile tile = GetTile(x, z);
             if (IsFactionEliminated(factionId) || !IsValidOwnedSettlement(tile, factionId)) return production;
             AddTileHourlyProduction(tile, production);
+            AddSingleSettlementGoldIncome(tile, production);
             return production;
         }
 
@@ -2065,7 +2066,6 @@ namespace Eldoria
             production.wood = tile.lumberyardLevel * Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityLumberyardHourlyYield);
             production.stone = tile.quarryLevel * Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityQuarryHourlyYield);
             production.iron = tile.mineLevel * Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityMineHourlyYield);
-            AddSettlementGoldIncome(tile, production);
             return production;
         }
 
@@ -2177,6 +2177,7 @@ namespace Eldoria
                     (regionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != regionIndex)) continue;
                 AddSettlementHourlyProduction(tile, production);
             }
+            AddFactionGoldIncome(factionId, regionIndex, production);
             return production;
         }
 
@@ -2192,6 +2193,7 @@ namespace Eldoria
                     (regionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != regionIndex)) continue;
                 AddTileHourlyProduction(tile, production);
             }
+            AddFactionGoldIncome(factionId, regionIndex, production);
             return production;
         }
 
@@ -2232,10 +2234,9 @@ namespace Eldoria
             production.wood += tile.lumberyardLevel * Math.Max(0, balance.facilityLumberyardHourlyYield);
             production.stone += tile.quarryLevel * Math.Max(0, balance.facilityQuarryHourlyYield);
             production.iron += tile.mineLevel * Math.Max(0, balance.facilityMineHourlyYield);
-            AddSettlementGoldIncome(tile, production);
         }
 
-        private static void AddSettlementGoldIncome(PrototypeTerritoryTile tile, PrototypeResourceBundle production)
+        private static void AddSingleSettlementGoldIncome(PrototypeTerritoryTile tile, PrototypeResourceBundle production)
         {
             if (tile == null || production == null || string.IsNullOrEmpty(tile.settlementId)) return;
             PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
@@ -2243,6 +2244,25 @@ namespace Eldoria
             long castleIncome = (long)Math.Max(0, tile.lordCastleLevel) * Math.Max(0, balance.goldIncomePerLordCastleLevel);
             long total = populationIncome + castleIncome;
             production.gold = total >= int.MaxValue - (long)Math.Max(0, production.gold) ? int.MaxValue : production.gold + (int)total;
+        }
+
+        private void AddFactionGoldIncome(string factionId, int regionIndex, PrototypeResourceBundle production)
+        {
+            if (string.IsNullOrEmpty(factionId) || production == null || tiles == null || IsFactionEliminated(factionId)) return;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            long population = 0, castleLevels = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (!IsValidOwnedSettlement(tile, factionId) ||
+                    (regionIndex >= 0 && GetRegionIndex(tile.x, tile.z) != regionIndex)) continue;
+                population += Math.Max(0, tile.settlementPopulation);
+                castleLevels += Math.Max(0, tile.lordCastleLevel);
+            }
+            long income = population / Math.Max(1, balance.goldIncomePopulationPerUnit) +
+                castleLevels * Math.Max(0, balance.goldIncomePerLordCastleLevel);
+            production.gold = income >= int.MaxValue - (long)Math.Max(0, production.gold)
+                ? int.MaxValue : production.gold + (int)income;
         }
 
         public PrototypeRegionGarrisonSummary GetRegionGarrisonStrength(string factionId, int regionIndex)
