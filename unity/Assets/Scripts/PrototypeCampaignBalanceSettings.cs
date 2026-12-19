@@ -182,8 +182,7 @@ namespace Eldoria
         public int aiMaterialIronReserve = 60, aiMaterialIronRecoveryOutput = 2;
         public int aiMaterialGoldReserve = 100, aiMaterialGoldRecoveryOutput = 2;
         public int aiFoodTreasuryReserve = 220;
-        public int aiFoodEmergencyThreshold = 90, aiLowFoodRecruitmentThreshold = 220;
-        public int aiPrestigeEntryThreshold = 300, aiKingPrestigeTarget = 1200;
+        public int aiFoodEmergencyThreshold = 90;
         public int aiMilitaryTargetAgrarian = 84, aiMilitaryTargetIndustrial = 96, aiMilitaryTargetMartial = 108;
         public int aiExpansionTargetAgrarian = 2, aiExpansionTargetMercantile = 4, aiExpansionTargetOther = 3;
         public int aiVassalGenerousPolicyThreshold = 40, aiVassalStandardPolicyThreshold = 15;
