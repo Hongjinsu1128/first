@@ -1,0 +1,55 @@
+# Eldoria balance and save-compatibility audit
+
+Audit branch: `feat/fantasy-manhwa-3d-foundation`
+
+## 1. AI economy investment audit
+
+The following live AI decision values are read from `PrototypeCampaignBalanceSettings.Current` and serialized in `Resources/PrototypeCampaignBalance.asset`:
+
+- Food emergency and optional-recruitment thresholds.
+- Doctrine-specific military targets and settlement-expansion targets.
+- King/prestige progression thresholds (using the existing rank requirements where appropriate).
+- Economic reserve floors for food, wood, stone, iron, and gold.
+- Frontier-defense reserve floors and defense investment gates.
+- Vassal policy response thresholds and wartime pressure.
+- Settlement founding and market-completion prestige rewards.
+- AI field-unit valuation and food upkeep weights.
+- Expansion cooldown base/variation, abstract production land divisor, and maximum loot share.
+- Legacy abstract-economy facility investment target.
+
+The shared campaign command path remains authoritative for recruitment, facility costs, construction, settlement projects, and defense costs. AI does not receive a separate price table.
+
+## 2. Fixed-number classification
+
+### Tunable balance — must live in the balance asset
+Examples: unit power/upkeep weights, resource costs/yields, reserve thresholds, doctrine targets, construction duration, recruitment batch/cost, diplomacy scoring, growth rates, AI cooldowns and investment thresholds.
+
+### Simulation and data invariants — intentionally remain in code
+- Non-negative resource and unit validation; overflow-safe arithmetic and saturating additions.
+- Array/list bounds, null checks, enum validity, and save payload structural validation.
+- Deterministic hash constants, hash salts, and the order in which deterministic decisions are evaluated. Changing these changes seeded outcomes rather than merely tuning their strength.
+- The 45–54 starting-faction guard and fixed legacy nine-region compatibility arrays; these are current format/world constraints.
+- Facility type IDs, command enum values, and resource-field mappings; these are serialized/API identities, not balance.
+- Queue maximums and settlement-project stage count where they define command/state validity. These must be changed as a coordinated rule/schema change, not by tuning an isolated number.
+- UI layout coordinates, mesh dimensions, and camera geometry; these are presentation settings, not campaign balance.
+
+### Intentional boundary
+The four-tile opening-core guarantee is a world-generation/AI progression contract shared by the opening map layout and AI expansion planner. It remains a rule until the world-generation contract is redesigned as a whole.
+
+## 3. Save compatibility findings
+
+- The campaign save schema remains version 5. This audit does not add or remove serialized campaign fields.
+- Existing restore logic accepts versions 0 through 5 and rejects versions above 5.
+- Existing migrations remain in place: pre-v2 territory migration, pre-v3 fractional-production defaults, and pre-v4 army-state compatibility.
+- Current and legacy version-2 JSON round-trip checks already exist in `PrototypeIntegrityValidation`.
+- AI ledgers, territory queues, wars, diplomacy, armies, and endgame state remain serialized independently of the balance asset.
+- The balance asset is intentionally not copied into each save. A save therefore keeps its world/progress state, while future AI choices and newly issued orders use the balance values in the currently installed build.
+- Queued construction orders retain their saved remaining campaign hours. New construction orders use the current level-based settings.
+- Legacy negative construction-time sentinels are normalized when construction queues are copied/restored; the removed 30-second first-upgrade exception is not reintroduced.
+- Save writes retain the existing temporary-file/backup replacement flow.
+
+## 4. Validation boundary
+
+Editor validation coverage exists for the AI nation administration, campaign JSON round-trip, legacy v2 payload shape, territory construction queues, and cross-system integrity. This audit adds checks for AI tuning configuration and configurable AI unit valuation.
+
+Static repository checks can verify source structure and serialized setting coverage. They cannot substitute for opening the project in Unity, compiling scripts/shaders, running the full Editor validation menu, or playing a campaign. Those runtime checks remain pending in the Unity environment.
