@@ -56,8 +56,9 @@ namespace Eldoria
         {
             nations.Clear();
             if (hierarchy == null) return;
-            int aiIndex = 0;
             PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            // Every sovereign starts on equal footing. The capital garrison is the
+            // canonical starting force shared by the player and all AI realms.
             for (int i = 0; i < hierarchy.Factions.Count; i++)
             {
                 PrototypeFaction faction = hierarchy.Factions[i];
@@ -70,10 +71,9 @@ namespace Eldoria
                     iron = startingResources.iron,
                     food = startingResources.food,
                     gold = startingResources.gold,
-                    spearmen = balance.aiStartingSpearmenBase + (aiIndex % Math.Max(1, balance.aiStartingSpearmenVariation)) * balance.aiStartingSpearmenStep,
-                    archers = balance.aiStartingArchersBase + (aiIndex % Math.Max(1, balance.aiStartingArchersVariation)) * balance.aiStartingArchersStep
+                    spearmen = balance.capitalStartingSpearmen,
+                    archers = balance.capitalStartingArchers
                 });
-                aiIndex++;
             }
         }
 
