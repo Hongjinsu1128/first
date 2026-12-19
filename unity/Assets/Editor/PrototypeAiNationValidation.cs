@@ -133,7 +133,7 @@ namespace Eldoria.Editor
             PrototypeCampaignBalanceSettings aiTuningProbe = PrototypeCampaignBalanceSettings.CreateDefaults();
             aiTuningProbe.aiCavalryStrengthWeight = 7;
             PrototypeCampaignBalanceSettings.Current = aiTuningProbe;
-            var weightedAiProbe = new PrototypeAiNationState { cavalry = 2 };
+            var weightedAiProbe = new PrototypeAiNationState { spearmen = 0, archers = 0, cavalry = 2 };
             bool aiStrengthUsesBalance = weightedAiProbe.MilitaryStrength == 14;
             PrototypeCampaignBalanceSettings.Current = originalAiTuning;
             Check(aiStrengthUsesBalance,
@@ -550,7 +550,7 @@ namespace Eldoria.Editor
             Check(ai.Nations[0].wood == startingWood + first[0].hourlyProduction.wood - 10 &&
                 ai.Nations[0].gold == startingGold + first[0].hourlyProduction.gold - 5,
                 "Autonomous frontier expansion deducts its wood and gold cost after production");
-            Check(ai.Nations[0].nextExpansionTurn >= 5,
+            Check(ai.Nations[0].nextExpansionTurn >= 1 + balance.aiExpansionCooldownBaseHours,
                 "Autonomous expansion receives a deterministic multi-hour cooldown instead of claiming every hour");
             Check(ai.Nations[0].turnsOperated == 1 && ai.Nations[0].food < startingFood,
                 "AI economy produces and pays food upkeep deterministically");
