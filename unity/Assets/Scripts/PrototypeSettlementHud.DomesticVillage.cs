@@ -54,7 +54,7 @@ namespace Eldoria.WorldPrototype
                 "왕국 발전과 건설 해금", titleStyle);
             y += 27f;
 
-            const float rowHeight = 42f;
+            const float rowHeight = 36f;
             for (int i = firstFacility; i <= lastFacility; i++)
             {
                 int level = world.GetSelectedFacilityLevel(i);
@@ -112,10 +112,61 @@ namespace Eldoria.WorldPrototype
                     " 건설 대기열에 추가했습니다." : "건설 실패 · 자원, 영주성 레벨, 대기열을 확인하세요.";
             }
             GUI.enabled = true;
-            y += 42f;
+            y += 40f;
 
-            float remaining = top + height - y - 104f;
-            float queueHeight = Mathf.Clamp(remaining, 92f, 142f);
+            if (hasSelection && selectedLevel > 0)
+            {
+                float halfRecruit = (contentWidth - 6f) * 0.5f;
+                if (selectedFacilityIndex == 6)
+                {
+                    DrawLabel(new Rect(contentLeft, y, contentWidth, 20f),
+                        "병영 · 보병 모집", titleStyle);
+                    y += 22f;
+                    DrawDomesticRecruitButton(new Rect(contentLeft, y, halfRecruit, 30f),
+                        "spearmen", "창병 모집");
+                    DrawDomesticRecruitButton(new Rect(contentLeft + halfRecruit + 6f, y,
+                        halfRecruit, 30f), "archers", "궁병 모집");
+                    y += 34f;
+                }
+                else if (selectedFacilityIndex == 7)
+                {
+                    DrawLabel(new Rect(contentLeft, y, contentWidth, 20f),
+                        "기병대 · 기병 모집", titleStyle);
+                    y += 22f;
+                    DrawDomesticRecruitButton(new Rect(contentLeft, y, contentWidth, 30f),
+                        "cavalry", "기병 모집");
+                    y += 34f;
+                }
+                else if (selectedFacilityIndex == 8)
+                {
+                    DrawLabel(new Rect(contentLeft, y, contentWidth, 20f),
+                        "공방 · 공성 병기 모집", titleStyle);
+                    y += 22f;
+                    DrawDomesticRecruitButton(new Rect(contentLeft, y, halfRecruit, 30f),
+                        "ram", "공성추 제작");
+                    DrawDomesticRecruitButton(new Rect(contentLeft + halfRecruit + 6f, y,
+                        halfRecruit, 30f), "catapult", "투석기 제작");
+                    y += 34f;
+                }
+                else if (selectedFacilityIndex == 9)
+                {
+                    DrawLabel(new Rect(contentLeft, y, contentWidth, 36f),
+                        "대장간 · 레벨 " + selectedLevel +
+                        "  /  병력 공격력·방어력 +" + (selectedLevel * 5) + "%", bodyStyle);
+                    y += 38f;
+                }
+                else if (selectedFacilityIndex == 10)
+                {
+                    DrawLabel(new Rect(contentLeft, y, contentWidth, 36f),
+                        "영주성 · 건설 시간 단축 " +
+                        (Mathf.Min(4, selectedLevel) * 10) + "%  /  상위 건물 레벨 해금",
+                        bodyStyle);
+                    y += 38f;
+                }
+            }
+
+            float remaining = top + height - y - 78f;
+            float queueHeight = Mathf.Clamp(remaining, 82f, 126f);
             Rect queueRect = new Rect(contentLeft, y, contentWidth, queueHeight);
             Color queueBackground = GUI.backgroundColor;
             GUI.backgroundColor = new Color(0.15f, 0.17f, 0.16f, 1f);
@@ -126,29 +177,21 @@ namespace Eldoria.WorldPrototype
             DrawLabel(new Rect(queueRect.x + 9f, queueRect.y + 30f,
                 queueRect.width - 18f, queueRect.height - 36f),
                 world.GetSelectedConstructionQueueSummary(), bodyStyle);
-            y += queueRect.height + 7f;
-
-            int wallLevel = world.GetSelectedWallLevel();
-            int worksLevel = world.GetSelectedDefensiveBuildingLevel();
-            bool canWall = playerSettlement && wallLevel >= 0 && wallLevel < 10 &&
-                world.CanUpgradeSelectedDefense(true);
-            bool canWorks = playerSettlement && worksLevel >= 0 && worksLevel < 10 &&
-                world.CanUpgradeSelectedDefense(false);
-            float half = (contentWidth - 6f) * 0.5f;
-            GUI.enabled = canWall;
-            if (DrawButton(new Rect(contentLeft, y, half, 29f),
-                "성벽 강화", buttonStyle))
-                feedback = world.TryUpgradeSelectedDefense(true)
-                    ? "성벽을 강화했습니다." : "성벽 강화 실패 · 자원을 확인하세요.";
-            GUI.enabled = canWorks;
-            if (DrawButton(new Rect(contentLeft + half + 6f, y, half, 29f),
-                "방어시설 강화", buttonStyle))
-                feedback = world.TryUpgradeSelectedDefense(false)
-                    ? "방어시설을 강화했습니다." : "방어시설 강화 실패 · 자원을 확인하세요.";
-            GUI.enabled = true;
-
             DrawLabel(new Rect(contentLeft, top + height - 31f,
                 contentWidth, 24f), feedback, bodyStyle);
+        }
+
+        private void DrawDomesticRecruitButton(Rect rect, string unitType, string label)
+        {
+            GUI.enabled = world.CanRecruitPlayerUnit(unitType);
+            if (DrawButton(rect, label + "  ·  " +
+                GetRecruitmentCostSummary(unitType), campaignControlStyle))
+            {
+                string reason;
+                bool recruited = world.TryRecruitPlayerUnit(unitType, out reason);
+                feedback = recruited ? reason : reason;
+            }
+            GUI.enabled = true;
         }
     }
 }
