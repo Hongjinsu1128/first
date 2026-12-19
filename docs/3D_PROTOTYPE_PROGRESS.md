@@ -2849,3 +2849,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Extended the existing frontier battle forecast with Korean tactical guidance based on the same pure combat result used by the preview: defender-favored engagements, expected severe attacker losses, capture readiness, and the distinct purpose of raid versus skirmish orders.
 - The guidance is advisory only. It does not block commands, change combat outcomes, alter starting forces, or change any war/capture rules. The preview continues to disclose that vassal levies are excluded from its local-force estimate; actual arrival-time defenses can also change.
 - Added Screen Router validation for defender-favored, high-loss, raid, and skirmish guidance. Unity compilation and Screen Router Checks remain pending in Unity 6000.6.12f1.
+
+
+## 2026-12-19 — Player settlement founding preview
+
+- Extracted the existing deterministic settlement-site scoring into `PrototypeTerritoryWorld.GetSettlementEstablishmentCandidate`; the actual founding command now uses that same method, so preview and execution cannot select different tiles.
+- Added a player-facing founding-site preview with tile coordinates and terrain specialization. The Economy screen disables the founding button when no eligible undeveloped owned tile exists and explains the unmet condition before the player spends resources.
+- Existing settlement eligibility, candidate scoring, project costs, prestige award, and command execution remain unchanged. No save schema changes.
+- Added Territory Expansion regression coverage that compares the previewed tile with the exact tile founded by the existing command.
+- Static source review only; Unity compilation and Territory Expansion / Screen Router / Campaign Flow checks remain pending.
