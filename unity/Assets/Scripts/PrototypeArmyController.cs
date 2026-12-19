@@ -664,15 +664,21 @@ namespace Eldoria.WorldPrototype
                 if (i == 0 || i == reversed.Count - 1 || Vector3.Distance(route[route.Count - 1], point) >= Mathf.Min(stepX, stepZ) * 2.2f)
                     route.Add(point);
             }
-            if (route.Count == 0 || Vector3.Distance(route[route.Count - 1], destination) > Mathf.Min(stepX, stepZ) * 1.5f)
-            {
-                // Saved destinations already include GroundClearance. Always derive
-                // the final waypoint from terrain height so repeated save/load cycles
-                // cannot accumulate vertical offsets.
-                float destinationGroundY = SampleGround(destination.x, destination.z, out float sampledDestinationY)
-                    ? sampledDestinationY : destination.y - GroundClearance;
-                route.Add(new Vector3(destination.x, destinationGroundY + GroundClearance, destination.z));
-            }
+            // Saved destinations already include GroundClearance. Always derive the
+            // final waypoint from the exact saved X/Z and sampled terrain height. A
+            // nearby grid waypoint is not an acceptable substitute: it changes the
+            // serialized destination on the next save even when the route is reachable.
+            float destinationGroundY = SampleGround(destination.x, destination.z, out float sampledDestinationY)
+                ? sampledDestinationY : destination.y - GroundClearance;
+            Vector3 exactDestination = new Vector3(
+                destination.x, destinationGroundY + GroundClearance, destination.z);
+            if (route.Count == 0)
+                route.Add(exactDestination);
+            else if (Vector3.Distance(route[route.Count - 1], exactDestination) >
+                Mathf.Min(stepX, stepZ) * 1.5f)
+                route.Add(exactDestination);
+            else
+                route[route.Count - 1] = exactDestination;
             routeIndex = route.Count > 1 ? 1 : 0;
             hasDestination = true;
             return true;
