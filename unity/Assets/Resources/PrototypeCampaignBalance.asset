@@ -297,7 +297,7 @@ MonoBehaviour:
   aiVassalStandardPolicyThreshold: 15
   aiVassalWarPressure: 25
   aiSettlementFoundingPrestigeReward: 12
-  aiMarketCompletionPrestigeReward: 20
+  campaignMarketCompletionPrestigeReward: 20
   aiDefenseInvestmentReserveWood: 150
   aiDefenseInvestmentReserveStone: 120
   aiDefenseInvestmentReserveIron: 90
