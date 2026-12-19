@@ -686,19 +686,16 @@ namespace Eldoria
 
         private static void PayUpkeep(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld)
         {
-            // Settlement garrisons have already consumed food from their own village
-            // granaries in AdvanceSettlementEconomyHour. Only separately recruited
-            // mobile field forces are charged here, from the sovereign capital.
-            long upkeep = GetFieldArmyHourlyFoodUpkeep(n);
+            // With a territory world, settlement granaries are the sole authoritative
+            // food ledger: AdvanceSettlementEconomyHour has already charged each
+            // settlement's garrison exactly once. Charging the legacy AI army ledger
+            // again would double-count troops that are represented by those garrisons.
+            // Keep the abstract upkeep path only for simulations that have no territory.
             if (territoryWorld != null)
-            {
-                PrototypeTerritoryTile capital = territoryWorld.GetFactionCapitalSettlement(n.factionId);
-                if (capital != null && upkeep > 0)
-                    capital.resourceFood = (int)Math.Max(0L,
-                        (long)capital.resourceFood - upkeep);
                 n.food = territoryWorld.GetFactionLocalResourceTotal(n.factionId).food;
-            }
-            else n.food = (int)Math.Max(0L, (long)Math.Max(0, n.food) - upkeep);
+            else
+                n.food = (int)Math.Max(0L, (long)Math.Max(0, n.food) -
+                    GetFieldArmyHourlyFoodUpkeep(n));
             if (n.food == 0) n.foodShortageHours = AddCampaignTurns(n.foodShortageHours, 1);
             else n.foodShortageHours = 0;
         }
