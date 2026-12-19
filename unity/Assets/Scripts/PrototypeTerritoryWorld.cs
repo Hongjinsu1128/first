@@ -3049,7 +3049,9 @@ namespace Eldoria
             if (tile.constructionQueue.Count > 32) return false;
             int[] lastTargetByFacility = {
                 tile.farmLevel, tile.lumberyardLevel, tile.quarryLevel,
-                tile.mineLevel, tile.marketLevel, tile.pastureLevel
+                tile.mineLevel, tile.marketLevel, tile.pastureLevel,
+                tile.barracksLevel, tile.cavalryStableLevel, tile.workshopLevel,
+                tile.smithyLevel, tile.lordCastleLevel
             };
             for (int i = 0; i < tile.constructionQueue.Count; i++)
             {
