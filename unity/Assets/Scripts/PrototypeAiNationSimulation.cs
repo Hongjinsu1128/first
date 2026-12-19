@@ -533,10 +533,12 @@ namespace Eldoria
             { resource = "iron"; deficit = balance.aiIronEconomicReserve - nation.iron; perLot = balance.marketIronPerLot; }
             if (string.IsNullOrEmpty(resource) || perLot <= 0) return;
             int goldPerLot = Math.Max(1, balance.marketGoldPerLot);
-            int lotsNeeded = (deficit + perLot - 1) / perLot;
+            long lotsNeededLong = ((long)deficit + perLot - 1L) / perLot;
+            int lotsNeeded = lotsNeededLong > int.MaxValue ? int.MaxValue : (int)lotsNeededLong;
             int spendableGold = Math.Max(0, nation.gold - Math.Max(0, balance.aiGoldEconomicReserve));
             int lotsAffordable = spendableGold / goldPerLot;
-            int marketCapacity = territoryWorld.GetFactionMarketLevel(nation.factionId) * Math.Max(1, balance.marketLotsPerLevel);
+            long marketCapacityLong = (long)territoryWorld.GetFactionMarketLevel(nation.factionId) * Math.Max(1, balance.marketLotsPerLevel);
+            int marketCapacity = marketCapacityLong > int.MaxValue ? int.MaxValue : (int)marketCapacityLong;
             int lots = Math.Min(marketCapacity, Math.Min(lotsNeeded, lotsAffordable));
             if (lots <= 0) return;
             var treasury = new PrototypeResourceBundle {
