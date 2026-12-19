@@ -99,6 +99,7 @@ namespace Eldoria.Editor
             if (neutralProbe != null)
             {
                 int[,] offsets = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+                PrototypeTerritoryTile duplicateProbe = duplicate.GetTile(neutralProbe.x, neutralProbe.z);
                 for (int direction = 0; direction < 4 && !neutralVillageCanBeClaimed; direction++)
                 {
                     PrototypeTerritoryTile neighbor = duplicate.GetTile(
@@ -109,8 +110,8 @@ namespace Eldoria.Editor
                     neighbor.ownerFactionId = "PLAYER";
                     neutralVillageCanBeClaimed = duplicate.TryClaimTile(
                         "PLAYER", neutralProbe.x, neutralProbe.z, duplicate.turn) &&
-                        neutralProbe.ownerFactionId == "PLAYER" &&
-                        !string.IsNullOrEmpty(neutralProbe.settlementId);
+                        duplicateProbe.ownerFactionId == "PLAYER" &&
+                        !string.IsNullOrEmpty(duplicateProbe.settlementId);
                 }
             }
             Check(neutralVillageCanBeClaimed,
