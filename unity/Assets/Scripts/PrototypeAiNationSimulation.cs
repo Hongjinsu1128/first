@@ -218,7 +218,7 @@ namespace Eldoria
                     // Post-war recovery is staged: stabilize food first, rebuild the
                     // mobile force when its upkeep is sustainable, then restore depleted
                     // economic reserves before returning to ordinary expansion/prestige.
-                    if (n.food < 100 || n.foodShortageHours > 0)
+                    if (n.food < PrototypeCampaignBalanceSettings.Current.aiWarFoodReserve || n.foodShortageHours > 0)
                         n.currentGoal = PrototypeAiStrategicGoal.SecureFood;
                     else if (n.MilitaryStrength < wartimeRecoveryTarget)
                         n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
@@ -999,7 +999,10 @@ namespace Eldoria
                     }
                     // During an active war, restore the mobile field force before spending
                     // the same reserves on additional static garrisons or fortifications.
-                    if (n.MilitaryStrength < PrototypeMathf.Clamp(24 + n.settlements * 12, 36, 120))
+                    if (n.MilitaryStrength < PrototypeMathf.Clamp(PrototypeCampaignBalanceSettings.Current.aiWartimeMilitaryBase +
+                        n.settlements * PrototypeCampaignBalanceSettings.Current.aiWartimeMilitaryPerSettlement,
+                        PrototypeCampaignBalanceSettings.Current.aiWartimeMilitaryMinimum,
+                        PrototypeCampaignBalanceSettings.Current.aiWartimeMilitaryMaximum))
                     {
                         if (n.archers < PrototypeMathf.CeilToInt(n.spearmen * PrototypeCampaignBalanceSettings.Current.aiArcherSupportRatio) &&
                             CanAffordRecruitment(n, "archers"))
@@ -1074,7 +1077,7 @@ namespace Eldoria
                     if (TryUpgradeNationDefenseThroughSharedRules(n, territoryWorld, false, out defenseSite))
                         return "Expanded defensive works at " + defenseSite.x + ", " + defenseSite.z + ".";
                     if (CanAffordRecruitment(n, "archers") &&
-                        n.archers < PrototypeMathf.CeilToInt(n.spearmen * 0.6f))
+                        n.archers < PrototypeMathf.CeilToInt(n.spearmen * PrototypeCampaignBalanceSettings.Current.aiArcherSupportRatio))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "archers"))
                             return "Recruited an archer company to support the infantry.";
@@ -1087,13 +1090,15 @@ namespace Eldoria
                             return "Recruited a light cavalry patrol.";
                     }
                     if (CanAffordRecruitment(n, "ram") &&
-                        n.rams < PrototypeMathf.Max(1, n.settlements / 3))
+                        n.rams < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiMinimumSiegeEngine,
+                            n.settlements / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiRamSettlementsDivisor)))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "ram"))
                             return "Constructed a battering ram for future sieges.";
                     }
                     if (CanAffordRecruitment(n, "catapult") &&
-                        n.catapults < PrototypeMathf.Max(1, n.settlements / 5))
+                        n.catapults < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiMinimumSiegeEngine,
+                            n.settlements / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiCatapultSettlementsDivisor)))
                     {
                         if (TryRecruitNationThroughSharedRules(n, "catapult"))
                             return "Constructed a field catapult for future sieges.";
