@@ -1097,6 +1097,22 @@ namespace Eldoria.WorldPrototype
             }
         }
 
+        public int GetSelectedFacilityQueuedLevel(int facility)
+        {
+            int level = GetSelectedFacilityLevel(facility);
+            if (level < 0 || facility < 0 || facility > 10) return level;
+            PrototypeTerritoryTile tile = territoryWorld == null ? null :
+                territoryWorld.GetTile(selectedTerritoryX, selectedTerritoryZ);
+            if (tile == null || tile.constructionQueue == null) return level;
+            for (int i = 0; i < tile.constructionQueue.Count; i++)
+            {
+                PrototypeSettlementConstructionOrder order = tile.constructionQueue[i];
+                if (order != null && order.facilityType == facility)
+                    level = order.targetLevel;
+            }
+            return level;
+        }
+
         public string GetSelectedConstructionQueueSummary()
         {
             if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0)
