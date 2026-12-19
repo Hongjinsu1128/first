@@ -152,6 +152,7 @@ namespace Eldoria.WorldPrototype
             ApplyCampaignBalanceSettings();
             Generate();
             bool restoredCampaign = LoadPrototypeWorld();
+            SetFirstFiveMinutesGuideVisible(!restoredCampaign);
             // A first launch should already have a recoverable checkpoint. If a
             // save candidate exists but is invalid, preserve it for diagnosis rather
             // than silently replacing it with a fresh world.
