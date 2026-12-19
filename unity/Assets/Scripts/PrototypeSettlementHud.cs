@@ -1056,7 +1056,7 @@ namespace Eldoria.WorldPrototype
                     string label = level < 0 ? FacilityNames[i] + "\n건물 없음" :
                         FacilityNames[i] + "  레벨 " + level + "\n목" + (hasTerms ? cost.wood : 0) +
                         " 석" + (hasTerms ? cost.stone : 0) + " 철" + (hasTerms ? cost.iron : 0) +
-                        " 금" + (hasTerms ? cost.gold : 0) + "  ·  " + (hasTerms ? workHours : 0) + "시간";
+                        " 금" + (hasTerms ? cost.gold : 0) + "  ·  첫 개선 30초 / 이후 " + (hasTerms ? workHours : 0) + "시간";
                     int column = i % 3;
                     int row = i / 3;
                     bool selected = selectedFacilityIndex == i;
