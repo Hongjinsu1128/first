@@ -86,7 +86,7 @@ namespace Eldoria.WorldPrototype
             { "CAP", "수도" },
             { "ELIMINATED", "멸망" },
             { "INDEPENDENT", "독립" },
-            { "VASSAL OF", "봉신:" },
+            { "VASSAL OF", "종주국:" },
             { "LAND = owned map tiles  /  SITES = placed settlements  /  CAP = capital sites", "영토 = 소유 타일 / 정착지 = 건설된 정착지 / 수도 = 수도 거점" },
             { "SOVEREIGN RELATIONS", "주권국 관계" },
             { "YOUR OVERLORD", "우리 종주국" },
