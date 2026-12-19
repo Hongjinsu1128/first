@@ -878,6 +878,7 @@ namespace Eldoria.WorldPrototype
         public static string LocalizeUiText(string value)
         {
             if (string.IsNullOrEmpty(value)) return value;
+            value = PrototypeUiText.Localize(value);
             string exact;
             if (KoreanExactText.TryGetValue(value, out exact)) return exact;
             string localized = value;
