@@ -463,7 +463,7 @@ namespace Eldoria.WorldPrototype
             reason = string.Empty;
             if (!IsCampaignRunning() || territoryWorld == null)
             {
-                reason = "The campaign is not running.";
+                reason = "캠페인이 진행 중이 아닙니다.";
                 return false;
             }
             var treasury = new PrototypeResourceBundle {
@@ -475,7 +475,7 @@ namespace Eldoria.WorldPrototype
                 resourceType, lots, out received, out reason)) return false;
             woodStock = treasury.wood; stoneStock = treasury.stone;
             ironStock = treasury.iron; foodStock = treasury.food; goldStock = treasury.gold;
-            RecordCampaignEvent("Market exchanged " + lots + " gold lots for " + resourceType + ".");
+            RecordCampaignEvent("시장 교환: 금화 " + (lots * PrototypeCampaignBalanceSettings.Current.marketGoldPerLot) + "개 지불, " + resourceType + " " + received + "개 획득.");
             return true;
         }
 
