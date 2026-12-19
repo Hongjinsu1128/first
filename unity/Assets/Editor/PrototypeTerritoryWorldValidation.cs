@@ -48,10 +48,10 @@ namespace Eldoria.Editor
                     if (duplicate.tiles[t].ownerFactionId == ids[i] && duplicate.tiles[t].isCapital) second = t;
                 }
                 if (first < 0 || first != second) sameCapitals = false;
-                Check(world.CountOwnedTiles(ids[i]) == 4 &&
+                Check(world.CountOwnedTiles(ids[i]) == 1 &&
                     world.CountOwnedSettlements(ids[i]) == 1 &&
                     IsOwnedRealmConnected(world, ids[i]),
-                    "Each sovereign begins with a connected four-tile realm and exactly one capital settlement");
+                    "Each sovereign begins with exactly one capital tile; expansion is earned through campaign commands");
                 PrototypeTerritoryTile capitalTile = FindCapital(world, ids[i]);
                 Check(capitalTile != null && capitalTile.terrainClass != 3 &&
                     capitalTile.garrisonSpearmen == balance.capitalStartingSpearmen &&
@@ -63,7 +63,7 @@ namespace Eldoria.Editor
                 int provinceTileTotal = 0;
                 for (int province = 0; province < 9; province++)
                     provinceTileTotal += world.CountOwnedTilesInRegion(ids[i], province);
-                Check(provinceTileTotal == 4,
+                Check(provinceTileTotal == 1,
                     "Economic province ownership counts reconcile to the realm's actual tiles");
             }
             Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
@@ -131,8 +131,8 @@ namespace Eldoria.Editor
             var smallScenarioIds = new List<string> { "PLAYER", "AI_001" };
             var smallScenario = new PrototypeTerritoryWorld();
             Check(smallScenario.Generate(width, height, seed, smallScenarioIds, land, terrain) &&
-                smallScenario.CountOwnedTiles("PLAYER") == 4 &&
-                smallScenario.CountOwnedTiles("AI_001") == 4 &&
+                smallScenario.CountOwnedTiles("PLAYER") == 1 &&
+                smallScenario.CountOwnedTiles("AI_001") == 1 &&
                 smallScenario.CountNeutralSettlements() == 22,
                 "Two-faction scenario generates capitals, equal starting realms and neutral villages");
 
@@ -697,12 +697,12 @@ namespace Eldoria.Editor
                 bool completeStartingRealms = generated;
                 if (generated)
                     for (int i = 0; i < boundaryIds.Count; i++)
-                        if (boundaryWorld.CountOwnedTiles(boundaryIds[i]) != 4 ||
+                        if (boundaryWorld.CountOwnedTiles(boundaryIds[i]) != 1 ||
                             FindCapital(boundaryWorld, boundaryIds[i]) == null ||
                             !IsOwnedRealmConnected(boundaryWorld, boundaryIds[i]))
                             completeStartingRealms = false;
                 Check(completeStartingRealms,
-                    "Every faction at roster size " + rosterSize + " receives one connected four-tile realm");
+                    "Every faction at roster size " + rosterSize + " receives only its capital tile; expansion remains unseeded");
                 if (generated)
                 {
                     var boundaryRestore = new PrototypeTerritoryWorld();
