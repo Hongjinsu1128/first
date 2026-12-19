@@ -1484,8 +1484,8 @@ namespace Eldoria
         private static int GetGarrisonStrength(PrototypeTerritoryTile tile)
         {
             if (tile == null) return 0;
-            return SaturatingMultiply(SaturatingAdd(Math.Max(0, tile.garrisonSpearmen),
-                Math.Max(0, tile.garrisonArchers)), Math.Max(0, PrototypeCampaignBalanceSettings.Current.aiInfantryStrengthWeight));
+            return SaturatingAdd(Math.Max(0, tile.garrisonSpearmen),
+                Math.Max(0, tile.garrisonArchers));
         }
 
         public static int SaturatingAdd(int left, int right)
