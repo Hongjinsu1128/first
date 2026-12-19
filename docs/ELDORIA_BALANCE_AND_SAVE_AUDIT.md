@@ -55,7 +55,16 @@ New sovereigns begin with exactly one capital tile. Additional territory is acqu
 - Save writes retain the existing temporary-file/backup replacement flow.
 
 
-## 4. Active short-session playtest profile
+## 4. Terrain specialization retirement
+
+- Settlement terrain specialization has been removed from current gameplay. New capitals, neutral villages, heirloom settlements, successor capitals, and player-founded settlements store the legacy specialization field as -1.
+- Every new sovereign capital starts with the same level-2 farm; every newly founded settlement starts with the same level-1 farm. No terrain category selects a different starting specialist facility.
+- Settlement passive production no longer adds a tier/development bonus based on terrain classification. Production comes from the tile's natural terrain yield and completed facilities.
+- Player/AI facility site selection no longer prefers settlements by terrain specialization. It uses settlement maturity, prosperity/development, current facility level, and queue load.
+- Existing save fields and obsolete balance-asset thresholds are retained for compatibility, but old specialization values are ignored by production and facility planning.
+- Natural tile terrain yields (plain/forest/highland/snow) remain part of the world economy; this change removes settlement specialization, not the terrain map itself.
+
+## 5. Active short-session playtest profile
 
 The checked-in `Resources/PrototypeCampaignBalance.asset` currently uses an accelerated **short-session test profile**. This is a temporary test configuration, not the intended release balance. The balance asset remains the runtime source of truth; this section records why its active values differ from the normal baseline.
 
