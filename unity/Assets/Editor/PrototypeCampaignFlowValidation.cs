@@ -101,6 +101,14 @@ namespace Eldoria.Editor
             Check(hierarchyIssues.Count == 0,
                 "AI hour leaves canonical ruler progress synchronized before campaign save");
 
+            var directHierarchyProbe = new PrototypeFactionHierarchy();
+            bool directHierarchyRestored = directHierarchyProbe.Restore(hierarchy.CreateSaveCopy());
+            if (!directHierarchyRestored)
+                Debug.LogError("ELDORIA CAMPAIGN FLOW DIRECT RESTORE FAILURE: " +
+                    (directHierarchyProbe.LastRestoreFailureReason ?? "No hierarchy failure detail was reported."));
+            Check(directHierarchyRestored,
+                "The live hierarchy snapshot restores before JSON serialization");
+
             var save = new PrototypeWorldSaveData
             {
                 saveVersion = 5,
