@@ -10,6 +10,7 @@ namespace Eldoria.WorldPrototype
         private string marketStoneInput = "0";
         private string marketIronInput = "0";
         private string marketFoodInput = "0";
+        private Vector2 domesticVillageScrollPosition;
 
         private void DrawDomesticResourceCards(float resourceAreaWidth)
         {
@@ -45,8 +46,8 @@ namespace Eldoria.WorldPrototype
 
         private void DrawDomesticMilitaryOverview(float screenWidth, float scale)
         {
-            float panelWidth = Mathf.Clamp(screenWidth * 0.19f, 250f, 310f);
-            float panelHeight = 258f;
+            float panelWidth = Mathf.Clamp(screenWidth * 0.24f, 350f, 410f);
+            float panelHeight = 330f;
             Rect rect = new Rect(screenWidth - panelWidth - 14f,
                 PrototypeHudLayout.Margin + PrototypeHudLayout.TopBarHeight + 14f,
                 panelWidth, panelHeight);
@@ -69,22 +70,28 @@ namespace Eldoria.WorldPrototype
             y += 23f;
             DrawLabel(new Rect(x, y, w, 20f), "야전군 · " + field.Total.ToString("N0") + "명", titleStyle);
             y += 20f;
-            DrawLabel(new Rect(x, y, w, 34f),
-                "창병 " + field.spearman.ToString("N0") + "  ·  궁병 " + field.archer.ToString("N0") +
-                "\n기병 " + field.cavalry.ToString("N0") + "  ·  공성추 " + field.ram.ToString("N0") +
-                "  ·  투석기 " + field.catapult.ToString("N0"), bodyStyle);
-            y += 37f;
+            DrawLabel(new Rect(x, y, w, 20f),
+                "창병 " + field.spearman.ToString("N0") + "  ·  궁병 " + field.archer.ToString("N0"), bodyStyle);
+            y += 19f;
+            DrawLabel(new Rect(x, y, w, 20f),
+                "기병 " + field.cavalry.ToString("N0") + "  ·  공성추 " + field.ram.ToString("N0"), bodyStyle);
+            y += 19f;
+            DrawLabel(new Rect(x, y, w, 20f),
+                "투석기 " + field.catapult.ToString("N0"), bodyStyle);
+            y += 23f;
             DrawLabel(new Rect(x, y, w, 20f), "이동 상태", titleStyle);
             y += 19f;
-            DrawLabel(new Rect(x, y, w, 30f),
+            DrawLabel(new Rect(x, y, w, 44f),
                 army == null ? "야전군 정보 없음" : army.GetDomesticMovementSummary(), bodyStyle);
-            y += 34f;
+            y += 47f;
             DrawLabel(new Rect(x, y, w, 20f), "영토 주둔군 · " + garrison.Total.ToString("N0") + "명", titleStyle);
             y += 20f;
-            DrawLabel(new Rect(x, y, w, 32f),
+            DrawLabel(new Rect(x, y, w, 20f),
                 "창병 " + garrison.spearman.ToString("N0") +
-                "  ·  궁병 " + garrison.archer.ToString("N0") +
-                "\n왕국 내 모든 영토의 주둔 병력 합계", bodyStyle);
+                "  ·  궁병 " + garrison.archer.ToString("N0"), bodyStyle);
+            y += 20f;
+            DrawLabel(new Rect(x, y, w, 34f),
+                "왕국 내 모든 영토의 주둔 병력 합계", bodyStyle);
         }
 
         private void DrawDomesticVillagePanel(Rect rect)
@@ -98,11 +105,17 @@ namespace Eldoria.WorldPrototype
             GUI.Box(rect, GUIContent.none, panelStyle);
             GUI.backgroundColor = oldBackground;
 
-            float contentLeft = left + 14f;
-            float contentWidth = width - 28f;
+            Rect viewport = new Rect(left + 5f, top + 5f, width - 10f, height - 10f);
+            const float contentHeight = 1040f;
+            domesticVillageScrollPosition = GUI.BeginScrollView(viewport,
+                domesticVillageScrollPosition,
+                new Rect(0f, 0f, viewport.width - 18f, contentHeight));
+            float contentLeft = 8f;
+            float contentWidth = viewport.width - 34f;
+            top = 0f;
             DrawLabel(new Rect(contentLeft, top + 9f, contentWidth, 28f),
                 "마을 관리", titleStyle);
-            DrawSettlementNavigation(left + 8f, top + 38f, width - 16f);
+            DrawSettlementNavigation(contentLeft, top + 38f, contentWidth);
             DrawLabel(new Rect(contentLeft, top + 72f, contentWidth * 0.62f, 40f),
                 world.GetSelectedTerritorySummary(), bodyStyle);
             string heraldrySummary = world.GetPlayerCapitalHeraldrySummary();
@@ -315,20 +328,26 @@ namespace Eldoria.WorldPrototype
                     y += 34f;
                 }
             }
-            float remaining = top + height - y - 78f;
-            float queueHeight = Mathf.Clamp(remaining, 82f, 126f);
-            Rect queueRect = new Rect(contentLeft, y, contentWidth, queueHeight);
-            Color queueBackground = GUI.backgroundColor;
-            GUI.backgroundColor = new Color(0.15f, 0.17f, 0.16f, 1f);
-            GUI.Box(queueRect, GUIContent.none, panelStyle);
-            GUI.backgroundColor = queueBackground;
-            DrawLabel(new Rect(queueRect.x + 9f, queueRect.y + 6f,
-                queueRect.width - 18f, 22f), "건설 대기열", titleStyle);
-            DrawLabel(new Rect(queueRect.x + 9f, queueRect.y + 30f,
-                queueRect.width - 18f, queueRect.height - 36f),
+            DrawLabel(new Rect(contentLeft, y + 4f,
+                contentWidth, 54f), feedback, bodyStyle);
+            GUI.EndScrollView();
+        }
+
+        private void DrawDomesticConstructionQueueBar(float screenWidth, float screenHeight)
+        {
+            float barWidth = Mathf.Min(720f, screenWidth - 32f);
+            const float barHeight = 66f;
+            Rect bar = new Rect((screenWidth - barWidth) * 0.5f,
+                screenHeight - barHeight - 14f, barWidth, barHeight);
+            Color previous = GUI.backgroundColor;
+            GUI.backgroundColor = new Color(0.10f, 0.12f, 0.11f, 0.97f);
+            GUI.Box(bar, GUIContent.none, panelStyle);
+            GUI.backgroundColor = previous;
+            DrawLabel(new Rect(bar.x + 12f, bar.y + 6f, 116f, 22f),
+                "건설 대기열", titleStyle);
+            DrawLabel(new Rect(bar.x + 132f, bar.y + 7f,
+                bar.width - 144f, 50f),
                 world.GetSelectedConstructionQueueSummary(), bodyStyle);
-            DrawLabel(new Rect(contentLeft, top + height - 31f,
-                contentWidth, 24f), feedback, bodyStyle);
         }
 
         private void DrawDomesticRecruitButton(Rect rect, string unitType, string label)
