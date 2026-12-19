@@ -2810,3 +2810,11 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added a non-serialized `LastRestoreFailureReason` diagnostic to faction-hierarchy restoration. The campaign-flow fixture now reports the exact failed invariant and separately checks a direct hierarchy snapshot restore before JSON serialization, distinguishing a domain snapshot defect from a JSON round-trip defect.
 - The army route fixture now synchronizes edited collider transforms before pathfinding and reports the second save/load round-trip state. Runtime route restoration waits for both the campaign world and its restored ownership state to be active; a pending order is consumed only after route reconstruction succeeds.
 - No diplomacy, war, economy, territorial ownership, movement speed, or save DTO fields were changed. Static source/delimiter and localization-order checks only; Unity compilation and Editor validation remain pending.
+
+
+## 2026-12-19 — Normalize Unity JSON null vassal records during campaign restore
+
+- Traced the campaign-flow restore failure to Unity JSON deserialization of the nullable inline `PrototypeVassalRecord`: an independent faction with no overlord can be materialized with an empty default record instead of a null reference. The hierarchy validator then incorrectly treated that serialization placeholder as a real orphaned vassal contract.
+- Restore now recognizes only the exact empty/default placeholder shape for factions without an overlord, rejects meaningful orphaned vassal terms, and normalizes independent factions back to `vassalTerms = null` in the restored hierarchy. Eliminated-faction validation applies the same narrow placeholder rule.
+- Corrected the player-count diagnostic so it is emitted only when the saved roster truly does not contain exactly one player faction. Added a Campaign Flow regression assertion that every restored independent faction has no vassal terms.
+- No vassalage rules, political transitions, campaign roster, or save DTO fields changed. Static source review only; Unity compilation and Campaign Flow Checks remain pending in Unity 6000.6.12f1.
