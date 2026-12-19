@@ -316,7 +316,8 @@ namespace Eldoria
                     attackerId=attacker.factionId, defenderId=chosenTarget,
                     attackerStrength=attackerStrength, defenderStrength=chosenStrength
                 };
-                if (finalRatio >= declarationRatio && (relationScore <= 35 || aggression >= 0.82f))
+                if (finalRatio >= declarationRatio && (relationScore <= PrototypeCampaignBalanceSettings.Current.aiWarPlayerRelationDeclarationThreshold ||
+                    aggression >= PrototypeCampaignBalanceSettings.Current.aiWarAggressionDeclarationThreshold))
                 {
                     decision.declared = DeclareWar(hierarchy, territory, attacker.factionId,
                         chosenTarget, currentTurn, out decision.reason);
@@ -815,7 +816,7 @@ namespace Eldoria
             bool sharesFrontierBeforePeace)
         {
             if (hierarchy == null || territory == null || war == null || war.isActive ||
-                Math.Abs(war.warScore) < 35) return string.Empty;
+                Math.Abs(war.warScore) < PrototypeCampaignBalanceSettings.Current.aiWarSubmissionScoreThreshold) return string.Empty;
             string winnerId = war.warScore > 0 ? war.attackerId : war.defenderId;
             string loserId = war.warScore > 0 ? war.defenderId : war.attackerId;
             bool winnerIsAttacker = war.warScore > 0;
@@ -859,7 +860,7 @@ namespace Eldoria
                 bool sharesFrontierBeforePeace = HasSharedRealmFrontier(
                     hierarchy, territory, war.attackerId, war.defenderId);
                 string reason;
-                if (Math.Abs(war.warScore) >= 20)
+                if (Math.Abs(war.warScore) >= PrototypeCampaignBalanceSettings.Current.aiWarPeaceBorderTransferScoreThreshold)
                 {
                     if (TryConcludeRealmPeaceWithBorderTransfer(hierarchy,
                         war.attackerId, war.defenderId, territory, currentTurn, out reason))
@@ -869,7 +870,7 @@ namespace Eldoria
                         concluded.Add(war.attackerId + " / " + war.defenderId + ": " + reason +
                             (string.IsNullOrEmpty(submission) ? string.Empty : " " + submission));
                     }
-                    else if (warDuration >= 72 &&
+                    else if (warDuration >= PrototypeCampaignBalanceSettings.Current.aiWarProlongedPeaceDuration &&
                         TryConcludePeace(war.attackerId, war.defenderId, territory,
                             -1, -1, currentTurn, out reason))
                     {
@@ -882,8 +883,12 @@ namespace Eldoria
                 }
                 else
                 {
-                    int stalemateLimit = war.battleCount >= 6 ? 32 :
-                        war.battleCount >= 3 ? 40 : 48;
+                    PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+                    int stalemateLimit = war.battleCount >= balance.aiWarStalemateManyBattleThreshold
+                        ? balance.aiWarStalemateManyBattlesLimit
+                        : war.battleCount >= balance.aiWarStalemateMediumBattleThreshold
+                            ? balance.aiWarStalemateMediumBattlesLimit
+                            : balance.aiWarStalemateFewBattlesLimit;
                     if (warDuration >= stalemateLimit &&
                         TryConcludePeace(war.attackerId, war.defenderId, territory,
                             -1, -1, currentTurn, out reason))
