@@ -240,13 +240,13 @@ namespace Eldoria
                     ? int.MaxValue : (int)totalFoodUpkeep;
                 // A food emergency must remain a food emergency: replacing SecureFood
                 // with the broader economy goal can prevent the recovery farm from being
-                // ordered. Likewise, the initial four-tile core keeps its first expansion
-                // opportunity; CanAffordFrontierClaim separately protects the next upkeep
-                // reserve and blocks the spend when food is not actually available.
+                // ordered. A one-capital start keeps exactly one first-expansion opportunity;
+                // CanAffordFrontierClaim separately protects the next upkeep reserve and
+                // blocks the spend when food is not actually available.
                 bool protectsFoodRecovery = n.currentGoal == PrototypeAiStrategicGoal.SecureFood;
                 bool protectsInitialCoreExpansion =
                     n.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings &&
-                    n.ownedTiles > 0 && n.ownedTiles <= 4;
+                    n.ownedTiles == 1;
                 bool prioritizeEconomicStability = !currentlyAtWar && !recentlyConcludedWar &&
                     !protectsFoodRecovery && !protectsInitialCoreExpansion &&
                     ShouldPrioritizeEconomicStability(n, production, safeFoodUpkeep);
@@ -564,10 +564,10 @@ namespace Eldoria
             int expansionThreshold = doctrine == 1 ? PrototypeCampaignBalanceSettings.Current.aiExpansionTargetMercantile : (doctrine == 0 ? PrototypeCampaignBalanceSettings.Current.aiExpansionTargetAgrarian : PrototypeCampaignBalanceSettings.Current.aiExpansionTargetOther);
             if (n.food < PrototypeCampaignBalanceSettings.Current.aiFoodEmergencyThreshold || n.foodShortageHours > 0)
                 n.currentGoal = PrototypeAiStrategicGoal.SecureFood;
-            // Every sovereign begins with a four-tile connected core. Give that
-            // core one guaranteed expansion opportunity before doctrine-specific
+            // Every sovereign begins with one capital tile. Give that capital
+            // exactly one guaranteed expansion opportunity before doctrine-specific
             // settlement thresholds divert the AI into prestige or industry.
-            else if (n.ownedTiles > 0 && n.ownedTiles <= 4)
+            else if (n.ownedTiles == 1)
                 n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
             else if (n.settlements < expansionThreshold)
                 n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
