@@ -2205,37 +2205,38 @@ namespace Eldoria
         // storage and garrison-upkeep rules for player and AI settlements.
         public void AdvanceSettlementEconomyHour()
         {
-            if (tiles == null) return;
-            for (int i=0;i<tiles.Count;i++)
+            if(factionIds==null) return;
+            for(int i=0;i<factionIds.Count;i++) AdvanceSettlementEconomyHour(factionIds[i]);
+        }
+
+        public void AdvanceSettlementEconomyHour(string factionId)
+        {
+            if (tiles == null || string.IsNullOrEmpty(factionId)) return;
+            for(int i=0;i<tiles.Count;i++)
             {
                 PrototypeTerritoryTile tile=tiles[i];
-                if (tile == null || !IsValidOwnedSettlement(tile,tile.ownerFactionId)) continue;
+                if(tile==null || tile.ownerFactionId!=factionId ||
+                    !IsValidOwnedSettlement(tile,factionId)) continue;
                 PrototypeResourceBundle production=GetSettlementHourlyProduction(
-                    tile.ownerFactionId,tile.x,tile.z);
-                int woodCap=GetSettlementStorageCapacity(tile,false);
+                    factionId,tile.x,tile.z);
+                int resourceCap=GetSettlementStorageCapacity(tile,false);
                 int foodCap=GetSettlementStorageCapacity(tile,true);
-                tile.fractionalWood += production.wood;
-                tile.fractionalStone += production.stone;
-                tile.fractionalIron += production.iron;
-                tile.fractionalFood += production.food;
+                tile.fractionalWood+=production.wood; tile.fractionalStone+=production.stone;
+                tile.fractionalIron+=production.iron; tile.fractionalFood+=production.food;
                 int woodGain=(int)Math.Min(int.MaxValue,Math.Floor(tile.fractionalWood));
                 int stoneGain=(int)Math.Min(int.MaxValue,Math.Floor(tile.fractionalStone));
                 int ironGain=(int)Math.Min(int.MaxValue,Math.Floor(tile.fractionalIron));
                 int foodGain=(int)Math.Min(int.MaxValue,Math.Floor(tile.fractionalFood));
-                tile.fractionalWood -= woodGain; tile.fractionalStone -= stoneGain;
-                tile.fractionalIron -= ironGain; tile.fractionalFood -= foodGain;
-                tile.resourceWood=(int)Math.Min(woodCap,(long)tile.resourceWood+woodGain);
-                tile.resourceStone=(int)Math.Min(woodCap,(long)tile.resourceStone+stoneGain);
-                tile.resourceIron=(int)Math.Min(woodCap,(long)tile.resourceIron+ironGain);
+                tile.fractionalWood-=woodGain; tile.fractionalStone-=stoneGain;
+                tile.fractionalIron-=ironGain; tile.fractionalFood-=foodGain;
+                tile.resourceWood=(int)Math.Min(resourceCap,(long)tile.resourceWood+woodGain);
+                tile.resourceStone=(int)Math.Min(resourceCap,(long)tile.resourceStone+stoneGain);
+                tile.resourceIron=(int)Math.Min(resourceCap,(long)tile.resourceIron+ironGain);
                 tile.resourceFood=(int)Math.Min(foodCap,(long)tile.resourceFood+foodGain);
-                long upkeep=(long)Math.Max(0,tile.garrisonSpearmen)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonSpearmenHourlyFoodUpkeep)+
-                    (long)Math.Max(0,tile.garrisonArchers)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.garrisonArchersHourlyFoodUpkeep)+
-                    (long)Math.Max(0,tile.garrisonCavalry)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.aiCavalryFoodUpkeep)+
-                    (long)Math.Max(0,tile.garrisonRams)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.aiRamFoodUpkeep)+
-                    (long)Math.Max(0,tile.garrisonCatapults)*Math.Max(0,PrototypeCampaignBalanceSettings.Current.aiCatapultFoodUpkeep);
+                int upkeep=GetSettlementGarrisonUpkeep(tile);
                 tile.resourceFood=(int)Math.Max(0L,(long)tile.resourceFood-upkeep);
             }
-            AdvanceMarketTransportOrders();
+            AdvanceMarketTransportOrders(factionId);
         }
 
         public bool TryDispatchMarketTransport(string factionId, int originX, int originZ,
@@ -2269,13 +2270,13 @@ namespace Eldoria
             return true;
         }
 
-        private void AdvanceMarketTransportOrders()
+        private void AdvanceMarketTransportOrders(string factionId)
         {
             if (tiles==null) return;
             for(int i=0;i<tiles.Count;i++)
             {
                 PrototypeTerritoryTile origin=tiles[i];
-                if(origin==null || origin.marketTransportOrders==null) continue;
+                if(origin==null || origin.ownerFactionId!=factionId || origin.marketTransportOrders==null) continue;
                 for(int j=origin.marketTransportOrders.Count-1;j>=0;j--)
                 {
                     PrototypeMarketTransportOrder order=origin.marketTransportOrders[j];
