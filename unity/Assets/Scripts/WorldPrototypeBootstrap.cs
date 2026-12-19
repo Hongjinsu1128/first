@@ -2540,7 +2540,7 @@ namespace Eldoria.WorldPrototype
                 economy.woodPerHour += economy.lumberLevel * 10f;
                 economy.stonePerHour += economy.quarryLevel * 8f;
                 economy.ironPerHour += economy.mineLevel * 5f;
-                economy.goldPerHour += economy.marketLevel * 4f;
+                // Legacy market levels remain serialized, but no longer generate gold.
             }
             if (save.saveVersion < 2) EnsurePlayerStartingFarmLevels();
             woodStock = Mathf.Max(0, save.wood);
@@ -3044,7 +3044,7 @@ namespace Eldoria.WorldPrototype
                 case "lumber": economy.woodPerHour += 10f; economy.lumberLevel++; break;
                 case "quarry": economy.stonePerHour += 8f; economy.quarryLevel++; break;
                 case "mine": economy.ironPerHour += 5f; economy.mineLevel++; break;
-                case "market": economy.goldPerHour += 4f; economy.marketLevel++; break;
+                case "market": economy.marketLevel++; break;
             }
             if (industry == "market")
             {
