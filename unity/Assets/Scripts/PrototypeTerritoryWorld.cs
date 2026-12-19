@@ -537,16 +537,10 @@ namespace Eldoria
                     tile.settlementProsperity != previousProsperity)
                     changed = true;
 
-                int nextDevelopment = PrototypeMathf.Clamp(PrototypeCampaignBalanceSettings.Current.settlementDevelopmentBase + tile.settlementTier +
-                    tile.settlementProsperity / Math.Max(1, PrototypeCampaignBalanceSettings.Current.settlementDevelopmentProsperityDivisor),
-                    PrototypeCampaignBalanceSettings.Current.settlementDevelopmentMinimum,
-                    PrototypeCampaignBalanceSettings.Current.settlementDevelopmentMaximum);
-                if (tile.settlementDevelopmentLevel != nextDevelopment)
-                {
-                    tile.settlementDevelopmentLevel = nextDevelopment;
-                    changed = true;
-                }
-
+                // Resolve the population-driven settlement tier before development.
+                // Otherwise a hamlet crossing the town threshold spends one full day
+                // with town population but hamlet development, despite both changes
+                // belonging to the same daily growth transition.
                 int nextTier = tile.settlementTier;
                 if (tile.settlementTier == 1 && tile.settlementPopulation >= PrototypeCampaignBalanceSettings.Current.hamletToTownPopulation)
                     nextTier = 2;
@@ -558,6 +552,16 @@ namespace Eldoria
                 if (nextTier != tile.settlementTier)
                 {
                     tile.settlementTier = nextTier;
+                    changed = true;
+                }
+
+                int nextDevelopment = PrototypeMathf.Clamp(PrototypeCampaignBalanceSettings.Current.settlementDevelopmentBase + tile.settlementTier +
+                    tile.settlementProsperity / Math.Max(1, PrototypeCampaignBalanceSettings.Current.settlementDevelopmentProsperityDivisor),
+                    PrototypeCampaignBalanceSettings.Current.settlementDevelopmentMinimum,
+                    PrototypeCampaignBalanceSettings.Current.settlementDevelopmentMaximum);
+                if (tile.settlementDevelopmentLevel != nextDevelopment)
+                {
+                    tile.settlementDevelopmentLevel = nextDevelopment;
                     changed = true;
                 }
             }
