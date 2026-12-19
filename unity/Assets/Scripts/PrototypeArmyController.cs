@@ -1639,6 +1639,45 @@ namespace Eldoria.WorldPrototype
                     "  |  FORTIFICATIONS " + worldBootstrap.GetPlayerFortificationRating(), campaignBodyStyle);
                 CampaignLabel("Garrisons defend their own settlements; only the field army marches and campaigns.", campaignMutedStyle);
                 CampaignLabel(worldBootstrap.GetFactionMilitaryComparisonSummary(12), campaignBodyStyle);
+
+                int garrisonSpearmen = worldBootstrap.GetSelectedSettlementGarrisonSpearmen();
+                int garrisonArchers = worldBootstrap.GetSelectedSettlementGarrisonArchers();
+                if (garrisonSpearmen >= 0 && garrisonArchers >= 0)
+                {
+                    int garrisonCapacity = worldBootstrap.GetSelectedSettlementGarrisonCapacity();
+                    CampaignLabel("선택 정착지 수비대  /  창병 " + garrisonSpearmen +
+                        " · 궁병 " + garrisonArchers + "  /  수용 " +
+                        (garrisonSpearmen + garrisonArchers) + " / " + garrisonCapacity,
+                        campaignStatusStyle);
+                    CampaignLabel("수비대는 해당 정착지를 방어합니다. 야전군과 별개로 편성되며 이동하지 않습니다.",
+                        campaignMutedStyle);
+                    GUILayout.BeginHorizontal();
+                    bool previousGarrisonEnabled = GUI.enabled;
+                    GUI.enabled = previousGarrisonEnabled && worldBootstrap.CanRecruitSelectedGarrison(false);
+                    if (CampaignButton("정착지 창병 증원 +" +
+                        worldBootstrap.GetSelectedGarrisonRecruitmentAmount(false), campaignButtonStyle))
+                    {
+                        int recruited;
+                        status = worldBootstrap.TryRecruitSelectedGarrison(false, out recruited)
+                            ? "정착지 창병 " + recruited + "명 증원 완료"
+                            : "창병 증원 실패 · 자원 또는 수용 공간을 확인하세요.";
+                    }
+                    GUI.enabled = previousGarrisonEnabled && worldBootstrap.CanRecruitSelectedGarrison(true);
+                    if (CampaignButton("정착지 궁병 증원 +" +
+                        worldBootstrap.GetSelectedGarrisonRecruitmentAmount(true), campaignButtonStyle))
+                    {
+                        int recruited;
+                        status = worldBootstrap.TryRecruitSelectedGarrison(true, out recruited)
+                            ? "정착지 궁병 " + recruited + "명 증원 완료"
+                            : "궁병 증원 실패 · 자원 또는 수용 공간을 확인하세요.";
+                    }
+                    GUI.enabled = previousGarrisonEnabled;
+                    GUILayout.EndHorizontal();
+                    if (!worldBootstrap.CanRecruitSelectedGarrison(false) &&
+                        !worldBootstrap.CanRecruitSelectedGarrison(true))
+                        CampaignLabel("증원 불가 · 수용 한도, 식량, 철 또는 금화를 확인하세요.",
+                            campaignMutedStyle);
+                }
             }
             if (worldBootstrap != null)
             {
