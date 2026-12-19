@@ -286,6 +286,32 @@ MonoBehaviour:
   aiMaterialGoldReserve: 100
   aiMaterialGoldRecoveryOutput: 2
   aiFoodTreasuryReserve: 220
+  aiFoodEmergencyThreshold: 90
+  aiLowFoodRecruitmentThreshold: 220
+  aiPrestigeEntryThreshold: 300
+  aiKingPrestigeTarget: 1200
+  aiMilitaryTargetAgrarian: 84
+  aiMilitaryTargetIndustrial: 96
+  aiMilitaryTargetMartial: 108
+  aiExpansionTargetAgrarian: 2
+  aiExpansionTargetMercantile: 4
+  aiExpansionTargetOther: 3
+  aiVassalGenerousPolicyThreshold: 40
+  aiVassalStandardPolicyThreshold: 15
+  aiVassalWarPressure: 25
+  aiSettlementFoundingPrestigeReward: 12
+  aiMarketCompletionPrestigeReward: 20
+  aiDefenseInvestmentReserveWood: 150
+  aiDefenseInvestmentReserveStone: 120
+  aiDefenseInvestmentReserveIron: 90
+  aiDefenseInvestmentReserveGold: 150
+  aiLegacyFacilityLevelTarget: 2
+  aiCavalryStrengthWeight: 2
+  aiRamStrengthWeight: 2
+  aiCatapultStrengthWeight: 3
+  aiCavalryFoodUpkeep: 2
+  aiRamFoodUpkeep: 2
+  aiCatapultFoodUpkeep: 3
   aiWarSubmissionScoreThreshold: 35
   aiWarPeaceBorderTransferScoreThreshold: 20
   aiWarProlongedPeaceDuration: 72
