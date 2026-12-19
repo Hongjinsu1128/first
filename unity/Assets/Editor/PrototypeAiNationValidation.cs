@@ -120,6 +120,24 @@ namespace Eldoria.Editor
                 "Recorded food-shortage pressure is not ignored by AI investment or recruitment policy");
             foodPolicyNation.foodShortageHours = 0;
 
+            Check(balance.aiFoodEmergencyThreshold > 0 &&
+                balance.aiExpansionCooldownBaseHours > 0 &&
+                balance.aiExpansionCooldownVariationHours > 0 &&
+                balance.aiMaximumLootShare >= 0f && balance.aiMaximumLootShare <= 1f &&
+                balance.aiDefenseInvestmentReserveWood >= 0 &&
+                balance.aiDefenseInvestmentReserveStone >= 0 &&
+                balance.aiDefenseInvestmentReserveIron >= 0 &&
+                balance.aiDefenseInvestmentReserveGold >= 0,
+                "AI strategic thresholds, expansion pacing, loot cap, and defense reserves are editable balance values");
+            PrototypeCampaignBalanceSettings originalAiTuning = PrototypeCampaignBalanceSettings.Current;
+            PrototypeCampaignBalanceSettings aiTuningProbe = PrototypeCampaignBalanceSettings.CreateDefaults();
+            aiTuningProbe.aiCavalryStrengthWeight = 7;
+            PrototypeCampaignBalanceSettings.Current = aiTuningProbe;
+            var weightedAiProbe = new PrototypeAiNationState { cavalry = 2 };
+            bool aiStrengthUsesBalance = weightedAiProbe.MilitaryStrength == 14;
+            PrototypeCampaignBalanceSettings.Current = originalAiTuning;
+            Check(aiStrengthUsesBalance,
+                "AI field-army strength uses configurable unit valuation weights");
             Check(ai.Nations.Count == 49, "Every AI sovereign receives an administration state");
             Check(ai.Nations[0].factionId == "AI_001", "AI states preserve canonical faction identity");
             Check(hierarchy.Find("PLAYER") != null && hierarchy.Find("PLAYER").isPlayer,
@@ -139,11 +157,11 @@ namespace Eldoria.Editor
             bool aiMarketReward = PrototypeCampaignConstructionRewards.ApplyCompletedFacility(
                 constructionRewardNation.factionId, 4, constructionRewardHierarchy, constructionRewardAi);
             Check(!nonMarketReward && playerMarketReward && aiMarketReward &&
-                constructionRewardPlayer.prestige == playerPrestigeBeforeMarket + 20 &&
+                constructionRewardPlayer.prestige == playerPrestigeBeforeMarket + balance.aiMarketCompletionPrestigeReward &&
                 constructionRewardPlayer.profile.prestige == constructionRewardPlayer.prestige &&
-                constructionRewardNation.prestige == aiPrestigeBeforeMarket + 20 &&
+                constructionRewardNation.prestige == aiPrestigeBeforeMarket + balance.aiMarketCompletionPrestigeReward &&
                 constructionRewardNation.markets == 1,
-                "Player and AI receive the same 20 prestige market reward only on construction completion");
+                "Player and AI receive the configured prestige market reward only on construction completion");
             bool eliminatedPlayerReward = false;
             constructionRewardPlayer.isEliminated = true;
             eliminatedPlayerReward = PrototypeCampaignConstructionRewards.ApplyCompletedFacility(
@@ -851,10 +869,10 @@ namespace Eldoria.Editor
             PrototypeCampaignFacilityRules.TryGetDefenseUpgradeTerms(false, 0, out worksReserveCost);
             var reserveProtectedNation = new PrototypeAiNationState {
                 factionId = "AI_001", spearmen = 500, archers = 200,
-                wood = 150 + PrototypeMathf.Min(wallReserveCost.wood, worksReserveCost.wood) - 1,
-                stone = 120 + PrototypeMathf.Min(wallReserveCost.stone, worksReserveCost.stone) - 1,
-                iron = 90 + PrototypeMathf.Min(wallReserveCost.iron, worksReserveCost.iron) - 1,
-                gold = 150 + PrototypeMathf.Min(wallReserveCost.gold, worksReserveCost.gold) - 1,
+                wood = balance.aiDefenseInvestmentReserveWood + PrototypeMathf.Min(wallReserveCost.wood, worksReserveCost.wood) - 1,
+                stone = balance.aiDefenseInvestmentReserveStone + PrototypeMathf.Min(wallReserveCost.stone, worksReserveCost.stone) - 1,
+                iron = balance.aiDefenseInvestmentReserveIron + PrototypeMathf.Min(wallReserveCost.iron, worksReserveCost.iron) - 1,
+                gold = balance.aiDefenseInvestmentReserveGold + PrototypeMathf.Min(wallReserveCost.gold, worksReserveCost.gold) - 1,
                 food = 5000
             };
             Check(!PrototypeAiNationSimulation.ShouldPrioritizeFrontierDefense(
@@ -866,8 +884,8 @@ namespace Eldoria.Editor
             var economyAi = new PrototypeAiNationSimulation();
             economyAi.Initialize(hierarchy);
             var economyNation = economyAi.Nations[0];
-            economyNation.settlements = 8; economyNation.regions = 2; economyNation.prestige = 1200;
-            economyNation.familyHeirlooms = 5; economyNation.imperialHeirlooms = 2;
+            economyNation.settlements = balance.kingSettlementsRequired; economyNation.regions = balance.kingRegionsRequired; economyNation.prestige = balance.aiKingPrestigeTarget;
+            economyNation.familyHeirlooms = balance.kingFamilyHeirloomsRequired; economyNation.imperialHeirlooms = balance.kingImperialHeirloomsRequired;
             economyNation.ownedTiles = 8;
             economyNation.spearmen = 90; economyNation.archers = 0; economyNation.cavalry = 0;
             economyNation.food = 500; economyNation.wood = 200; economyNation.stone = 0;
@@ -882,7 +900,7 @@ namespace Eldoria.Editor
             recruitAi.Initialize(hierarchy);
             var recruitNation = recruitAi.Nations[0];
             recruitNation.spearmen = 30; recruitNation.archers = 0;
-            recruitNation.settlements = 5; recruitNation.ownedTiles = 5; recruitNation.prestige = 300;
+            recruitNation.settlements = 5; recruitNation.ownedTiles = 5; recruitNation.prestige = balance.aiPrestigeEntryThreshold;
             recruitNation.familyHeirlooms = 2;
             recruitNation.food = 500; recruitNation.iron = 100; recruitNation.gold = 500;
             recruitAi.AdvanceHour();
@@ -897,7 +915,7 @@ namespace Eldoria.Editor
             reserveNation.cavalry = 0;
             reserveNation.settlements = 4;
             reserveNation.ownedTiles = 0;
-            reserveNation.prestige = 300;
+            reserveNation.prestige = balance.aiPrestigeEntryThreshold;
             reserveNation.familyHeirlooms = 2;
             reserveNation.food = 160;
             reserveNation.iron = 100;
