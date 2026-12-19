@@ -442,7 +442,15 @@ MonoBehaviour:
   facilityLumberyardHourlyYield: 6
   facilityQuarryHourlyYield: 3
   facilityMineHourlyYield: 3
-  facilityMarketHourlyYield: 6
+  facilityMarketHourlyYield: 0
+  goldIncomePopulationPerUnit: 1000
+  goldIncomePerLordCastleLevel: 3
+  marketGoldPerLot: 10
+  marketWoodPerLot: 15
+  marketStonePerLot: 12
+  marketIronPerLot: 8
+  marketFoodPerLot: 30
+  marketLotsPerLevel: 5
   aiGarrisonPlacementUnitPenalty: 4
   aiGarrisonPlacementTierBonusWeight: 2
   aiDefensePriorityHostileEdgeWeight: 100
