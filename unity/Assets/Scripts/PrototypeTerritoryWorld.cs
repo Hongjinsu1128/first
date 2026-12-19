@@ -2899,9 +2899,6 @@ namespace Eldoria
                     cavalry = garrison.cavalry,
                     rams = garrison.rams,
                     catapults = garrison.catapults,
-                    cavalry = garrison.cavalry,
-                    rams = garrison.rams,
-                    catapults = garrison.catapults,
                     constructionQueueCount = GetRegionConstructionQueueCount(factionId, regionIndex),
                     constructionWorkHoursRemaining =
                         GetRegionConstructionWorkHoursRemaining(factionId, regionIndex)
