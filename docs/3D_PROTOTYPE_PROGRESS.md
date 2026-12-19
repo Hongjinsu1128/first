@@ -2907,3 +2907,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Distinguishes active front-line settlements, undefended settlements, and interior settlements. The selected-settlement reinforcement and upgrade actions remain the authoritative way to make changes.
 - Uses existing tile ownership, war state, garrison capacity, and fortification values; no new defense rules, costs, combat modifiers, or save fields introduced.
 - Added deterministic formatting regression checks for exposed and undefended settlement entries. Static source review only; Unity compilation and Screen Router / Campaign Flow / Campaign Army checks remain pending.
+
+
+## 2026-12-20 validation follow-up
+
+- Territory settlement production validation now ensures the selected owned settlement has a positive population/castle gold source after the region-governance fixture rewrites settlement populations.
+- AI first-hour food accounting now includes the food cost of the successful frontier claim in addition to settlement-garrison upkeep.
+- Vassal campaign battle validation advances the campaign clock while sovereign armies march from their capitals, and only evaluates the joint battle when vassal support is actually recorded.
