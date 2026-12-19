@@ -1343,9 +1343,27 @@ namespace Eldoria.WorldPrototype
                     CreatePrimitive(detailsRoot, PrimitiveType.Cube, stoneFortification ? "North Stone Wall" : "North Palisade",
                         new Vector3(0f, wallHeight, -wallLength * 0.5f),
                         new Vector3(wallLength, wallHeight * 2f, wallThickness), wallColor);
-                    CreatePrimitive(detailsRoot, PrimitiveType.Cube, stoneFortification ? "South Stone Wall" : "South Palisade",
-                        new Vector3(0f, wallHeight, wallLength * 0.5f),
-                        new Vector3(wallLength, wallHeight * 2f, wallThickness), wallColor);
+                    bool hasGate = capital || defensiveLevel >= 7;
+                    float gateWidth = footprint * (capital ? 0.48f : 0.42f);
+                    float wallHalfLength = wallLength * 0.5f;
+                    float gateHalfWidth = gateWidth * 0.5f;
+                    if (hasGate)
+                    {
+                        float sideLength = Mathf.Max(0.05f, wallHalfLength - gateHalfWidth);
+                        float sideCenter = gateHalfWidth + sideLength * 0.5f;
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, stoneFortification ? "South Stone Wall Left" : "South Palisade Left",
+                            new Vector3(-sideCenter, wallHeight, wallHalfLength),
+                            new Vector3(sideLength, wallHeight * 2f, wallThickness), wallColor);
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, stoneFortification ? "South Stone Wall Right" : "South Palisade Right",
+                            new Vector3(sideCenter, wallHeight, wallHalfLength),
+                            new Vector3(sideLength, wallHeight * 2f, wallThickness), wallColor);
+                    }
+                    else
+                    {
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, stoneFortification ? "South Stone Wall" : "South Palisade",
+                            new Vector3(0f, wallHeight, wallHalfLength),
+                            new Vector3(wallLength, wallHeight * 2f, wallThickness), wallColor);
+                    }
                     CreatePrimitive(detailsRoot, PrimitiveType.Cube, stoneFortification ? "East Stone Wall" : "East Palisade",
                         new Vector3(wallLength * 0.5f, wallHeight, 0f),
                         new Vector3(wallThickness, wallHeight * 2f, wallLength), wallColor);
@@ -1380,9 +1398,23 @@ namespace Eldoria.WorldPrototype
                         CreatePrimitive(detailsRoot, PrimitiveType.Cube, "North Wall Walk",
                             new Vector3(0f, parapetY, -wallLength * 0.5f),
                             new Vector3(wallLength, 0.07f, wallThickness * 1.8f), new Color(0.62f, 0.59f, 0.52f));
-                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, "South Wall Walk",
-                            new Vector3(0f, parapetY, wallLength * 0.5f),
-                            new Vector3(wallLength, 0.07f, wallThickness * 1.8f), new Color(0.62f, 0.59f, 0.52f));
+                        if (hasGate)
+                        {
+                            float walkSideLength = Mathf.Max(0.05f, wallHalfLength - gateHalfWidth);
+                            float walkSideCenter = gateHalfWidth + walkSideLength * 0.5f;
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "South Wall Walk Left",
+                                new Vector3(-walkSideCenter, parapetY, wallHalfLength),
+                                new Vector3(walkSideLength, 0.07f, wallThickness * 1.8f), new Color(0.62f, 0.59f, 0.52f));
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "South Wall Walk Right",
+                                new Vector3(walkSideCenter, parapetY, wallHalfLength),
+                                new Vector3(walkSideLength, 0.07f, wallThickness * 1.8f), new Color(0.62f, 0.59f, 0.52f));
+                        }
+                        else
+                        {
+                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "South Wall Walk",
+                                new Vector3(0f, parapetY, wallHalfLength),
+                                new Vector3(wallLength, 0.07f, wallThickness * 1.8f), new Color(0.62f, 0.59f, 0.52f));
+                        }
                         CreatePrimitive(detailsRoot, PrimitiveType.Cube, "East Wall Walk",
                             new Vector3(wallLength * 0.5f, parapetY, 0f),
                             new Vector3(wallThickness * 1.8f, 0.07f, wallLength), new Color(0.62f, 0.59f, 0.52f));
@@ -1400,9 +1432,10 @@ namespace Eldoria.WorldPrototype
                             CreatePrimitive(detailsRoot, PrimitiveType.Cube, "North Stone Merlon",
                                 new Vector3(along, parapetY + merlonHeight * 0.5f, -wallLength * 0.5f),
                                 merlonSize, wallColor);
-                            CreatePrimitive(detailsRoot, PrimitiveType.Cube, "South Stone Merlon",
-                                new Vector3(along, parapetY + merlonHeight * 0.5f, wallLength * 0.5f),
-                                merlonSize, wallColor);
+                            if (!hasGate || Mathf.Abs(along) > gateHalfWidth + merlonSize.x)
+                                CreatePrimitive(detailsRoot, PrimitiveType.Cube, "South Stone Merlon",
+                                    new Vector3(along, parapetY + merlonHeight * 0.5f, wallHalfLength),
+                                    merlonSize, wallColor);
                             CreatePrimitive(detailsRoot, PrimitiveType.Cube, "East Stone Merlon",
                                 new Vector3(wallLength * 0.5f, parapetY + merlonHeight * 0.5f, along),
                                 new Vector3(wallThickness * 1.9f, merlonHeight, 0.09f), wallColor);
@@ -1412,16 +1445,20 @@ namespace Eldoria.WorldPrototype
                         }
                     }
 
-                    if (defensiveLevel >= 7)
+                    if (hasGate)
                     {
-                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Settlement Gatehouse",
-                            new Vector3(0f, wallHeight * 2.25f, wallLength * 0.5f),
-                            new Vector3(footprint * 0.42f, wallHeight * 2.5f, wallThickness * 2.4f),
-                            new Color(0.52f, 0.49f, 0.43f));
-                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Settlement Gate Door",
-                            new Vector3(0f, wallHeight * 1.05f, wallLength * 0.5f + wallThickness * 1.35f),
-                            new Vector3(footprint * 0.22f, wallHeight * 1.9f, 0.035f),
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, capital ? "Capital Gatehouse" : "Settlement Gatehouse",
+                            new Vector3(0f, wallHeight * 2.25f, wallHalfLength),
+                            new Vector3(gateWidth * 1.28f, wallHeight * 2.5f, wallThickness * 2.4f),
+                            stoneFortification ? new Color(0.55f, 0.53f, 0.48f) : new Color(0.52f, 0.49f, 0.43f));
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, capital ? "Capital Gate Door" : "Settlement Gate Door",
+                            new Vector3(0f, wallHeight * 1.05f, wallHalfLength + wallThickness * 1.35f),
+                            new Vector3(gateWidth * 0.68f, wallHeight * 1.9f, 0.035f),
                             new Color(0.24f, 0.15f, 0.09f));
+                        CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Gate Lintel",
+                            new Vector3(0f, wallHeight * 3.55f, wallHalfLength),
+                            new Vector3(gateWidth * 1.48f, wallHeight * 0.24f, wallThickness * 2.8f),
+                            new Color(0.40f, 0.38f, 0.34f));
                     }
                 }
                 int defensiveWorks = Mathf.Clamp(tile.buildingLevel, 0, 10);
