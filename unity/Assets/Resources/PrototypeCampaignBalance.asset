@@ -306,6 +306,7 @@ MonoBehaviour:
   aiDefenseInvestmentReserveIron: 90
   aiDefenseInvestmentReserveGold: 150
   aiLegacyFacilityLevelTarget: 2
+  aiInfantryStrengthWeight: 1
   aiCavalryStrengthWeight: 2
   aiRamStrengthWeight: 2
   aiCatapultStrengthWeight: 3
