@@ -37,6 +37,7 @@ namespace Eldoria
         public int kingMaxVassals = 8, grandLordMaxVassals = 3;
         public float vassalPowerScorePerRatio = 25f, vassalPowerScoreCap = 75f;
         public float vassalWarPressureCap = 50f;
+        public int kingVassalAcceptanceRankBonus = 45, grandLordVassalAcceptanceRankBonus = 15;
         public int vassalAdjacentBonus = 15, vassalSharedEnemyBonus = 15;
         public int vassalExistingOverlordHigherPrestigePenalty = 20, vassalExistingOverlordPenalty = 40;
         public int vassalAcceptanceThreshold = 100;
