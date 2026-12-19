@@ -1390,7 +1390,7 @@ namespace Eldoria.WorldPrototype
             Color cloth = Color.Lerp(factionColor, new Color(0.045f, 0.035f, 0.035f), 0.24f);
             const float poleX = 0f;
             const float poleZ = -0.20f;
-            const float clothWidth = 0.76f;
+            const float clothWidth = 0.94f;
             const float clothHeight = 1.34f;
             const float topY = 0.48f;
             const float bottomY = -0.86f;
@@ -1417,13 +1417,13 @@ namespace Eldoria.WorldPrototype
                 new Vector3(0.11f, 0.11f, 0.11f), gold, Vector3.zero);
 
             CreateBannerRod(parent, "Capital Banner Horizontal Crossbar",
-                new Vector3(-0.56f, baseY + topY, poleZ),
-                new Vector3(0.56f, baseY + topY, poleZ), 0.025f, darkGold);
+                new Vector3(-0.70f, baseY + topY, poleZ),
+                new Vector3(0.70f, baseY + topY, poleZ), 0.025f, darkGold);
             CreateBannerPiece(parent, PrimitiveType.Sphere, "Capital Banner Left Finial",
-                new Vector3(-0.59f, baseY + topY, poleZ),
+                new Vector3(-0.73f, baseY + topY, poleZ),
                 new Vector3(0.09f, 0.09f, 0.09f), gold, Vector3.zero);
             CreateBannerPiece(parent, PrimitiveType.Sphere, "Capital Banner Right Finial",
-                new Vector3(0.59f, baseY + topY, poleZ),
+                new Vector3(0.73f, baseY + topY, poleZ),
                 new Vector3(0.09f, 0.09f, 0.09f), gold, Vector3.zero);
 
             // One broad, subtly folded cloth panel. The pointed lower silhouette
@@ -1442,7 +1442,7 @@ namespace Eldoria.WorldPrototype
                     float u = column / (float)clothColumns;
                     float x = Mathf.Lerp(-clothWidth * 0.5f, clothWidth * 0.5f, u);
                     float edgeInset = Mathf.Abs(u - 0.5f) * 2f;
-                    float bottom = baseY + bottomY + 0.20f - edgeInset * 0.20f;
+                    float bottom = baseY + bottomY + 0.20f;
                     float y = Mathf.Lerp(baseY + topY - 0.035f, bottom, v);
                     if (v > 0.985f)
                         y = Mathf.Lerp(y, baseY + bottomY - 0.12f, 1f - edgeInset);
