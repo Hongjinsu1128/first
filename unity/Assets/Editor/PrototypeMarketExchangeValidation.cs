@@ -13,7 +13,8 @@ namespace Eldoria.Editor
             PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.CreateDefaults();
             balance.goldIncomePopulationPerUnit = 1000;
             balance.goldIncomePerLordCastleLevel = 3;
-            balance.facilityMarketHourlyYield = 0;
+            // A non-zero legacy yield must still have no effect on market gold income.
+            balance.facilityMarketHourlyYield = 99;
             balance.marketGoldPerLot = 10;
             balance.marketWoodPerLot = 15;
             balance.marketStonePerLot = 12;
@@ -63,7 +64,11 @@ namespace Eldoria.Editor
                     PrototypeResourceBundle production = world.GetHourlyProduction("PLAYER");
                     PrototypeResourceBundle facilityProduction = world.GetSettlementFacilityHourlyProduction(
                         "PLAYER", capital.x, capital.z);
-                    goldIncomeValid = production.gold == 8 && facilityProduction.gold == 0;
+                    var marketTreasury = new PrototypeResourceBundle { gold = 1000 };
+                    bool realmMarketTrade = world.TryExchangeAtFactionMarket("PLAYER", marketTreasury,
+                        "food", 6, out received, out reason);
+                    goldIncomeValid = production.gold == 8 && facilityProduction.gold == 0 &&
+                        realmMarketTrade && received == 180 && marketTreasury.gold == 940;
                     capital.marketLevel = 0;
                     goldIncomeValid = goldIncomeValid && world.GetHourlyProduction("PLAYER").gold == 8;
                 }
