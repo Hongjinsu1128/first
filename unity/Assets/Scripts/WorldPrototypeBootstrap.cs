@@ -3202,11 +3202,12 @@ namespace Eldoria.WorldPrototype
             if (tile == null || !CanRecruitSelectedGarrison(archers)) return false;
             int food, iron, gold;
             if (!territoryWorld.TryRecruitSettlementGarrison("PLAYER", tile.x, tile.z, archers,
-                foodStock, ironStock, goldStock, out recruited, out food, out iron, out gold)) return false;
-            var garrisonCost = new PrototypeResourceBundle { food = food, iron = iron, gold = gold };
-            string spendReason;
-            if (gameSession == null || !gameSession.TrySpendPlayerResources(garrisonCost, out spendReason, archers ? "Settlement archer recruitment" : "Settlement spearman recruitment"))
+                tile.resourceFood, tile.resourceIron, goldStock, out recruited, out food, out iron, out gold)) return false;
+            if (tile.resourceFood < food || tile.resourceIron < iron || goldStock < gold)
                 return false;
+            tile.resourceFood -= food;
+            tile.resourceIron -= iron;
+            goldStock -= gold;
             BuildCampaignSettlementMarkers();
             PrototypeArmyController playerArmy = FindFirstObjectByType<PrototypeArmyController>();
             PrototypeForce fieldForce = playerArmy == null ? new PrototypeForce() : playerArmy.GetForceSnapshot();
