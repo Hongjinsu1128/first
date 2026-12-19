@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8a4e2f0d7c6b4a1e9f3d5c7b2a6e1f40, type: 3}
   m_Name: PrototypeCampaignBalance
   m_EditorClassIdentifier:
-  constructionWorkHours: 2
+  constructionWorkHours: 1
   farmWood: 20
   farmGold: 15
   lumberyardWood: 30
