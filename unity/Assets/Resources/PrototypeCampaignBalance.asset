@@ -179,6 +179,24 @@ MonoBehaviour:
   startingSettlementDevelopment: 1
   settlementStartingSpearmen: 6
   settlementStartingArchers: 3
+  generatedCapitalProsperity: 72
+  generatedCapitalDevelopment: 4
+  generatedTownTier: 2
+  generatedTownPopulation: 2800
+  generatedTownDevelopment: 2
+  generatedTownSpearmen: 6
+  generatedTownArchers: 3
+  generatedTownWallLevel: 1
+  generatedTownBuildingLevel: 1
+  generatedOuterSettlementSpearmen: 2
+  generatedOuterSettlementArchers: 1
+  neutralSettlementTier: 1
+  neutralSettlementPopulation: 420
+  neutralSettlementProsperity: 50
+  neutralSettlementDevelopment: 1
+  hamletToTownPopulation: 900
+  townToCityPopulation: 4500
+  capitalToMetropolisPopulation: 18000
   successorCapitalMinimumProsperity: 72
   successorCapitalMinimumDevelopment: 4
   successorCapitalMinimumSpearmen: 12
