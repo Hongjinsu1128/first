@@ -46,6 +46,23 @@ namespace Eldoria.Editor
                 garrisonSnapshot.archer == expectedGarrisonArchers,
                 "Domestic overview garrison totals match unit counts across owned territory");
 
+            // This test needs three owned settlement sites to exercise local castle scope.
+            // Starting worlds intentionally grant only the capital; create fixture holdings
+            // explicitly instead of depending on obsolete automatic starting territory.
+            var fixtureSites = new List<PrototypeTerritoryTile>();
+            for (int i = 0; i < world.tiles.Count && fixtureSites.Count < 3; i++)
+            {
+                PrototypeTerritoryTile candidate = world.tiles[i];
+                if (candidate == null || !candidate.isLand ||
+                    !string.IsNullOrEmpty(candidate.ownerFactionId) ||
+                    !string.IsNullOrEmpty(candidate.settlementId)) continue;
+                int distance = PrototypeMathf.Abs(candidate.x - capital.x) +
+                    PrototypeMathf.Abs(candidate.z - capital.z);
+                if (distance > 3) continue;
+                candidate.ownerFactionId = "PLAYER";
+                candidate.claimedTurn = world.turn;
+                fixtureSites.Add(candidate);
+            }
             var treasury = new PrototypeResourceBundle {
                 wood=100000, stone=100000, iron=100000, food=100000, gold=100000
             };
