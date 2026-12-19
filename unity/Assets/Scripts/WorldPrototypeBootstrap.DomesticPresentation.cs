@@ -30,15 +30,21 @@ namespace Eldoria.WorldPrototype
             if (signature != domesticVillagePreviewSignature)
                 RebuildDomesticVillagePreview(signature);
 
-            if (domesticPresentationApplied == domestic) return;
+            bool modeChanged = domesticPresentationApplied != domestic;
             domesticPresentationApplied = domestic;
-            if (generatedRoot != null) generatedRoot.gameObject.SetActive(!domestic);
-            if (territoryBorderObject != null) territoryBorderObject.SetActive(!domestic);
-            if (selectedTerritoryOutline != null) selectedTerritoryOutline.SetActive(!domestic);
-            if (domesticVillagePreviewRoot != null)
+            // Re-apply visibility even when the screen mode is unchanged: Generate
+            // and Load rebuild the strategic root while Domestic may already be open.
+            if (generatedRoot != null && generatedRoot.gameObject.activeSelf == domestic)
+                generatedRoot.gameObject.SetActive(!domestic);
+            if (territoryBorderObject != null && territoryBorderObject.activeSelf == domestic)
+                territoryBorderObject.SetActive(!domestic);
+            if (selectedTerritoryOutline != null && selectedTerritoryOutline.activeSelf == domestic)
+                selectedTerritoryOutline.SetActive(!domestic);
+            if (domesticVillagePreviewRoot != null &&
+                domesticVillagePreviewRoot.gameObject.activeSelf != domestic)
                 domesticVillagePreviewRoot.gameObject.SetActive(domestic);
 
-            if (domestic)
+            if (domestic && modeChanged)
             {
                 Vector3 focus;
                 if (TryGetDomesticVillagePreviewPosition(out focus))
