@@ -12,6 +12,7 @@ namespace Eldoria.Editor
         public static void Run()
         {
             const int width = 64, height = 64, seed = 271828;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             var ids = new List<string>();
             ids.Add("PLAYER");
             for (int i = 1; i < 50; i++) ids.Add("AI_" + i.ToString("D3"));
@@ -82,7 +83,8 @@ namespace Eldoria.Editor
             bool foundingPreviewMatches = foundingPreview != null &&
                 foundingPreviewWorld.TryEstablishSettlement("PLAYER", foundingPreviewWorld.turn,
                     out foundedPreview) && ReferenceEquals(foundingPreview, foundedPreview) &&
-                foundedPreview.settlementTier == 1 && foundedPreview.settlementPopulation == 420 &&
+                foundedPreview.settlementTier == balance.startingSettlementTier &&
+                foundedPreview.settlementPopulation == balance.startingSettlementPopulation &&
                 foundedPreview.settlementSpecialization == predictedSpecialization;
             Check(foundingPreviewMatches,
                 "Player settlement preview identifies the exact deterministic tile used by the founding command");
@@ -218,12 +220,13 @@ namespace Eldoria.Editor
             Check(replacementCaptureSucceeded && !captureProbeEliminated &&
                 replacementCapitalProbe != null && replacementCapitalProbe.isCapital &&
                 replacementCapitalProbe.settlementTier == 4 &&
-                replacementCapitalProbe.settlementPopulation >= 15000 &&
-                replacementCapitalProbe.settlementProsperity >= 72 &&
-                replacementCapitalProbe.settlementDevelopmentLevel >= 4 &&
-                replacementCapitalProbe.garrisonSpearmen >= 12 &&
-                replacementCapitalProbe.garrisonArchers >= 6 &&
-                replacementCapitalProbe.wallLevel >= 2 && replacementCapitalProbe.buildingLevel >= 2,
+                replacementCapitalProbe.settlementPopulation >= balance.capitalMinimumPopulation &&
+                replacementCapitalProbe.settlementProsperity >= balance.successorCapitalMinimumProsperity &&
+                replacementCapitalProbe.settlementDevelopmentLevel >= balance.successorCapitalMinimumDevelopment &&
+                replacementCapitalProbe.garrisonSpearmen >= balance.successorCapitalMinimumSpearmen &&
+                replacementCapitalProbe.garrisonArchers >= balance.successorCapitalMinimumArchers &&
+                replacementCapitalProbe.wallLevel >= balance.capitalMinimumWallLevel &&
+                replacementCapitalProbe.buildingLevel >= balance.capitalMinimumBuildingLevel,
                 "A realm that loses its capital promotes its replacement into a fully developed capital");
             Check(captureProbe.HasValidTerritoryOwnership(),
                 "Capital succession preserves connected ownership and exactly one capital per living realm");
@@ -238,11 +241,11 @@ namespace Eldoria.Editor
             Check(restoredReplacementCapital != null && restoredReplacementCapital.isCapital &&
                 restoredReplacementCapital.ownerFactionId == "AI_001" &&
                 restoredReplacementCapital.settlementTier == 4 &&
-                restoredReplacementCapital.settlementPopulation >= 15000 &&
-                restoredReplacementCapital.settlementProsperity >= 72 &&
-                restoredReplacementCapital.settlementDevelopmentLevel >= 4 &&
-                restoredReplacementCapital.garrisonSpearmen >= 12 &&
-                restoredReplacementCapital.garrisonArchers >= 6 &&
+                restoredReplacementCapital.settlementPopulation >= balance.capitalMinimumPopulation &&
+                restoredReplacementCapital.settlementProsperity >= balance.successorCapitalMinimumProsperity &&
+                restoredReplacementCapital.settlementDevelopmentLevel >= balance.successorCapitalMinimumDevelopment &&
+                restoredReplacementCapital.garrisonSpearmen >= balance.successorCapitalMinimumSpearmen &&
+                restoredReplacementCapital.garrisonArchers >= balance.successorCapitalMinimumArchers &&
                 restoredReplacementCapital.wallLevel >= 2 &&
                 restoredReplacementCapital.buildingLevel >= 2 &&
                 restoredCaptureProbe.HasValidTerritoryOwnership(),
