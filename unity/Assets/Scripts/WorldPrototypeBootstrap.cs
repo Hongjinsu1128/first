@@ -3185,7 +3185,7 @@ namespace Eldoria.WorldPrototype
             int iron = Mathf.Max(0, archers ? balance.garrisonArchersIron : balance.garrisonSpearmenIron);
             int gold = Mathf.Max(0, archers ? balance.garrisonArchersGold : balance.garrisonSpearmenGold);
             return total + company <= GetSelectedSettlementGarrisonCapacity() &&
-                foodStock >= food && ironStock >= iron && goldStock >= gold;
+                tile.resourceFood >= food && tile.resourceIron >= iron && goldStock >= gold;
         }
 
         public bool TryRecruitSelectedGarrison(bool archers)
