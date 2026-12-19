@@ -2190,6 +2190,7 @@ namespace Eldoria.WorldPrototype
 
         private void TickPrototypeEconomy()
         {
+            if (territoryWorld != null) territoryWorld.AdvanceSettlementEconomyHour("PLAYER");
             PrototypeResourceBundle production = GetPlayerHourlyProduction();
             // Wood, stone, iron and food are now settled into each village store by
             // PrototypeTerritoryWorld.AdvanceSettlementEconomyHour. Only gold remains
