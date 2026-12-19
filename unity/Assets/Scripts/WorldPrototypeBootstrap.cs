@@ -219,10 +219,8 @@ namespace Eldoria.WorldPrototype
             BuildRiver();
             BuildLakes();
             BuildTributaries();
-            // Keep only gameplay settlements and campaign entities on the strategic map.
-            // Decorative hamlets, borough walls, harbor props, farms, forests and bridge
-            // are intentionally omitted so they cannot be mistaken for player buildings.
-            BuildRoadNetwork();
+            // Roads are intentionally disabled on the strategic map. Settlement links
+            // are not gameplay infrastructure and previously rendered as unexplained lines.
             // Campaign settlements, including neutral villages, are rendered from territory data.
             // Do not spawn a free-moving player army on a new campaign. The player must
             // raise a field force through the settlement recruitment system.
@@ -345,6 +343,7 @@ namespace Eldoria.WorldPrototype
 
         private void Update()
         {
+            HandleWorldMapSettlementSelection();
             settlementDetailRefreshTimer -= Time.deltaTime;
             if (settlementDetailRefreshTimer <= 0f)
             {
