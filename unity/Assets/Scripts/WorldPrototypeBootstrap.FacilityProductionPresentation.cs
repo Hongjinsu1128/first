@@ -29,7 +29,7 @@ namespace Eldoria.WorldPrototype
                 case 1: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityLumberyardHourlyYield)) + " 목재";
                 case 2: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityQuarryHourlyYield)) + " 석재";
                 case 3: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityMineHourlyYield)) + " 철";
-                case 4: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityMarketHourlyYield)) + " 금화";
+                case 4: return level > 0 ? "금화로 자원 교환 가능" : "시장 건설 필요";
                 case 5: return "시간당 +" + (level * System.Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityPastureHourlyYield)) + " 식량";
                 case 6: return "보병 모집 해금";
                 case 7: return "기병 모집 해금";
