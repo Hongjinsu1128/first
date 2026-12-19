@@ -2858,3 +2858,12 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Existing settlement eligibility, candidate scoring, project costs, prestige award, and command execution remain unchanged. No save schema changes.
 - Added Territory Expansion regression coverage that compares the previewed tile with the exact tile founded by the existing command.
 - Static source review only; Unity compilation and Territory Expansion / Screen Router / Campaign Flow checks remain pending.
+
+
+## 2026-12-19 — Player field-army repositioning guidance
+
+- Added a Military-screen action that selects the field army's current land tile on the campaign map, allowing the player to inspect the exact deployment location before issuing another order.
+- Repositioning now shares one eligibility predicate between command execution and UI guidance: only valid land owned by the player or a living vassal in the player's realm is a legal friendly destination.
+- The march button is disabled until a legal realm tile is selected; the panel explains the required destination. Hostile, unclaimed, water, invalid, and eliminated-vassal tiles are rejected by regression checks.
+- Existing route construction, campaign army movement, war rules, and save data remain unchanged.
+- Static source review only; Unity compilation and Screen Router / Campaign Army / Campaign Flow checks remain pending.
