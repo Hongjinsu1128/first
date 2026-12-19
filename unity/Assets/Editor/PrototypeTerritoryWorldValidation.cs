@@ -1644,7 +1644,7 @@ namespace Eldoria.Editor
                 restoredLegacyConstructionTile.constructionQueue.Count > 0 &&
                 restoredLegacyConstructionTile.constructionQueue[
                     restoredLegacyConstructionTile.constructionQueue.Count - 1].remainingWorkHours ==
-                    PrototypeCampaignFacilityRules.ConstructionWorkHours,
+                    PrototypeCampaignFacilityRules.GetConstructionWorkHours(1),
                 "Legacy negative first-upgrade construction sentinel migrates to the current configured campaign duration");
             // Every facility upgrade, including the first player upgrade, uses the
             // same configurable campaign-hour construction duration.
