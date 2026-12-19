@@ -947,9 +947,16 @@ namespace Eldoria.WorldPrototype
 
             PrototypeHudRects rects = PrototypeHudLayout.Current(showChronicle);
             Matrix4x4 previous = GUI.matrix;
-            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity,
-                new Vector3(rects.scale, rects.scale, 1f));
-            float width = rects.width;
+            int previousDepth = GUI.depth;
+            // Keep this campaign HUD above other immediate-mode overlays. The domestic
+            // settlement panel is drawn after the shared bars so its opaque box cannot
+            // obscure the controls that the player needs to leave the screen.
+            GUI.depth = -100;
+            try
+            {
+                GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity,
+                    new Vector3(rects.scale, rects.scale, 1f));
+                float width = rects.width;
             float height = rects.height;
 
             GUI.Box(rects.topBar, GUIContent.none, panelStyle);
@@ -1199,7 +1206,12 @@ namespace Eldoria.WorldPrototype
                 DrawLabel(new Rect(resultLeft + 18f, resultTop + 44f,
                     resultWidth - 36f, 58f), world.GetCampaignEndgameSummary(), bodyStyle);
             }
-            GUI.matrix = previous;
+            }
+            finally
+            {
+                GUI.matrix = previous;
+                GUI.depth = previousDepth;
+            }
         }
 
         private void DrawNewCampaignConfirmation(float width, float height)
