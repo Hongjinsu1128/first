@@ -2842,3 +2842,10 @@ This is presentation-only blockout work. It does not change campaign map size, d
 - Added direct shortcuts from Overview to the relevant Military, Diplomacy, or Economy panel. A defeated field army now receives an explicit recovery instruction that points the player to recruitment rather than leaving the defeat state unexplained.
 - Added Screen Router validation for the recommendation priority across terminal, defeat, war, and diplomacy states.
 - Presentation and navigation only: no combat balance, recruitment cost, war rules, campaign state, or save schema changed. Unity compilation and Screen Router Checks remain pending in Unity 6000.6.12f1.
+
+ 
+## 2026-12-19 — Player tactical risk guidance before frontier battles
+
+- Extended the existing frontier battle forecast with Korean tactical guidance based on the same pure combat result used by the preview: defender-favored engagements, expected severe attacker losses, capture readiness, and the distinct purpose of raid versus skirmish orders.
+- The guidance is advisory only. It does not block commands, change combat outcomes, alter starting forces, or change any war/capture rules. The preview continues to disclose that vassal levies are excluded from its local-force estimate; actual arrival-time defenses can also change.
+- Added Screen Router validation for defender-favored, high-loss, raid, and skirmish guidance. Unity compilation and Screen Router Checks remain pending in Unity 6000.6.12f1.
