@@ -225,7 +225,7 @@ namespace Eldoria.Editor
 
             var currentSaveFixture = new PrototypeWorldSaveData
             {
-                saveVersion = 5,
+                saveVersion = 7,
                 fractionalProduction = new float[5],
                 fractionalFoodUpkeep = 0.25f,
                 owners = new string[9],
@@ -240,7 +240,7 @@ namespace Eldoria.Editor
                 currentSaveFixture.owners[i] = "Unclaimed";
             PrototypeWorldSaveData currentSaveRoundTrip =
                 JsonUtility.FromJson<PrototypeWorldSaveData>(JsonUtility.ToJson(currentSaveFixture));
-            Check(currentSaveRoundTrip != null && currentSaveRoundTrip.saveVersion == 5 &&
+            Check(currentSaveRoundTrip != null && currentSaveRoundTrip.saveVersion == 7 &&
                 currentSaveRoundTrip.fractionalProduction != null &&
                 currentSaveRoundTrip.fractionalProduction.Length == 5 &&
                 currentSaveRoundTrip.factions != null &&
