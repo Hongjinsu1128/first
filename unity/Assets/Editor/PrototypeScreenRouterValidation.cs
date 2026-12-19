@@ -39,6 +39,38 @@ namespace Eldoria.Editor
                 router.SetScreen((PrototypeScreenRouter.Screen)99);
                 Check(router.IsDomestic && changeEvents == 2,
                     "Invalid screen values are rejected without changing presentation state");
+                Check(PrototypeScreenPresentation.IsDomestic(router) &&
+                    PrototypeScreenPresentation.ShouldShowSettlementPanel(router) &&
+                    !PrototypeScreenPresentation.ShouldShowRealmCommandPanel(router) &&
+                    PrototypeScreenPresentation.CanShowDomesticTab("Overview") &&
+                    PrototypeScreenPresentation.CanShowDomesticTab("Economy") &&
+                    !PrototypeScreenPresentation.CanShowDomesticTab("Military"),
+                    "Domestic screen owns settlement management and only overview/economy tabs");
+                router.ShowWorldMap();
+                Check(!PrototypeScreenPresentation.IsDomestic(router) &&
+                    !PrototypeScreenPresentation.ShouldShowSettlementPanel(router) &&
+                    PrototypeScreenPresentation.ShouldShowRealmCommandPanel(router) &&
+                    PrototypeScreenPresentation.CanShowWorldMapTab("Military") &&
+                    PrototypeScreenPresentation.CanShowWorldMapTab("Diplomacy") &&
+                    !PrototypeScreenPresentation.CanShowWorldMapTab("Economy"),
+                    "World map owns realm commands, field-army and diplomacy tabs");
+                router.ShowDomestic();
+                bool layoutRangesValid = true;
+                float[,] supportedSizes = { { 1190f, 670f }, { 2560f, 1440f } };
+                for (int sizeIndex = 0; sizeIndex < supportedSizes.GetLength(0); sizeIndex++)
+                {
+                    PrototypeHudRects domesticRects = PrototypeHudLayout.Compute(
+                        supportedSizes[sizeIndex, 0], supportedSizes[sizeIndex, 1], false);
+                    PrototypeHudRects chronicleRects = PrototypeHudLayout.Compute(
+                        supportedSizes[sizeIndex, 0], supportedSizes[sizeIndex, 1], true);
+                    layoutRangesValid &= !domesticRects.topBar.Overlaps(domesticRects.leftPanel) &&
+                        !domesticRects.leftPanel.Overlaps(domesticRects.settlementPanel) &&
+                        !domesticRects.settlementPanel.Overlaps(domesticRects.commandPanel) &&
+                        !domesticRects.leftPanel.Overlaps(domesticRects.commandPanel) &&
+                        !chronicleRects.commandPanel.Overlaps(chronicleRects.chroniclePanel);
+                }
+                Check(layoutRangesValid,
+                    "Domestic, world-map command, and chronicle panel geometry remains separated at supported screen extremes");
                 Check(Mathf.Approximately(Time.timeScale, originalTimeScale),
                     "Screen navigation does not pause or accelerate the campaign clock");
 
