@@ -73,6 +73,34 @@ namespace Eldoria.Editor
             Check(world.HasValidTerritoryOwnership(),
                 "Every living starting faction has exactly one capital and connected land ownership");
 
+            PrototypeCampaignBalanceSettings originalTerritoryBalance = PrototypeCampaignBalanceSettings.Current;
+            PrototypeCampaignBalanceSettings territoryBalanceProbe = PrototypeCampaignBalanceSettings.CreateDefaults();
+            territoryBalanceProbe.garrisonCapacityTier1Base = 20;
+            territoryBalanceProbe.garrisonCapacityTier1HardCap = 20;
+            territoryBalanceProbe.garrisonCapacityPopulationBonusCap = 0;
+            territoryBalanceProbe.garrisonCapacityProsperityBonusCap = 0;
+            territoryBalanceProbe.garrisonCapacityDevelopmentBonusPerLevel = 0;
+            territoryBalanceProbe.garrisonCapacityMilitaryWorksBonusCap = 0;
+            territoryBalanceProbe.facilityFarmHourlyYield = 7;
+            PrototypeCampaignBalanceSettings.Current = territoryBalanceProbe;
+            var capacityProbeTile = new PrototypeTerritoryTile {
+                settlementId="BALANCE_PROBE", settlementTier=1, settlementPopulation=0,
+                settlementProsperity=0, settlementDevelopmentLevel=0, buildingLevel=0
+            };
+            bool capacityUsesBalance = world.GetSettlementGarrisonCapacity(capacityProbeTile) == 20;
+            PrototypeTerritoryTile yieldProbeTile = FindCapital(world, "PLAYER");
+            int savedFarm = yieldProbeTile == null ? 0 : yieldProbeTile.farmLevel;
+            int savedPasture = yieldProbeTile == null ? 0 : yieldProbeTile.pastureLevel;
+            if (yieldProbeTile != null) { yieldProbeTile.farmLevel = 1; yieldProbeTile.pastureLevel = 0; }
+            PrototypeResourceBundle tunedFacilityYield = yieldProbeTile == null
+                ? new PrototypeResourceBundle()
+                : world.GetSettlementFacilityHourlyProduction("PLAYER", yieldProbeTile.x, yieldProbeTile.z);
+            bool facilityYieldUsesBalance = yieldProbeTile != null && tunedFacilityYield.food == 7;
+            if (yieldProbeTile != null) { yieldProbeTile.farmLevel = savedFarm; yieldProbeTile.pastureLevel = savedPasture; }
+            PrototypeCampaignBalanceSettings.Current = originalTerritoryBalance;
+            Check(capacityUsesBalance && facilityYieldUsesBalance,
+                "Settlement garrison capacity and facility production both read editable balance settings");
+
             var foundingPreviewWorld = new PrototypeTerritoryWorld();
             bool foundingPreviewGenerated = foundingPreviewWorld.Generate(
                 width, height, seed, ids, land, terrain);
