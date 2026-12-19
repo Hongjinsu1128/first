@@ -1039,7 +1039,8 @@ namespace Eldoria.WorldPrototype
                 DrawSettlementNavigation(left, top, panelWidth);
                 DrawLabel(new Rect(left + 14, top + 34, panelWidth - 28, 60),
                     world.GetSelectedTerritorySummary() + "\n" +
-                    world.GetSelectedSettlementEconomySummary(), bodyStyle);
+                    world.GetSelectedSettlementEconomySummary() + "\n" +
+                    world.GetPlayerSettlementPortfolioSummary(), bodyStyle);
     
                 string owner = world.GetSelectedTerritoryFactionId();
                 bool playerSettlement = owner == "PLAYER";
