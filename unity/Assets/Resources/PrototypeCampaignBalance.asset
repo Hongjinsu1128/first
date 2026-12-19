@@ -247,6 +247,45 @@ MonoBehaviour:
   aiNonAggressionThresholdMartial: 20
   aiNonAggressionThresholdNormal: 15
   tradeIncomePerPact: 2
+  startingWood: 100
+  startingStone: 80
+  startingIron: 50
+  startingFood: 1000
+  startingGold: 100
+  aiFoodBaseYieldPerLand: 8
+  aiFoodYieldPerFarm: 6
+  aiWoodBaseYieldPerLand: 1
+  aiWoodYieldPerLumberyard: 2
+  aiStoneBaseYieldPerLand: 1
+  aiStoneYieldPerQuarry: 1
+  aiIronBaseYieldPerLand: 1
+  aiIronYieldPerMine: 1
+  aiGoldBaseYieldPerLand: 1
+  aiGoldYieldPerMarket: 1
+  aiFoodEconomicReserve: 220
+  aiWoodEconomicReserve: 150
+  aiStoneEconomicReserve: 120
+  aiIronEconomicReserve: 90
+  aiGoldEconomicReserve: 150
+  aiAgrarianFoodReserve: 260
+  aiMercantileGoldReserve: 190
+  aiIndustrialIronReserve: 120
+  aiMartialIronReserve: 100
+  aiDefenseWallWoodReserve: 80
+  aiDefenseWallStoneReserve: 70
+  aiDefenseWallIronReserve: 35
+  aiDefenseWallGoldReserve: 60
+  aiDefenseWorksWoodReserve: 90
+  aiDefenseWorksStoneReserve: 65
+  aiMaterialWoodReserve: 120
+  aiMaterialWoodRecoveryOutput: 3
+  aiMaterialStoneReserve: 90
+  aiMaterialStoneRecoveryOutput: 2
+  aiMaterialIronReserve: 60
+  aiMaterialIronRecoveryOutput: 2
+  aiMaterialGoldReserve: 100
+  aiMaterialGoldRecoveryOutput: 2
+  aiFoodTreasuryReserve: 220
   constructionWorkHours: 1
   farmWood: 20
   farmGold: 15
