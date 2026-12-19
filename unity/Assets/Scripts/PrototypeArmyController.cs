@@ -1427,44 +1427,6 @@ private void DrawAdjacentWarFrontierOrders()
             }
         }
 
-private void DrawRecruitmentButton(string unitType, string label)
-        {
-            Eldoria.PrototypeResourceBundle cost;
-            int amount;
-            if (!PrototypeRecruitmentRules.TryGetTerms(unitType, out cost, out amount))
-                return;
-            string shortage;
-            bool affordable = CanAffordPlayerCampaignCost(cost, out shortage);
-            bool previousEnabled = GUI.enabled;
-            GUI.enabled = previousEnabled && affordable && worldBootstrap != null &&
-                worldBootstrap.IsCampaignRunning();
-            if (CampaignButton(label + " +" + amount, campaignButtonStyle))
-            {
-                string reason;
-                worldBootstrap.TryRecruitPlayerUnit(unitType, out reason);
-                status = reason;
-            }
-            GUI.enabled = previousEnabled;
-        }
-
-private string GetRecruitmentAvailabilitySummary()
-        {
-            string[] types = { "spearmen", "archers", "cavalry", "ram", "catapult" };
-            string[] names = { "창병", "궁병", "기병", "공성추", "투석기" };
-            var unavailable = new List<string>();
-            for (int i = 0; i < types.Length; i++)
-            {
-                Eldoria.PrototypeResourceBundle cost;
-                int amount;
-                if (!PrototypeRecruitmentRules.TryGetTerms(types[i], out cost, out amount)) continue;
-                string shortage;
-                if (!CanAffordPlayerCampaignCost(cost, out shortage))
-                    unavailable.Add(names[i] + ": " + shortage);
-            }
-            return unavailable.Count == 0 ? "모든 병종 모집 비용을 충당할 수 있습니다." :
-                "모집 대기 · " + string.Join("  /  ", unavailable.ToArray());
-        }
-
         private void DrawRealmRoster()
         {
             if (worldBootstrap == null) return;
@@ -1530,24 +1492,6 @@ private string GetRecruitmentAvailabilitySummary()
             }
             CampaignLabel("LAND = owned map tiles  /  SITES = placed settlements  /  CAP = capital sites",
                 campaignMutedStyle);
-        }
-
-        private bool CanAffordPlayerCampaignCost(Eldoria.PrototypeResourceBundle cost, out string reason)
-        {
-            if (gameSession == null)
-            {
-                gameSession = worldBootstrap != null ? worldBootstrap.GetComponent<PrototypeGameSession>() :
-                    FindFirstObjectByType<PrototypeGameSession>();
-            }
-            if (gameSession == null || !gameSession.PlayerEconomy.StocksInitialized)
-            {
-                reason = "국고 정보를 불러오는 중입니다.";
-                return false;
-            }
-            var treasury = gameSession.PlayerEconomy;
-            reason = PrototypeSettlementHud.GetResourceShortageSummary(cost,
-                treasury.Wood, treasury.Stone, treasury.Iron, treasury.Food, treasury.Gold);
-            return string.IsNullOrEmpty(reason);
         }
 
         private void DrawEconomyTab()
