@@ -1303,19 +1303,13 @@ namespace Eldoria.WorldPrototype
                 GUI.enabled = previousEnabled;
             }
             GUILayout.Space(8);
-            if (!PrototypeScreenPresentation.CanShowWorldMapTab(activeCampaignTab.ToString()))
-                activeCampaignTab = CampaignScreenTab.Military;
-            GUILayout.BeginHorizontal();
-            DrawCampaignTabButton("야전군", CampaignScreenTab.Military);
-            DrawCampaignTabButton("외교", CampaignScreenTab.Diplomacy);
-            GUILayout.EndHorizontal();
-            float contentHeight = Mathf.Max(180f, panel.height - 210f);
+            // Diplomacy is presented once in the realm-command panel. This
+            // side panel is reserved for field-army status and battle orders.
+            activeCampaignTab = CampaignScreenTab.Military;
+            float contentHeight = Mathf.Max(180f, panel.height - 170f);
             campaignScrollPosition = GUILayout.BeginScrollView(campaignScrollPosition,
                 false, true, GUILayout.Height(contentHeight));
-            if (activeCampaignTab == CampaignScreenTab.Diplomacy)
-                DrawDiplomacyTab();
-            else
-                DrawMilitaryTab();
+            DrawMilitaryTab();
             GUILayout.EndScrollView();
             GUILayout.Space(6);
             CampaignLabel("지도 클릭: 영토 선택 · 아군 영토: 행군 · 적 전선: 선전포고 후 공격",
