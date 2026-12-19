@@ -916,11 +916,13 @@ namespace Eldoria.WorldPrototype
         {
             PrototypeHudRects rects = PrototypeHudLayout.Current(showChronicle);
             Vector2 guiPosition = screenPosition / rects.scale;
-            bool domesticScreen = screenRouter == null || screenRouter.IsDomestic;
+            bool domesticScreen = PrototypeScreenPresentation.IsDomestic(screenRouter);
             return rects.topBar.Contains(guiPosition) ||
-                (domesticScreen && rects.settlementPanel.Contains(guiPosition)) ||
+                (PrototypeScreenPresentation.ShouldShowSettlementPanel(screenRouter) &&
+                    rects.settlementPanel.Contains(guiPosition)) ||
                 rects.leftPanel.Contains(guiPosition) ||
-                (domesticScreen && rects.commandPanel.Contains(guiPosition)) ||
+                (PrototypeScreenPresentation.ShouldShowRealmCommandPanel(screenRouter) &&
+                    rects.commandPanel.Contains(guiPosition)) ||
                 (showDiagnostics && rects.diagnosticsPanel.Contains(guiPosition)) ||
                 (showChronicle && rects.chroniclePanel.Contains(guiPosition)) ||
                 (confirmNewCampaign && new Rect(rects.width * 0.5f - 250f,
@@ -1019,7 +1021,7 @@ namespace Eldoria.WorldPrototype
             if (DrawButton(new Rect(controlLeft + 446f, 20f, 54f, 30f), "NEW", campaignControlStyle))
                 confirmNewCampaign = true;
 
-            bool domesticScreen = screenRouter == null || screenRouter.IsDomestic;
+            bool domesticScreen = PrototypeScreenPresentation.IsDomestic(screenRouter);
             if (domesticScreen)
             {
                 float panelHeight = rects.settlementPanel.height;
@@ -1164,7 +1166,8 @@ namespace Eldoria.WorldPrototype
     
             }
             rects = PrototypeHudLayout.Current(showChronicle);
-            if (domesticScreen) DrawCampaignCommandPanel(rects.commandPanel);
+            if (PrototypeScreenPresentation.ShouldShowRealmCommandPanel(screenRouter))
+                DrawCampaignCommandPanel(rects.commandPanel);
             if (showChronicle) DrawCampaignChroniclePanel(rects.chroniclePanel);
             if (confirmNewCampaign) DrawNewCampaignConfirmation(width, height);
             if (!world.IsCampaignRunning())
