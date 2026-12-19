@@ -110,6 +110,23 @@ namespace Eldoria
         public int aiWarBorderExpansionSoftLimit = 8;
         public float aiWarBorderExpansionPenalty = 0.65f, aiWarPlayerTargetPenalty = 2.5f;
 
+        [Header("Settlement growth and prosperity")]
+        public int settlementGrowthTierMultiplier = 2, settlementGrowthNeighborSupportMultiplier = 3;
+        public int settlementGrowthMinimum = 1, settlementLowProsperityThreshold = 25;
+        public int settlementLowProsperityGrowthDivisor = 2;
+        public int settlementProsperitySupportThreshold = 2, settlementProsperitySupportDelta = 1;
+        public int settlementProsperityNoSupportDelta = -1, settlementProsperityMaximum = 100;
+        public int settlementDevelopmentBase = 1, settlementDevelopmentProsperityDivisor = 35;
+        public int settlementDevelopmentMinimum = 1, settlementDevelopmentMaximum = 5;
+        public int capitalMinimumPopulation = 15000, capitalMinimumProsperity = 60, capitalMinimumDevelopment = 3;
+        public int successorCapitalMinimumProsperity = 72, successorCapitalMinimumDevelopment = 4;
+        public int successorCapitalMinimumSpearmen = 12, successorCapitalMinimumArchers = 6;
+        public int newSettlementMinimumSpearmen = 6, newSettlementMinimumArchers = 3;
+        public int newSettlementMinimumWallLevel = 1, newSettlementMinimumBuildingLevel = 1;
+        public int settlementSiteMaturityTierWeight = 8, settlementSiteMaturityDevelopmentWeight = 25;
+        public int settlementSitePopulationDivisor = 100, settlementSitePopulationCap = 150;
+        public int settlementSiteQueueOrderPenalty = 15, settlementSiteQueuedLevelPenalty = 12;
+
         [Header("Construction")]
         [Min(1)] [Tooltip("Campaign hours required for normal facility construction. At the default 60 real seconds per campaign hour, 1 = about 1 minute.")]
         public int constructionWorkHours = 1;
