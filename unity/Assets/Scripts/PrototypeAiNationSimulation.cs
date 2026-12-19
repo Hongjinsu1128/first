@@ -23,9 +23,10 @@ namespace Eldoria
     }
 
     /// <summary>
-    /// Deterministic first-pass AI nation administration.
-    /// Economy coefficients and construction costs are prototype tuning values;
-    /// canonical combat, food upkeep and ruler thresholds remain external rules.
+    /// Deterministic AI nation administration.
+    /// Tunable economy, investment, upkeep, expansion, and force-valuation values
+    /// are sourced from the shared campaign balance asset. Command validation,
+    /// world-generation contracts, and deterministic hash behavior remain rules.
     /// </summary>
     [Serializable]
     public sealed class PrototypeAiNationSimulation
