@@ -33,19 +33,19 @@ Examples: unit power/upkeep weights, resource costs/yields, reserve thresholds, 
 - Non-negative resource and unit validation; overflow-safe arithmetic and saturating additions.
 - Array/list bounds, null checks, enum validity, and save payload structural validation.
 - Deterministic hash constants, hash salts, and the order in which deterministic decisions are evaluated. Changing these changes seeded outcomes rather than merely tuning their strength.
-- The 45–54 starting-faction guard and fixed legacy nine-region compatibility arrays; these are current format/world constraints.
+- The configurable 2–100 sovereign range and fixed legacy nine-region compatibility arrays; the former is a scenario rule, while the latter remain legacy save-format constraints.
 - Facility type IDs, command enum values, and resource-field mappings; these are serialized/API identities, not balance.
 - Queue maximums and settlement-project stage count where they define command/state validity. These must be changed as a coordinated rule/schema change, not by tuning an isolated number.
 - UI layout coordinates, mesh dimensions, and camera geometry; these are presentation settings, not campaign balance.
 - AI state field initializers that are superseded by canonical initialization; they remain serialized fallback defaults for older/missing-field payloads and are not the active starting-kit source.
 
 ### Intentional boundary
-The four-tile opening-core guarantee is a world-generation/AI progression contract shared by the opening map layout and AI expansion planner. It remains a rule until the world-generation contract is redesigned as a whole.
+New sovereigns begin with exactly one capital tile. Additional territory is acquired through the shared expansion command path. The separate four-tile defeated-realm reconstruction rule is not a new-game starting entitlement.
 
 ## 3. Save compatibility findings
 
-- The campaign save schema remains version 5. This audit does not add or remove serialized campaign fields.
-- Existing restore logic accepts versions 0 through 5 and rejects versions above 5.
+- The campaign save schema currently writes version 7. Village-march order persistence was added in the preceding combat-foundation work; this economy change adds no serialized campaign fields.
+- Restore compatibility must be checked against the current version-7 migration code; this economy change leaves existing save payload fields untouched.
 - Existing migrations remain in place: pre-v2 territory migration, pre-v3 fractional-production defaults, and pre-v4 army-state compatibility.
 - Current and legacy version-2 JSON round-trip checks already exist in `PrototypeIntegrityValidation`.
 - AI ledgers, territory queues, wars, diplomacy, armies, and endgame state remain serialized independently of the balance asset.
@@ -62,7 +62,7 @@ The checked-in `Resources/PrototypeCampaignBalance.asset` currently uses an acce
 | Area | Active test values | Purpose |
 |---|---|---|
 | Starting treasury (identical kit for every sovereign) | Wood 600, Stone 500, Iron 350, Food 3,000, Gold 600 | Let every faction test construction, recruitment, and expansion immediately |
-| Facility hourly yields | Farm 6, Pasture 3, Lumberyard 6, Quarry 3, Mine 3, Market 6 | Make the effect of a completed facility visible within a short session |
+| Facility hourly yields | Farm 6, Pasture 3, Lumberyard 6, Quarry 3, Mine 3; Market 0 gold | Market is an exchange facility, not a gold producer |
 | Construction work | Base 1h; levels 2–5: 1h, 2h, 3h, 4h | Exercise queueing and upgrades without long waits |
 | Facility costs | Reduced to roughly half of the normal asset values | Allow testing several facility types |
 | Field recruitment costs | Reduced; unit batch sizes and upkeep rules unchanged | Exercise multiple unit types while retaining resource trade-offs |
@@ -78,7 +78,20 @@ The profile deliberately does **not** remove unit upkeep, disable costs, change 
 
 To restore the previous baseline, restore the prior values in `PrototypeCampaignBalance.asset` using version control; do not copy this temporary profile into a release build without a separate balance review. Existing saves retain their state, but future orders and AI decisions use the currently installed balance asset.
 
-## 5. Validation boundary
+
+
+## 5. Gold income and market exchange
+
+- Gold income is calculated from the sovereign's total owned settlement population plus the sum of lord-castle levels across those settlements. The active short-session profile uses 1 gold per 1,000 population per campaign hour and 3 gold per lord-castle level per hour.
+- Population is aggregated across the whole owned territory before division, so several small settlements do not lose their combined population remainder.
+- Market levels do not add gold income. A completed market unlocks exchange; its level determines the maximum lots in one order.
+- Active exchange rates per lot: pay 10 gold for 15 wood, 12 stone, 8 iron, or 30 food. A level-1 market supports up to 5 lots per order.
+- Player and AI use the same PrototypeMarketExchangeRules transaction. Failed trades leave every resource unchanged. AI only exchanges when it has a market, holds gold above its reserve, and a material/food reserve is short.
+- Diplomacy treaty income remains a separate diplomatic income source; it is not settlement/market production.
+
+## 6. Validation boundary
+
+The Editor menu 'Eldoria/Validation/Run Market and Gold Income Checks' checks exchange rates, market gating, order capacity, transactional failure behavior, and that population/castle levels—not market levels—determine gold income. The full Unity compile, all Editor validation suites, and live campaign playtest are still required in the Unity environment.
 
 
 Editor validation coverage exists for the AI nation administration, campaign JSON round-trip, legacy v2 payload shape, territory construction queues, and cross-system integrity. This audit adds checks for AI tuning configuration, configurable AI unit valuation, and configurable post-battle recovery. The short-session profile changes only serialized balance values and does not add save fields. The balance class and Resources asset currently contain 569 matching serialized tuning fields; the asset was checked for duplicate keys.
