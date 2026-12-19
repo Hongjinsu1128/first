@@ -1323,6 +1323,112 @@ namespace Eldoria.WorldPrototype
             triangles.Add(first + 2); triangles.Add(first + 1); triangles.Add(first + 3);
         }
 
+        private static void CreateBannerPiece(Transform parent, PrimitiveType type,
+            string name, Vector3 position, Vector3 scale, Color color, Vector3 rotation)
+        {
+            GameObject piece = GameObject.CreatePrimitive(type);
+            piece.name = name;
+            piece.transform.SetParent(parent, false);
+            piece.transform.localPosition = position;
+            piece.transform.localScale = scale;
+            piece.transform.localEulerAngles = rotation;
+            Renderer renderer = piece.GetComponent<Renderer>();
+            if (renderer != null) renderer.material.color = color;
+            Collider collider = piece.GetComponent<Collider>();
+            if (collider != null)
+            {
+                if (Application.isPlaying) Destroy(collider);
+                else DestroyImmediate(collider);
+            }
+        }
+
+        private static void CreateCapitalHeraldicBanner(Transform parent, float baseY,
+            Color factionColor, string heraldryId)
+        {
+            Color gold = new Color(0.78f, 0.62f, 0.31f);
+            Color cloth = Color.Lerp(factionColor, new Color(0.08f, 0.07f, 0.06f), 0.28f);
+            float width = 0.58f;
+            float height = 0.88f;
+            float z = -0.16f;
+            CreateBannerPiece(parent, PrimitiveType.Cylinder, "Capital Banner Pole",
+                new Vector3(-0.36f, baseY + 0.02f, z),
+                new Vector3(0.035f, 0.72f, 0.035f), gold, Vector3.zero);
+            CreateBannerPiece(parent, PrimitiveType.Cylinder, "Capital Banner Crossbar",
+                new Vector3(-0.05f, baseY + height * 0.5f, z),
+                new Vector3(0.025f, width * 0.58f, 0.025f), gold,
+                new Vector3(0f, 0f, 90f));
+            CreateBannerPiece(parent, PrimitiveType.Cube, "Faction Color Banner",
+                new Vector3(-0.05f, baseY, z + 0.018f),
+                new Vector3(width, height, 0.035f), cloth, Vector3.zero);
+            CreateBannerPiece(parent, PrimitiveType.Cube, "Banner Gold Top Trim",
+                new Vector3(-0.05f, baseY + height * 0.48f, z + 0.042f),
+                new Vector3(width * 1.04f, 0.035f, 0.018f), gold, Vector3.zero);
+            CreateBannerPiece(parent, PrimitiveType.Cube, "Banner Gold Bottom Point",
+                new Vector3(-0.05f, baseY - height * 0.48f, z + 0.042f),
+                new Vector3(width * 0.22f, 0.12f, 0.025f), gold,
+                new Vector3(0f, 0f, 45f));
+
+            if (string.IsNullOrEmpty(heraldryId)) return;
+            // The relic identity deterministically selects a distinct geometric crest.
+            // This is a temporary mesh-built heraldic mark; no artwork is fabricated
+            // or revealed before the corresponding family relic is owned.
+            int ordinal = 0;
+            int separator = heraldryId.LastIndexOf('_');
+            if (separator >= 0)
+                int.TryParse(heraldryId.Substring(separator + 1), out ordinal);
+            int motif = Mathf.Abs(ordinal) % 5;
+            Vector3 center = new Vector3(-0.05f, baseY, z + 0.055f);
+            PrimitiveType centerType = motif == 0 ? PrimitiveType.Sphere :
+                motif == 1 ? PrimitiveType.Cylinder :
+                motif == 2 ? PrimitiveType.Cube :
+                motif == 3 ? PrimitiveType.Capsule : PrimitiveType.Sphere;
+            CreateBannerPiece(parent, centerType, "Unlocked Family Crest " + heraldryId,
+                center, new Vector3(0.19f, 0.23f, 0.035f), gold,
+                motif == 2 ? new Vector3(0f, 0f, 45f) : Vector3.zero);
+            if (motif == 0 || motif == 3)
+            {
+                CreateBannerPiece(parent, PrimitiveType.Cube, "Family Crest Left Wing",
+                    center + new Vector3(-0.13f, 0.01f, 0.004f),
+                    new Vector3(0.13f, 0.055f, 0.025f), gold,
+                    new Vector3(0f, 0f, -25f));
+                CreateBannerPiece(parent, PrimitiveType.Cube, "Family Crest Right Wing",
+                    center + new Vector3(0.13f, 0.01f, 0.004f),
+                    new Vector3(0.13f, 0.055f, 0.025f), gold,
+                    new Vector3(0f, 0f, 25f));
+            }
+            else
+            {
+                CreateBannerPiece(parent, PrimitiveType.Cube, "Family Crest Crown",
+                    center + new Vector3(0f, 0.15f, 0.004f),
+                    new Vector3(0.24f, 0.045f, 0.025f), gold, Vector3.zero);
+            }
+        }
+
+        public bool TryCyclePlayerCapitalHeraldry()
+        {
+            if (factionHierarchy == null || territoryWorld == null) return false;
+            PrototypeFaction player = factionHierarchy.Find("PLAYER");
+            if (player == null) return false;
+            List<string> owned = territoryWorld.GetOwnedFamilyHeirloomIds("PLAYER");
+            if (owned.Count == 0) return false;
+            int current = owned.IndexOf(player.selectedFamilyHeraldryId);
+            player.selectedFamilyHeraldryId = owned[(current + 1) % owned.Count];
+            BuildCampaignSettlementMarkers();
+            return true;
+        }
+
+        public string GetPlayerCapitalHeraldrySummary()
+        {
+            if (factionHierarchy == null || territoryWorld == null) return "가문 문양: 정보 없음";
+            PrototypeFaction player = factionHierarchy.Find("PLAYER");
+            List<string> owned = territoryWorld.GetOwnedFamilyHeirloomIds("PLAYER");
+            if (owned.Count == 0) return "가문 문양: 미발견 · 가문유산을 찾아야 합니다.";
+            string selected = player == null ? string.Empty : player.selectedFamilyHeraldryId;
+            int index = owned.IndexOf(selected);
+            if (index < 0) index = 0;
+            return "가문 문양: " + owned[index] + "  (" + (index + 1) + "/" + owned.Count + ")";
+        }
+
         private void BuildCampaignSettlementMarkers()
         {
             if (generatedRoot == null || territoryWorld == null) return;
@@ -1423,6 +1529,21 @@ namespace Eldoria.WorldPrototype
                     CreatePrimitive(detailsRoot, PrimitiveType.Cube, "Standard Hem",
                         new Vector3(standardX + footprint * 0.16f, hallSize.y + 0.285f, standardZ),
                         new Vector3(footprint * 0.30f, 0.035f, 0.04f), new Color(0.82f, 0.70f, 0.40f));
+                }
+                if (capital && !neutral)
+                {
+                    PrototypeFaction bannerFaction = factionHierarchy == null
+                        ? null : factionHierarchy.Find(tile.ownerFactionId);
+                    List<string> ownedHeraldry = territoryWorld.GetOwnedFamilyHeirloomIds(tile.ownerFactionId);
+                    string heraldryId = bannerFaction == null ? string.Empty :
+                        bannerFaction.selectedFamilyHeraldryId;
+                    if (ownedHeraldry.Count > 0 && !ownedHeraldry.Contains(heraldryId))
+                        heraldryId = ownedHeraldry[0];
+                    if (bannerFaction != null && string.IsNullOrEmpty(bannerFaction.selectedFamilyHeraldryId) &&
+                        !string.IsNullOrEmpty(heraldryId))
+                        bannerFaction.selectedFamilyHeraldryId = heraldryId;
+                    CreateCapitalHeraldicBanner(detailsRoot, height + 0.72f,
+                        factionColor, heraldryId);
                 }
                 if (capital)
                 {
