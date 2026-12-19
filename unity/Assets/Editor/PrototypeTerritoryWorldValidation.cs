@@ -1362,6 +1362,44 @@ namespace Eldoria.Editor
             PrototypeTerritoryTile constructionSite = null;
             bool constructionSiteFound = constructionWorldRestored &&
                 constructionWorld.TryFindFacilityConstructionSite("PLAYER", 0, out constructionSite);
+
+            var legacyConstructionQueueSave = constructionWorldRestored
+                ? constructionWorld.CreateSaveCopy() : new List<PrototypeTerritoryTile>();
+            PrototypeTerritoryTile legacyConstructionQueueTile = null;
+            for (int legacyTileIndex = 0; legacyTileIndex < legacyConstructionQueueSave.Count; legacyTileIndex++)
+            {
+                PrototypeTerritoryTile candidate = legacyConstructionQueueSave[legacyTileIndex];
+                if (candidate != null && constructionSite != null &&
+                    candidate.x == constructionSite.x && candidate.z == constructionSite.z)
+                {
+                    legacyConstructionQueueTile = candidate;
+                    break;
+                }
+            }
+            if (legacyConstructionQueueTile != null)
+            {
+                if (legacyConstructionQueueTile.constructionQueue == null)
+                    legacyConstructionQueueTile.constructionQueue = new List<PrototypeSettlementConstructionOrder>();
+                legacyConstructionQueueTile.constructionQueue.Add(new PrototypeSettlementConstructionOrder {
+                    facilityType=0, targetLevel=1, remainingWorkHours=-1
+                });
+            }
+            var legacyConstructionQueueWorld = new PrototypeTerritoryWorld();
+            bool legacyConstructionQueueRestored = constructionSiteFound &&
+                legacyConstructionQueueTile != null &&
+                legacyConstructionQueueWorld.Restore(constructionWorld.width, constructionWorld.height,
+                    constructionWorld.seed, constructionWorld.turn,
+                    new List<string>(constructionWorld.factionIds), legacyConstructionQueueSave,
+                    constructionWorld.CreateEliminatedFactionSaveCopy());
+            PrototypeTerritoryTile restoredLegacyConstructionTile = legacyConstructionQueueRestored
+                ? legacyConstructionQueueWorld.GetTile(constructionSite.x, constructionSite.z) : null;
+            Check(legacyConstructionQueueRestored && restoredLegacyConstructionTile != null &&
+                restoredLegacyConstructionTile.constructionQueue != null &&
+                restoredLegacyConstructionTile.constructionQueue.Count > 0 &&
+                restoredLegacyConstructionTile.constructionQueue[
+                    restoredLegacyConstructionTile.constructionQueue.Count - 1].remainingWorkHours ==
+                    PrototypeCampaignFacilityRules.ConstructionWorkHours,
+                "Legacy negative first-upgrade construction sentinel migrates to the current configured campaign duration");
             // Every facility upgrade, including the first player upgrade, uses the
             // same configurable campaign-hour construction duration.
             PrototypeCampaignBalanceSettings constructionBalance = PrototypeCampaignBalanceSettings.CreateDefaults();
