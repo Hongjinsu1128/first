@@ -37,6 +37,7 @@ namespace Eldoria.WorldPrototype
         private PrototypeWarSystem warSystem = new PrototypeWarSystem();
         private PrototypeDiplomacySystem diplomacySystem = new PrototypeDiplomacySystem();
         private PrototypeCampaignArmySystem campaignArmySystem = new PrototypeCampaignArmySystem();
+        private PrototypeVillageMarchSystem villageMarchSystem = new PrototypeVillageMarchSystem();
         private PrototypeCampaignEndgameState campaignEndgame = new PrototypeCampaignEndgameState();
         private Transform campaignArmyVisualRoot;
         private Transform campaignSettlementVisualRoot;
@@ -2172,7 +2173,7 @@ namespace Eldoria.WorldPrototype
             }
             var save = new PrototypeWorldSaveData
             {
-                saveVersion = 6,
+                saveVersion = 7,
                 fractionalProduction = (float[])fractionalProduction.Clone(),
                 fractionalFoodUpkeep = fractionalFoodUpkeep,
                 campaignChronicle = campaignChronicle.ToArray(),
@@ -2203,6 +2204,7 @@ namespace Eldoria.WorldPrototype
                 wars = warSystem == null ? null : warSystem.CreateSaveCopy(),
                 diplomacy = diplomacySystem == null ? null : diplomacySystem.CreateSaveCopy(),
                 campaignArmies = campaignArmySystem == null ? null : campaignArmySystem.CreateSaveCopy(),
+                villageMarchOrders = villageMarchSystem == null ? null : villageMarchSystem.CreateSaveCopy(),
                 campaignEndgame = campaignEndgame
             };
             for (int i = 0; i < regionEconomies.Length; i++)
@@ -2273,7 +2275,7 @@ namespace Eldoria.WorldPrototype
                 return false;
             }
 
-            if (save == null || save.saveVersion > 6 ||
+            if (save == null || save.saveVersion > 7 ||
                 !HasValidLegacyPrototypeRegionData(save) ||
                 !ValidatePrototypeSaveBeforeRestore(save))
             {
@@ -2455,6 +2457,9 @@ namespace Eldoria.WorldPrototype
             if (campaignChronicle.Count == 0) RecordCampaignEvent("Campaign restored from an earlier save.");
             if (territoryWorld == null || territoryWorld.width != mapSize || territoryWorld.height != mapSize ||
                 !TerritoryRosterMatchesHierarchy()) return false;
+            if (villageMarchSystem == null) villageMarchSystem = new PrototypeVillageMarchSystem();
+            if (save.villageMarchOrders == null) villageMarchSystem = new PrototypeVillageMarchSystem();
+            else if (!villageMarchSystem.Restore(save.villageMarchOrders, territoryWorld)) return false;
 
             if (aiNationSimulation == null) aiNationSimulation = new PrototypeAiNationSimulation();
             if (save.aiNations == null)
@@ -2560,7 +2565,7 @@ namespace Eldoria.WorldPrototype
 
         private bool ValidatePrototypeSaveBeforeRestore(PrototypeWorldSaveData save)
         {
-            if (save == null || save.saveVersion < 0 || save.saveVersion > 6) return false;
+            if (save == null || save.saveVersion < 0 || save.saveVersion > 7) return false;
             if (save.wood < 0 || save.stone < 0 || save.iron < 0 || save.food < 0 || save.gold < 0)
                 return false;
             if (save.worldMapSize != 0 && (save.worldMapSize < 32 || save.worldMapSize > 128)) return false;
@@ -3292,6 +3297,7 @@ namespace Eldoria.WorldPrototype
         public List<PrototypeWarRecord> wars;
         public List<PrototypeDiplomacyRelation> diplomacy;
         public List<PrototypeCampaignArmyState> campaignArmies;
+        public List<PrototypeVillageMarchOrder> villageMarchOrders;
         public List<string> territoryEliminatedFactionIds;
         public PrototypeCampaignEndgameState campaignEndgame;
     }
