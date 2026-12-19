@@ -287,9 +287,6 @@ MonoBehaviour:
   aiMaterialGoldRecoveryOutput: 2
   aiFoodTreasuryReserve: 220
   aiFoodEmergencyThreshold: 90
-  aiLowFoodRecruitmentThreshold: 220
-  aiPrestigeEntryThreshold: 300
-  aiKingPrestigeTarget: 1200
   aiMilitaryTargetAgrarian: 84
   aiMilitaryTargetIndustrial: 96
   aiMilitaryTargetMartial: 108
