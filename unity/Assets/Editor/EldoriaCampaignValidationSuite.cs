@@ -20,11 +20,11 @@ namespace Eldoria.Editor
             Debug.Log("ELDORIA VALIDATION SUITE: starting all campaign checks.");
             RunRoutine("Fixed-hour campaign clock", RunCampaignClockChecks, ref routineFailures);
             RunRoutine("Core force data invariants", RunCoreForceChecks, ref routineFailures);
-            RunRoutine("Campaign screen routing", PrototypeScreenRouterValidation.Run, ref routineFailures);
+            RunRoutine("Campaign screen routing (legacy military labels)", PrototypeScreenRouterValidation.Run, ref routineFailures);
 
             RunRoutine("Faction hierarchy", PrototypeFactionHierarchyValidation.Run, ref routineFailures);
             RunRoutine("Vassal golden rules", PrototypeVassalRulesValidation.Run, ref routineFailures);
-            RunRoutine("Recruitment", PrototypeRecruitmentValidation.Run, ref routineFailures);
+            RunRoutine("Recruitment rules and legacy army recovery compatibility", PrototypeRecruitmentValidation.Run, ref routineFailures);
             RunRoutine("Settlement buildings and unlocks", PrototypeSettlementBuildingValidation.Run, ref routineFailures);
             RunRoutine("Market exchange and population-based gold income", PrototypeMarketExchangeValidation.Run, ref routineFailures);
             RunRoutine("Territory world", PrototypeTerritoryWorldValidation.Run, ref routineFailures);
@@ -32,11 +32,11 @@ namespace Eldoria.Editor
             RunRoutine("Village march lifecycle primitives", PrototypeVillageMarchValidation.Run, ref routineFailures);
             RunRoutine("Travian military ownership architecture", PrototypeCampaignArchitectureValidation.Run, ref routineFailures);
             RunRoutine("Campaign diplomacy", PrototypeDiplomacySystemValidation.Run, ref routineFailures);
-            RunRoutine("AI nation administration", PrototypeAiNationValidation.Run, ref routineFailures);
+            RunRoutine("AI nation administration and legacy field-army compatibility", PrototypeAiNationValidation.Run, ref routineFailures);
             RunRoutine("AI diplomacy", PrototypeAiDiplomacyValidation.Run, ref routineFailures);
             RunRoutine("Autonomous vassal", PrototypeAutonomousVassalValidation.Run, ref routineFailures);
             RunRoutine("Legacy campaign army compatibility and shared combat rules", PrototypeCampaignArmyValidation.Run, ref routineFailures);
-            RunRoutine("Campaign endgame", PrototypeCampaignEndgameValidation.Run, ref routineFailures);
+            RunRoutine("Campaign endgame (legacy army gate under migration)", PrototypeCampaignEndgameValidation.Run, ref routineFailures);
             RunRoutine("New-game to save/load campaign flow", PrototypeCampaignFlowValidation.Run, ref routineFailures);
             RunRoutine("Cross-system integrity", PrototypeIntegrityValidation.Run, ref routineFailures);
 
