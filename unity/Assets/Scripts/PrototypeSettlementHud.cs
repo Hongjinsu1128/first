@@ -300,6 +300,7 @@ namespace Eldoria.WorldPrototype
             { "FIELD ARMY", "야전군" },
             { "Click your army to select it. Click friendly land to march, or a hostile frontier to attack after declaring war. Use 1–4 to change the field command.", "야전군을 클릭해 선택하세요. 아군 영토를 클릭하면 행군하고, 선전포고 후 적 국경을 클릭하면 공격합니다. 1~4 키로 전투 명령을 바꿀 수 있습니다." },
             { "Gold border: your realm  •  City marker: settlement  •  Banner: field army  •  Colored border: faction frontier", "금색 테두리: 우리 왕국  •  도시 표식: 정착지  •  깃발: 야전군  •  색상 경계: 세력 국경" },
+            { "The campaign simulation continues while this screen is open.", "이 화면을 열어 두어도 캠페인 시간은 계속 흐릅니다." },
             { "REALM STATUS", "왕국 현황" },
             { "Campaign world is unavailable.", "캠페인 월드를 사용할 수 없습니다." },
             { "SELECTED LAND  /  ", "선택한 영토  /  " },
