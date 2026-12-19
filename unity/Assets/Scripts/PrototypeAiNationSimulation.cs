@@ -1293,7 +1293,7 @@ namespace Eldoria
                                 case 1: return "Expanded timber production at " + economicSite.settlementId + " to support regional construction.";
                                 case 2: return "Expanded quarry output at " + economicSite.settlementId + " to strengthen stone reserves.";
                                 case 3: return "Expanded mining output at " + economicSite.settlementId + " to support iron-dependent industry.";
-                                case 4: return "Expanded market output at " + economicSite.settlementId + " to strengthen treasury income.";
+                                case 4: return "Expanded market capacity at " + economicSite.settlementId + " for resource exchange.";
                                 case 5: return "Expanded pasture output at " + economicSite.settlementId + " to reinforce food security.";
                             }
                         }
@@ -1320,13 +1320,6 @@ namespace Eldoria
                         if (territoryWorld == null)
                             n.farms = SaturatingResourceAdd(n.farms, 1);
                         return "Agrarian doctrine invested in expanded farmland.";
-                    }
-                    if (doctrine == 1 && n.gold < PrototypeCampaignBalanceSettings.Current.aiMercantileGoldReserve && CanAffordFacility(n, 4) &&
-                        TryUpgradeSpecialistFacility(n, territoryWorld, 4, out doctrineSite))
-                    {
-                        if (territoryWorld == null)
-                            n.markets = SaturatingResourceAdd(n.markets, 1);
-                        return "Mercantile doctrine expanded market infrastructure.";
                     }
                     if (doctrine == 2 && n.iron < PrototypeCampaignBalanceSettings.Current.aiIndustrialIronReserve && CanAffordFacility(n, 3) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 3, out doctrineSite))
@@ -1368,12 +1361,18 @@ namespace Eldoria
                             n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Developed an iron mine for military industry.";
                     }
-                    if (n.gold < PrototypeCampaignBalanceSettings.Current.aiGoldEconomicReserve && CanAffordFacility(n, 4) &&
-                        TryUpgradeSpecialistFacility(n, territoryWorld, 4, out facilitySite))
+                    bool needsMarketExchange = n.food < PrototypeCampaignBalanceSettings.Current.aiFoodEconomicReserve ||
+                        n.wood < PrototypeCampaignBalanceSettings.Current.aiWoodEconomicReserve ||
+                        n.stone < PrototypeCampaignBalanceSettings.Current.aiStoneEconomicReserve ||
+                        n.iron < PrototypeCampaignBalanceSettings.Current.aiIronEconomicReserve;
+                    bool hasMarket = territoryWorld == null ? n.markets > 0 :
+                        territoryWorld.GetFactionMarketLevel(n.factionId) > 0;
+                    if (!hasMarket && needsMarketExchange &&
+                        n.gold > PrototypeCampaignBalanceSettings.Current.aiGoldEconomicReserve &&
+                        CanAffordFacility(n, 4) && TryUpgradeSpecialistFacility(n, territoryWorld, 4, out facilitySite))
                     {
-                        if (territoryWorld == null)
-                            n.markets = SaturatingResourceAdd(n.markets, 1);
-                        return "Expanded market infrastructure and tax income.";
+                        if (territoryWorld == null) n.markets = SaturatingResourceAdd(n.markets, 1);
+                        return "Opened a market to exchange gold for scarce resources.";
                     }
                     int lumberyardLevels = territoryWorld == null ? n.lumberyards :
                         GetTerritoryFacilityLevelTotal(territoryWorld, n.factionId, 1);
