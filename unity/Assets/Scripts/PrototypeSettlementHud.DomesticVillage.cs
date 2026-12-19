@@ -84,13 +84,14 @@ namespace Eldoria.WorldPrototype
             y += (lastFacility - firstFacility + 1) * rowHeight + 2f;
 
             int selectedLevel = world.GetSelectedFacilityLevel(selectedFacilityIndex);
+            int queuedLevel = world.GetSelectedFacilityQueuedLevel(selectedFacilityIndex);
             bool hasSelection = selectedFacilityIndex >= 0 &&
                 selectedFacilityIndex < FacilityNames.Length && selectedLevel >= 0;
             bool canBuild = playerSettlement && hasSelection && selectedLevel < 5 &&
                 world.CanUpgradeSelectedSettlementFacility(selectedFacilityIndex);
             string selectedText = hasSelection
                 ? FacilityNames[selectedFacilityIndex] + "  ·  " +
-                    (selectedLevel == 0 ? "첫 건설" : "다음 레벨 " + (selectedLevel + 1))
+                    (queuedLevel == 0 ? "첫 건설" : "다음 예약 레벨 " + (queuedLevel + 1))
                 : "건설할 건물을 선택하세요.";
             DrawLabel(new Rect(contentLeft, y, contentWidth, 22f),
                 selectedText, bodyStyle);
