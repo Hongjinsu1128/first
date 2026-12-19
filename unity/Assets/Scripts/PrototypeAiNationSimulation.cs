@@ -278,7 +278,7 @@ namespace Eldoria
                             ? "Claimed adjacent land and extended the frontier."
                             : "Captured a neutral village and secured its holdings.";
                     }
-                    else if (n.wood < 10 || n.food < 5 || n.gold < 5)
+                    else if (n.wood < PrototypeCampaignBalanceSettings.Current.frontierClaimWood || n.food < PrototypeCampaignBalanceSettings.Current.frontierClaimFood || n.gold < PrototypeCampaignBalanceSettings.Current.frontierClaimGold)
                         decision = "Insufficient frontier funds; consolidating holdings.";
                     else decision = "No reachable unclaimed frontier; consolidating holdings.";
                 }
@@ -607,8 +607,9 @@ namespace Eldoria
         {
             if (nation == null) return 0L;
             return (long)Math.Max(0, nation.spearmen) + Math.Max(0, nation.archers) +
-                (long)Math.Max(0, nation.cavalry) * 2L + (long)Math.Max(0, nation.rams) * 2L +
-                (long)Math.Max(0, nation.catapults) * 3L;
+                (long)Math.Max(0, nation.cavalry) * PrototypeCampaignBalanceSettings.Current.aiCavalryFoodUpkeep +
+                (long)Math.Max(0, nation.rams) * PrototypeCampaignBalanceSettings.Current.aiRamFoodUpkeep +
+                (long)Math.Max(0, nation.catapults) * PrototypeCampaignBalanceSettings.Current.aiCatapultFoodUpkeep;
         }
 
         private static int GetUnitHourlyFoodUpkeep(string unitType)
@@ -617,9 +618,9 @@ namespace Eldoria
             {
                 case "cavalry":
                 case "ram":
-                    return 2;
+                    return unitType == "cavalry" ? PrototypeCampaignBalanceSettings.Current.aiCavalryFoodUpkeep : PrototypeCampaignBalanceSettings.Current.aiRamFoodUpkeep;
                 case "catapult":
-                    return 3;
+                    return PrototypeCampaignBalanceSettings.Current.aiCatapultFoodUpkeep;
                 case "spearmen":
                 case "archers":
                     return 1;
