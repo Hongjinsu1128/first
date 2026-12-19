@@ -1,3 +1,11 @@
+## 2026-12-19 — Synchronize AI progress before campaign save snapshots
+
+- AI hourly decisions can change settlement counts and prestige after the initial territory-to-hierarchy reconciliation. A settlement founded during that same hour therefore left the AI ledger newer than the canonical faction ruler profile, causing strict hierarchy restoration to reject the complete campaign save.
+- The AI hour now commits its final settlement, region, prestige, and heirloom progress back through `SetFactionProgress` before returning results. This preserves the existing rank/profile invariants rather than weakening save validation.
+- Campaign Flow Checks now report every hierarchy integrity issue and assert that the AI hour leaves the canonical political roster save-ready.
+- `PrototypeGameSession.RefreshRuntimeReferences` now re-resolves the GameObject's single canonical screen router instead of retaining a stale cached reference.
+- Static source checks only; Unity compilation and Campaign Flow / Screen Router / All Campaign Checks remain to be run in Unity 6000.6.12f1.
+
 ## 2026-12-18 — Move live player resource stocks into the shared session
 
 - `PrototypePlayerEconomyState` now owns the five live whole-resource balances (wood, stone, iron, food, gold), alongside the previously migrated fractional production/upkeep carry.
