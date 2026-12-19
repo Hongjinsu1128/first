@@ -1045,10 +1045,10 @@ namespace Eldoria
                 }
                 case PrototypeAiStrategicGoal.StrengthenArmy:
                     int militaryDoctrine = GetEconomicDoctrine(n.factionId);
-                    if (!territoryWorld.HasFacilityLevel(n.factionId, 6) &&
+                    if (territoryWorld != null && !territoryWorld.HasFacilityLevel(n.factionId, 6) &&
                         TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 6))
                         return "Queued a barracks; infantry recruitment unlocks when it is complete.";
-                    if (territoryWorld.HasFacilityLevel(n.factionId, 6) &&
+                    if (territoryWorld != null && territoryWorld.HasFacilityLevel(n.factionId, 6) &&
                         !territoryWorld.HasFacilityLevel(n.factionId, 10) &&
                         TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 10))
                         return "Queued a lord castle; higher building levels and faster construction will unlock.";
@@ -1060,7 +1060,7 @@ namespace Eldoria
                         !territoryWorld.HasFacilityLevel(n.factionId, 8) &&
                         TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 8))
                         return "Queued a workshop for siege-engine recruitment.";
-                    if (territoryWorld.HasFacilityLevel(n.factionId, 10) &&
+                    if (territoryWorld != null && territoryWorld.HasFacilityLevel(n.factionId, 10) &&
                         !territoryWorld.HasFacilityLevel(n.factionId, 9) &&
                         TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 9))
                         return "Queued a smithy to improve the realm's military equipment.";
