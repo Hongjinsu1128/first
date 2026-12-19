@@ -164,9 +164,11 @@ namespace Eldoria.Editor
                     everyAiHasCanonicalStartingResources = false;
             }
             Check(everyAiHasCanonicalStartingResources &&
-                canonicalStartingKit.wood == 100 && canonicalStartingKit.stone == 80 &&
-                canonicalStartingKit.iron == 50 && canonicalStartingKit.food == 1000 &&
-                canonicalStartingKit.gold == 100,
+                canonicalStartingKit.wood == balance.startingWood &&
+                canonicalStartingKit.stone == balance.startingStone &&
+                canonicalStartingKit.iron == balance.startingIron &&
+                canonicalStartingKit.food == balance.startingFood &&
+                canonicalStartingKit.gold == balance.startingGold,
                 "Every AI sovereign receives the same canonical resource kit as a new player campaign");
 
             ai.Nations[0].spearmen = 30;
