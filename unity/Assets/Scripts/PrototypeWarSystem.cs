@@ -247,8 +247,10 @@ namespace Eldoria
                 int attackerStrength = GetRealmMilitaryStrength(hierarchy, territory, aiNations,
                     attacker.factionId, playerMilitaryStrength);
                 int attackerFood = GetRealmFood(hierarchy, aiNations, attacker.factionId);
-                int minimumFoodReserve = Clamp(80 + realmSettlements * 18, 100, 520);
-                if (attackerStrength < 24 || attackerFood < minimumFoodReserve) continue;
+                PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+                int minimumFoodReserve = Clamp(balance.aiWarFoodReserveBase + realmSettlements * balance.aiWarFoodReservePerSettlement,
+                    balance.aiWarFoodReserveMinimum, balance.aiWarFoodReserveMaximum);
+                if (attackerStrength < balance.aiWarMinimumMilitaryStrength || attackerFood < minimumFoodReserve) continue;
 
                 List<string> neighbors = territory.GetAdjacentFactionIds(attacker.factionId);
                 var consideredRoots = new HashSet<string>();
@@ -258,7 +260,7 @@ namespace Eldoria
                 float bestScore = float.NegativeInfinity;
                 int relationScore = 0;
                 float aggression = GetDeterministicAggression(attacker.factionId);
-                float declarationRatio = Lerp(1.58f, 1.28f, aggression);
+                float declarationRatio = Lerp(balance.aiWarDeclarationRatioCautious, balance.aiWarDeclarationRatioAggressive, aggression);
 
                 for (int n = 0; n < neighbors.Count; n++)
                 {
@@ -283,15 +285,18 @@ namespace Eldoria
                     float powerRatio = attackerStrength / (float)Math.Max(1, strength);
                     float targetValue = GetRealmStrategicTargetValue(hierarchy, territory, candidateRootId);
                     int targetFood = candidate.isPlayer ? 0 : GetRealmFood(hierarchy, aiNations, candidateRootId);
-                    int targetReserve = Clamp(80 + GetRealmSettlementCount(hierarchy, candidateRootId) * 18, 100, 520);
+                    int targetReserve = Clamp(balance.aiWarFoodReserveBase + GetRealmSettlementCount(hierarchy, candidateRootId) * balance.aiWarFoodReservePerSettlement,
+                        balance.aiWarFoodReserveMinimum, balance.aiWarFoodReserveMaximum);
                     float targetSupplyPressure = candidate.isPlayer ? 0f :
-                        Clamp((targetReserve - targetFood) / 35f, 0f, 8f);
-                    float score = borderTiles * 3.5f + targetValue * aggression +
+                        Clamp((targetReserve - targetFood) / balance.aiWarTargetSupplyDivisor, 0f, balance.aiWarTargetSupplyScoreCap);
+                    float score = borderTiles * balance.aiWarBorderTileScore + targetValue * aggression +
                         targetSupplyPressure * aggression +
-                        Clamp((powerRatio - 1f) * 24f, -20f, 28f) -
-                        Math.Max(0, relation) * 0.42f + Math.Max(0, -relation) * 0.18f;
-                    score -= Math.Max(0, borderTiles - 8) * 0.65f;
-                    if (candidate.isPlayer) score -= 2.5f;
+                        Clamp((powerRatio - 1f) * balance.aiWarPowerRatioScore,
+                            balance.aiWarPowerScoreMinimum, balance.aiWarPowerScoreMaximum) -
+                        Math.Max(0, relation) * balance.aiWarPositiveRelationPenalty +
+                        Math.Max(0, -relation) * balance.aiWarNegativeRelationBonus;
+                    score -= Math.Max(0, borderTiles - balance.aiWarBorderExpansionSoftLimit) * balance.aiWarBorderExpansionPenalty;
+                    if (candidate.isPlayer) score -= balance.aiWarPlayerTargetPenalty;
 
                     if (score > bestScore ||
                         (Approximately(score, bestScore) &&
@@ -412,12 +417,12 @@ namespace Eldoria
             {
                 PrototypeTerritoryTile tile = territory.tiles[i];
                 if (tile == null || hierarchy.GetPoliticalRoot(tile.ownerFactionId) != factionId) continue;
-                if (tile.isCapital) value += 16f;
-                value += Math.Max(0, tile.settlementTier - 1) * 2.8f;
-                value += Clamp(tile.settlementPopulation / 1000f, 0f, 5f) * 0.8f;
-                value += Clamp(tile.settlementProsperity / 100f, 0f, 1f) * 1.2f;
-                value += Clamp(tile.settlementDevelopmentLevel, 0, 5) * 0.7f;
-                if (!string.IsNullOrEmpty(tile.settlementId)) value += 1.2f;
+                if (tile.isCapital) value += PrototypeCampaignBalanceSettings.Current.aiWarCapitalTargetValue;
+                value += Math.Max(0, tile.settlementTier - 1) * PrototypeCampaignBalanceSettings.Current.aiWarSettlementTierValue;
+                value += Clamp(tile.settlementPopulation / 1000f, 0f, 5f) * PrototypeCampaignBalanceSettings.Current.aiWarPopulationValuePerThousand;
+                value += Clamp(tile.settlementProsperity / 100f, 0f, 1f) * PrototypeCampaignBalanceSettings.Current.aiWarProsperityValue;
+                value += Clamp(tile.settlementDevelopmentLevel, 0, 5) * PrototypeCampaignBalanceSettings.Current.aiWarDevelopmentLevelValue;
+                if (!string.IsNullOrEmpty(tile.settlementId)) value += PrototypeCampaignBalanceSettings.Current.aiWarSettlementPresenceValue;
             }
             return value;
         }
