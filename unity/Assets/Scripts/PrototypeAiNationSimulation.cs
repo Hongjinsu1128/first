@@ -152,10 +152,10 @@ namespace Eldoria
                     {
                         if (!overlordFaction.isPlayer)
                         {
-                            if (faction.vassalTerms.discontent >= 40 &&
+                            if (faction.vassalTerms.discontent >= PrototypeCampaignBalanceSettings.Current.aiVassalGenerousPolicyThreshold &&
                                 faction.vassalTerms.policy != PrototypeTributePolicy.Generous)
                                 hierarchy.SetVassalPolicy(overlordId, n.factionId, PrototypeTributePolicy.Generous);
-                            else if (faction.vassalTerms.discontent <= 15 &&
+                            else if (faction.vassalTerms.discontent <= PrototypeCampaignBalanceSettings.Current.aiVassalStandardPolicyThreshold &&
                                 faction.vassalTerms.policy == PrototypeTributePolicy.Generous)
                                 hierarchy.SetVassalPolicy(overlordId, n.factionId, PrototypeTributePolicy.Standard);
                         }
@@ -170,7 +170,7 @@ namespace Eldoria
                         faction.vassalTerms.sharesEnemy = warSystem != null &&
                             warSystem.SharesActiveEnemy(overlordId, n.factionId);
                         faction.vassalTerms.warPressure = warSystem != null &&
-                            warSystem.IsFactionAtWar(n.factionId) ? 25f : 0f;
+                            warSystem.IsFactionAtWar(n.factionId) ? PrototypeCampaignBalanceSettings.Current.aiVassalWarPressure : 0f;
                     }
                     PrototypeVassalTickResult tick;
                     if (!hierarchy.TickVassalHour(n.factionId, production, out tick))
@@ -273,7 +273,7 @@ namespace Eldoria
                         n.regions = PrototypeMathf.Max(1, territoryWorld.CountOwnedRegions(n.factionId));
                         n.familyHeirlooms = territoryWorld.CountOwnedFamilyHeirlooms(n.factionId);
                         n.imperialHeirlooms = territoryWorld.CountOwnedImperialHeirlooms(n.factionId);
-                        if (!string.IsNullOrEmpty(tile.settlementId)) n.prestige = SaturatingResourceAdd(n.prestige, 12);
+                        if (!string.IsNullOrEmpty(tile.settlementId)) n.prestige = SaturatingResourceAdd(n.prestige, PrototypeCampaignBalanceSettings.Current.aiSettlementFoundingPrestigeReward);
                         decision = string.IsNullOrEmpty(tile.settlementId)
                             ? "Claimed adjacent land and extended the frontier."
                             : "Captured a neutral village and secured its holdings.";
@@ -549,9 +549,9 @@ namespace Eldoria
         private static void ChooseGoal(PrototypeAiNationState n)
         {
             int doctrine = GetEconomicDoctrine(n.factionId);
-            int militaryTarget = doctrine == 3 ? 108 : (doctrine == 2 ? 96 : 84);
-            int expansionThreshold = doctrine == 1 ? 4 : (doctrine == 0 ? 2 : 3);
-            if (n.food < 90 || n.foodShortageHours > 0)
+            int militaryTarget = doctrine == 3 ? PrototypeCampaignBalanceSettings.Current.aiMilitaryTargetMartial : (doctrine == 2 ? PrototypeCampaignBalanceSettings.Current.aiMilitaryTargetIndustrial : PrototypeCampaignBalanceSettings.Current.aiMilitaryTargetAgrarian);
+            int expansionThreshold = doctrine == 1 ? PrototypeCampaignBalanceSettings.Current.aiExpansionTargetMercantile : (doctrine == 0 ? PrototypeCampaignBalanceSettings.Current.aiExpansionTargetAgrarian : PrototypeCampaignBalanceSettings.Current.aiExpansionTargetOther);
+            if (n.food < PrototypeCampaignBalanceSettings.Current.aiFoodEmergencyThreshold || n.foodShortageHours > 0)
                 n.currentGoal = PrototypeAiStrategicGoal.SecureFood;
             // Every sovereign begins with a four-tile connected core. Give that
             // core one guaranteed expansion opportunity before doctrine-specific
@@ -560,19 +560,23 @@ namespace Eldoria
                 n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
             else if (n.settlements < expansionThreshold)
                 n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
-            else if (n.prestige < 300)
+            else if (n.prestige < PrototypeCampaignBalanceSettings.Current.aiPrestigeEntryThreshold)
                 n.currentGoal = PrototypeAiStrategicGoal.BuildPrestige;
-            else if (n.settlements >= 8 && n.regions >= 2 &&
-                n.familyHeirlooms >= 5 && n.imperialHeirlooms >= 2 &&
-                n.prestige >= 1200 &&
-                (n.food < 220 || n.wood < 150 || n.stone < 120 || n.iron < 90 || n.gold < 150))
+            else if (n.settlements >= PrototypeCampaignBalanceSettings.Current.kingSettlementsRequired &&
+                n.regions >= PrototypeCampaignBalanceSettings.Current.kingRegionsRequired &&
+                n.familyHeirlooms >= PrototypeCampaignBalanceSettings.Current.kingFamilyHeirloomsRequired &&
+                n.imperialHeirlooms >= PrototypeCampaignBalanceSettings.Current.kingImperialHeirloomsRequired &&
+                n.prestige >= PrototypeCampaignBalanceSettings.Current.aiKingPrestigeTarget &&
+                (n.food < PrototypeCampaignBalanceSettings.Current.aiFoodEconomicReserve || n.wood < PrototypeCampaignBalanceSettings.Current.aiWoodEconomicReserve || n.stone < PrototypeCampaignBalanceSettings.Current.aiStoneEconomicReserve || n.iron < PrototypeCampaignBalanceSettings.Current.aiIronEconomicReserve || n.gold < PrototypeCampaignBalanceSettings.Current.aiGoldEconomicReserve))
                 n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
             else if (n.MilitaryStrength < militaryTarget)
                 n.currentGoal = PrototypeAiStrategicGoal.StrengthenArmy;
-            else if (n.settlements < 8 || n.regions < 2 ||
-                n.familyHeirlooms < 5 || n.imperialHeirlooms < 2)
+            else if (n.settlements < PrototypeCampaignBalanceSettings.Current.kingSettlementsRequired ||
+                n.regions < PrototypeCampaignBalanceSettings.Current.kingRegionsRequired ||
+                n.familyHeirlooms < PrototypeCampaignBalanceSettings.Current.kingFamilyHeirloomsRequired ||
+                n.imperialHeirlooms < PrototypeCampaignBalanceSettings.Current.kingImperialHeirloomsRequired)
                 n.currentGoal = PrototypeAiStrategicGoal.ExpandHoldings;
-            else if (n.prestige < 1200)
+            else if (n.prestige < PrototypeCampaignBalanceSettings.Current.aiKingPrestigeTarget)
                 n.currentGoal = PrototypeAiStrategicGoal.BuildPrestige;
             else
                 n.currentGoal = PrototypeAiStrategicGoal.EstablishEconomy;
@@ -628,12 +632,12 @@ namespace Eldoria
             PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld)
         {
             if (nation == null || territoryWorld == null ||
-                nation.wood < 10 || nation.gold < 5) return false;
+                nation.wood < PrototypeCampaignBalanceSettings.Current.frontierClaimWood || nation.gold < PrototypeCampaignBalanceSettings.Current.frontierClaimGold) return false;
             // A frontier claim is discretionary expansion spending. Keep the next
             // full field-army and settlement-garrison upkeep cycle protected.
             long nextHourlyUpkeep = GetFieldArmyHourlyFoodUpkeep(nation) +
                 Math.Max(0, territoryWorld.GetFactionGarrisonUpkeep(nation.factionId));
-            return nation.food >= 5L + nextHourlyUpkeep;
+            return nation.food >= (long)PrototypeCampaignBalanceSettings.Current.frontierClaimFood + nextHourlyUpkeep;
         }
 
         private static bool CanAffordRecruitment(PrototypeAiNationState nation, string unitType)
@@ -905,10 +909,10 @@ namespace Eldoria
                 nation.MilitaryStrength < Math.Max(0, militaryTarget)) return false;
             return territoryWorld.HasAffordableUnderdefendedFrontierSettlement(
                 nation.factionId, nation.wood, nation.stone, nation.iron, nation.gold,
-                true, 150, 120, 90, 150) ||
+                true, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveWood, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveStone, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveIron, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveGold) ||
                 territoryWorld.HasAffordableUnderdefendedFrontierSettlement(
                     nation.factionId, nation.wood, nation.stone, nation.iron, nation.gold,
-                    false, 150, 120, 90, 150);
+                    false, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveWood, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveStone, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveIron, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveGold);
         }
 
         private static string MakeDecision(PrototypeAiNationState n,
@@ -952,9 +956,11 @@ namespace Eldoria
                     return "Reviewing settlement population, prosperity, and regional development before funding a new town.";
                 case PrototypeAiStrategicGoal.BuildPrestige:
                 {
-                    bool pursuingKing = n.settlements >= 8 && n.regions >= 2 &&
-                        n.familyHeirlooms >= 5 && n.imperialHeirlooms >= 2;
-                    int prestigeTarget = pursuingKing ? 1200 : 300;
+                    bool pursuingKing = n.settlements >= PrototypeCampaignBalanceSettings.Current.kingSettlementsRequired &&
+                        n.regions >= PrototypeCampaignBalanceSettings.Current.kingRegionsRequired &&
+                        n.familyHeirlooms >= PrototypeCampaignBalanceSettings.Current.kingFamilyHeirloomsRequired &&
+                        n.imperialHeirlooms >= PrototypeCampaignBalanceSettings.Current.kingImperialHeirloomsRequired;
+                    int prestigeTarget = pursuingKing ? PrototypeCampaignBalanceSettings.Current.aiKingPrestigeTarget : PrototypeCampaignBalanceSettings.Current.aiPrestigeEntryThreshold;
                     if (territoryWorld != null &&
                         territoryWorld.HasQueuedFacilityConstruction(n.factionId, 4))
                         return "Market construction is underway; prestige is awarded when it completes.";
@@ -967,7 +973,7 @@ namespace Eldoria
                             // Keep the isolated legacy simulation immediate; campaign-world
                             // rewards are applied by the shared construction completion event.
                             n.markets = SaturatingResourceAdd(n.markets, 1);
-                            n.prestige = SaturatingResourceAdd(n.prestige, 20);
+                            n.prestige = SaturatingResourceAdd(n.prestige, PrototypeCampaignBalanceSettings.Current.aiMarketCompletionPrestigeReward);
                             return "Improved the market quarter and ruler prestige.";
                         }
                         return "Queued market construction; prestige is awarded when the market opens.";
@@ -982,7 +988,7 @@ namespace Eldoria
                         PrototypeTerritoryTile priorityDefenseSite;
                         bool affordableWallTier = territoryWorld != null &&
                             territoryWorld.HasAffordableUnderdefendedFrontierSettlement(n.factionId,
-                                n.wood, n.stone, n.iron, n.gold, true, 150, 120, 90, 150);
+                                n.wood, n.stone, n.iron, n.gold, true, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveWood, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveStone, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveIron, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveGold);
                         if (affordableWallTier && TryUpgradeNationDefenseThroughSharedRules(
                             n, territoryWorld, true, out priorityDefenseSite))
                             return "Prioritized frontier security and fortified " +
@@ -990,7 +996,7 @@ namespace Eldoria
                                 " at " + priorityDefenseSite.x + ", " + priorityDefenseSite.z + ".";
                         bool affordableWorksTier = territoryWorld != null &&
                             territoryWorld.HasAffordableUnderdefendedFrontierSettlement(n.factionId,
-                                n.wood, n.stone, n.iron, n.gold, false, 150, 120, 90, 150);
+                                n.wood, n.stone, n.iron, n.gold, false, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveWood, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveStone, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveIron, PrototypeCampaignBalanceSettings.Current.aiDefenseInvestmentReserveGold);
                         if (affordableWorksTier && TryUpgradeNationDefenseThroughSharedRules(
                             n, territoryWorld, false, out priorityDefenseSite))
                             return "Prioritized frontier security and expanded defensive works at " +
@@ -1195,32 +1201,32 @@ namespace Eldoria
                         return "Martial doctrine invested in military industry.";
                     }
                     PrototypeTerritoryTile facilitySite;
-                    if (n.food < 220 && CanAffordFacility(n, 0) && TryUpgradeSpecialistFacility(n, territoryWorld, 0, out facilitySite))
+                    if (n.food < PrototypeCampaignBalanceSettings.Current.aiLowFoodRecruitmentThreshold && CanAffordFacility(n, 0) && TryUpgradeSpecialistFacility(n, territoryWorld, 0, out facilitySite))
                     {
                         if (territoryWorld == null)
                             n.farms = SaturatingResourceAdd(n.farms, 1);
                         return "Expanded farms to protect the food reserve.";
                     }
-                    if (n.wood < 150 && CanAffordFacility(n, 1) && TryUpgradeSpecialistFacility(n, territoryWorld, 1, out facilitySite))
+                    if (n.wood < PrototypeCampaignBalanceSettings.Current.aiWoodEconomicReserve && CanAffordFacility(n, 1) && TryUpgradeSpecialistFacility(n, territoryWorld, 1, out facilitySite))
                     {
                         if (territoryWorld == null)
                             n.lumberyards = SaturatingResourceAdd(n.lumberyards, 1);
                         return "Expanded timber production.";
                     }
-                    if (n.stone < 120 && CanAffordFacility(n, 2) && TryUpgradeSpecialistFacility(n, territoryWorld, 2, out facilitySite))
+                    if (n.stone < PrototypeCampaignBalanceSettings.Current.aiStoneEconomicReserve && CanAffordFacility(n, 2) && TryUpgradeSpecialistFacility(n, territoryWorld, 2, out facilitySite))
                     {
                         if (territoryWorld == null)
                             n.quarries = SaturatingResourceAdd(n.quarries, 1);
                         return "Opened a quarry to strengthen stone income.";
                     }
-                    if (n.iron < 90 && CanAffordFacility(n, 3) &&
+                    if (n.iron < PrototypeCampaignBalanceSettings.Current.aiIronEconomicReserve && CanAffordFacility(n, 3) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 3, out facilitySite))
                     {
                         if (territoryWorld == null)
                             n.mines = SaturatingResourceAdd(n.mines, 1);
                         return "Developed an iron mine for military industry.";
                     }
-                    if (n.gold < 150 && CanAffordFacility(n, 4) &&
+                    if (n.gold < PrototypeCampaignBalanceSettings.Current.aiGoldEconomicReserve && CanAffordFacility(n, 4) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 4, out facilitySite))
                     {
                         if (territoryWorld == null)
@@ -1233,21 +1239,21 @@ namespace Eldoria
                         GetTerritoryFacilityLevelTotal(territoryWorld, n.factionId, 2);
                     int mineLevels = territoryWorld == null ? n.mines :
                         GetTerritoryFacilityLevelTotal(territoryWorld, n.factionId, 3);
-                    if (lumberyardLevels < 2 && CanAffordFacility(n, 1) &&
+                    if (lumberyardLevels < PrototypeCampaignBalanceSettings.Current.aiLegacyFacilityLevelTarget && CanAffordFacility(n, 1) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 1, out facilitySite))
                     {
                         if (territoryWorld == null)
                             n.lumberyards = SaturatingResourceAdd(n.lumberyards, 1);
                         return "Expanded timber production.";
                     }
-                    if (quarryLevels < 2 && CanAffordFacility(n, 2) &&
+                    if (quarryLevels < PrototypeCampaignBalanceSettings.Current.aiLegacyFacilityLevelTarget && CanAffordFacility(n, 2) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 2, out facilitySite))
                     {
                         if (territoryWorld == null)
                             n.quarries = SaturatingResourceAdd(n.quarries, 1);
                         return "Expanded stone production.";
                     }
-                    if (mineLevels < 2 && CanAffordFacility(n, 3) &&
+                    if (mineLevels < PrototypeCampaignBalanceSettings.Current.aiLegacyFacilityLevelTarget && CanAffordFacility(n, 3) &&
                         TryUpgradeSpecialistFacility(n, territoryWorld, 3, out facilitySite))
                     {
                         if (territoryWorld == null)
