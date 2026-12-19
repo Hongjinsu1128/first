@@ -35,6 +35,9 @@ namespace Eldoria.Editor
             world.AdvanceSettlementConstruction(1);
             Check(capital.barracksLevel == 1,
                 "Completed barracks persists on its settlement");
+            bool lockedSecondBarracks = !Queue(world, treasury, capital, 6);
+            Check(lockedSecondBarracks && capital.barracksLevel == 1,
+                "Higher building levels remain locked until the matching lord-castle level exists");
             int woodBeforeLockedRecruit = treasury.wood;
             var cavalryOrder = new PrototypeCampaignCommand {
                 actorFactionId="PLAYER", type=PrototypeCampaignCommandType.Recruit,
@@ -51,6 +54,11 @@ namespace Eldoria.Editor
             world.AdvanceSettlementConstruction(1);
             Check(capital.lordCastleLevel == 1,
                 "Completed lord castle persists and unlocks the next building tier");
+            Check(Queue(world, treasury, capital, 6),
+                "Lord castle unlocks the second barracks level");
+            world.AdvanceSettlementConstruction(2);
+            Check(capital.barracksLevel == 2,
+                "Second barracks level completes after its configured work hours");
             Check(Queue(world, treasury, capital, 7),
                 "Cavalry stable construction is available after the lord castle");
             world.AdvanceSettlementConstruction(1);
