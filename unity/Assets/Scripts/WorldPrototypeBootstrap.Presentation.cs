@@ -2667,79 +2667,8 @@ namespace Eldoria.WorldPrototype
             }
         }
 
-        private void BuildSettlement()
-        {
-            PrototypeTerritoryTile capital = null;
-            if (territoryWorld != null && territoryWorld.tiles != null)
-                for (int i = 0; i < territoryWorld.tiles.Count; i++)
-                    if (territoryWorld.tiles[i] != null && territoryWorld.tiles[i].isCapital &&
-                        territoryWorld.tiles[i].ownerFactionId == "PLAYER")
-                    { capital = territoryWorld.tiles[i]; break; }
-            Vector2 keepSite = capital == null
-                ? FindSettlementSite(new Vector2(mapSize * cellSize * 0.70f, mapSize * cellSize * 0.58f), cellSize * 4.5f)
-                : new Vector2((capital.x + 0.5f) * cellSize, (capital.z + 0.5f) * cellSize);
-            float x = keepSite.x;
-            float z = keepSite.y;
-            float y = HeightAt(x, z);
-            var town = new GameObject("Hilltop Keep");
-            town.transform.SetParent(generatedRoot, false);
-            town.transform.position = new Vector3(x, y, z);
-            Color stone = new Color(0.57f, 0.54f, 0.46f);
-            Color roof = new Color(0.25f, 0.16f, 0.18f);
-            // Compact curtain wall gives the landmark a readable fortified silhouette.
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "North Curtain Wall", new Vector3(0, 0.72f, -3.15f), new Vector3(7.8f, 1.45f, 0.42f), stone);
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "South Curtain Wall", new Vector3(0, 0.72f, 3.15f), new Vector3(7.8f, 1.45f, 0.42f), stone);
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "East Curtain Wall", new Vector3(3.7f, 0.72f, 0), new Vector3(0.42f, 1.45f, 6.2f), stone);
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "West Curtain Wall", new Vector3(-3.7f, 0.72f, 0), new Vector3(0.42f, 1.45f, 6.2f), stone);
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "Keep Hall", new Vector3(0, 1.65f, 0), new Vector3(3.8f, 3.3f, 3.2f), stone);
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "Main Roof", new Vector3(0, 3.45f, 0), new Vector3(4.25f, 0.48f, 3.65f), roof);
-            CreateCone(town.transform, "Hall Gable", new Vector3(0, 4.1f, 0), new Vector3(2.2f, 1.0f, 1.9f), roof);
-            for (int i = 0; i < 4; i++)
-            {
-                float sx = (i % 2 == 0 ? -1f : 1f) * 3.55f;
-                float sz = (i < 2 ? -3f : 1.9f) * 1f;
-                CreatePrimitive(town.transform, PrimitiveType.Cylinder, "Corner Watch Tower", new Vector3(sx, 1.65f, sz), new Vector3(0.62f, 1.65f, 0.62f), stone);
-                CreateCone(town.transform, "Tower Roof", new Vector3(sx, 3.55f, sz), new Vector3(0.9f, 1.0f, 0.9f), roof);
-            }
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "Gatehouse", new Vector3(0, 1.15f, 3.1f), new Vector3(1.8f, 2.3f, 0.8f), stone);
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "Main Gate Door", new Vector3(0, 0.92f, 3.56f), new Vector3(1.22f, 1.78f, 0.12f), new Color(0.22f, 0.13f, 0.08f));
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "Portcullis Crossbar", new Vector3(0, 1.78f, 3.66f), new Vector3(1.22f, 0.10f, 0.10f), new Color(0.34f, 0.34f, 0.31f));
-            for (int i = 0; i < 7; i++)
-            {
-                float px = -0.52f + i * 0.173f;
-                CreatePrimitive(town.transform, PrimitiveType.Cube, "Portcullis Iron Bar",
-                    new Vector3(px, 1.30f, 3.68f), new Vector3(0.045f, 0.82f, 0.07f),
-                    new Color(0.29f, 0.30f, 0.29f));
-            }
-            // Crenellations give the keep a readable fortified medieval skyline.
-            for (int i = 0; i < 10; i++)
-            {
-                float px = -3.35f + i * 0.74f;
-                CreatePrimitive(town.transform, PrimitiveType.Cube, "North Wall Merlon",
-                    new Vector3(px, 1.62f, -3.15f), new Vector3(0.34f, 0.42f, 0.48f), stone);
-                CreatePrimitive(town.transform, PrimitiveType.Cube, "South Wall Merlon",
-                    new Vector3(px, 1.62f, 3.15f), new Vector3(0.34f, 0.42f, 0.48f), stone);
-            }
-            for (int i = 0; i < 6; i++)
-            {
-                float pz = -2.35f + i * 0.94f;
-                CreatePrimitive(town.transform, PrimitiveType.Cube, "East Wall Merlon",
-                    new Vector3(3.7f, 1.62f, pz), new Vector3(0.48f, 0.42f, 0.34f), stone);
-                CreatePrimitive(town.transform, PrimitiveType.Cube, "West Wall Merlon",
-                    new Vector3(-3.7f, 1.62f, pz), new Vector3(0.48f, 0.42f, 0.34f), stone);
-            }
-            Color window = new Color(0.10f, 0.12f, 0.15f);
-            for (int i = 0; i < 3; i++)
-            {
-                float px = -1.15f + i * 1.15f;
-                CreatePrimitive(town.transform, PrimitiveType.Cube, "Keep Arrow Slit",
-                    new Vector3(px, 2.15f, -1.63f), new Vector3(0.16f, 0.72f, 0.06f), window);
-                CreatePrimitive(town.transform, PrimitiveType.Cube, "Keep Front Window",
-                    new Vector3(px, 2.45f, 1.63f), new Vector3(0.42f, 0.58f, 0.07f), window);
-            }
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "Banner", new Vector3(0, 4.9f, -1.7f), new Vector3(0.08f, 1.25f, 0.72f), new Color(0.55f, 0.12f, 0.18f));
-            CreatePrimitive(town.transform, PrimitiveType.Cube, "Gate Banner", new Vector3(-1.25f, 3.25f, 3.2f), new Vector3(0.07f, 0.95f, 0.48f), new Color(0.55f, 0.12f, 0.18f));
-        }
+        // The campaign map's only settlement visuals are projected from territory data.
+        // Legacy Hilltop Keep generation was removed to avoid a duplicate capital landmark.
 
         private void RefreshPlayerCapitalFacilityVisuals(PrototypeTerritoryTile capital)
         {
