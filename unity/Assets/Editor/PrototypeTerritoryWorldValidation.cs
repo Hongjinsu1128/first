@@ -1350,7 +1350,17 @@ namespace Eldoria.Editor
             PrototypeTerritoryTile constructionSite = null;
             bool constructionSiteFound = constructionWorldRestored &&
                 constructionWorld.TryFindFacilityConstructionSite("PLAYER", 0, out constructionSite);
-            if (constructionSiteFound) constructionSite.constructionQueue.Clear();
+            // This block verifies ordinary timed construction, not the one-time 30-second
+            // first-upgrade path. Use an explicit mutable balance fixture and mark a
+            // different facility as already completed so the special path cannot trigger.
+            PrototypeCampaignBalanceSettings constructionBalance = PrototypeCampaignBalanceSettings.CreateDefaults();
+            constructionBalance.constructionWorkHours = 7;
+            PrototypeCampaignBalanceSettings.Current = constructionBalance;
+            if (constructionSiteFound)
+            {
+                constructionSite.constructionQueue.Clear();
+                constructionSite.pastureLevel = 1;
+            }
             var constructionTreasury = new PrototypeResourceBundle {
                 wood=19, stone=0, iron=0, food=0, gold=15
             };
@@ -1358,7 +1368,8 @@ namespace Eldoria.Editor
                 actorFactionId="PLAYER", type=PrototypeCampaignCommandType.EnqueueFacilityConstruction,
                 facilityType=0, settlementX=constructionSite == null ? -1 : constructionSite.x,
                 settlementZ=constructionSite == null ? -1 : constructionSite.z,
-                constructionWorkHours=24, woodCost=20, goldCost=15
+                constructionWorkHours=PrototypeCampaignFacilityRules.ConstructionWorkHours,
+                woodCost=20, goldCost=15
             };
             string constructionReason;
             PrototypeTerritoryTile ignoredConstructionTile;
@@ -1446,6 +1457,7 @@ namespace Eldoria.Editor
                     "AI_001", constructionSite.x, constructionSite.z) == 0 &&
                 constructionWorld.GetRegionConstructionWorkHoursRemaining("PLAYER", -1) == 0,
                 "Construction queue exposes ordered facility levels and live per-order remaining hours; settlement, faction, and regional totals reconcile without leaking ownership");
+            PrototypeCampaignBalanceSettings.Current = originalBalance;
         }
 
         private static PrototypeTerritoryTile FindCapital(PrototypeTerritoryWorld world, string factionId)
