@@ -531,6 +531,27 @@ MonoBehaviour:
   pastureWood: 15
   pastureStone: 8
   pastureGold: 13
+  barracksWood: 35
+  barracksStone: 15
+  barracksGold: 25
+  cavalryStableWood: 45
+  cavalryStableStone: 15
+  cavalryStableGold: 35
+  workshopWood: 50
+  workshopStone: 25
+  workshopIron: 10
+  workshopGold: 40
+  smithyWood: 35
+  smithyStone: 20
+  smithyIron: 20
+  smithyGold: 35
+  lordCastleWood: 80
+  lordCastleStone: 60
+  lordCastleIron: 20
+  lordCastleGold: 70
+  smithyCombatBonusPerLevel: 5
+  lordCastleConstructionSpeedPerLevel: 10
+  lordCastleConstructionSpeedMaximum: 40
   spearmenWood: 5
   spearmenIron: 3
   spearmenFood: 15
