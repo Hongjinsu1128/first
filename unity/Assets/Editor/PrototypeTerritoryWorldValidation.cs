@@ -70,6 +70,52 @@ namespace Eldoria.Editor
                     "Economic province ownership counts reconcile to the realm's actual tiles");
             }
             Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
+
+            int neutralCount = world.CountNeutralSettlements();
+            bool neutralSitesDeterministic = neutralCount == ids.Count &&
+                duplicate.CountNeutralSettlements() == neutralCount;
+            int neutralMinX = width, neutralMinZ = height, neutralMaxX = -1, neutralMaxZ = -1;
+            PrototypeTerritoryTile neutralProbe = null;
+            for (int i = 0; i < world.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = world.tiles[i];
+                if (tile == null || string.IsNullOrEmpty(tile.settlementId) ||
+                    tile.settlementId.IndexOf("NEUTRAL_VILLAGE_", StringComparison.Ordinal) != 0)
+                    continue;
+                PrototypeTerritoryTile duplicateTile = duplicate.GetTile(tile.x, tile.z);
+                if (duplicateTile == null || duplicateTile.settlementId != tile.settlementId ||
+                    !string.IsNullOrEmpty(tile.ownerFactionId) || tile.settlementTier != 1)
+                    neutralSitesDeterministic = false;
+                neutralMinX = Math.Min(neutralMinX, tile.x);
+                neutralMinZ = Math.Min(neutralMinZ, tile.z);
+                neutralMaxX = Math.Max(neutralMaxX, tile.x);
+                neutralMaxZ = Math.Max(neutralMaxZ, tile.z);
+                if (neutralProbe == null) neutralProbe = tile;
+            }
+            Check(neutralSitesDeterministic && neutralMinX < neutralMaxX && neutralMinZ < neutralMaxZ,
+                "Neutral villages are unowned, distributed across the map, and deterministic for a fixed seed");
+
+            bool neutralVillageCanBeClaimed = false;
+            if (neutralProbe != null)
+            {
+                int[,] offsets = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+                for (int direction = 0; direction < 4 && !neutralVillageCanBeClaimed; direction++)
+                {
+                    PrototypeTerritoryTile neighbor = duplicate.GetTile(
+                        neutralProbe.x + offsets[direction, 0],
+                        neutralProbe.z + offsets[direction, 1]);
+                    if (neighbor == null || !neighbor.isLand || !string.IsNullOrEmpty(neighbor.ownerFactionId))
+                        continue;
+                    neighbor.ownerFactionId = "PLAYER";
+                    neutralVillageCanBeClaimed = duplicate.TryClaimTile(
+                        "PLAYER", neutralProbe.x, neutralProbe.z, duplicate.turn) &&
+                        neutralProbe.ownerFactionId == "PLAYER" &&
+                        !string.IsNullOrEmpty(neutralProbe.settlementId);
+                }
+            }
+            Check(neutralVillageCanBeClaimed,
+                "Claiming a neutral village transfers ownership without deleting its settlement");
+
             Check(world.HasValidTerritoryOwnership(),
                 "Every living starting faction has exactly one capital and connected land ownership");
 
