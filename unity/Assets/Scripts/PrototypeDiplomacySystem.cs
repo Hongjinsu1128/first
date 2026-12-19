@@ -175,7 +175,7 @@ namespace Eldoria
             int safeTurn = Math.Max(0, currentTurn);
             PrototypeDiplomacyRelation relation = GetOrCreate(
                 formerOverlordId, independentFactionId);
-            relation.relationScore = Clamp(relation.relationScore + PrototypeCampaignBalanceSettings.Current.adjacentRelationDrift0, -100, 100);
+            relation.relationScore = Clamp(relation.relationScore + PrototypeCampaignBalanceSettings.Current.independenceRelationBonus, -100, 100);
             relation.lastInteractionTurn = safeTurn;
             return independentFactionId + " established independent relations with " +
                 formerOverlordId + " (relations " + relation.relationScore + ").";
@@ -221,7 +221,7 @@ namespace Eldoria
                     if (atWar)
                         relation.relationScore = Clamp(relation.relationScore + PrototypeCampaignBalanceSettings.Current.wartimeRelationDrift, -100, 100);
                     else if (adjacent)
-                        relation.relationScore = Clamp(relation.relationScore + 1, -100, 100);
+                        relation.relationScore = Clamp(relation.relationScore + PrototypeCampaignBalanceSettings.Current.adjacentRelationDrift, -100, 100);
                     else if (relation.treaty == PrototypeTreatyType.None)
                         relation.relationScore = Clamp(relation.relationScore + PrototypeCampaignBalanceSettings.Current.distantRelationDrift, -100, 100);
                     relation.lastInteractionTurn = currentTurn;
