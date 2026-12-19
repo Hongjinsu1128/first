@@ -83,6 +83,8 @@ namespace Eldoria.WorldPrototype
                 tile.farmLevel + ":" + tile.lumberyardLevel + ":" +
                 tile.quarryLevel + ":" + tile.mineLevel + ":" +
                 tile.marketLevel + ":" + tile.pastureLevel + ":" +
+                tile.barracksLevel + ":" + tile.cavalryStableLevel + ":" +
+                tile.workshopLevel + ":" + tile.smithyLevel + ":" + tile.lordCastleLevel + ":" +
                 (tile.constructionQueue == null ? 0 : tile.constructionQueue.Count);
         }
 
@@ -113,7 +115,7 @@ namespace Eldoria.WorldPrototype
             CreateDomesticBuilding("주거 구역 B", new Vector3(15f, 0.55f, 13f),
                 new Vector3(3.5f, 1.1f, 3.2f), new Color(0.55f, 0.46f, 0.34f), false);
 
-            int[] levels = new int[6];
+            int[] levels = new int[11];
             for (int i = 0; i < levels.Length; i++) levels[i] = GetSelectedFacilityLevel(i);
             Vector3[] locations =
             {
@@ -122,25 +124,34 @@ namespace Eldoria.WorldPrototype
                 new Vector3(14f, 0.55f, -3f),
                 new Vector3(14f, 0.55f, 8f),
                 new Vector3(-5f, 0.55f, 14f),
-                new Vector3(5f, 0.55f, -14f)
+                new Vector3(5f, 0.55f, -14f),
+                new Vector3(-23f, 0.55f, -8f),
+                new Vector3(23f, 0.55f, 8f),
+                new Vector3(23f, 0.55f, -10f),
+                new Vector3(-23f, 0.55f, 10f),
+                new Vector3(0f, 0.65f, -25f)
             };
             Color[] colors =
             {
                 new Color(0.72f, 0.61f, 0.37f), new Color(0.47f, 0.34f, 0.22f),
                 new Color(0.55f, 0.55f, 0.52f), new Color(0.42f, 0.43f, 0.45f),
-                new Color(0.63f, 0.48f, 0.30f), new Color(0.60f, 0.54f, 0.37f)
+                new Color(0.63f, 0.48f, 0.30f), new Color(0.60f, 0.54f, 0.37f),
+                new Color(0.60f, 0.39f, 0.25f), new Color(0.58f, 0.47f, 0.30f),
+                new Color(0.48f, 0.42f, 0.36f), new Color(0.55f, 0.55f, 0.58f),
+                new Color(0.67f, 0.57f, 0.36f)
             };
             for (int i = 0; i < levels.Length; i++)
             {
                 CreatePrimitive(domesticVillagePreviewRoot, PrimitiveType.Cube,
                     "Facility Plot " + i, locations[i] + new Vector3(0f, -0.34f, 0f),
                     new Vector3(7.2f, 0.08f, 6.0f), new Color(0.43f, 0.39f, 0.29f));
-                if (levels[i] < 0) continue;
+                if (levels[i] <= 0) continue;
                 float height = 1.0f + Mathf.Clamp(levels[i], 0, 5) * 0.28f;
                 float width = 2.2f + Mathf.Clamp(levels[i], 0, 5) * 0.12f;
-                CreateDomesticBuilding("Facility " + i + " Lv." + levels[i],
+                bool landmark = i == 10;
+                CreateDomesticBuilding(FacilityNamesForPreview(i) + " Lv." + levels[i],
                     locations[i] + new Vector3(0f, height * 0.5f, 0f),
-                    new Vector3(width, height, width * 0.9f), colors[i], false);
+                    new Vector3(width, height, width * 0.9f), colors[i], landmark);
             }
 
             // Small tree clusters frame the settlement without covering its buildings.
@@ -157,6 +168,24 @@ namespace Eldoria.WorldPrototype
                     new Vector3(1.8f, 2.2f, 1.8f), new Color(0.20f, 0.36f, 0.19f));
             }
             domesticVillagePreviewSignature = signature;
+        }
+
+        private static string FacilityNamesForPreview(int facilityType)
+        {
+            switch (facilityType)
+            {
+                case 0: return "농장";
+                case 1: return "벌목장";
+                case 2: return "채석장";
+                case 3: return "광산";
+                case 4: return "시장";
+                case 5: return "목장";
+                case 6: return "병영";
+                case 7: return "기병대";
+                case 8: return "공방";
+                case 9: return "대장간";
+                default: return "영주성";
+            }
         }
 
         private void CreateDomesticBuilding(string objectName, Vector3 position,
