@@ -1528,8 +1528,13 @@ namespace Eldoria
             }
             int effectiveWorkHours = workHours == PrototypeCampaignFacilityRules.ConstructionWorkHours
                 ? PrototypeCampaignFacilityRules.GetConstructionWorkHours(targetLevel) : workHours;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            int castleSpeedBonus = Math.Min(
+                Math.Max(0, balance.lordCastleConstructionSpeedMaximum),
+                Math.Max(0, effectiveCastleLevel) *
+                    Math.Max(0, balance.lordCastleConstructionSpeedPerLevel));
             effectiveWorkHours = Math.Max(1, (int)Math.Ceiling(effectiveWorkHours *
-                (1f - Math.Min(4, Math.Max(0, effectiveCastleLevel)) * 0.10f)));
+                (100 - castleSpeedBonus) / 100f));
             tile.constructionQueue.Add(new PrototypeSettlementConstructionOrder {
                 facilityType=facilityType, targetLevel=targetLevel,
                 remainingWorkHours=effectiveWorkHours
