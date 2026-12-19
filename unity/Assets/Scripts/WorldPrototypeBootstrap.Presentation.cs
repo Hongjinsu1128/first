@@ -864,7 +864,10 @@ namespace Eldoria.WorldPrototype
                 "\n경제 시설 레벨 — 농장 " + tile.farmLevel +
                 "  ·  벌목장 " + tile.lumberyardLevel + "  ·  채석장 " + tile.quarryLevel +
                 "\n광산 " + tile.mineLevel + "  ·  시장 " + tile.marketLevel +
-                "  ·  목장 " + tile.pastureLevel;
+                "  ·  목장 " + tile.pastureLevel +
+                "\n군사 시설 — 병영 " + tile.barracksLevel +
+                "  ·  기병대 " + tile.cavalryStableLevel + "  ·  공방 " + tile.workshopLevel +
+                "\n대장간 " + tile.smithyLevel + "  ·  영주성 " + tile.lordCastleLevel;
             string relic = !string.IsNullOrEmpty(tile.imperialHeirloomId) ? "  ·  제국 유물" :
                 !string.IsNullOrEmpty(tile.familyHeirloomId) ? "  ·  가문 유물" : string.Empty;
             selectedTerritorySummary = "영토 " + (x + 1) + "," + (z + 1) +
