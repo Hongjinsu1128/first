@@ -127,8 +127,16 @@ namespace Eldoria.Editor
                 balance.aiDefenseInvestmentReserveWood >= 0 &&
                 balance.aiDefenseInvestmentReserveStone >= 0 &&
                 balance.aiDefenseInvestmentReserveIron >= 0 &&
-                balance.aiDefenseInvestmentReserveGold >= 0,
-                "AI strategic thresholds, expansion pacing, loot cap, and defense reserves are editable balance values");
+                balance.aiDefenseInvestmentReserveGold >= 0 &&
+                balance.aiArmyRetreatMinimumPower > 0 &&
+                balance.aiArmyRetreatPowerRatioPercent > 0 &&
+                balance.aiArmySiegePreparedWallLevel >= 0 &&
+                balance.aiArmyRetreatCooldownOutmatched >= 0 &&
+                balance.aiArmyRetreatCooldownUnprepared >= 0 &&
+                balance.aiVassalDispatchMinimumMilitaryStrength >= 0 &&
+                balance.aiVassalDispatchMaximumPolicyShare >= 0f &&
+                balance.aiVassalDispatchMaximumPolicyShare <= 1f,
+                "AI strategic thresholds, expansion pacing, loot, defense, retreat, and vassal dispatch settings are editable balance values");
             PrototypeCampaignBalanceSettings originalAiTuning = PrototypeCampaignBalanceSettings.Current;
             PrototypeCampaignBalanceSettings aiTuningProbe = PrototypeCampaignBalanceSettings.CreateDefaults();
             aiTuningProbe.aiCavalryStrengthWeight = 7;
