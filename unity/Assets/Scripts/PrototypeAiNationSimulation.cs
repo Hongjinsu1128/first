@@ -45,7 +45,7 @@ namespace Eldoria
                 PrototypeAiNationState nation = nations[i];
                 if (nation == null || nation.factionId != factionId) continue;
                 nation.markets = SaturatingResourceAdd(nation.markets, 1);
-                nation.prestige = SaturatingResourceAdd(nation.prestige, 20);
+                nation.prestige = SaturatingResourceAdd(nation.prestige, PrototypeCampaignBalanceSettings.Current.aiMarketCompletionPrestigeReward);
                 return true;
             }
             return false;
@@ -326,7 +326,7 @@ namespace Eldoria
                 int hash = 23;
                 if (factionId != null)
                     for (int i = 0; i < factionId.Length; i++) hash = hash * 31 + factionId[i];
-                return 4 + ((hash & 0x7fffffff) % 4);
+                return PrototypeCampaignBalanceSettings.Current.aiExpansionCooldownBaseHours + ((hash & 0x7fffffff) % Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiExpansionCooldownVariationHours));
             }
         }
 
@@ -367,7 +367,7 @@ namespace Eldoria
         private static PrototypeResourceBundle Produce(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld,
             PrototypeDiplomacySystem diplomacySystem, int currentTurn)
         {
-            long landEstimate = (long)Math.Max(1, n.settlements) + Math.Max(0, n.ownedTiles) / 6L;
+            long landEstimate = (long)Math.Max(1, n.settlements) + Math.Max(0, n.ownedTiles) / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiProductionLandDivisor);
             int land = landEstimate > int.MaxValue ? int.MaxValue : (int)landEstimate;
             // The campaign territory model is authoritative when available: it already
             // includes terrain yields and each settlement's persistent facility levels.
@@ -474,7 +474,7 @@ namespace Eldoria
             {
                 PrototypeAiNationState n = nations[i];
                 if (n == null || n.factionId != factionId) continue;
-                float rate = PrototypeMathf.Clamp(share, 0f, 0.25f);
+                float rate = PrototypeMathf.Clamp(share, 0f, PrototypeMathf.Clamp(PrototypeCampaignBalanceSettings.Current.aiMaximumLootShare, 0f, 1f));
                 var requested = new PrototypeResourceBundle {
                     wood=PrototypeMathf.FloorToInt(n.wood * rate), stone=PrototypeMathf.FloorToInt(n.stone * rate),
                     iron=PrototypeMathf.FloorToInt(n.iron * rate), food=PrototypeMathf.FloorToInt(n.food * rate),
@@ -606,7 +606,7 @@ namespace Eldoria
         private static long GetFieldArmyHourlyFoodUpkeep(PrototypeAiNationState nation)
         {
             if (nation == null) return 0L;
-            return (long)Math.Max(0, nation.spearmen) + Math.Max(0, nation.archers) +
+            return (long)(Math.Max(0, nation.spearmen) + (long)Math.Max(0, nation.archers)) * PrototypeCampaignBalanceSettings.Current.aiInfantryFoodUpkeep +
                 (long)Math.Max(0, nation.cavalry) * PrototypeCampaignBalanceSettings.Current.aiCavalryFoodUpkeep +
                 (long)Math.Max(0, nation.rams) * PrototypeCampaignBalanceSettings.Current.aiRamFoodUpkeep +
                 (long)Math.Max(0, nation.catapults) * PrototypeCampaignBalanceSettings.Current.aiCatapultFoodUpkeep;
@@ -623,7 +623,7 @@ namespace Eldoria
                     return PrototypeCampaignBalanceSettings.Current.aiCatapultFoodUpkeep;
                 case "spearmen":
                 case "archers":
-                    return 1;
+                    return PrototypeCampaignBalanceSettings.Current.aiInfantryFoodUpkeep;
                 default:
                     return 0;
             }
@@ -765,7 +765,7 @@ namespace Eldoria
                 return false;
             nation.settlementProjects = 0;
             nation.settlements = territoryWorld.CountOwnedSettlements(nation.factionId);
-            nation.prestige = SaturatingResourceAdd(nation.prestige, 12);
+            nation.prestige = SaturatingResourceAdd(nation.prestige, PrototypeCampaignBalanceSettings.Current.aiSettlementFoundingPrestigeReward);
             return true;
         }
 
@@ -899,7 +899,7 @@ namespace Eldoria
         {
             if (nation == null || hourlyProduction == null) return false;
             return nation.foodShortageHours > 0 ||
-                (nation.food < 220 &&
+                (nation.food < PrototypeCampaignBalanceSettings.Current.aiLowFoodRecruitmentThreshold &&
                  hourlyProduction.food < Math.Max(0L, totalFoodUpkeep));
         }
 
@@ -1331,7 +1331,7 @@ namespace Eldoria
             for (int i = 0; i < nations.Count; i++)
             {
                 if (nations[i] == null) continue;
-                if (nations[i].food < 90) lowFood++;
+                if (nations[i].food < PrototypeCampaignBalanceSettings.Current.aiFoodEmergencyThreshold) lowFood++;
                 totalArmy += nations[i].MilitaryStrength;
                 active++;
             }
@@ -1350,7 +1350,7 @@ namespace Eldoria
                 PrototypeFaction faction = hierarchy == null ? null : hierarchy.Find(nation.factionId);
                 if (faction != null && faction.isEliminated) { eliminated++; continue; }
                 active++;
-                if (nation.food < 90) lowFood++;
+                if (nation.food < PrototypeCampaignBalanceSettings.Current.aiFoodEmergencyThreshold) lowFood++;
                 totalArmy += nation.MilitaryStrength;
             }
             return "AI SOVEREIGNS " + active + " ACTIVE / " + eliminated +
