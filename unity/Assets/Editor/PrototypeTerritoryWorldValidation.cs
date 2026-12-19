@@ -49,20 +49,16 @@ namespace Eldoria.Editor
                 }
                 if (first < 0 || first != second) sameCapitals = false;
                 Check(world.CountOwnedTiles(ids[i]) == 4 &&
-                    world.CountOwnedSettlements(ids[i]) == 2 &&
+                    world.CountOwnedSettlements(ids[i]) == 1 &&
                     IsOwnedRealmConnected(world, ids[i]),
-                    "Each sovereign begins with a connected four-tile realm and two settlements");
+                    "Each sovereign begins with a connected four-tile realm and exactly one capital settlement");
                 PrototypeTerritoryTile capitalTile = FindCapital(world, ids[i]);
-                PrototypeTerritoryTile townTile = FindSettlement(world, "TOWN_" + ids[i]);
                 Check(capitalTile != null && capitalTile.garrisonSpearmen == balance.capitalStartingSpearmen &&
                     capitalTile.garrisonArchers == balance.capitalStartingArchers &&
                     capitalTile.wallLevel == balance.capitalMinimumWallLevel &&
                     capitalTile.buildingLevel == balance.capitalMinimumBuildingLevel && capitalTile.loyalty == 100 &&
-                    townTile != null && townTile.garrisonSpearmen == balance.generatedTownSpearmen &&
-                    townTile.garrisonArchers == balance.generatedTownArchers &&
-                    townTile.wallLevel == balance.generatedTownWallLevel &&
-                    townTile.buildingLevel == balance.generatedTownBuildingLevel && townTile.loyalty == 100,
-                    "Starting capitals and towns receive garrisons, fortifications, and full loyalty");
+                    FindSettlement(world, "TOWN_" + ids[i]) == null,
+                    "Starting realms have one capital and no automatically generated second town");
                 int provinceTileTotal = 0;
                 for (int province = 0; province < 9; province++)
                     provinceTileTotal += world.CountOwnedTilesInRegion(ids[i], province);
@@ -228,8 +224,24 @@ namespace Eldoria.Editor
                 width, height, seed, ids, land, terrain);
             PrototypeTerritoryTile specialistCapital = specialistPlanningGenerated
                 ? FindCapital(specialistPlanningWorld, "PLAYER") : null;
-            PrototypeTerritoryTile specialistTown = specialistPlanningGenerated
-                ? FindSettlement(specialistPlanningWorld, "TOWN_PLAYER") : null;
+            PrototypeTerritoryTile specialistTown = null;
+            if (specialistPlanningGenerated && specialistCapital != null)
+            {
+                for (int i = 0; i < specialistPlanningWorld.tiles.Count; i++)
+                {
+                    PrototypeTerritoryTile candidate = specialistPlanningWorld.tiles[i];
+                    if (candidate != null && candidate.ownerFactionId == "PLAYER" && candidate != specialistCapital)
+                    {
+                        specialistTown = candidate;
+                        specialistTown.settlementId = "TEST_PLAYER_FARM_TOWN";
+                        specialistTown.settlementTier = 2;
+                        specialistTown.settlementPopulation = 2500;
+                        specialistTown.settlementProsperity = 65;
+                        specialistTown.settlementDevelopmentLevel = 3;
+                        break;
+                    }
+                }
+            }
             if (specialistCapital != null && specialistTown != null)
             {
                 specialistCapital.settlementSpecialization = 1;
@@ -361,7 +373,7 @@ namespace Eldoria.Editor
             PrototypeResourceBundle startingYield = world.GetHourlyProduction("AI_001");
             Check(startingYield.food >= 4 && startingYield.gold >= 2 &&
                 startingYield.wood + startingYield.stone + startingYield.iron > 0,
-                "Capital, town, and owned terrain provide recurring food, gold, and material income");
+                "The capital and its owned realm provide recurring food, gold, and material income");
             PrototypeTerritoryTile productionProbe = FindCapital(world, "AI_001");
             int savedProductionSpecialization = productionProbe == null ? -1 : productionProbe.settlementSpecialization;
             if (productionProbe != null) productionProbe.settlementSpecialization = -1;
