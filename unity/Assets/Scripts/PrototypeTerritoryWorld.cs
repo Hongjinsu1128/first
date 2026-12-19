@@ -2065,7 +2065,7 @@ namespace Eldoria
             production.wood = tile.lumberyardLevel * Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityLumberyardHourlyYield);
             production.stone = tile.quarryLevel * Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityQuarryHourlyYield);
             production.iron = tile.mineLevel * Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityMineHourlyYield);
-            production.gold = tile.marketLevel * Math.Max(0, PrototypeCampaignBalanceSettings.Current.facilityMarketHourlyYield);
+            AddSettlementGoldIncome(tile, production);
             return production;
         }
 
@@ -2213,7 +2213,6 @@ namespace Eldoria
         {
             if (tile == null || production == null || string.IsNullOrEmpty(tile.settlementId)) return;
             production.food += 2;
-            production.gold += 1;
             int specialization = tile.settlementSpecialization;
             if (specialization < 0 || specialization > 4)
                 specialization = DetermineSettlementSpecialization(tile);
@@ -2224,8 +2223,8 @@ namespace Eldoria
                 case 0: production.food += scale * 2 + development; break;
                 case 1: production.wood += scale * 2 + development; break;
                 case 2: production.stone += scale + development / 2; production.iron += scale + development / 2; break;
-                case 3: production.gold += scale * 2 + development; production.food += scale; break;
-                case 4: production.food += scale + development; production.gold += PrototypeMathf.Max(1, scale / 2); break;
+                case 3: production.food += scale; break;
+                case 4: production.food += scale + development; break;
             }
             PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             production.food += tile.farmLevel * Math.Max(0, balance.facilityFarmHourlyYield) +
@@ -2233,7 +2232,17 @@ namespace Eldoria
             production.wood += tile.lumberyardLevel * Math.Max(0, balance.facilityLumberyardHourlyYield);
             production.stone += tile.quarryLevel * Math.Max(0, balance.facilityQuarryHourlyYield);
             production.iron += tile.mineLevel * Math.Max(0, balance.facilityMineHourlyYield);
-            production.gold += tile.marketLevel * Math.Max(0, balance.facilityMarketHourlyYield);
+            AddSettlementGoldIncome(tile, production);
+        }
+
+        private static void AddSettlementGoldIncome(PrototypeTerritoryTile tile, PrototypeResourceBundle production)
+        {
+            if (tile == null || production == null || string.IsNullOrEmpty(tile.settlementId)) return;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            long populationIncome = Math.Max(0, tile.settlementPopulation) / Math.Max(1, balance.goldIncomePopulationPerUnit);
+            long castleIncome = (long)Math.Max(0, tile.lordCastleLevel) * Math.Max(0, balance.goldIncomePerLordCastleLevel);
+            long total = populationIncome + castleIncome;
+            production.gold = total >= int.MaxValue - (long)Math.Max(0, production.gold) ? int.MaxValue : production.gold + (int)total;
         }
 
         public PrototypeRegionGarrisonSummary GetRegionGarrisonStrength(string factionId, int regionIndex)
