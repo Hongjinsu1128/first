@@ -30,11 +30,12 @@ namespace Eldoria.Editor
             RunRoutine("Territory world", PrototypeTerritoryWorldValidation.Run, ref routineFailures);
             RunRoutine("Campaign war", PrototypeWarSystemValidation.Run, ref routineFailures);
             RunRoutine("Village march lifecycle primitives", PrototypeVillageMarchValidation.Run, ref routineFailures);
+            RunRoutine("Travian military ownership architecture", PrototypeCampaignArchitectureValidation.Run, ref routineFailures);
             RunRoutine("Campaign diplomacy", PrototypeDiplomacySystemValidation.Run, ref routineFailures);
             RunRoutine("AI nation administration", PrototypeAiNationValidation.Run, ref routineFailures);
             RunRoutine("AI diplomacy", PrototypeAiDiplomacyValidation.Run, ref routineFailures);
             RunRoutine("Autonomous vassal", PrototypeAutonomousVassalValidation.Run, ref routineFailures);
-            RunRoutine("Campaign army and combat", PrototypeCampaignArmyValidation.Run, ref routineFailures);
+            RunRoutine("Legacy campaign army compatibility and shared combat rules", PrototypeCampaignArmyValidation.Run, ref routineFailures);
             RunRoutine("Campaign endgame", PrototypeCampaignEndgameValidation.Run, ref routineFailures);
             RunRoutine("New-game to save/load campaign flow", PrototypeCampaignFlowValidation.Run, ref routineFailures);
             RunRoutine("Cross-system integrity", PrototypeIntegrityValidation.Run, ref routineFailures);
@@ -42,7 +43,7 @@ namespace Eldoria.Editor
             Application.logMessageReceived -= captureFailures;
 
             if (routineFailures == 0 && loggedFailures == 0)
-                Debug.Log("ELDORIA VALIDATION SUITE: PASS — all 19 routines completed with zero failed assertions or logged errors.");
+                Debug.Log("ELDORIA VALIDATION SUITE: PASS — all 20 routines completed with zero failed assertions or logged errors.");
             else
                 Debug.LogError("ELDORIA VALIDATION SUITE: FAIL — " + routineFailures +
                     " routine exception(s), " + loggedFailures +
