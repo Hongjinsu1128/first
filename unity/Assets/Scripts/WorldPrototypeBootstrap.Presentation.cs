@@ -1342,84 +1342,159 @@ namespace Eldoria.WorldPrototype
             }
         }
 
+        private static void CreateBannerRod(Transform parent, string name,
+            Vector3 from, Vector3 to, float radius, Color color)
+        {
+            Vector3 delta = to - from;
+            GameObject rod = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            rod.name = name;
+            rod.transform.SetParent(parent, false);
+            rod.transform.localPosition = (from + to) * 0.5f;
+            rod.transform.localRotation = Quaternion.FromToRotation(Vector3.up, delta.normalized);
+            rod.transform.localScale = new Vector3(radius * 2f, delta.magnitude * 0.5f, radius * 2f);
+            Renderer renderer = rod.GetComponent<Renderer>();
+            if (renderer != null) renderer.material.color = color;
+            Collider collider = rod.GetComponent<Collider>();
+            if (collider != null)
+            {
+                if (Application.isPlaying) Destroy(collider);
+                else DestroyImmediate(collider);
+            }
+        }
+
+        private static GameObject CreateBannerMesh(Transform parent, string name,
+            Vector3[] vertices, int[] triangles, Color color)
+        {
+            var mesh = new Mesh();
+            mesh.name = name + " Mesh";
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var holder = new GameObject(name);
+            holder.transform.SetParent(parent, false);
+            var filter = holder.AddComponent<MeshFilter>();
+            filter.sharedMesh = mesh;
+            var renderer = holder.AddComponent<MeshRenderer>();
+            var material = new Material(Shader.Find("Standard"));
+            material.color = color;
+            renderer.sharedMaterial = material;
+            return holder;
+        }
+
         private static void CreateCapitalHeraldicBanner(Transform parent, float baseY,
             Color factionColor, string heraldryId)
         {
             Color gold = new Color(0.78f, 0.62f, 0.31f);
-            Color cloth = Color.Lerp(factionColor, new Color(0.08f, 0.07f, 0.06f), 0.28f);
-            float width = 0.58f;
-            float height = 0.88f;
-            float z = -0.16f;
-            CreateBannerPiece(parent, PrimitiveType.Cylinder, "Capital Banner Pole",
-                new Vector3(-0.36f, baseY + 0.02f, z),
-                new Vector3(0.035f, 0.72f, 0.035f), gold, Vector3.zero);
-            CreateBannerPiece(parent, PrimitiveType.Cylinder, "Capital Banner Crossbar",
-                new Vector3(-0.05f, baseY + height * 0.5f, z),
-                new Vector3(0.025f, width * 0.58f, 0.025f), gold,
-                new Vector3(0f, 0f, 90f));
-            CreateBannerPiece(parent, PrimitiveType.Cube, "Faction Color Banner",
-                new Vector3(-0.05f, baseY, z + 0.018f),
-                new Vector3(width, height, 0.035f), cloth, Vector3.zero);
-            CreateBannerPiece(parent, PrimitiveType.Cube, "Banner Gold Top Trim",
-                new Vector3(-0.05f, baseY + height * 0.48f, z + 0.042f),
-                new Vector3(width * 1.04f, 0.035f, 0.018f), gold, Vector3.zero);
-            CreateBannerPiece(parent, PrimitiveType.Cube, "Banner Gold Bottom Point",
-                new Vector3(-0.05f, baseY - height * 0.48f, z + 0.042f),
-                new Vector3(width * 0.22f, 0.12f, 0.025f), gold,
-                new Vector3(0f, 0f, 45f));
+            Color darkGold = new Color(0.36f, 0.24f, 0.10f);
+            Color cloth = Color.Lerp(factionColor, new Color(0.045f, 0.035f, 0.035f), 0.24f);
+            const float poleX = 0f;
+            const float poleZ = -0.20f;
+            const float clothWidth = 0.76f;
+            const float clothHeight = 1.34f;
+            const float topY = 0.48f;
+            const float bottomY = -0.86f;
+            const float frontZ = poleZ - 0.055f;
 
+            // One tall standard pole, topped with a spear finial, supports a single
+            // broad crossbar and one long hanging banner.
+            CreateBannerPiece(parent, PrimitiveType.Cylinder, "Capital Banner Long Staff",
+                new Vector3(poleX, baseY - 0.08f, poleZ),
+                new Vector3(0.035f, 1.17f, 0.035f), darkGold, Vector3.zero);
+            CreateBannerPiece(parent, PrimitiveType.Cylinder, "Capital Banner Spear Finial",
+                new Vector3(poleX, baseY + 1.13f, poleZ),
+                new Vector3(0.075f, 0.17f, 0.075f), gold, Vector3.zero);
+            CreateBannerPiece(parent, PrimitiveType.Cone, "Capital Banner Spear Point",
+                new Vector3(poleX, baseY + 1.34f, poleZ),
+                new Vector3(0.10f, 0.25f, 0.10f), gold, Vector3.zero);
+            CreateBannerPiece(parent, PrimitiveType.Sphere, "Capital Banner Finial Collar",
+                new Vector3(poleX, baseY + 0.98f, poleZ),
+                new Vector3(0.11f, 0.11f, 0.11f), gold, Vector3.zero);
+
+            CreateBannerRod(parent, "Capital Banner Horizontal Crossbar",
+                new Vector3(-0.56f, baseY + topY, poleZ),
+                new Vector3(0.56f, baseY + topY, poleZ), 0.025f, darkGold);
+            CreateBannerPiece(parent, PrimitiveType.Sphere, "Capital Banner Left Finial",
+                new Vector3(-0.59f, baseY + topY, poleZ),
+                new Vector3(0.09f, 0.09f, 0.09f), gold, Vector3.zero);
+            CreateBannerPiece(parent, PrimitiveType.Sphere, "Capital Banner Right Finial",
+                new Vector3(0.59f, baseY + topY, poleZ),
+                new Vector3(0.09f, 0.09f, 0.09f), gold, Vector3.zero);
+
+            // A single broad cloth panel with a deep heraldic point at its lower edge.
+            Vector3[] clothVertices =
+            {
+                new Vector3(-clothWidth * 0.5f, baseY + topY - 0.035f, frontZ),
+                new Vector3(clothWidth * 0.5f, baseY + topY - 0.035f, frontZ),
+                new Vector3(clothWidth * 0.5f, baseY + bottomY + 0.20f, frontZ),
+                new Vector3(0f, baseY + bottomY - 0.12f, frontZ),
+                new Vector3(-clothWidth * 0.5f, baseY + bottomY + 0.20f, frontZ)
+            };
+            CreateBannerMesh(parent, "Single Long Faction Cloth Banner", clothVertices,
+                new[] { 0, 4, 3, 0, 3, 2, 0, 2, 1 }, cloth);
+
+            // Gold edging follows the cloth silhouette and emphasizes the long shape.
+            float leftX = -clothWidth * 0.5f;
+            float rightX = clothWidth * 0.5f;
+            float upperY = baseY + topY - 0.035f;
+            float lowerY = baseY + bottomY + 0.20f;
+            float pointY = baseY + bottomY - 0.12f;
+            CreateBannerRod(parent, "Banner Left Gold Edge",
+                new Vector3(leftX, upperY, frontZ - 0.012f),
+                new Vector3(leftX, lowerY, frontZ - 0.012f), 0.012f, gold);
+            CreateBannerRod(parent, "Banner Right Gold Edge",
+                new Vector3(rightX, upperY, frontZ - 0.012f),
+                new Vector3(rightX, lowerY, frontZ - 0.012f), 0.012f, gold);
+            CreateBannerRod(parent, "Banner Left Pointed Hem",
+                new Vector3(leftX, lowerY, frontZ - 0.012f),
+                new Vector3(0f, pointY, frontZ - 0.012f), 0.012f, gold);
+            CreateBannerRod(parent, "Banner Right Pointed Hem",
+                new Vector3(0f, pointY, frontZ - 0.012f),
+                new Vector3(rightX, lowerY, frontZ - 0.012f), 0.012f, gold);
+            CreateBannerRod(parent, "Banner Top Gold Hem",
+                new Vector3(leftX, upperY, frontZ - 0.012f),
+                new Vector3(rightX, upperY, frontZ - 0.012f), 0.012f, gold);
+
+            // The cloth stays plain until a family heirloom has actually been found.
             if (string.IsNullOrEmpty(heraldryId)) return;
-            // The relic identity deterministically selects a distinct geometric crest.
-            // This is a temporary mesh-built heraldic mark; no artwork is fabricated
-            // or revealed before the corresponding family relic is owned.
+
             int ordinal = 0;
             int separator = heraldryId.LastIndexOf('_');
             if (separator >= 0)
                 int.TryParse(heraldryId.Substring(separator + 1), out ordinal);
             int motif = Mathf.Abs(ordinal - 1) % 20;
-            Vector3 center = new Vector3(-0.05f, baseY, z + 0.055f);
+            Vector3 center = new Vector3(0f, baseY + 0.02f, frontZ - 0.035f);
             int shape = motif % 5;
             PrimitiveType centerType = shape == 0 ? PrimitiveType.Sphere :
                 shape == 1 ? PrimitiveType.Cylinder :
                 shape == 2 ? PrimitiveType.Cube :
                 shape == 3 ? PrimitiveType.Capsule : PrimitiveType.Sphere;
             CreateBannerPiece(parent, centerType, "Unlocked Family Crest " + heraldryId,
-                center, new Vector3(0.19f, 0.23f, 0.035f), gold,
+                center, new Vector3(0.22f, 0.28f, 0.045f), gold,
                 shape == 2 ? new Vector3(0f, 0f, 45f) :
                 shape == 4 ? new Vector3(0f, 0f, 90f) : Vector3.zero);
             int ornament = motif / 5;
             if (ornament == 0 || ornament == 2)
             {
                 CreateBannerPiece(parent, PrimitiveType.Cube, "Family Crest Left Wing",
-                    center + new Vector3(-0.13f, 0.01f, 0.004f),
-                    new Vector3(0.13f, 0.055f, 0.025f), gold,
+                    center + new Vector3(-0.15f, 0.01f, 0.006f),
+                    new Vector3(0.15f, 0.06f, 0.03f), gold,
                     new Vector3(0f, 0f, -25f - ornament * 8f));
                 CreateBannerPiece(parent, PrimitiveType.Cube, "Family Crest Right Wing",
-                    center + new Vector3(0.13f, 0.01f, 0.004f),
-                    new Vector3(0.13f, 0.055f, 0.025f), gold,
+                    center + new Vector3(0.15f, 0.01f, 0.006f),
+                    new Vector3(0.15f, 0.06f, 0.03f), gold,
                     new Vector3(0f, 0f, 25f + ornament * 8f));
             }
             else
             {
                 CreateBannerPiece(parent, PrimitiveType.Cube, "Family Crest Crown",
-                    center + new Vector3(0f, 0.15f, 0.004f),
-                    new Vector3(0.24f, 0.045f, 0.025f), gold,
+                    center + new Vector3(0f, 0.19f, 0.006f),
+                    new Vector3(0.27f, 0.05f, 0.03f), gold,
                     new Vector3(0f, 0f, ornament * 8f));
-            }
-            for (int mark = 0; mark < ornament + 1; mark++)
-            {
-                float side = mark % 2 == 0 ? -1f : 1f;
-                float row = mark / 2;
-                CreateBannerPiece(parent, mark % 2 == 0 ? PrimitiveType.Sphere : PrimitiveType.Cube,
-                    "Family Crest Accent " + mark,
-                    center + new Vector3(side * (0.18f + row * 0.025f),
-                        -0.12f + row * 0.08f, 0.006f),
-                    new Vector3(0.045f, 0.045f, 0.025f), gold,
-                    new Vector3(0f, 0f, motif * 9f));
             }
         }
 
-        public bool TryCyclePlayerCapitalHeraldry()
+                public bool TryCyclePlayerCapitalHeraldry()
         {
             if (factionHierarchy == null || territoryWorld == null) return false;
             PrototypeFaction player = factionHierarchy.Find("PLAYER");
