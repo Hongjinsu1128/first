@@ -62,7 +62,6 @@ namespace Eldoria
         {
             nations.Clear();
             if (hierarchy == null) return;
-            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             // Every sovereign starts on equal footing. The capital garrison is the
             // canonical starting force shared by the player and all AI realms.
             for (int i = 0; i < hierarchy.Factions.Count; i++)
