@@ -58,6 +58,13 @@ namespace Eldoria.Editor
             lootHierarchy.CreateStartingFactions(45);
             var lootSimulation = new PrototypeAiNationSimulation();
             lootSimulation.Initialize(lootHierarchy);
+            // Starting troops now live only in the territory garrison. This isolated
+            // no-map probe explicitly seeds a mobile force because it tests raid
+            // casualties against a field-army ledger, not capital starting strength.
+            for (int i = 0; i < lootSimulation.Nations.Count; i++)
+                if (lootSimulation.Nations[i] != null &&
+                    lootSimulation.Nations[i].factionId == "AI_001")
+                    lootSimulation.Nations[i].spearmen = 30;
             PrototypeForce beforeLootForce = lootSimulation.GetForceSnapshot("AI_001");
             PrototypeResourceBundle loot;
             bool looted = lootSimulation.TryLootResources("AI_001", 0.15f, out loot);
