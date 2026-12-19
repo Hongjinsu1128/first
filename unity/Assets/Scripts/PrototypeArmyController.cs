@@ -1602,7 +1602,6 @@ namespace Eldoria.WorldPrototype
                 else
                     CampaignLabel("행군 목적지 확인 · " + worldBootstrap.GetSelectedTerritorySummary(),
                         campaignStatusStyle);
-                CampaignLabel("선택한 타일  /  " + worldBootstrap.GetSelectedTerritorySummary(), campaignMutedStyle);
                 DrawAdjacentWarFrontierOrders();
             }
             CampaignLabel("YOUR FIELD ARMY  S:" + playerForce.spearman + "  A:" + playerForce.archer +
