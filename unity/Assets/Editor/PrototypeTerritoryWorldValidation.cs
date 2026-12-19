@@ -56,6 +56,9 @@ namespace Eldoria.Editor
                 Check(capitalTile != null && capitalTile.terrainClass != 3 &&
                     capitalTile.garrisonSpearmen == balance.capitalStartingSpearmen &&
                     capitalTile.garrisonArchers == balance.capitalStartingArchers &&
+                    capitalTile.garrisonCavalry == 0 && capitalTile.garrisonRams == 0 &&
+                    capitalTile.garrisonCatapults == 0 &&
+                    world.GetFactionGarrisonForceSnapshot(ids[i]).Total == balance.capitalStartingSpearmen &&
                     capitalTile.wallLevel == balance.capitalMinimumWallLevel &&
                     capitalTile.buildingLevel == balance.capitalMinimumBuildingLevel && capitalTile.loyalty == 100 &&
                     FindSettlement(world, "TOWN_" + ids[i]) == null,
