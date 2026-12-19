@@ -51,9 +51,9 @@ namespace Eldoria
             set { current = value ?? CreateDefaults(); }
         }
 
-        // Balance patch: ordinary facility upgrades now take 6 campaign hours (was 24).
+        // Balance patch: ordinary facility upgrades now take 2 campaign hours (was 6; originally 24).
         // The existing first-ever player upgrade 30-second onboarding exception remains unchanged.
-        public int constructionWorkHours = 6;
+        public int constructionWorkHours = 2;
         public int farmWood = 20, farmGold = 15;
         public int lumberyardWood = 30, lumberyardGold = 25;
         public int quarryWood = 25, quarryGold = 25;
