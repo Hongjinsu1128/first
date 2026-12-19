@@ -217,6 +217,10 @@ namespace Eldoria.Editor
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(5, 0) == "시간당 +0 식량" &&
                     WorldPrototypeBootstrap.FormatFacilityProductionSummary(6, 1) == "생산 없음",
                     "Domestic facility cards report hourly output using the existing per-level production rules");
+                Check(WorldPrototypeBootstrap.FormatSettlementEconomySummary(
+                    28, 14, 6, 4, 3) ==
+                    "정착지 시간당 생산  식량 +28 · 목재 +14 · 석재 +6 · 철 +4 · 금화 +3",
+                    "Domestic settlement overview formats all five hourly production totals in a single Korean summary");
 
                 var exposedSettlement = new PrototypeTerritoryTile {
                     settlementId = "Frontier Hold", x = 3, z = 5,
