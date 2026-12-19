@@ -286,6 +286,16 @@ MonoBehaviour:
   aiMaterialGoldReserve: 100
   aiMaterialGoldRecoveryOutput: 2
   aiFoodTreasuryReserve: 220
+  aiWarSubmissionScoreThreshold: 35
+  aiWarPeaceBorderTransferScoreThreshold: 20
+  aiWarProlongedPeaceDuration: 72
+  aiWarStalemateFewBattlesLimit: 48
+  aiWarStalemateMediumBattlesLimit: 40
+  aiWarStalemateManyBattlesLimit: 32
+  aiWarStalemateMediumBattleThreshold: 3
+  aiWarStalemateManyBattleThreshold: 6
+  aiWarPlayerRelationDeclarationThreshold: 35
+  aiWarAggressionDeclarationThreshold: 0.82
   constructionWorkHours: 1
   farmWood: 20
   farmGold: 15
