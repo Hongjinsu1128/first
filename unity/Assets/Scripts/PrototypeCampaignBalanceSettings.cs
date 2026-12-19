@@ -187,7 +187,7 @@ namespace Eldoria
         public int aiExpansionTargetAgrarian = 2, aiExpansionTargetMercantile = 4, aiExpansionTargetOther = 3;
         public int aiVassalGenerousPolicyThreshold = 40, aiVassalStandardPolicyThreshold = 15;
         public float aiVassalWarPressure = 25f;
-        public int aiSettlementFoundingPrestigeReward = 12, aiMarketCompletionPrestigeReward = 20;
+        public int aiSettlementFoundingPrestigeReward = 12, campaignMarketCompletionPrestigeReward = 20;
         public int aiDefenseInvestmentReserveWood = 150, aiDefenseInvestmentReserveStone = 120;
         public int aiDefenseInvestmentReserveIron = 90, aiDefenseInvestmentReserveGold = 150;
         public int aiLegacyFacilityLevelTarget = 2;
