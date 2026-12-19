@@ -1135,20 +1135,24 @@ namespace Eldoria.WorldPrototype
                 "금화를 지불해 원하는 자원을 교환합니다. 우리 왕국의 시장 레벨 합계에 따라 주문 한도가 늘어납니다. 현재 한도: " + capacity + "묶음", bodyStyle);
             string[] resources = { "wood", "stone", "iron", "food" };
             string[] labels = { "목재", "석재", "철", "식량" };
-            int[] perLot = { 15, 12, 8, 30 };
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
+            int[] perLot = { Mathf.Max(0, balance.marketWoodPerLot), Mathf.Max(0, balance.marketStonePerLot),
+                Mathf.Max(0, balance.marketIronPerLot), Mathf.Max(0, balance.marketFoodPerLot) };
+            int goldPerLot = Mathf.Max(1, balance.marketGoldPerLot);
             for (int i = 0; i < resources.Length; i++)
             {
                 float y = top + 92f + i * 45f;
                 if (DrawButton(new Rect(left + 16f, y, 178f, 34f),
-                    labels[i] + " +" + perLot[i] + " / 금화 10", buttonStyle))
+                    labels[i] + " +" + perLot[i].ToString("N0") + " / 금화 " + goldPerLot.ToString("N0"), buttonStyle))
                 {
                     int received; string reason;
                     bool success = world.TryExchangePlayerResourcesAtMarket(resources[i], 1, out received, out reason);
                     feedback = success ? "시장 교환 완료: " + labels[i] + " " + received + "개 획득" : reason;
                 }
-                int batchOutput = perLot[i] * capacity;
+                long batchOutput = (long)perLot[i] * capacity;
+                long batchGoldCost = (long)goldPerLot * capacity;
                 if (DrawButton(new Rect(left + 204f, y, 190f, 34f),
-                    labels[i] + " +" + batchOutput + " / 금화 " + (capacity * 10), buttonStyle))
+                    labels[i] + " +" + batchOutput.ToString("N0") + " / 금화 " + batchGoldCost.ToString("N0"), buttonStyle))
                 {
                     int received; string reason;
                     bool success = world.TryExchangePlayerResourcesAtMarket(resources[i], capacity, out received, out reason);
