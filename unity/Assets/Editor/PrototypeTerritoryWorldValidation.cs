@@ -421,17 +421,50 @@ namespace Eldoria.Editor
                 restoredReplacementCapital.buildingLevel >= 2 &&
                 restoredCaptureProbe.HasValidTerritoryOwnership(),
                 "Replacement capital development and realm integrity survive territory save and restore");
-            PrototypeTerritoryTile integrityProbe = null;
-            for (int i = 0; i < world.tiles.Count; i++)
-                if (world.tiles[i] != null && world.tiles[i].ownerFactionId == "AI_001" &&
-                    !world.tiles[i].isCapital)
-                { integrityProbe = world.tiles[i]; break; }
-            string integrityOwner = integrityProbe == null ? string.Empty : integrityProbe.ownerFactionId;
-            if (integrityProbe != null) integrityProbe.ownerFactionId = "PLAYER";
-            Check(integrityProbe != null && !world.HasValidTerritoryOwnership(),
+            // The current world-generation contract deliberately gives every
+            // sovereign only its capital. Build a two-tile AI chain in an isolated
+            // copy before probing disconnected ownership; never assume free holdings.
+            var integrityWorld = new PrototypeTerritoryWorld();
+            bool integrityWorldRestored = integrityWorld.Restore(world.width, world.height,
+                world.seed, world.turn, new List<string>(world.factionIds),
+                world.CreateSaveCopy(), world.CreateEliminatedFactionSaveCopy());
+            PrototypeTerritoryTile integrityCapital = integrityWorldRestored
+                ? FindCapital(integrityWorld, "AI_001") : null;
+            PrototypeTerritoryTile integrityBridge = null;
+            PrototypeTerritoryTile integrityTail = null;
+            if (integrityCapital != null)
+            {
+                PrototypeTerritoryTile[] adjacent = {
+                    integrityWorld.GetTile(integrityCapital.x - 1, integrityCapital.z),
+                    integrityWorld.GetTile(integrityCapital.x + 1, integrityCapital.z),
+                    integrityWorld.GetTile(integrityCapital.x, integrityCapital.z - 1),
+                    integrityWorld.GetTile(integrityCapital.x, integrityCapital.z + 1)
+                };
+                for (int n = 0; n < adjacent.Length && integrityBridge == null; n++)
+                {
+                    PrototypeTerritoryTile candidate = adjacent[n];
+                    if (candidate == null || !candidate.isLand || !string.IsNullOrEmpty(candidate.ownerFactionId))
+                        continue;
+                    PrototypeTerritoryTile[] next = {
+                        integrityWorld.GetTile(candidate.x - 1, candidate.z),
+                        integrityWorld.GetTile(candidate.x + 1, candidate.z),
+                        integrityWorld.GetTile(candidate.x, candidate.z - 1),
+                        integrityWorld.GetTile(candidate.x, candidate.z + 1)
+                    };
+                    for (int k = 0; k < next.Length; k++)
+                        if (next[k] != null && next[k].isLand && next[k] != integrityCapital &&
+                            string.IsNullOrEmpty(next[k].ownerFactionId))
+                        { integrityBridge = candidate; integrityTail = next[k]; break; }
+                }
+            }
+            bool integrityChainBuilt = integrityBridge != null && integrityTail != null &&
+                integrityWorld.TryClaimTile("AI_001", integrityBridge.x, integrityBridge.z, integrityWorld.turn) &&
+                integrityWorld.TryClaimTile("AI_001", integrityTail.x, integrityTail.z, integrityWorld.turn);
+            if (integrityChainBuilt) integrityBridge.ownerFactionId = "PLAYER";
+            Check(integrityChainBuilt && !integrityWorld.HasValidTerritoryOwnership(),
                 "Territory integrity validation detects disconnected or invalid faction ownership");
-            if (integrityProbe != null) integrityProbe.ownerFactionId = integrityOwner;
-            Check(world.HasValidTerritoryOwnership(),
+            if (integrityChainBuilt) integrityBridge.ownerFactionId = "AI_001";
+            Check(integrityChainBuilt && integrityWorld.HasValidTerritoryOwnership(),
                 "Territory integrity validation recovers after the ownership record is restored");
             if (integrityProbe != null)
             {
