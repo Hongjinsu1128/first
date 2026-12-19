@@ -148,6 +148,8 @@ namespace Eldoria.Editor
                 tile.settlementDevelopmentLevel = 1;
                 tile.farmLevel = tile.lumberyardLevel = tile.quarryLevel = 0;
                 tile.mineLevel = tile.marketLevel = tile.pastureLevel = 0;
+                tile.barracksLevel = tile.cavalryStableLevel = tile.workshopLevel = 0;
+                tile.smithyLevel = tile.lordCastleLevel = 0;
                 tile.heirloomOwnerFactionId = string.Empty;
                 tile.imperialHeirloomOwnerFactionId = string.Empty;
             }
@@ -326,6 +328,11 @@ namespace Eldoria.Editor
             target.mineLevel = source.mineLevel;
             target.marketLevel = source.marketLevel;
             target.pastureLevel = source.pastureLevel;
+            target.barracksLevel = source.barracksLevel;
+            target.cavalryStableLevel = source.cavalryStableLevel;
+            target.workshopLevel = source.workshopLevel;
+            target.smithyLevel = source.smithyLevel;
+            target.lordCastleLevel = source.lordCastleLevel;
             target.garrisonSpearmen = source.garrisonSpearmen;
             target.garrisonArchers = source.garrisonArchers;
             target.wallLevel = source.wallLevel;
