@@ -41,10 +41,10 @@ namespace Eldoria
             switch ((unitType ?? string.Empty).Trim().ToLowerInvariant())
             {
                 case "spearmen":
-                case "archers": return 6; // Barracks
-                case "cavalry": return 7; // Cavalry stable
+                case "archers": return PrototypeCampaignFacilityRules.Barracks; // Barracks
+                case "cavalry": return PrototypeCampaignFacilityRules.CavalryStable; // Cavalry stable
                 case "ram":
-                case "catapult": return 8; // Workshop
+                case "catapult": return PrototypeCampaignFacilityRules.Workshop; // Workshop
                 default: return -1;
             }
         }
@@ -53,9 +53,9 @@ namespace Eldoria
         {
             switch (GetRequiredBuilding(unitType))
             {
-                case 6: return "병영";
-                case 7: return "기병대";
-                case 8: return "공방";
+                case PrototypeCampaignFacilityRules.Barracks: return "병영";
+                case PrototypeCampaignFacilityRules.CavalryStable: return "기병대";
+                case PrototypeCampaignFacilityRules.Workshop: return "공방";
                 default: return "모집 건물";
             }
         }
