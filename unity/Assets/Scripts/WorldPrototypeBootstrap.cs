@@ -2717,6 +2717,12 @@ namespace Eldoria.WorldPrototype
                 if (!candidateArmies.Restore(save.campaignArmies, candidateHierarchy, candidateTerritory))
                     return false;
             }
+            if (save.villageMarchOrders != null)
+            {
+                var candidateMarches = new PrototypeVillageMarchSystem();
+                if (!candidateMarches.Restore(save.villageMarchOrders, candidateTerritory))
+                    return false;
+            }
             bool terminalDefeat = save.campaignEndgame != null &&
                 save.campaignEndgame.outcome == PrototypeCampaignOutcome.Defeat;
             if (PrototypePoliticalTransitionSystem.GetCampaignIntegrityIssues(
