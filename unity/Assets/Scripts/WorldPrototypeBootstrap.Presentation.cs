@@ -1247,7 +1247,9 @@ namespace Eldoria.WorldPrototype
                 settlement.localPosition = new Vector3(x, HeightAt(x, z) + 0.06f, z);
                 Color factionColor = GetCampaignFactionColor(tile.ownerFactionId);
                 // Shared settlement footprint is needed by both the realm marker and hall.
-                float footprint = capital ? 1.42f : tier >= 3 ? 1.0f : tier == 2 ? 0.82f : 0.62f;
+                // Strategic-map settlements need clear negative space between neighboring sites.
+                // Keep the footprint inside each tile and let the hall silhouette carry identity.
+                float footprint = (capital ? 1.42f : tier >= 3 ? 1.0f : tier == 2 ? 0.82f : 0.62f) * 0.72f;
                 if (IsPlayerRealmFaction(tile.ownerFactionId))
                 {
                     // A restrained gold ground ring makes friendly realm settlements
