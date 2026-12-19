@@ -161,9 +161,10 @@ namespace Eldoria.Editor
                     "2. Quiet Village [2,3] · 방어 취약 · 주둔 0/12 · 성벽 0 · 방어 시설 0",
                     "Settlement defense overview clearly distinguishes exposed and undefended holdings");
 
+                int eventsBeforeUnsubscribe = changeEvents;
                 router.ScreenChanged -= listener;
                 router.ShowWorldMap();
-                Check(changeEvents == 2,
+                Check(changeEvents == eventsBeforeUnsubscribe,
                     "Unsubscribed screen listeners receive no further events");
 
                 PrototypeGameSession session = host.AddComponent<PrototypeGameSession>();
