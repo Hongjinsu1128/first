@@ -555,6 +555,38 @@ namespace Eldoria
             return false;
         }
 
+        public bool AddResources(string factionId, PrototypeResourceBundle bundle,
+            PrototypeTerritoryWorld territoryWorld)
+        {
+            if (bundle == null) return false;
+            for (int i = 0; i < nations.Count; i++)
+            {
+                PrototypeAiNationState nation = nations[i];
+                if (nation == null || nation.factionId != factionId) continue;
+                if (territoryWorld != null)
+                {
+                    PrototypeResourceBundle current = territoryWorld.GetFactionLocalResourceTotal(factionId);
+                    current.wood = SaturatingResourceAdd(current.wood, bundle.wood);
+                    current.stone = SaturatingResourceAdd(current.stone, bundle.stone);
+                    current.iron = SaturatingResourceAdd(current.iron, bundle.iron);
+                    current.food = SaturatingResourceAdd(current.food, bundle.food);
+                    PrototypeResourceBundle stored = territoryWorld.SetFactionLocalResourceTotal(factionId, current);
+                    nation.wood=stored.wood; nation.stone=stored.stone;
+                    nation.iron=stored.iron; nation.food=stored.food;
+                }
+                else
+                {
+                    nation.wood = SaturatingResourceAdd(nation.wood, bundle.wood);
+                    nation.stone = SaturatingResourceAdd(nation.stone, bundle.stone);
+                    nation.iron = SaturatingResourceAdd(nation.iron, bundle.iron);
+                    nation.food = SaturatingResourceAdd(nation.food, bundle.food);
+                }
+                nation.gold = SaturatingResourceAdd(nation.gold, bundle.gold);
+                return true;
+            }
+            return false;
+        }
+
         private static void TryAutoMarketExchange(PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld)
         {
             if (nation == null || territoryWorld == null || nation.gold <=
@@ -600,8 +632,6 @@ namespace Eldoria
             long upkeep = GetFieldArmyHourlyFoodUpkeep(n);
             // Settlement garrisons consume food directly from their own granaries
             // in PrototypeTerritoryWorld.AdvanceSettlementEconomyHour.
-            if (territoryWorld == null)
-                upkeep += Math.Max(0, PrototypeMathf.Max(0, 0));
             n.food = (int)Math.Max(0L, (long)Math.Max(0, n.food) - upkeep);
             if (n.food == 0) n.foodShortageHours = AddCampaignTurns(n.foodShortageHours, 1);
             else n.foodShortageHours = 0;
