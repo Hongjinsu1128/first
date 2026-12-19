@@ -570,10 +570,10 @@ namespace Eldoria
 
         private static void PayUpkeep(PrototypeAiNationState n, PrototypeTerritoryWorld territoryWorld)
         {
-            // In a campaign world, settlement garrisons are the single source
-            // of recurring military food upkeep. The legacy abstract force ledger
-            // is retained only for isolated no-map simulations and old test fixtures.
-            long upkeep = territoryWorld == null ? GetFieldArmyHourlyFoodUpkeep(n) : 0L;
+            // Capital starting troops live only in settlement garrisons. Any later
+            // troops recruited into the separate mobile field-army ledger are real
+            // additional units and must retain their own upkeep alongside garrisons.
+            long upkeep = GetFieldArmyHourlyFoodUpkeep(n);
             if (territoryWorld != null)
                 upkeep += Math.Max(0, territoryWorld.GetFactionGarrisonUpkeep(n.factionId));
             n.food = (int)Math.Max(0L, (long)Math.Max(0, n.food) - upkeep);
