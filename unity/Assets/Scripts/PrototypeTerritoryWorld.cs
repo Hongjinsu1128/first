@@ -1503,11 +1503,15 @@ namespace Eldoria
                 return false;
             }
             int currentLevel = GetFacilityLevel(tile, facilityType);
+            int effectiveCastleLevel = tile.lordCastleLevel;
             for (int i = 0; i < tile.constructionQueue.Count; i++)
             {
                 PrototypeSettlementConstructionOrder queued = tile.constructionQueue[i];
-                if (queued == null || queued.facilityType != facilityType) continue;
-                currentLevel = queued.targetLevel;
+                if (queued == null) continue;
+                if (queued.facilityType == facilityType)
+                    currentLevel = queued.targetLevel;
+                if (queued.facilityType == 10)
+                    effectiveCastleLevel = Math.Max(effectiveCastleLevel, queued.targetLevel);
             }
             if (currentLevel >= 5)
             {
@@ -1516,7 +1520,7 @@ namespace Eldoria
             }
             int targetLevel = currentLevel + 1;
             if (facilityType != 10 && targetLevel > 1 &&
-                tile.lordCastleLevel < targetLevel - 1)
+                effectiveCastleLevel < targetLevel - 1)
             {
                 reason = "영주성 레벨 " + (targetLevel - 1) +
                     "이 필요합니다. 영주성을 먼저 건설하세요.";
@@ -1525,7 +1529,7 @@ namespace Eldoria
             int effectiveWorkHours = workHours == PrototypeCampaignFacilityRules.ConstructionWorkHours
                 ? PrototypeCampaignFacilityRules.GetConstructionWorkHours(targetLevel) : workHours;
             effectiveWorkHours = Math.Max(1, (int)Math.Ceiling(effectiveWorkHours *
-                (1f - Math.Min(4, Math.Max(0, tile.lordCastleLevel)) * 0.10f)));
+                (1f - Math.Min(4, Math.Max(0, effectiveCastleLevel)) * 0.10f)));
             tile.constructionQueue.Add(new PrototypeSettlementConstructionOrder {
                 facilityType=facilityType, targetLevel=targetLevel,
                 remainingWorkHours=effectiveWorkHours
