@@ -980,9 +980,10 @@ namespace Eldoria
             if (foodReserveLow) return true;
 
             // A healthy food balance alone is not a healthy treasury. When a
-            // strategic material falls below its reserve floor and its current
-            // output cannot rebuild that reserve, pause optional growth and let
-            // the normal economy planner restore that production chain.
+            // strategic construction material falls below its reserve floor and its
+            // current output cannot rebuild that reserve, pause optional growth and let
+            // the normal economy planner restore that production chain. Gold is excluded:
+            // it now comes from population/castles, not a market production chain.
             return HasWeakMaterialReserve(nation.wood, hourlyProduction.wood,
                     PrototypeCampaignBalanceSettings.Current.aiMaterialWoodReserve,
                     PrototypeCampaignBalanceSettings.Current.aiMaterialWoodRecoveryOutput) ||
@@ -991,10 +992,7 @@ namespace Eldoria
                     PrototypeCampaignBalanceSettings.Current.aiMaterialStoneRecoveryOutput) ||
                 HasWeakMaterialReserve(nation.iron, hourlyProduction.iron,
                     PrototypeCampaignBalanceSettings.Current.aiMaterialIronReserve,
-                    PrototypeCampaignBalanceSettings.Current.aiMaterialIronRecoveryOutput) ||
-                HasWeakMaterialReserve(nation.gold, hourlyProduction.gold,
-                    PrototypeCampaignBalanceSettings.Current.aiMaterialGoldReserve,
-                    PrototypeCampaignBalanceSettings.Current.aiMaterialGoldRecoveryOutput);
+                    PrototypeCampaignBalanceSettings.Current.aiMaterialIronRecoveryOutput);
         }
 
         private static bool HasWeakMaterialReserve(int stock, int hourlyOutput,
