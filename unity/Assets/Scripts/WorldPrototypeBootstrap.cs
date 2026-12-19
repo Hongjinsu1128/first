@@ -213,12 +213,18 @@ namespace Eldoria.WorldPrototype
             generatedRoot = new GameObject("Generated World").transform;
             generatedRoot.SetParent(transform, false);
 
+            // Stage 1: establish the continent (ocean + landmass).
             BuildOcean();
             BuildTerrain();
-            InitializeTerritoryWorld();
+
+            // Stage 2: finish physical geography before any settlement is placed.
             BuildRiver();
             BuildLakes();
             BuildTributaries();
+
+            // Stage 3-4: distribute sovereign capitals, then neutral villages,
+            // over the completed landform through the authoritative territory model.
+            InitializeTerritoryWorld();
             // Roads are intentionally disabled on the strategic map. Settlement links
             // are not gameplay infrastructure and previously rendered as unexplained lines.
             // Campaign settlements, including neutral villages, are rendered from territory data.
