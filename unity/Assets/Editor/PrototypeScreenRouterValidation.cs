@@ -113,6 +113,22 @@ namespace Eldoria.Editor
                     Eldoria.PrototypeCampaignBalanceSettings.Current = previousBalance;
                 }
 
+                var exposedSettlement = new PrototypeTerritoryTile {
+                    settlementId = "Frontier Hold", x = 3, z = 5,
+                    garrisonSpearmen = 8, garrisonArchers = 4,
+                    wallLevel = 2, buildingLevel = 1
+                };
+                var undefendedSettlement = new PrototypeTerritoryTile {
+                    settlementId = "Quiet Village", x = 1, z = 2
+                };
+                Check(WorldPrototypeBootstrap.FormatSettlementDefenseOverviewEntry(
+                    1, exposedSettlement, 30, true) ==
+                    "1. Frontier Hold [4,6] · 전선 · 주둔 12/30 · 성벽 2 · 방어 시설 1" &&
+                    WorldPrototypeBootstrap.FormatSettlementDefenseOverviewEntry(
+                    2, undefendedSettlement, 12, false) ==
+                    "2. Quiet Village [2,3] · 방어 취약 · 주둔 0/12 · 성벽 0 · 방어 시설 0",
+                    "Settlement defense overview clearly distinguishes exposed and undefended holdings");
+
                 router.ScreenChanged -= listener;
                 router.ShowWorldMap();
                 Check(changeEvents == 2,
