@@ -1712,7 +1712,7 @@ namespace Eldoria
                 long total = (long)Math.Max(0, tile.garrisonSpearmen) + Math.Max(0, tile.garrisonArchers);
                 if (total + company > capacity) continue;
                 long priority = (long)GetSettlementStrategicDefensePriority(tile, factionId,
-                    PrototypeMathf.Min(tile.wallLevel, tile.buildingLevel)) - total * 4L + PrototypeMathf.Clamp(tile.settlementTier, 1, 4) * 2;
+                    PrototypeMathf.Min(tile.wallLevel, tile.buildingLevel)) - total * PrototypeCampaignBalanceSettings.Current.aiGarrisonPlacementUnitPenalty + PrototypeMathf.Clamp(tile.settlementTier, 1, 4) * PrototypeCampaignBalanceSettings.Current.aiGarrisonPlacementTierBonusWeight;
                 if (priority <= bestPriority) continue;
                 recruitedAt = tile;
                 bestPriority = priority;
