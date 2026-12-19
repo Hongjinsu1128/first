@@ -60,7 +60,11 @@ namespace Eldoria.Editor
                     capitalTile.garrisonCavalry == 0 && capitalTile.garrisonRams == 0 &&
                     capitalTile.garrisonCatapults == 0 &&
                     world.GetFactionGarrisonForceSnapshot(ids[i]).Total == balance.capitalStartingSpearmen &&
-                    capitalTile.wallLevel == balance.capitalMinimumWallLevel &&
+                    capitalTile.farmLevel == 2 && capitalTile.lumberyardLevel == 0 &&
+                 capitalTile.quarryLevel == 0 && capitalTile.mineLevel == 0 &&
+                 capitalTile.marketLevel == 0 && capitalTile.pastureLevel == 0 &&
+                 capitalTile.settlementSpecialization == -1 &&
+                 capitalTile.wallLevel == balance.capitalMinimumWallLevel &&
                     capitalTile.buildingLevel == balance.capitalMinimumBuildingLevel && capitalTile.loyalty == 100 &&
                     FindSettlement(world, "TOWN_" + ids[i]) == null,
                     "Starting realms have one capital and no automatically generated second town");
@@ -310,23 +314,13 @@ namespace Eldoria.Editor
                 specialistTown.settlementProsperity = 65;
                 specialistTown.settlementDevelopmentLevel = 3;
             }
-            PrototypeTerritoryTile specializedFarmSite;
-            bool specializationWins = specialistPlanningGenerated &&
-                specialistPlanningWorld.TryFindFacilityConstructionSite(
-                    "PLAYER", 0, out specializedFarmSite) &&
-                specializedFarmSite == specialistTown;
-            if (specialistCapital != null && specialistTown != null)
-            {
-                specialistCapital.settlementSpecialization = 0;
-                specialistTown.settlementSpecialization = 0;
-            }
             PrototypeTerritoryTile matureFarmSite;
             bool maturityWins = specialistPlanningGenerated &&
                 specialistPlanningWorld.TryFindFacilityConstructionSite(
                     "PLAYER", 0, out matureFarmSite) &&
                 matureFarmSite == specialistCapital;
-            Check(specializationWins && maturityWins,
-                "Facility site planning prioritizes matching regional specialization, then mature population, prosperity, and development");
+            Check(maturityWins,
+                "Facility site planning ignores legacy terrain specialization and prioritizes settlement maturity, prosperity, and development");
             PrototypeTerritoryTile queuedEconomicSite;
             bool economicSiteAvailable = world.TryFindFacilityConstructionSite(
                 "PLAYER", economicFacilityChoice, out queuedEconomicSite);
@@ -458,15 +452,17 @@ namespace Eldoria.Editor
                 startingYield.wood + startingYield.stone + startingYield.iron > 0,
                 "The single starting capital and its owned terrain provide recurring food, gold, and material income");
             PrototypeTerritoryTile productionProbe = FindCapital(world, "AI_001");
+            PrototypeResourceBundle yieldWithLegacyField = world.GetHourlyProduction("AI_001");
             int savedProductionSpecialization = productionProbe == null ? -1 : productionProbe.settlementSpecialization;
-            if (productionProbe != null) productionProbe.settlementSpecialization = -1;
-            PrototypeResourceBundle inferredSpecializationYield = world.GetHourlyProduction("AI_001");
-            Check(productionProbe != null && inferredSpecializationYield != null &&
-                productionProbe.settlementSpecialization == -1 &&
-                inferredSpecializationYield.food + inferredSpecializationYield.wood +
-                inferredSpecializationYield.stone + inferredSpecializationYield.iron +
-                inferredSpecializationYield.gold > 0,
-                "Hourly production infers missing settlement specialization without mutating saved world state");
+            if (productionProbe != null) productionProbe.settlementSpecialization = 2;
+            PrototypeResourceBundle yieldWithOldSpecialization = world.GetHourlyProduction("AI_001");
+            Check(productionProbe != null && yieldWithLegacyField != null && yieldWithOldSpecialization != null &&
+                yieldWithLegacyField.food == yieldWithOldSpecialization.food &&
+                yieldWithLegacyField.wood == yieldWithOldSpecialization.wood &&
+                yieldWithLegacyField.stone == yieldWithOldSpecialization.stone &&
+                yieldWithLegacyField.iron == yieldWithOldSpecialization.iron &&
+                yieldWithLegacyField.gold == yieldWithOldSpecialization.gold,
+                "Legacy settlement specialization values no longer affect any hourly production");
             if (productionProbe != null) productionProbe.settlementSpecialization = savedProductionSpecialization;
 
             string[] growthActors = { "PLAYER", "AI_001" };
