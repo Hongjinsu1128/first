@@ -475,7 +475,10 @@ namespace Eldoria.WorldPrototype
                 resourceType, lots, out received, out reason)) return false;
             woodStock = treasury.wood; stoneStock = treasury.stone;
             ironStock = treasury.iron; foodStock = treasury.food; goldStock = treasury.gold;
-            RecordCampaignEvent("시장 교환: 금화 " + (lots * PrototypeCampaignBalanceSettings.Current.marketGoldPerLot) + "개 지불, " + resourceType + " " + received + "개 획득.");
+            string resourceLabel = resourceType == "wood" ? "목재" : resourceType == "stone" ? "석재" :
+                resourceType == "iron" ? "철" : "식량";
+            long goldSpent = (long)lots * Math.Max(1, PrototypeCampaignBalanceSettings.Current.marketGoldPerLot);
+            RecordCampaignEvent("시장 교환: 금화 " + goldSpent + "개 지불, " + resourceLabel + " " + received + "개 획득.");
             return true;
         }
 
