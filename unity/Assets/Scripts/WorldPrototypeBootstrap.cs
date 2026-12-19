@@ -362,6 +362,7 @@ namespace Eldoria.WorldPrototype
                 if (!consumed) break;
                 AdvanceCampaignHour();
             }
+            AdvanceRealtimeSettlementConstruction(frameElapsed);
         }
 
         private PrototypeResourceBundle GetPlayerHourlyProduction()
