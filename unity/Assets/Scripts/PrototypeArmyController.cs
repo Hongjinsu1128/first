@@ -1186,8 +1186,8 @@ namespace Eldoria.WorldPrototype
             GUI.DrawTexture(new Rect(0, 0, 4, panel.height), campaignAccentTexture);
             GUILayout.BeginArea(new Rect(18, 12, panel.width - 34, panel.height - 24));
             GUILayout.BeginVertical();
-            CampaignLabel("ELDORIA", campaignHeaderStyle, GUILayout.Height(30));
-            CampaignLabel("THE CONTINENTAL REALM  /  GRAND STRATEGY", campaignSubheaderStyle, GUILayout.Height(17));
+            CampaignLabel("내정", campaignHeaderStyle, GUILayout.Height(30));
+            CampaignLabel("정착지 · 건설 · 생산 · 주둔군", campaignSubheaderStyle, GUILayout.Height(17));
             GUILayout.Space(7);
             GUI.DrawTexture(new Rect(0, 56, panel.width - 54, 2), campaignAccentTexture);
             GUILayout.Space(8);
@@ -1201,11 +1201,20 @@ namespace Eldoria.WorldPrototype
             CampaignLabel(status, campaignStatusStyle, GUILayout.MinHeight(34));
             GUILayout.Space(7);
             GUILayout.BeginHorizontal();
-            DrawCampaignTabButton("OVERVIEW", CampaignScreenTab.Overview);
-            DrawCampaignTabButton("ECONOMY", CampaignScreenTab.Economy);
-            DrawCampaignTabButton("MILITARY", CampaignScreenTab.Military);
-            DrawCampaignTabButton("DIPLOMACY", CampaignScreenTab.Diplomacy);
-            DrawCampaignTabButton("CHRONICLE", CampaignScreenTab.Chronicle);
+            if (PrototypeScreenPresentation.IsDomestic(screenRouter))
+            {
+                if (!PrototypeScreenPresentation.CanShowDomesticTab(activeCampaignTab.ToString()))
+                    activeCampaignTab = CampaignScreenTab.Overview;
+                DrawCampaignTabButton("개요", CampaignScreenTab.Overview);
+                DrawCampaignTabButton("경제", CampaignScreenTab.Economy);
+            }
+            else
+            {
+                if (!PrototypeScreenPresentation.CanShowWorldMapTab(activeCampaignTab.ToString()))
+                    activeCampaignTab = CampaignScreenTab.Military;
+                DrawCampaignTabButton("야전군", CampaignScreenTab.Military);
+                DrawCampaignTabButton("외교", CampaignScreenTab.Diplomacy);
+            }
             GUILayout.EndHorizontal();
             GUILayout.Space(7);
             float scrollHeight = Mathf.Max(170f, panel.height - 230f);
@@ -1250,21 +1259,41 @@ namespace Eldoria.WorldPrototype
             GUI.DrawTexture(new Rect(0, 0, 4, panel.height), campaignAccentTexture);
             GUILayout.BeginArea(new Rect(18, 14, panel.width - 34, panel.height - 28));
             GUILayout.BeginVertical();
-            CampaignLabel("WORLD MAP", campaignHeaderStyle, GUILayout.Height(32));
-            CampaignLabel("TERRITORY / ARMIES / FRONTIERS", campaignSubheaderStyle, GUILayout.Height(18));
-            GUILayout.Space(10);
-            CampaignLabel("SELECTED TILE", campaignSectionStyle);
+            CampaignLabel("세계지도", campaignHeaderStyle, GUILayout.Height(32));
+            CampaignLabel("영토 · 야전군 · 전선 · 외교", campaignSubheaderStyle, GUILayout.Height(18));
+            GUILayout.Space(8);
             if (worldBootstrap != null)
+            {
+                CampaignLabel("선택한 영토", campaignSectionStyle);
                 CampaignLabel(worldBootstrap.GetSelectedTerritorySummary(), campaignBodyStyle);
+                bool ownSettlement = worldBootstrap.IsPlayerRealmFaction(
+                    worldBootstrap.GetSelectedTerritoryFactionId()) &&
+                    worldBootstrap.GetSelectedFacilityLevel(0) >= 0;
+                bool previousEnabled = GUI.enabled;
+                GUI.enabled = previousEnabled && ownSettlement;
+                if (CampaignButton("선택한 정착지 내정 보기", campaignButtonStyle,
+                    GUILayout.Height(32)))
+                {
+                    if (screenRouter != null) screenRouter.ShowDomestic();
+                }
+                GUI.enabled = previousEnabled;
+            }
             GUILayout.Space(8);
-            CampaignLabel("FIELD ARMY", campaignSectionStyle);
-            CampaignLabel(status, campaignStatusStyle);
-            CampaignLabel("Click your army to select it. Click friendly land to march, or a hostile frontier to attack after declaring war. Use 1–4 to change the field command.", campaignBodyStyle);
-            GUILayout.Space(8);
-            CampaignLabel("MAP KEY", campaignSectionStyle);
-            CampaignLabel("Gold border: your realm  •  City marker: settlement  •  Banner: field army  •  Colored border: faction frontier", campaignMutedStyle);
-            GUILayout.FlexibleSpace();
-            CampaignLabel("The campaign simulation continues while this screen is open.", campaignMutedStyle);
+            GUILayout.BeginHorizontal();
+            DrawCampaignTabButton("야전군", CampaignScreenTab.Military);
+            DrawCampaignTabButton("외교", CampaignScreenTab.Diplomacy);
+            GUILayout.EndHorizontal();
+            float contentHeight = Mathf.Max(180f, panel.height - 210f);
+            campaignScrollPosition = GUILayout.BeginScrollView(campaignScrollPosition,
+                false, true, GUILayout.Height(contentHeight));
+            if (activeCampaignTab == CampaignScreenTab.Diplomacy)
+                DrawDiplomacyTab();
+            else
+                DrawMilitaryTab();
+            GUILayout.EndScrollView();
+            GUILayout.Space(6);
+            CampaignLabel("지도 클릭: 영토 선택 · 아군 영토: 행군 · 적 전선: 선전포고 후 공격",
+                campaignMutedStyle);
             GUILayout.EndVertical();
             GUILayout.EndArea();
             GUI.EndGroup();
@@ -1278,6 +1307,13 @@ namespace Eldoria.WorldPrototype
                 activeCampaignTab = tab;
                 campaignScrollPosition = Vector2.zero;
             }
+        }
+
+        private void ShowWorldMapTab(CampaignScreenTab tab)
+        {
+            activeCampaignTab = tab;
+            campaignScrollPosition = Vector2.zero;
+            if (screenRouter != null) screenRouter.ShowWorldMap();
         }
 
         private void DrawOverviewTab()
@@ -1295,24 +1331,21 @@ namespace Eldoria.WorldPrototype
             {
                 if (CampaignButton("군사 탭 · 야전군 재건", campaignButtonStyle))
                 {
-                    activeCampaignTab = CampaignScreenTab.Military;
-                    campaignScrollPosition = Vector2.zero;
+                    ShowWorldMapTab(CampaignScreenTab.Military);
                 }
             }
             else if (activePlayerWars != null && activePlayerWars.Count > 0)
             {
                 if (CampaignButton("군사 탭 · 전선 확인", campaignButtonStyle))
                 {
-                    activeCampaignTab = CampaignScreenTab.Military;
-                    campaignScrollPosition = Vector2.zero;
+                    ShowWorldMapTab(CampaignScreenTab.Military);
                 }
             }
             else if (diplomaticContacts != null && diplomaticContacts.Count > 0)
             {
                 if (CampaignButton("외교 탭 · 인접 세력", campaignButtonStyle))
                 {
-                    activeCampaignTab = CampaignScreenTab.Diplomacy;
-                    campaignScrollPosition = Vector2.zero;
+                    ShowWorldMapTab(CampaignScreenTab.Diplomacy);
                 }
             }
             else if (CampaignButton("내정 탭 · 시설 개선", campaignButtonStyle))
@@ -1322,8 +1355,7 @@ namespace Eldoria.WorldPrototype
             }
             if (CampaignButton("군사 탭", campaignButtonStyle))
             {
-                activeCampaignTab = CampaignScreenTab.Military;
-                campaignScrollPosition = Vector2.zero;
+                ShowWorldMapTab(CampaignScreenTab.Military);
             }
             GUILayout.EndHorizontal();
             CampaignLabel("① 내정에서 시설을 개선하고 자원을 확보하세요. ② 외교에서 전쟁을 결정하세요. ③ 군사에서 병력을 모집·이동해 전선을 공략하세요. ④ 점령과 정착을 반복해 승리 목표를 달성하세요.", campaignMutedStyle);
