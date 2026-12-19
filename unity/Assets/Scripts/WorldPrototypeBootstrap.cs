@@ -443,6 +443,11 @@ namespace Eldoria.WorldPrototype
             return new PrototypeResourceBundle { wood=wood, stone=stone, iron=iron, food=food, gold=gold };
         }
 
+        public int GetPlayerMarketLevel()
+        {
+            return territoryWorld == null ? 0 : territoryWorld.GetFactionMarketLevel("PLAYER");
+        }
+
         public bool TryExchangePlayerResourcesAtMarket(string resourceType, int lots,
             out int received, out string reason)
         {
