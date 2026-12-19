@@ -29,22 +29,53 @@ namespace Eldoria.Editor
 
             capital.garrisonSpearmen = 7;
             capital.garrisonArchers = 3;
-            int expectedGarrisonSpearmen = capital.garrisonSpearmen;
-            int expectedGarrisonArchers = capital.garrisonArchers;
-            for (int i = 0; i < world.tiles.Count; i++)
+            capital.garrisonCavalry = 2;
+            capital.garrisonRams = 1;
+            capital.garrisonCatapults = 1;
+            PrototypeTerritoryTile garrisonTestTown = null;
+            PrototypeTerritoryTile[] garrisonNeighbors = {
+                world.GetTile(capital.x - 1, capital.z),
+                world.GetTile(capital.x + 1, capital.z),
+                world.GetTile(capital.x, capital.z - 1),
+                world.GetTile(capital.x, capital.z + 1)
+            };
+            for (int i = 0; i < garrisonNeighbors.Length; i++)
             {
-                PrototypeTerritoryTile other = world.tiles[i];
-                if (other == null || other == capital || other.ownerFactionId != "PLAYER") continue;
-                other.garrisonSpearmen = 4;
-                other.garrisonArchers = 2;
-                expectedGarrisonSpearmen += other.garrisonSpearmen;
-                expectedGarrisonArchers += other.garrisonArchers;
+                PrototypeTerritoryTile candidate = garrisonNeighbors[i];
+                if (candidate == null || !candidate.isLand ||
+                    !string.IsNullOrEmpty(candidate.ownerFactionId) ||
+                    !string.IsNullOrEmpty(candidate.settlementId)) continue;
+                garrisonTestTown = candidate;
                 break;
             }
+            Check(garrisonTestTown != null,
+                "A connected secondary settlement can be prepared for all-unit garrison aggregation");
+            if (garrisonTestTown != null)
+            {
+                garrisonTestTown.ownerFactionId = "PLAYER";
+                garrisonTestTown.settlementId = "GARRISON_TEST_TOWN";
+                garrisonTestTown.garrisonSpearmen = 4;
+                garrisonTestTown.garrisonArchers = 2;
+                garrisonTestTown.garrisonCavalry = 3;
+                garrisonTestTown.garrisonRams = 2;
+                garrisonTestTown.garrisonCatapults = 1;
+            }
             PrototypeForce garrisonSnapshot = world.GetFactionGarrisonForceSnapshot("PLAYER");
-            Check(garrisonSnapshot.spearman == expectedGarrisonSpearmen &&
-                garrisonSnapshot.archer == expectedGarrisonArchers,
-                "Domestic overview garrison totals match unit counts across owned territory");
+            Check(garrisonTestTown != null &&
+                garrisonSnapshot.spearman == capital.garrisonSpearmen + garrisonTestTown.garrisonSpearmen &&
+                garrisonSnapshot.archer == capital.garrisonArchers + garrisonTestTown.garrisonArchers &&
+                garrisonSnapshot.cavalry == capital.garrisonCavalry + garrisonTestTown.garrisonCavalry &&
+                garrisonSnapshot.ram == capital.garrisonRams + garrisonTestTown.garrisonRams &&
+                garrisonSnapshot.catapult == capital.garrisonCatapults + garrisonTestTown.garrisonCatapults,
+                "Settlement garrison aggregation includes all five unit types across connected owned settlements");
+            if (garrisonTestTown != null)
+            {
+                garrisonTestTown.ownerFactionId = string.Empty;
+                garrisonTestTown.settlementId = string.Empty;
+                garrisonTestTown.garrisonSpearmen = garrisonTestTown.garrisonArchers = 0;
+                garrisonTestTown.garrisonCavalry = garrisonTestTown.garrisonRams =
+                    garrisonTestTown.garrisonCatapults = 0;
+            }
 
             // The castle-scope test needs the capital plus exactly two additional
             // owned sites. Build them as an orthogonally connected chain so the fixture
