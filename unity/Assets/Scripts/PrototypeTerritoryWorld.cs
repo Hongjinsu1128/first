@@ -397,7 +397,7 @@ namespace Eldoria
                     settlementSites.Add(tiles[i]);
 
             var random = new System.Random(seed ^ 0x4E455554);
-            const int minimumSpacingSquared = 16;
+            const int minimumSpacingSquared = 9;
             for (int village = 1; village <= targetCount; village++)
             {
                 int bestIndex = -1;
