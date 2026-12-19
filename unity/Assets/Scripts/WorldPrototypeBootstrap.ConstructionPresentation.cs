@@ -17,9 +17,22 @@ namespace Eldoria.WorldPrototype
                 return "우리 왕국 정착지를 선택하세요.";
 
             int currentLevel = GetSelectedFacilityLevel(facilityType);
-            if (facilityType != 10 && currentLevel > 0 &&
-                tile.lordCastleLevel < currentLevel)
-                return "영주성 레벨 " + currentLevel + " 필요";
+            int queuedLevel = currentLevel;
+            int effectiveCastleLevel = tile.lordCastleLevel;
+            if (tile.constructionQueue != null)
+            {
+                for (int i = 0; i < tile.constructionQueue.Count; i++)
+                {
+                    PrototypeSettlementConstructionOrder queued = tile.constructionQueue[i];
+                    if (queued == null) continue;
+                    if (queued.facilityType == facilityType) queuedLevel = queued.targetLevel;
+                    if (queued.facilityType == 10)
+                        effectiveCastleLevel = Mathf.Max(effectiveCastleLevel, queued.targetLevel);
+                }
+            }
+            if (facilityType != 10 && queuedLevel > 0 &&
+                effectiveCastleLevel < queuedLevel)
+                return "영주성 레벨 " + queuedLevel + " 필요";
 
             if (tile.constructionQueue == null || tile.constructionQueue.Count == 0)
                 return "건설 예약 가능";
