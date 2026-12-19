@@ -49,6 +49,39 @@ namespace Eldoria
         public float restlessStrikeRefusalChance = 0.30f, disloyalIndependenceCheckChance = 0.15f;
         public int loyalTributeMultiplierPercent = 100, restlessTributeMultiplierPercent = 75;
 
+        [Header("Combat unit power")]
+        public float combatSpearmanAttack = 35f, combatArcherAttack = 60f, combatCavalryAttack = 95f;
+        public float combatRamAttack = 30f, combatCatapultAttack = 55f;
+        public float combatSpearmanDefense = 58f, combatArcherDefense = 28f;
+        public float combatCavalryDefense = 33f, combatRamDefense = 20f, combatCatapultDefense = 10f;
+        public float combatRamAttackMultiplier = 0.60f;
+
+        [Header("Combat terrain and matchup")]
+        public float combatPlainsCavalryAttackMultiplier = 1.12f, combatHighlandCavalryAttackMultiplier = 0.88f;
+        public float combatForestArcherAttackMultiplier = 1.10f;
+        public float combatHighlandDefenseMultiplier = 1.12f, combatSnowDefenseMultiplier = 1.10f;
+        public float combatGarrisonArcherDefenseMultiplier = 1.15f;
+        public float combatCavalryShareDefault = 0.33f, combatInfantryShareDefault = 0.34f;
+        public float combatSpearmanVsCavalryMultiplier = 1.35f;
+        public float combatArcherVsInfantryMultiplier = 1.30f, combatArcherVsOtherMultiplier = 1.25f;
+        public float combatCavalryVsOtherMultiplierA = 1.35f, combatCavalryVsOtherMultiplierB = 1.50f;
+        public float combatCatapultVsInfantryMultiplier = 1.20f;
+
+        [Header("Combat loss and siege")]
+        public float combatRaidLossCap = 0.65f, combatRaidBaseLoss = 0.25f;
+        public float combatRaidMinimumPowerRatio = 0.40f, combatRaidMaximumPowerRatio = 2.20f;
+        public float combatSkirmishMinimumLossCap = 0.40f, combatSkirmishMaximumLossCap = 0.50f;
+        public float combatSkirmishDefaultLossCap = 0.45f, combatSkirmishMaximumPowerRatio = 2.50f;
+        public float combatSkirmishMinimumPowerRatio = 0.40f;
+        public float combatAssaultMaximumLoss = 0.95f, combatAssaultBaseLoss = 0.45f;
+        public float combatWallDefensePerLevel = 0.04f;
+        public float combatWallDamageDivisor = 4f, combatBuildingDamageDivisor = 5f;
+        public float combatSkirmishMinimumLoyaltyDamage = 3f, combatSkirmishLoyaltyBaseDamage = 10f;
+        public float combatSkirmishBuildingLoyaltyMultiplier = 4f;
+        public int combatAssaultLoyaltyBaseDamage = 20, combatAssaultSurvivorLoyaltyMultiplier = 15;
+        public int combatBuildingLoyaltyMultiplier = 5;
+        public int combatLossRoundingScale = 1000;
+
         [Header("Construction")]
         [Min(1)] [Tooltip("Campaign hours required for normal facility construction. At the default 60 real seconds per campaign hour, 1 = about 1 minute.")]
         public int constructionWorkHours = 1;
