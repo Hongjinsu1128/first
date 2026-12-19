@@ -281,6 +281,14 @@ namespace Eldoria
                 }
                 else decision = MakeDecision(n, territoryWorld, currentTurn, prioritizeFrontierDefense);
                 if (!string.IsNullOrEmpty(vassalDecision)) decision = vassalDecision + " " + decision;
+                // AI decisions can change settlement counts, prestige, and heirloom
+                // progress after the opening-of-hour reconciliation (for example,
+                // founding a settlement grants prestige). Commit the final AI ledger
+                // back to the canonical hierarchy before any campaign save snapshot.
+                if (hierarchy != null)
+                    hierarchy.SetFactionProgress(n.factionId, n.settlements, n.regions,
+                        n.prestige, n.familyHeirlooms, n.imperialHeirlooms);
+
                 n.turnsOperated = AddCampaignTurns(n.turnsOperated, 1);
                 n.lastDecision = decision;
                 results.Add(new PrototypeAiTurnResult {
