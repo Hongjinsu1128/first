@@ -679,7 +679,7 @@ namespace Eldoria
         }
 
         private static bool TryRecruitNationThroughSharedRules(
-            PrototypeAiNationState nation, string unitType)
+            PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld, string unitType)
         {
             if (nation == null) return false;
             var treasury = new PrototypeResourceBundle {
@@ -696,12 +696,63 @@ namespace Eldoria
                 unitType = unitType
             };
             string reason;
-            if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, force, out reason))
+            if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, force,
+                territoryWorld, territoryWorld == null ? 0 : territoryWorld.turn,
+                out _, out reason))
                 return false;
             nation.wood=treasury.wood; nation.stone=treasury.stone;
             nation.iron=treasury.iron; nation.food=treasury.food; nation.gold=treasury.gold;
             nation.spearmen=force.spearman; nation.archers=force.archer;
             nation.cavalry=force.cavalry; nation.rams=force.ram; nation.catapults=force.catapult;
+            return true;
+        }
+
+        private static bool TryQueueMilitaryBuildingThroughSharedRules(
+            PrototypeAiNationState nation, PrototypeTerritoryWorld territoryWorld, int facilityType)
+        {
+            if (nation == null || territoryWorld == null ||
+                territoryWorld.HasFacilityLevel(nation.factionId, facilityType) ||
+                territoryWorld.HasQueuedFacilityConstruction(nation.factionId, facilityType))
+                return false;
+
+            PrototypeResourceBundle cost;
+            int workHours;
+            if (!PrototypeCampaignFacilityRules.TryGetTerms(facilityType, out cost, out workHours))
+                return false;
+            var treasury = new PrototypeResourceBundle {
+                wood=nation.wood, stone=nation.stone, iron=nation.iron,
+                food=nation.food, gold=nation.gold
+            };
+            PrototypeTerritoryTile site = null;
+            int bestQueue = int.MaxValue;
+            for (int i = 0; i < territoryWorld.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile candidate = territoryWorld.tiles[i];
+                if (candidate == null || candidate.ownerFactionId != nation.factionId ||
+                    string.IsNullOrEmpty(candidate.settlementId)) continue;
+                int queueCount = candidate.constructionQueue == null ? 0 :
+                    candidate.constructionQueue.Count;
+                if (queueCount >= 32) continue;
+                int score = queueCount * 100 + (candidate.isCapital ? 0 : 1);
+                if (score < bestQueue) { bestQueue = score; site = candidate; }
+            }
+            if (site == null) return false;
+
+            var command = new PrototypeCampaignCommand {
+                actorFactionId=nation.factionId,
+                type=PrototypeCampaignCommandType.EnqueueFacilityConstruction,
+                facilityType=facilityType,
+                settlementX=site.x,
+                settlementZ=site.z,
+                constructionWorkHours=workHours
+            };
+            PrototypeTerritoryTile ignored;
+            string reason;
+            if (!PrototypeCampaignCommandExecutor.TryExecute(command, treasury, null,
+                territoryWorld, territoryWorld.turn, out ignored, out reason))
+                return false;
+            nation.wood=treasury.wood; nation.stone=treasury.stone;
+            nation.iron=treasury.iron; nation.food=treasury.food; nation.gold=treasury.gold;
             return true;
         }
 
@@ -993,6 +1044,26 @@ namespace Eldoria
                     return "Accumulating materials for prestige development.";
                 }
                 case PrototypeAiStrategicGoal.StrengthenArmy:
+                    int militaryDoctrine = GetEconomicDoctrine(n.factionId);
+                    if (!territoryWorld.HasFacilityLevel(n.factionId, 6) &&
+                        TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 6))
+                        return "Queued a barracks; infantry recruitment unlocks when it is complete.";
+                    if (territoryWorld.HasFacilityLevel(n.factionId, 6) &&
+                        !territoryWorld.HasFacilityLevel(n.factionId, 10) &&
+                        TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 10))
+                        return "Queued a lord castle; higher building levels and faster construction will unlock.";
+                    if (militaryDoctrine == 3 &&
+                        !territoryWorld.HasFacilityLevel(n.factionId, 7) &&
+                        TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 7))
+                        return "Queued a cavalry stable for mounted recruitment.";
+                    if (militaryDoctrine == 2 &&
+                        !territoryWorld.HasFacilityLevel(n.factionId, 8) &&
+                        TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 8))
+                        return "Queued a workshop for siege-engine recruitment.";
+                    if (territoryWorld.HasFacilityLevel(n.factionId, 10) &&
+                        !territoryWorld.HasFacilityLevel(n.factionId, 9) &&
+                        TryQueueMilitaryBuildingThroughSharedRules(n, territoryWorld, 9))
+                        return "Queued a smithy to improve the realm's military equipment.";
                     // In peacetime, an affordable exposed settlement is secured before
                     // optional army growth. Active-war recovery never sets this flag.
                     if (prioritizeFrontierDefense)
@@ -1038,51 +1109,50 @@ namespace Eldoria
                         if (n.archers < PrototypeMathf.CeilToInt(n.spearmen * PrototypeCampaignBalanceSettings.Current.aiArcherSupportRatio) &&
                             CanAffordRecruitment(n, "archers"))
                         {
-                            bool recruitedArchers = TryRecruitNationThroughSharedRules(n, "archers");
+                            bool recruitedArchers = TryRecruitNationThroughSharedRules(n, territoryWorld, "archers");
                             // Recruitment is issued in configured company sizes through the
                             // shared rules. Do not leave a force with only one company
                             // when its minimum ranged screen requires a second.
                             if (recruitedArchers && n.archers < PrototypeCampaignBalanceSettings.Current.aiStartingArchersBase + PrototypeCampaignBalanceSettings.Current.aiStartingArchersStep &&
                                 CanAffordRecruitment(n, "archers"))
-                                TryRecruitNationThroughSharedRules(n, "archers");
+                                TryRecruitNationThroughSharedRules(n, territoryWorld, "archers");
                             if (recruitedArchers)
                                 return "Reinforced the field army with archers after campaign losses.";
                         }
                         if (CanAffordRecruitment(n, "spearmen") &&
-                            TryRecruitNationThroughSharedRules(n, "spearmen"))
+                            TryRecruitNationThroughSharedRules(n, territoryWorld, "spearmen"))
                             return "Recruited a spear company to rebuild the field army.";
                     }
-                    int militaryDoctrine = GetEconomicDoctrine(n.factionId);
                     // Stable doctrines shape the mobile force before additional static defenses.
                     // These units already participate in PrototypeForce combat and campaign saves.
                     if (militaryDoctrine == 2 && CanAffordRecruitment(n, "ram") &&
                         n.rams < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiMinimumSiegeEngine, n.settlements / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiRamSettlementsDivisor)))
                     {
-                        if (TryRecruitNationThroughSharedRules(n, "ram"))
+                        if (TryRecruitNationThroughSharedRules(n, territoryWorld, "ram"))
                             return "Industrial doctrine assembled a battering ram for siege operations.";
                     }
                     if (militaryDoctrine == 2 && CanAffordRecruitment(n, "catapult") &&
                         n.rams >= PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiMinimumSiegeEngine, n.settlements / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiRamSettlementsDivisor)) &&
                         n.catapults < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiMinimumSiegeEngine, n.settlements / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiCatapultSettlementsDivisor)))
                     {
-                        if (TryRecruitNationThroughSharedRules(n, "catapult"))
+                        if (TryRecruitNationThroughSharedRules(n, territoryWorld, "catapult"))
                             return "Industrial doctrine deployed a field catapult for siege operations.";
                     }
                     if (militaryDoctrine == 3 && CanAffordRecruitment(n, "cavalry") && n.cavalry < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiDoctrineMinimumCavalry,
                         PrototypeMathf.FloorToInt(n.spearmen / Math.Max(1f, PrototypeCampaignBalanceSettings.Current.aiDoctrineCavalrySpearmanDivisor))))
                     {
-                        if (TryRecruitNationThroughSharedRules(n, "cavalry"))
+                        if (TryRecruitNationThroughSharedRules(n, territoryWorld, "cavalry"))
                             return "Martial doctrine raised a heavier cavalry patrol.";
                     }
                     if (militaryDoctrine == 1 && CanAffordRecruitment(n, "archers") && n.archers < PrototypeMathf.CeilToInt(n.spearmen * PrototypeCampaignBalanceSettings.Current.aiDoctrineArcherRatio))
                     {
-                        if (TryRecruitNationThroughSharedRules(n, "archers"))
+                        if (TryRecruitNationThroughSharedRules(n, territoryWorld, "archers"))
                             return "Mercantile doctrine funded a professional archer company.";
                     }
                     if (militaryDoctrine == 0 && CanAffordRecruitment(n, "spearmen") && n.spearmen < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiDoctrineMinimumSpearmen,
                         n.settlements * PrototypeCampaignBalanceSettings.Current.aiDoctrineSpearmenPerSettlement))
                     {
-                        if (TryRecruitNationThroughSharedRules(n, "spearmen"))
+                        if (TryRecruitNationThroughSharedRules(n, territoryWorld, "spearmen"))
                             return "Agrarian doctrine maintained a dependable spear levy.";
                     }
                     PrototypeTerritoryTile garrisonSite;
@@ -1110,33 +1180,33 @@ namespace Eldoria
                     if (CanAffordRecruitment(n, "archers") &&
                         n.archers < PrototypeMathf.CeilToInt(n.spearmen * PrototypeCampaignBalanceSettings.Current.aiArcherSupportRatio))
                     {
-                        if (TryRecruitNationThroughSharedRules(n, "archers"))
+                        if (TryRecruitNationThroughSharedRules(n, territoryWorld, "archers"))
                             return "Recruited an archer company to support the infantry.";
                     }
                     if (CanAffordRecruitment(n, "cavalry") &&
                         n.cavalry < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiSupportMinimumCavalry,
                         PrototypeMathf.FloorToInt(n.spearmen / Math.Max(1f, PrototypeCampaignBalanceSettings.Current.aiCavalrySupportSpearmanDivisor))))
                     {
-                        if (TryRecruitNationThroughSharedRules(n, "cavalry"))
+                        if (TryRecruitNationThroughSharedRules(n, territoryWorld, "cavalry"))
                             return "Recruited a light cavalry patrol.";
                     }
                     if (CanAffordRecruitment(n, "ram") &&
                         n.rams < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiMinimumSiegeEngine,
                             n.settlements / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiRamSettlementsDivisor)))
                     {
-                        if (TryRecruitNationThroughSharedRules(n, "ram"))
+                        if (TryRecruitNationThroughSharedRules(n, territoryWorld, "ram"))
                             return "Constructed a battering ram for future sieges.";
                     }
                     if (CanAffordRecruitment(n, "catapult") &&
                         n.catapults < PrototypeMathf.Max(PrototypeCampaignBalanceSettings.Current.aiMinimumSiegeEngine,
                             n.settlements / Math.Max(1, PrototypeCampaignBalanceSettings.Current.aiCatapultSettlementsDivisor)))
                     {
-                        if (TryRecruitNationThroughSharedRules(n, "catapult"))
+                        if (TryRecruitNationThroughSharedRules(n, territoryWorld, "catapult"))
                             return "Constructed a field catapult for future sieges.";
                     }
                     if (CanAffordRecruitment(n, "spearmen"))
                     {
-                        if (TryRecruitNationThroughSharedRules(n, "spearmen"))
+                        if (TryRecruitNationThroughSharedRules(n, territoryWorld, "spearmen"))
                             return "Recruited an additional spear company.";
                     }
                     return "Maintaining the army while rebuilding reserves.";
