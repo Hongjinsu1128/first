@@ -146,7 +146,7 @@ namespace Eldoria.Editor
             PrototypeCampaignBalanceSettings.Current = originalAiTuning;
             Check(aiStrengthUsesBalance,
                 "AI field-army strength uses configurable unit valuation weights");
-            Check(ai.Nations.Count == 49, "Every AI sovereign receives an administration state");
+            Check(ai.Nations.Count == hierarchy.Factions.Count - 1, "Every non-player sovereign receives an administration state");
             Check(ai.Nations[0].factionId == "AI_001", "AI states preserve canonical faction identity");
             Check(hierarchy.Find("PLAYER") != null && hierarchy.Find("PLAYER").isPlayer,
                 "Player is excluded from autonomous AI decisions");
@@ -175,7 +175,7 @@ namespace Eldoria.Editor
             eliminatedPlayerReward = PrototypeCampaignConstructionRewards.ApplyCompletedFacility(
                 "PLAYER", 4, constructionRewardHierarchy, constructionRewardAi);
             Check(!eliminatedPlayerReward &&
-                constructionRewardPlayer.prestige == playerPrestigeBeforeMarket + 20,
+                constructionRewardPlayer.prestige == playerPrestigeBeforeMarket + balance.campaignMarketCompletionPrestigeReward,
                 "Eliminated player factions cannot receive delayed market construction rewards");
             PrototypeResourceBundle canonicalStartingKit = PrototypeStartingKit.CreateResources();
             bool everyAiHasCanonicalStartingResources = ai.Nations.Count > 0;
@@ -300,7 +300,9 @@ namespace Eldoria.Editor
             Check(commandTerritory.Generate(60, 60, 271828, factionIds, land, terrain),
                 "Shared frontier command receives a deterministic territory fixture");
             var claimTreasury = new PrototypeResourceBundle {
-                wood = 20, food = 15, gold = 10
+                wood = balance.frontierClaimWood + 10,
+                food = balance.frontierClaimFood + 10,
+                gold = balance.frontierClaimGold + 10
             };
             var claimCommand = new PrototypeCampaignCommand {
                 actorFactionId = "AI_001",
@@ -314,44 +316,69 @@ namespace Eldoria.Editor
                 out claimedCommandTile, out claimReason);
             Check(claimExecuted && claimedCommandTile != null &&
                 commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeCommandClaim + 1 &&
-                claimTreasury.wood == 10 && claimTreasury.food == 10 && claimTreasury.gold == 5,
+                claimTreasury.wood == 10 && claimTreasury.food == 10 && claimTreasury.gold == 10,
                 "Shared frontier command claims one adjacent tile and deducts canonical costs once");
-            var poorClaimTreasury = new PrototypeResourceBundle { wood = 9, food = 5, gold = 5 };
+            var poorClaimTreasury = new PrototypeResourceBundle {
+                wood = PrototypeMathf.Max(0, balance.frontierClaimWood - 1),
+                food = balance.frontierClaimFood, gold = balance.frontierClaimGold
+            };
             int tilesBeforeRejectedClaim = commandTerritory.CountOwnedTiles("AI_001");
             bool poorClaimExecuted = PrototypeCampaignCommandExecutor.TryExecute(
                 claimCommand, poorClaimTreasury, null, commandTerritory, 8,
                 out claimedCommandTile, out claimReason);
             Check(!poorClaimExecuted && claimedCommandTile == null &&
                 commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim &&
-                poorClaimTreasury.wood == 9 && poorClaimTreasury.food == 5 &&
-                poorClaimTreasury.gold == 5,
+                poorClaimTreasury.wood == PrototypeMathf.Max(0, balance.frontierClaimWood - 1) &&
+                poorClaimTreasury.food == balance.frontierClaimFood &&
+                poorClaimTreasury.gold == balance.frontierClaimGold,
                 "Insufficient frontier command resources reject without territory or treasury mutation");
 
-            var facilityTreasury = new PrototypeResourceBundle { wood = 20, gold = 15 };
+            PrototypeResourceBundle facilityUpgradeCost;
+            int ignoredFacilityWorkHours;
+            bool facilityUpgradeTermsAvailable = PrototypeCampaignFacilityRules.TryGetTerms(
+                0, out facilityUpgradeCost, out ignoredFacilityWorkHours);
+            var facilityTreasury = new PrototypeResourceBundle {
+                wood = facilityUpgradeTermsAvailable ? facilityUpgradeCost.wood : 0,
+                stone = facilityUpgradeTermsAvailable ? facilityUpgradeCost.stone : 0,
+                iron = facilityUpgradeTermsAvailable ? facilityUpgradeCost.iron : 0,
+                food = facilityUpgradeTermsAvailable ? facilityUpgradeCost.food : 0,
+                gold = facilityUpgradeTermsAvailable ? facilityUpgradeCost.gold : 0
+            };
             var facilityCommand = new PrototypeCampaignCommand {
                 actorFactionId = "AI_001",
                 type = PrototypeCampaignCommandType.UpgradeSpecialistFacility,
                 facilityType = 0,
-                woodCost = 20,
-                goldCost = 15
+                woodCost = facilityUpgradeTermsAvailable ? facilityUpgradeCost.wood : 0,
+                goldCost = facilityUpgradeTermsAvailable ? facilityUpgradeCost.gold : 0
             };
             PrototypeTerritoryTile upgradedFacilityTile;
             bool facilityUpgraded = PrototypeCampaignCommandExecutor.TryExecute(
                 facilityCommand, facilityTreasury, null, commandTerritory, 9,
                 out claimedCommandTile, out upgradedFacilityTile, out claimReason);
-            Check(facilityUpgraded && upgradedFacilityTile != null &&
+            Check(facilityUpgradeTermsAvailable && facilityUpgraded && upgradedFacilityTile != null &&
                 upgradedFacilityTile.farmLevel > 0 &&
-                facilityTreasury.wood == 0 && facilityTreasury.gold == 0,
+                facilityTreasury.wood == 0 && facilityTreasury.stone == 0 &&
+                facilityTreasury.iron == 0 && facilityTreasury.food == 0 && facilityTreasury.gold == 0,
                 "Shared specialist facility command upgrades a farm and charges its exact costs once");
 
-            var poorFacilityTreasury = new PrototypeResourceBundle { wood = 19, gold = 15 };
+            var poorFacilityTreasury = new PrototypeResourceBundle {
+                wood = facilityUpgradeTermsAvailable ? PrototypeMathf.Max(0, facilityUpgradeCost.wood - 1) : 0,
+                stone = facilityUpgradeTermsAvailable ? facilityUpgradeCost.stone : 0,
+                iron = facilityUpgradeTermsAvailable ? facilityUpgradeCost.iron : 0,
+                food = facilityUpgradeTermsAvailable ? facilityUpgradeCost.food : 0,
+                gold = facilityUpgradeTermsAvailable ? facilityUpgradeCost.gold : 0
+            };
             PrototypeTerritoryTile facilitySiteAfterSuccess = upgradedFacilityTile;
             int farmLevelBeforeRejectedUpgrade = facilitySiteAfterSuccess == null ? 0 : facilitySiteAfterSuccess.farmLevel;
             bool poorFacilityUpgrade = PrototypeCampaignCommandExecutor.TryExecute(
                 facilityCommand, poorFacilityTreasury, null, commandTerritory, 10,
                 out claimedCommandTile, out upgradedFacilityTile, out claimReason);
             Check(!poorFacilityUpgrade && upgradedFacilityTile == null &&
-                poorFacilityTreasury.wood == 19 && poorFacilityTreasury.gold == 15 &&
+                poorFacilityTreasury.wood == (facilityUpgradeTermsAvailable ? PrototypeMathf.Max(0, facilityUpgradeCost.wood - 1) : 0) &&
+                poorFacilityTreasury.stone == (facilityUpgradeTermsAvailable ? facilityUpgradeCost.stone : 0) &&
+                poorFacilityTreasury.iron == (facilityUpgradeTermsAvailable ? facilityUpgradeCost.iron : 0) &&
+                poorFacilityTreasury.food == (facilityUpgradeTermsAvailable ? facilityUpgradeCost.food : 0) &&
+                poorFacilityTreasury.gold == (facilityUpgradeTermsAvailable ? facilityUpgradeCost.gold : 0) &&
                 facilitySiteAfterSuccess != null && facilitySiteAfterSuccess.farmLevel == farmLevelBeforeRejectedUpgrade &&
                 commandTerritory.CountOwnedTiles("AI_001") == tilesBeforeRejectedClaim,
                 "Insufficient specialist facility command resources reject without treasury or territory mutation");
