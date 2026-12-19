@@ -493,12 +493,28 @@ namespace Eldoria.Editor
                             case 5: afterLevel = facilityAfter.pastureLevel; break;
                         }
                     }
-                    Check(parityQueued && exactCostCharged && canonicalDurationQueued &&
+                    bool parityPassed = parityQueued && exactCostCharged && canonicalDurationQueued &&
                         productionWaitedForCompletion &&
                         parityCompleted == 1 && completionEvents.Count == 1 &&
                         completionEvents[0].factionId == facilityActor &&
                         completionEvents[0].facilityType == facilityType &&
-                        afterLevel == beforeLevel + 1 && productionDeltaMatches,
+                        afterLevel == beforeLevel + 1 && productionDeltaMatches;
+                    if (!parityPassed)
+                        UnityEngine.Debug.LogError("ELDORIA AI FACILITY DIAGNOSTIC: actor=" + facilityActor +
+                            " facility=" + facilityType + " site=" + siteAvailable +
+                            " queued=" + parityQueued + " reason=" + claimReason +
+                            " cost=" + exactCostCharged + " duration=" + canonicalDurationQueued +
+                            " waited=" + productionWaitedForCompletion + " completed=" + parityCompleted +
+                            " events=" + completionEvents.Count + " level=" + beforeLevel + "->" + afterLevel +
+                            " production=" + productionDeltaMatches +
+                            " delta=" + (productionAfter.food-productionBefore.food) + "," +
+                            (productionAfter.wood-productionBefore.wood) + "," +
+                            (productionAfter.stone-productionBefore.stone) + "," +
+                            (productionAfter.iron-productionBefore.iron) + "," +
+                            (productionAfter.gold-productionBefore.gold) + " expected=" +
+                            expectedFoodDelta + "," + expectedWoodDelta + "," + expectedStoneDelta + "," +
+                            expectedIronDelta + "," + expectedGoldDelta);
+                    Check(parityPassed,
                         "Shared construction and hourly production parity for " + facilityActor +
                         " facility " + facilityType +
                         " (canonical cost, no pre-completion yield, exact post-completion yield and ownership event)");
