@@ -890,6 +890,86 @@ namespace Eldoria.WorldPrototype
             return TryQueuePlayerFacilityAtSelectedSettlement(facility, out reason);
         }
 
+        public string GetPlayerSettlementDefenseOverviewSummary(int maxEntries = 5)
+        {
+            if (!IsCampaignRunning() || territoryWorld == null || territoryWorld.tiles == null)
+                return "왕국 방어 현황 · 캠페인 영토 정보를 불러올 수 없습니다.";
+
+            var settlements = new System.Collections.Generic.List<PrototypeTerritoryTile>();
+            int exposedCount = 0;
+            for (int i = 0; i < territoryWorld.tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = territoryWorld.tiles[i];
+                if (tile == null || tile.ownerFactionId != "PLAYER" ||
+                    string.IsNullOrEmpty(tile.settlementId)) continue;
+                settlements.Add(tile);
+                if (IsPlayerSettlementExposedToWar(tile)) exposedCount++;
+            }
+
+            if (settlements.Count == 0)
+                return "왕국 방어 현황 · 관리할 정착지가 없습니다.";
+
+            settlements.Sort((a, b) =>
+            {
+                bool aExposed = IsPlayerSettlementExposedToWar(a);
+                bool bExposed = IsPlayerSettlementExposedToWar(b);
+                if (aExposed != bExposed) return aExposed ? -1 : 1;
+                int aStrength = Mathf.Max(0, a.garrisonSpearmen) +
+                    Mathf.Max(0, a.garrisonArchers) + Mathf.Max(0, a.wallLevel) * 3 +
+                    Mathf.Max(0, a.buildingLevel) * 4;
+                int bStrength = Mathf.Max(0, b.garrisonSpearmen) +
+                    Mathf.Max(0, b.garrisonArchers) + Mathf.Max(0, b.wallLevel) * 3 +
+                    Mathf.Max(0, b.buildingLevel) * 4;
+                int byStrength = aStrength.CompareTo(bStrength);
+                return byStrength != 0 ? byStrength :
+                    string.CompareOrdinal(a.settlementId, b.settlementId);
+            });
+
+            int limit = Mathf.Clamp(maxEntries, 1, 12);
+            string summary = "왕국 방어 현황 · 정착지 " + settlements.Count +
+                "곳 · 교전 중인 적과 맞닿은 정착지 " + exposedCount + "곳";
+            for (int i = 0; i < settlements.Count && i < limit; i++)
+            {
+                PrototypeTerritoryTile tile = settlements[i];
+                int garrison = Mathf.Max(0, tile.garrisonSpearmen) +
+                    Mathf.Max(0, tile.garrisonArchers);
+                int capacity = territoryWorld.GetSettlementGarrisonCapacity(tile);
+                bool exposed = IsPlayerSettlementExposedToWar(tile);
+                string statusLabel = exposed ? "전선" :
+                    garrison == 0 && tile.wallLevel == 0 && tile.buildingLevel == 0
+                        ? "방어 취약" : "내륙";
+                summary += "\n" + (i + 1) + ". " + tile.settlementId + " [" +
+                    (tile.x + 1) + "," + (tile.z + 1) + "] · " + statusLabel +
+                    " · 주둔 " + garrison + "/" + capacity + " · 성벽 " +
+                    Mathf.Max(0, tile.wallLevel) + " · 방어 시설 " +
+                    Mathf.Max(0, tile.buildingLevel);
+            }
+            if (settlements.Count > limit)
+                summary += "\n그 외 " + (settlements.Count - limit) + "곳은 지도에서 선택해 확인하세요.";
+            return summary;
+        }
+
+        private bool IsPlayerSettlementExposedToWar(PrototypeTerritoryTile tile)
+        {
+            if (tile == null || territoryWorld == null) return false;
+            PrototypeTerritoryTile neighbor = territoryWorld.GetTile(tile.x - 1, tile.z);
+            if (IsHostileWartimeNeighbor(neighbor)) return true;
+            neighbor = territoryWorld.GetTile(tile.x + 1, tile.z);
+            if (IsHostileWartimeNeighbor(neighbor)) return true;
+            neighbor = territoryWorld.GetTile(tile.x, tile.z - 1);
+            if (IsHostileWartimeNeighbor(neighbor)) return true;
+            neighbor = territoryWorld.GetTile(tile.x, tile.z + 1);
+            return IsHostileWartimeNeighbor(neighbor);
+        }
+
+        private bool IsHostileWartimeNeighbor(PrototypeTerritoryTile neighbor)
+        {
+            return neighbor != null && neighbor.isLand &&
+                !string.IsNullOrEmpty(neighbor.ownerFactionId) &&
+                neighbor.ownerFactionId != "PLAYER" &&
+                IsPlayerAtWarWith(neighbor.ownerFactionId);
+        }
+
         public int GetSelectedWallLevel()
         {
             if (territoryWorld == null || selectedTerritoryX < 0 || selectedTerritoryZ < 0) return -1;
