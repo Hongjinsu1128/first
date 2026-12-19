@@ -307,17 +307,17 @@ namespace Eldoria
                 capital.ownerFactionId = factionIds[factionIndex];
                 capital.isCapital = true;
                 capital.claimedTurn = 0;
-                capital.garrisonSpearmen = 12;
-                capital.garrisonArchers = 6;
-                capital.wallLevel = 2;
-                capital.buildingLevel = 2;
+                capital.garrisonSpearmen = PrototypeCampaignBalanceSettings.Current.capitalStartingSpearmen;
+                capital.garrisonArchers = PrototypeCampaignBalanceSettings.Current.capitalStartingArchers;
+                capital.wallLevel = PrototypeCampaignBalanceSettings.Current.capitalMinimumWallLevel;
+                capital.buildingLevel = PrototypeCampaignBalanceSettings.Current.capitalMinimumBuildingLevel;
                 capital.loyalty = 100;
                 capital.settlementId = "CAPITAL_" + factionIds[factionIndex];
                 capital.settlementTier = 4;
-                capital.settlementPopulation = 15000;
-                capital.settlementProsperity = 72;
+                capital.settlementPopulation = PrototypeCampaignBalanceSettings.Current.capitalMinimumPopulation;
+                capital.settlementProsperity = PrototypeCampaignBalanceSettings.Current.generatedCapitalProsperity;
                 capital.settlementSpecialization = DetermineSettlementSpecialization(capital);
-                capital.settlementDevelopmentLevel = 4;
+                capital.settlementDevelopmentLevel = PrototypeCampaignBalanceSettings.Current.generatedCapitalDevelopment;
                 SetInitialSpecialistFacility(capital, 2);
 
                 // Reserve the complete four-tile starting core immediately. Later
@@ -449,20 +449,20 @@ namespace Eldoria
 
                 PrototypeTerritoryTile town = holdings[1];
                 town.settlementId = "TOWN_" + factionId;
-                town.settlementTier = 2;
-                town.settlementPopulation = 2800;
-                town.settlementProsperity = 58;
+                town.settlementTier = PrototypeCampaignBalanceSettings.Current.generatedTownTier;
+                town.settlementPopulation = PrototypeCampaignBalanceSettings.Current.generatedTownPopulation;
+                town.settlementProsperity = PrototypeCampaignBalanceSettings.Current.generatedTownProsperity;
                 town.settlementSpecialization = DetermineSettlementSpecialization(town);
-                town.settlementDevelopmentLevel = 2;
+                town.settlementDevelopmentLevel = PrototypeCampaignBalanceSettings.Current.generatedTownDevelopment;
                 SetInitialSpecialistFacility(town, 1);
-                town.garrisonSpearmen = 6;
-                town.garrisonArchers = 3;
-                town.wallLevel = 1;
-                town.buildingLevel = 1;
+                town.garrisonSpearmen = PrototypeCampaignBalanceSettings.Current.generatedTownSpearmen;
+                town.garrisonArchers = PrototypeCampaignBalanceSettings.Current.generatedTownArchers;
+                town.wallLevel = PrototypeCampaignBalanceSettings.Current.generatedTownWallLevel;
+                town.buildingLevel = PrototypeCampaignBalanceSettings.Current.generatedTownBuildingLevel;
                 for (int h = 2; h < holdings.Count; h++)
                 {
-                    holdings[h].garrisonSpearmen = 2;
-                    holdings[h].garrisonArchers = 1;
+                    holdings[h].garrisonSpearmen = PrototypeCampaignBalanceSettings.Current.generatedOuterSettlementSpearmen;
+                    holdings[h].garrisonArchers = PrototypeCampaignBalanceSettings.Current.generatedOuterSettlementArchers;
                 }
             }
             return true;
@@ -526,10 +526,13 @@ namespace Eldoria
                 }
 
                 int nextTier = tile.settlementTier;
-                if (tile.settlementTier == 1 && tile.settlementPopulation >= 900) nextTier = 2;
-                else if (tile.settlementTier == 2 && tile.settlementPopulation >= 4500) nextTier = 3;
+                if (tile.settlementTier == 1 && tile.settlementPopulation >= PrototypeCampaignBalanceSettings.Current.hamletToTownPopulation)
+                    nextTier = 2;
+                else if (tile.settlementTier == 2 && tile.settlementPopulation >= PrototypeCampaignBalanceSettings.Current.townToCityPopulation)
+                    nextTier = 3;
                 else if (tile.isCapital && tile.settlementTier == 3 &&
-                    tile.settlementPopulation >= 18000) nextTier = 4;
+                    tile.settlementPopulation >= PrototypeCampaignBalanceSettings.Current.capitalToMetropolisPopulation)
+                    nextTier = 4;
                 if (nextTier != tile.settlementTier)
                 {
                     tile.settlementTier = nextTier;
@@ -622,11 +625,11 @@ namespace Eldoria
                 if (best < 0) return false;
                 PrototypeTerritoryTile site = tiles[best];
                 site.settlementId = "NEUTRAL_VILLAGE_" + relic.ToString("D3");
-                site.settlementTier = 1;
-                site.settlementPopulation = 420;
-                site.settlementProsperity = 46;
+                site.settlementTier = PrototypeCampaignBalanceSettings.Current.neutralSettlementTier;
+                site.settlementPopulation = PrototypeCampaignBalanceSettings.Current.neutralSettlementPopulation;
+                site.settlementProsperity = PrototypeCampaignBalanceSettings.Current.neutralVillageProsperity;
                 site.settlementSpecialization = DetermineSettlementSpecialization(site);
-                site.settlementDevelopmentLevel = 1;
+                site.settlementDevelopmentLevel = PrototypeCampaignBalanceSettings.Current.neutralSettlementDevelopment;
                 site.familyHeirloomId = "FAMILY_" + relic.ToString("D3");
                 sites.Add(best);
             }
