@@ -750,10 +750,11 @@ namespace Eldoria.WorldPrototype
                 reason = "정착지를 세울 수 있는 미개발 영토가 없습니다. 먼저 인접 영토를 점령하세요.";
                 return false;
             }
-            string specialization = site.settlementSpecialization == 0 ? "농업" :
-                site.settlementSpecialization == 1 ? "임업" :
-                site.settlementSpecialization == 2 ? "광업" :
-                site.settlementSpecialization == 4 ? "목축" : "교역";
+            int predictedSpecialization = territoryWorld.GetSettlementSpecializationPreview(site);
+            string specialization = predictedSpecialization == 0 ? "농업" :
+                predictedSpecialization == 1 ? "임업" :
+                predictedSpecialization == 2 ? "광업" :
+                predictedSpecialization == 4 ? "목축" : "교역";
             reason = "건설 후보 위치: 타일 (" + site.x + ", " + site.z + ") · " +
                 specialization + " 특화";
             return true;
