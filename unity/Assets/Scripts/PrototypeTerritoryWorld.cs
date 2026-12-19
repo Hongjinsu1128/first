@@ -322,7 +322,7 @@ namespace Eldoria
                 capital.settlementProsperity = PrototypeCampaignBalanceSettings.Current.generatedCapitalProsperity;
                 capital.settlementSpecialization = -1;
                 capital.settlementDevelopmentLevel = PrototypeCampaignBalanceSettings.Current.generatedCapitalDevelopment;
-                SetInitialSpecialistFacility(capital, 2);
+                SetUniformStartingFarm(capital, 2);
 
                 capitals.Add(best);
                 for (int index = 0; index < tiles.Count; index++)
@@ -650,7 +650,7 @@ namespace Eldoria
                 site.settlementTier = PrototypeCampaignBalanceSettings.Current.neutralSettlementTier;
                 site.settlementPopulation = PrototypeCampaignBalanceSettings.Current.neutralSettlementPopulation;
                 site.settlementProsperity = PrototypeCampaignBalanceSettings.Current.neutralVillageProsperity;
-                site.settlementSpecialization = DetermineSettlementSpecialization(site);
+                site.settlementSpecialization = -1;
                 site.settlementDevelopmentLevel = PrototypeCampaignBalanceSettings.Current.neutralSettlementDevelopment;
                 site.familyHeirloomId = "FAMILY_" + relic.ToString("D3");
                 sites.Add(best);
@@ -1206,8 +1206,7 @@ namespace Eldoria
                 replacement.settlementPopulation = PrototypeMathf.Max(replacement.settlementPopulation, PrototypeCampaignBalanceSettings.Current.capitalMinimumPopulation);
                 replacement.settlementProsperity = PrototypeMathf.Max(replacement.settlementProsperity, PrototypeCampaignBalanceSettings.Current.successorCapitalMinimumProsperity);
                 replacement.settlementDevelopmentLevel = PrototypeMathf.Max(replacement.settlementDevelopmentLevel, PrototypeCampaignBalanceSettings.Current.successorCapitalMinimumDevelopment);
-                if (replacement.settlementSpecialization < 0 || replacement.settlementSpecialization > 4)
-                    replacement.settlementSpecialization = DetermineSettlementSpecialization(replacement);
+                replacement.settlementSpecialization = -1;
                 replacement.garrisonSpearmen = PrototypeMathf.Max(replacement.garrisonSpearmen, PrototypeCampaignBalanceSettings.Current.successorCapitalMinimumSpearmen);
                 replacement.garrisonArchers = PrototypeMathf.Max(replacement.garrisonArchers, PrototypeCampaignBalanceSettings.Current.successorCapitalMinimumArchers);
                 replacement.wallLevel = PrototypeMathf.Max(replacement.wallLevel, PrototypeCampaignBalanceSettings.Current.capitalMinimumWallLevel);
@@ -1295,7 +1294,7 @@ namespace Eldoria
             established.settlementProsperity = PrototypeCampaignBalanceSettings.Current.startingSettlementProsperity;
             established.settlementSpecialization = -1;
             established.settlementDevelopmentLevel = PrototypeCampaignBalanceSettings.Current.startingSettlementDevelopment;
-            SetInitialSpecialistFacility(established, 1);
+            SetUniformStartingFarm(established, 1);
             return true;
         }
 
@@ -1308,7 +1307,7 @@ namespace Eldoria
             return -1;
         }
 
-        private static void SetInitialSpecialistFacility(PrototypeTerritoryTile tile, int level)
+        private static void SetUniformStartingFarm(PrototypeTerritoryTile tile, int level)
         {
             if (tile == null) return;
             int value = PrototypeMathf.Clamp(level, 1, 5);
@@ -1387,7 +1386,6 @@ namespace Eldoria
                     continue;
                 // Facility sites are selected by settlement maturity and queue load only;
                 // terrain no longer grants a preferred resource specialization.
-                int affinity = 0;
                 int maturityScore = PrototypeMathf.Clamp(tile.settlementTier, 0, 4) * PrototypeCampaignBalanceSettings.Current.settlementSiteMaturityTierWeight +
                     PrototypeMathf.Clamp(tile.settlementProsperity, 0, 100) +
                     PrototypeMathf.Clamp(tile.settlementDevelopmentLevel, 0, 5) * PrototypeCampaignBalanceSettings.Current.settlementSiteMaturityDevelopmentWeight +
@@ -1395,7 +1393,7 @@ namespace Eldoria
                         PrototypeMathf.Max(0, tile.settlementPopulation) / Math.Max(1, PrototypeCampaignBalanceSettings.Current.settlementSitePopulationDivisor));
                 int queueLoadPenalty = tile.constructionQueue == null ? 0 :
                     PrototypeMathf.Min(60, tile.constructionQueue.Count * PrototypeCampaignBalanceSettings.Current.settlementSiteQueueOrderPenalty);
-                int score = affinity + maturityScore - queuedLevel * PrototypeCampaignBalanceSettings.Current.settlementSiteQueuedLevelPenalty - queueLoadPenalty;
+                int score = maturityScore - queuedLevel * PrototypeCampaignBalanceSettings.Current.settlementSiteQueuedLevelPenalty - queueLoadPenalty;
                 if (score > bestScore) { bestScore = score; selectedTile = tile; }
             }
             return selectedTile != null;
@@ -1539,8 +1537,7 @@ namespace Eldoria
                 if (tile == null || tile.ownerFactionId != factionId || string.IsNullOrEmpty(tile.settlementId)) continue;
                 int level = GetFacilityLevel(tile, preferredFacility);
                 if (level >= 5) continue;
-                int affinity = 0; // No terrain-specialization preference remains.
-                int score = affinity + tile.settlementTier * PrototypeCampaignBalanceSettings.Current.aiFacilitySiteTierWeight + tile.settlementProsperity * PrototypeCampaignBalanceSettings.Current.aiFacilitySiteProsperityWeight - level * PrototypeCampaignBalanceSettings.Current.aiFacilitySiteLevelPenalty;
+                int score = tile.settlementTier * PrototypeCampaignBalanceSettings.Current.aiFacilitySiteTierWeight + tile.settlementProsperity * PrototypeCampaignBalanceSettings.Current.aiFacilitySiteProsperityWeight - level * PrototypeCampaignBalanceSettings.Current.aiFacilitySiteLevelPenalty;
                 if (score > bestScore) { bestScore = score; upgraded = tile; }
             }
             if (upgraded == null) return false;
@@ -2399,7 +2396,7 @@ namespace Eldoria
         /// <summary>
         /// Chooses an affordable facility that best addresses the faction's current
         /// hourly production shortfall and treasury reserve deficit. Site selection
-        /// remains settlement-specialization aware and excludes queued facility work.
+        /// uses settlement maturity and excludes queued facility work.
         /// </summary>
         public int GetFactionBestEconomicFacilityType(string factionId,
             PrototypeResourceBundle treasury, int foodUpkeep)
