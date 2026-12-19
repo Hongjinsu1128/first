@@ -59,6 +59,7 @@ namespace Eldoria.Editor
             routeTerrain.name = "Eldoria Army Route Validation Terrain";
             routeTerrain.transform.position = new Vector3(0f, 0.9f, 0f);
             routeTerrain.transform.localScale = new Vector3(10f, 0.2f, 10f);
+            Physics.SyncTransforms();
             var routeRestoreProbe = new GameObject("Eldoria Army Route Restore Validation");
             try
             {
@@ -128,6 +129,15 @@ namespace Eldoria.Editor
                     (bool)resumeMethod.Invoke(routeRestoreController, null);
                 var secondRoundTripSave = new PrototypeWorldSaveData();
                 routeRestoreController.WriteSaveData(secondRoundTripSave);
+                Debug.Log("ELDORIA ARMY ROUTE ROUND-TRIP DIAGNOSTIC: secondResume=" + secondRouteRebuilt +
+                    ", firstSave=" + resumedMarchSave.hasArmyDestination + "/" +
+                    resumedMarchSave.hasPendingCampaignAttack + "/" + resumedMarchSave.armyDestination +
+                    ", secondSave=" + secondRoundTripSave.hasArmyDestination + "/" +
+                    secondRoundTripSave.hasPendingCampaignAttack + "/" + secondRoundTripSave.armyDestination +
+                    ", finalPendingRestore=" + (pendingRestoreField != null &&
+                        (bool)pendingRestoreField.GetValue(routeRestoreController)) +
+                    ", finalHasDestination=" + (destinationField != null &&
+                        (bool)destinationField.GetValue(routeRestoreController)));
                 Check(deferredOrderPreserved && resumedAfterTerrainReady && secondRouteRebuilt &&
                     terrainField != null &&
                     routeRebuilt && resumedMarchSave.hasArmyDestination &&
