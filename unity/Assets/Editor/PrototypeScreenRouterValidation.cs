@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using UnityEngine;
+using Eldoria;
 using Eldoria.WorldPrototype;
 
 namespace Eldoria.Editor
@@ -204,6 +205,40 @@ namespace Eldoria.Editor
                     "Shared campaign selection survives switching between independent screens");
                 Check(session.Screens == router,
                     "Campaign screens resolve the same router through their shared game session");
+
+                var movementHierarchy = new PrototypeFactionHierarchy();
+                movementHierarchy.CreateStartingFactions(45);
+                movementHierarchy.Find("AI_001").overlordId = "PLAYER";
+                var playerRealmTile = new PrototypeTerritoryTile {
+                    isLand = true, ownerFactionId = "PLAYER"
+                };
+                var vassalRealmTile = new PrototypeTerritoryTile {
+                    isLand = true, ownerFactionId = "AI_001"
+                };
+                var hostileTile = new PrototypeTerritoryTile {
+                    isLand = true, ownerFactionId = "AI_002"
+                };
+                var unclaimedTile = new PrototypeTerritoryTile { isLand = true };
+                var waterTile = new PrototypeTerritoryTile {
+                    isLand = false, ownerFactionId = "PLAYER"
+                };
+                Check(WorldPrototypeBootstrap.IsLegalPlayerArmyDestination(
+                    playerRealmTile, movementHierarchy) &&
+                    WorldPrototypeBootstrap.IsLegalPlayerArmyDestination(
+                    vassalRealmTile, movementHierarchy) &&
+                    !WorldPrototypeBootstrap.IsLegalPlayerArmyDestination(
+                    hostileTile, movementHierarchy) &&
+                    !WorldPrototypeBootstrap.IsLegalPlayerArmyDestination(
+                    unclaimedTile, movementHierarchy) &&
+                    !WorldPrototypeBootstrap.IsLegalPlayerArmyDestination(
+                    waterTile, movementHierarchy) &&
+                    !WorldPrototypeBootstrap.IsLegalPlayerArmyDestination(
+                    null, movementHierarchy),
+                    "Army reposition destinations accept player and vassal land only");
+                movementHierarchy.Find("AI_001").isEliminated = true;
+                Check(!WorldPrototypeBootstrap.IsLegalPlayerArmyDestination(
+                    vassalRealmTile, movementHierarchy),
+                    "Army reposition destinations reject eliminated vassal holdings");
                 session.Selection.Clear();
                 Check(!session.Selection.HasTile && session.Selection.TileX == -1 &&
                     session.Selection.TileZ == -1,
