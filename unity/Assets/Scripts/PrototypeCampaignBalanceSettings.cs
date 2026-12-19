@@ -24,6 +24,30 @@ namespace Eldoria
             set { current = value != null ? value : CreateDefaults(); }
         }
 
+        [Header("Frontier expansion")]
+        public int frontierClaimWood = 10, frontierClaimFood = 5, frontierClaimGold = 5;
+
+        [Header("AI recovery")]
+        [Min(0)] public int postWarRecoveryWindow = 24;
+
+        [Header("Vassal rank and diplomacy")]
+        public int kingSettlementsRequired = 8, kingRegionsRequired = 2, kingPrestigeRequired = 1200;
+        public int kingFamilyHeirloomsRequired = 5, kingImperialHeirloomsRequired = 2;
+        public int grandLordSettlementsRequired = 3, grandLordPrestigeRequired = 300, grandLordFamilyHeirloomsRequired = 2;
+        public int kingMaxVassals = 8, grandLordMaxVassals = 3;
+        public float vassalPowerScorePerRatio = 25f, vassalPowerScoreCap = 75f;
+        public float vassalWarPressureCap = 50f;
+        public int vassalAdjacentBonus = 15, vassalSharedEnemyBonus = 15;
+        public int vassalExistingOverlordHigherPrestigePenalty = 20, vassalExistingOverlordPenalty = 40;
+        public int vassalAcceptanceThreshold = 100;
+        public int vassalRebellionDiscontent = 90, vassalDisloyalDiscontent = 70, vassalRestlessDiscontent = 40;
+        public int generousTributePercent = 10, standardTributePercent = 20, harshTributePercent = 35;
+        public int generousDiscontentDelta = -2, standardDiscontentDelta = 0, harshDiscontentDelta = 3;
+        public int weakOverlordPowerRatioPercentThreshold = 150, weakOverlordDiscontentIncrease = 4;
+        public float generousStrikeDispatchRate = 0.40f, standardStrikeDispatchRate = 0.25f, harshStrikeDispatchRate = 0.10f;
+        public float restlessStrikeRefusalChance = 0.30f, disloyalIndependenceCheckChance = 0.15f;
+        public int loyalTributeMultiplierPercent = 100, restlessTributeMultiplierPercent = 75;
+
         [Header("Construction")]
         [Min(1)] [Tooltip("Campaign hours required for normal facility construction. At the default 60 real seconds per campaign hour, 1 = about 1 minute.")]
         public int constructionWorkHours = 1;
