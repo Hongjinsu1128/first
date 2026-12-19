@@ -1081,6 +1081,7 @@ namespace Eldoria.WorldPrototype
             {
                 DrawDomesticVillagePanel(rects.settlementPanel);
                 DrawDomesticMilitaryOverview(width, rects.scale);
+                DrawDomesticConstructionQueueBar(width, height);
             }
             rects = PrototypeHudLayout.Current(showChronicle, domesticScreen);
             if (PrototypeScreenPresentation.ShouldShowRealmCommandPanel(screenRouter))
