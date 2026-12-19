@@ -38,7 +38,7 @@ namespace Eldoria
 
     /// <summary>
     /// Canonical construction economy shared by player and AI commands.
-    /// Facility ids: 0 farm, 1 lumberyard, 2 quarry, 3 mine, 4 market, 5 pasture.
+    /// Facility ids: 0–5 economy, 6 barracks, 7 cavalry stable, 8 workshop, 9 smithy, 10 lord castle.
     /// </summary>
     public static class PrototypeCampaignFacilityRules
     {
