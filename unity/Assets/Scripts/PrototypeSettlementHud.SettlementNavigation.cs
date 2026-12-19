@@ -40,7 +40,7 @@ namespace Eldoria.WorldPrototype
                 int z = candidateIndex / width;
                 PrototypeTerritoryTile tile = world.GetCampaignTile(x, z);
                 if (tile == null || string.IsNullOrEmpty(tile.settlementId) ||
-                    !world.IsPlayerRealmFaction(tile.ownerFactionId))
+                    tile.ownerFactionId != "PLAYER")
                     continue;
 
                 float cell = Mathf.Max(0.2f, world.cellSize);
