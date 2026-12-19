@@ -5,6 +5,11 @@ namespace Eldoria.WorldPrototype
     public sealed partial class PrototypeSettlementHud
     {
         private static GUIStyle domesticStockValueStyle;
+        private int marketDestinationIndex;
+        private string marketWoodInput = "0";
+        private string marketStoneInput = "0";
+        private string marketIronInput = "0";
+        private string marketFoodInput = "0";
 
         private void DrawDomesticResourceCards(float resourceAreaWidth)
         {
@@ -259,6 +264,57 @@ namespace Eldoria.WorldPrototype
                 }
             }
 
+            if (selectedFacilityIndex == 4 && selectedLevel > 0)
+            {
+                DrawLabel(new Rect(contentLeft, y, contentWidth, 20f), "시장 · 마을 간 자원 수송", titleStyle);
+                y += 21f;
+                string[] destinations = world.GetPlayerSettlementOptionLabels();
+                int[] coordinates = world.GetPlayerSettlementOptionCoordinates();
+                if (destinations.Length > 1 && coordinates.Length == destinations.Length * 2)
+                {
+                    marketDestinationIndex = Mathf.Clamp(marketDestinationIndex, 0, destinations.Length - 1);
+                    float destinationButtonWidth = contentWidth * 0.48f;
+                    if (DrawButton(new Rect(contentLeft, y, destinationButtonWidth, 25f),
+                        "도착지  " + destinations[marketDestinationIndex], campaignControlStyle))
+                        marketDestinationIndex = (marketDestinationIndex + 1) % destinations.Length;
+                    DrawLabel(new Rect(contentLeft + destinationButtonWidth + 5f, y,
+                        contentWidth - destinationButtonWidth - 5f, 25f),
+                        "운송량 " + (selectedLevel * 1000).ToString("N0"), bodyStyle);
+                    y += 28f;
+                    float fieldGap = 4f;
+                    float fieldWidth = (contentWidth - fieldGap * 3f) / 4f;
+                    marketWoodInput = GUI.TextField(new Rect(contentLeft, y, fieldWidth, 23f), marketWoodInput);
+                    marketStoneInput = GUI.TextField(new Rect(contentLeft + fieldWidth + fieldGap, y, fieldWidth, 23f), marketStoneInput);
+                    marketIronInput = GUI.TextField(new Rect(contentLeft + (fieldWidth + fieldGap) * 2f, y, fieldWidth, 23f), marketIronInput);
+                    marketFoodInput = GUI.TextField(new Rect(contentLeft + (fieldWidth + fieldGap) * 3f, y, fieldWidth, 23f), marketFoodInput);
+                    y += 25f;
+                    DrawLabel(new Rect(contentLeft, y, contentWidth, 16f), "목재      석재      철        식량", bodyStyle);
+                    y += 17f;
+                    int wood, stone, iron, food;
+                    bool validCargo = int.TryParse(marketWoodInput, out wood) &&
+                        int.TryParse(marketStoneInput, out stone) && int.TryParse(marketIronInput, out iron) &&
+                        int.TryParse(marketFoodInput, out food) && wood >= 0 && stone >= 0 && iron >= 0 && food >= 0 &&
+                        (long)wood + stone + iron + food > 0;
+                    GUI.enabled = validCargo;
+                    if (DrawButton(new Rect(contentLeft, y, contentWidth, 27f), "상인 수송 출발", campaignControlStyle))
+                    {
+                        string reason;
+                        bool sent = world.TryDispatchSelectedSettlementResources(coordinates[marketDestinationIndex * 2],
+                            coordinates[marketDestinationIndex * 2 + 1], wood, stone, iron, food, out reason);
+                        feedback = sent ? "상인 수송을 출발시켰습니다." : reason;
+                        if (sent) marketWoodInput = marketStoneInput = marketIronInput = marketFoodInput = "0";
+                    }
+                    GUI.enabled = true;
+                    y += 29f;
+                    DrawLabel(new Rect(contentLeft, y, contentWidth, 32f), world.GetSelectedSettlementTransportSummary(), bodyStyle);
+                    y += 34f;
+                }
+                else
+                {
+                    DrawLabel(new Rect(contentLeft, y, contentWidth, 32f), "수송할 다른 마을이 없습니다. 먼저 영토를 확장하세요.", bodyStyle);
+                    y += 34f;
+                }
+            }
             float remaining = top + height - y - 78f;
             float queueHeight = Mathf.Clamp(remaining, 82f, 126f);
             Rect queueRect = new Rect(contentLeft, y, contentWidth, queueHeight);
