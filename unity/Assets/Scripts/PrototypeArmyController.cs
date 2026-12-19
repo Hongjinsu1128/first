@@ -219,6 +219,11 @@ namespace Eldoria.WorldPrototype
         private bool TryResumePendingSavedRouteRestore()
         {
             if (!pendingSavedRouteRestore) return false;
+            // In Play Mode, terrain can appear before the campaign ownership map is
+            // restored. Do not build a route against an uninitialized world.
+            if (Application.isPlaying &&
+                (worldBootstrap == null || !worldBootstrap.IsCampaignRunning()))
+                return false;
             if (terrainCollider == null) FindTerrain();
             if (terrainCollider == null) return false;
 
@@ -226,15 +231,17 @@ namespace Eldoria.WorldPrototype
             bool isAttack = pendingSavedRouteAttack;
             int targetX = pendingSavedRouteTargetX;
             int targetZ = pendingSavedRouteTargetZ;
-            pendingSavedRouteRestore = false;
             if (!BuildRoute(destination, isAttack))
             {
+                pendingSavedRouteRestore = false;
                 hasDestination = false;
                 hasPendingCampaignAttack = false;
                 status = "Saved army destination is no longer reachable; issue a new order.";
                 return false;
             }
 
+            // Consume the pending order only after route reconstruction succeeds.
+            pendingSavedRouteRestore = false;
             hasPendingCampaignAttack = isAttack;
             pendingCampaignAttackX = targetX;
             pendingCampaignAttackZ = targetZ;
