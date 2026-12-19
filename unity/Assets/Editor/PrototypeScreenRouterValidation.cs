@@ -208,6 +208,15 @@ namespace Eldoria.Editor
                     WorldPrototypeBootstrap.FormatFacilityConstructionStatus(24, 0) ==
                         "건설 중 · 24 캠페인 시간 남음",
                     "Domestic facility status distinguishes the real-time first upgrade, later campaign-hour work, and queued orders");
+                Check(WorldPrototypeBootstrap.FormatFacilityProductionSummary(0, 1) == "시간당 +2 식량" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(1, 3) == "시간당 +6 목재" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(2, 2) == "시간당 +2 석재" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(3, 4) == "시간당 +4 철" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(4, 2) == "시간당 +4 금화" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(5, 3) == "시간당 +3 식량" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(5, 0) == "시간당 +0 식량" &&
+                    WorldPrototypeBootstrap.FormatFacilityProductionSummary(6, 1) == "생산 없음",
+                    "Domestic facility cards report hourly output using the existing per-level production rules");
 
                 var exposedSettlement = new PrototypeTerritoryTile {
                     settlementId = "Frontier Hold", x = 3, z = 5,
