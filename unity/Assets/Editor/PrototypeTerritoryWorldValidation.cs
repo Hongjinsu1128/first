@@ -53,7 +53,8 @@ namespace Eldoria.Editor
                     IsOwnedRealmConnected(world, ids[i]),
                     "Each sovereign begins with a connected four-tile realm and exactly one capital settlement");
                 PrototypeTerritoryTile capitalTile = FindCapital(world, ids[i]);
-                Check(capitalTile != null && capitalTile.garrisonSpearmen == balance.capitalStartingSpearmen &&
+                Check(capitalTile != null && capitalTile.terrainClass != 3 &&
+                    capitalTile.garrisonSpearmen == balance.capitalStartingSpearmen &&
                     capitalTile.garrisonArchers == balance.capitalStartingArchers &&
                     capitalTile.wallLevel == balance.capitalMinimumWallLevel &&
                     capitalTile.buildingLevel == balance.capitalMinimumBuildingLevel && capitalTile.loyalty == 100 &&
@@ -68,7 +69,16 @@ namespace Eldoria.Editor
             Check(sameCapitals, "Capital placement is deterministic for a fixed seed");
 
             int neutralCount = world.CountNeutralSettlements();
-            bool neutralSitesDeterministic = neutralCount == ids.Count + 20 &&
+            var settlementIds = new HashSet<string>();
+            bool uniqueSettlementIds = true;
+            for (int settlementIndex = 0; settlementIndex < world.tiles.Count; settlementIndex++)
+            {
+                PrototypeTerritoryTile settlementTile = world.tiles[settlementIndex];
+                if (settlementTile == null || string.IsNullOrEmpty(settlementTile.settlementId)) continue;
+                if (!settlementIds.Add(settlementTile.settlementId)) uniqueSettlementIds = false;
+            }
+            bool neutralSitesDeterministic = uniqueSettlementIds &&
+                neutralCount == ids.Count + 20 &&
                 duplicate.CountNeutralSettlements() == neutralCount;
             int neutralMinX = width, neutralMinZ = height, neutralMaxX = -1, neutralMaxZ = -1;
             PrototypeTerritoryTile neutralProbe = null;
@@ -80,7 +90,8 @@ namespace Eldoria.Editor
                     continue;
                 PrototypeTerritoryTile duplicateTile = duplicate.GetTile(tile.x, tile.z);
                 if (duplicateTile == null || duplicateTile.settlementId != tile.settlementId ||
-                    !string.IsNullOrEmpty(tile.ownerFactionId) || tile.settlementTier != 1)
+                    !string.IsNullOrEmpty(tile.ownerFactionId) || tile.settlementTier != 1 ||
+                    tile.terrainClass == 3)
                     neutralSitesDeterministic = false;
                 neutralMinX = Math.Min(neutralMinX, tile.x);
                 neutralMinZ = Math.Min(neutralMinZ, tile.z);
