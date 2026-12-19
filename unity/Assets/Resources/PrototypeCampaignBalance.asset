@@ -213,6 +213,40 @@ MonoBehaviour:
   settlementSitePopulationCap: 150
   settlementSiteQueueOrderPenalty: 15
   settlementSiteQueuedLevelPenalty: 12
+  allianceDurationHours: 36
+  otherTreatyDurationHours: 24
+  treatyBaseAcceptanceScore: 20
+  treatyPrestigeDivisor: 20
+  treatyPrestigeBonusMinimum: -10
+  treatyPrestigeBonusMaximum: 10
+  treatySharedEnemyAcceptanceBonus: 20
+  nonAggressionAcceptanceThreshold: 30
+  tradePactAcceptanceThreshold: 45
+  allianceAcceptanceThreshold: 65
+  rejectedTreatyRelationPenalty: 3
+  formedTreatyRelationBonus: 10
+  brokenTreatyRelationPenalty: 30
+  expiredTreatyRelationPenalty: 5
+  sovereignRelationBonus: 5
+  wartimeRelationDriftInterval: 6
+  adjacentRelationDriftInterval: 6
+  distantRelationDriftInterval: 24
+  wartimeRelationDrift: -2
+  adjacentRelationDrift: 1
+  distantRelationDrift: -1
+  independenceRelationBonus: 10
+  whitePeaceRelationImpact: 8
+  costlyPeaceBaseImpact: 18
+  costlyPeacePerBattleImpact: 2
+  costlyPeaceMaximumImpact: 40
+  aiAllianceThresholdMartial: 36
+  aiAllianceThresholdNormal: 42
+  aiTradeThresholdMercantile: 20
+  aiTradeThresholdMartial: 32
+  aiTradeThresholdNormal: 25
+  aiNonAggressionThresholdMartial: 20
+  aiNonAggressionThresholdNormal: 15
+  tradeIncomePerPact: 2
   constructionWorkHours: 1
   farmWood: 20
   farmGold: 15
