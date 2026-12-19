@@ -1,0 +1,85 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+
+namespace Eldoria.Editor
+{
+    public static class PrototypeMarketExchangeValidation
+    {
+        [MenuItem("Eldoria/Validation/Run Market and Gold Income Checks")]
+        public static void Run()
+        {
+            PrototypeCampaignBalanceSettings original = PrototypeCampaignBalanceSettings.Current;
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.CreateDefaults();
+            balance.goldIncomePopulationPerUnit = 1000;
+            balance.goldIncomePerLordCastleLevel = 3;
+            balance.facilityMarketHourlyYield = 0;
+            balance.marketGoldPerLot = 10;
+            balance.marketWoodPerLot = 15;
+            balance.marketStonePerLot = 12;
+            balance.marketIronPerLot = 8;
+            balance.marketFoodPerLot = 30;
+            balance.marketLotsPerLevel = 5;
+            PrototypeCampaignBalanceSettings.Current = balance;
+            try
+            {
+                var treasury = new PrototypeResourceBundle { gold = 100 };
+                int received; string reason;
+                bool traded = PrototypeMarketExchangeRules.TryExchange(
+                    treasury, 1, "wood", 1, out received, out reason);
+                Check(traded && received == 15 && treasury.gold == 90 && treasury.wood == 15,
+                    "A completed market exchanges gold for the requested resource at the configured rate");
+
+                var insufficient = new PrototypeResourceBundle { gold = 9, wood = 4 };
+                bool rejected = !PrototypeMarketExchangeRules.TryExchange(
+                    insufficient, 1, "wood", 1, out received, out reason);
+                Check(rejected && insufficient.gold == 9 && insufficient.wood == 4,
+                    "A failed market trade leaves the treasury unchanged");
+                Check(!PrototypeMarketExchangeRules.TryExchange(
+                    new PrototypeResourceBundle { gold = 100 }, 0, "food", 1, out received, out reason),
+                    "A faction without a completed market cannot trade");
+                Check(!PrototypeMarketExchangeRules.TryExchange(
+                    new PrototypeResourceBundle { gold = 100 }, 1, "food", 6, out received, out reason),
+                    "Market level limits the maximum size of a single trade order");
+
+                const int width = 32, height = 32;
+                var land = new bool[width * height];
+                var terrain = new int[land.Length];
+                for (int i = 0; i < land.Length; i++) land[i] = true;
+                var world = new PrototypeTerritoryWorld();
+                bool generated = world.Generate(width, height, 424242,
+                    new List<string> { "PLAYER", "AI_001" }, land, terrain);
+                PrototypeTerritoryTile capital = null;
+                if (generated)
+                    for (int i = 0; i < world.tiles.Count; i++)
+                        if (world.tiles[i] != null && world.tiles[i].ownerFactionId == "PLAYER" &&
+                            world.tiles[i].isCapital) { capital = world.tiles[i]; break; }
+                bool goldIncomeValid = capital != null;
+                if (goldIncomeValid)
+                {
+                    capital.settlementPopulation = 2500;
+                    capital.lordCastleLevel = 2;
+                    capital.marketLevel = 5;
+                    PrototypeResourceBundle production = world.GetHourlyProduction("PLAYER");
+                    PrototypeResourceBundle facilityProduction = world.GetSettlementFacilityHourlyProduction(
+                        "PLAYER", capital.x, capital.z);
+                    goldIncomeValid = production.gold == 8 && facilityProduction.gold == 0;
+                    capital.marketLevel = 0;
+                    goldIncomeValid = goldIncomeValid && world.GetHourlyProduction("PLAYER").gold == 8;
+                }
+                Check(goldIncomeValid,
+                    "Gold income comes from total owned population and lord castle levels, never market levels");
+            }
+            finally
+            {
+                PrototypeCampaignBalanceSettings.Current = original;
+            }
+        }
+
+        private static void Check(bool condition, string description)
+        {
+            if (condition) Debug.Log("ELDORIA MARKET CHECK PASSED: " + description);
+            else Debug.LogError("ELDORIA MARKET CHECK FAILED: " + description);
+        }
+    }
+}
