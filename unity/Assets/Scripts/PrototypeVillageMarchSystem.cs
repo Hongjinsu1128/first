@@ -21,6 +21,7 @@ namespace Eldoria
         public PrototypeVillageMarchStatus status;
         public PrototypeForce force = new PrototypeForce();
         public int hoursRemaining;
+        public int travelHours;
         public int createdTurn;
         public float attackerLoss, defenderLoss;
         public bool captured;
@@ -103,7 +104,8 @@ namespace Eldoria
                 targetSettlementId=target.settlementId, targetFactionId=target.ownerFactionId,
                 targetX=targetX, targetZ=targetZ, command=command,
                 status=PrototypeVillageMarchStatus.Outbound, force=committed,
-                hoursRemaining=travelHours, createdTurn=Math.Max(0, currentTurn)
+                hoursRemaining=travelHours, travelHours=travelHours,
+                createdTurn=Math.Max(0, currentTurn)
             });
             return true;
         }
@@ -194,6 +196,7 @@ namespace Eldoria
             order.captured = combat.captured;
             order.status = PrototypeVillageMarchStatus.Returning;
             order.hoursRemaining = returnTravelHours;
+            order.travelHours = returnTravelHours;
             battle.orderId = order.orderId;
             battle.attackerId = order.factionId;
             battle.defenderId = order.targetFactionId;
@@ -254,7 +257,7 @@ namespace Eldoria
                     sourceSettlementId=o.sourceSettlementId, sourceX=o.sourceX, sourceZ=o.sourceZ,
                     targetSettlementId=o.targetSettlementId, targetFactionId=o.targetFactionId,
                     targetX=o.targetX, targetZ=o.targetZ, command=o.command, status=o.status,
-                    force=CopyForce(o.force), hoursRemaining=o.hoursRemaining,
+                    force=CopyForce(o.force), hoursRemaining=o.hoursRemaining, travelHours=o.travelHours,
                     createdTurn=o.createdTurn, attackerLoss=o.attackerLoss,
                     defenderLoss=o.defenderLoss, captured=o.captured
                 });
@@ -275,7 +278,7 @@ namespace Eldoria
                     string.IsNullOrEmpty(o.factionId) || !ids.Add(o.orderId) ||
                     !Enum.IsDefined(typeof(PrototypeVillageMarchCommand), o.command) ||
                     !Enum.IsDefined(typeof(PrototypeVillageMarchStatus), o.status) ||
-                    o.hoursRemaining < 0 || o.createdTurn < 0 || !ValidForce(o.force) ||
+                    o.hoursRemaining < 0 || o.travelHours < 1 || o.createdTurn < 0 || !ValidForce(o.force) ||
                     float.IsNaN(o.attackerLoss) || float.IsInfinity(o.attackerLoss) ||
                     float.IsNaN(o.defenderLoss) || float.IsInfinity(o.defenderLoss) ||
                     o.attackerLoss < 0f || o.attackerLoss > 1f ||
@@ -292,7 +295,7 @@ namespace Eldoria
                     sourceSettlementId=o.sourceSettlementId, sourceX=o.sourceX, sourceZ=o.sourceZ,
                     targetSettlementId=o.targetSettlementId, targetFactionId=o.targetFactionId,
                     targetX=o.targetX, targetZ=o.targetZ, command=o.command, status=o.status,
-                    force=CopyForce(o.force), hoursRemaining=o.hoursRemaining,
+                    force=CopyForce(o.force), hoursRemaining=o.hoursRemaining, travelHours=o.travelHours,
                     createdTurn=o.createdTurn, attackerLoss=o.attackerLoss,
                     defenderLoss=o.defenderLoss, captured=o.captured
                 });
