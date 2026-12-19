@@ -1740,7 +1740,9 @@ namespace Eldoria.Editor
             for (int i = 0; i < world.tiles.Count; i++)
                 if (world.tiles[i] != null && world.tiles[i].isCapital &&
                     world.tiles[i].ownerFactionId == factionId) { start = i; break; }
-            if (start < 0 || expected != 4) return false;
+            // A fresh campaign starts with one capital; later expansions may add
+            // any number of connected tiles. Do not encode the retired four-tile start.
+            if (start < 0 || expected < 1) return false;
             var visited = new HashSet<int>();
             var queue = new Queue<int>();
             visited.Add(start); queue.Enqueue(start);
