@@ -260,8 +260,8 @@ MonoBehaviour:
   aiStoneYieldPerQuarry: 1
   aiIronBaseYieldPerLand: 1
   aiIronYieldPerMine: 1
-  aiGoldBaseYieldPerLand: 1
-  aiGoldYieldPerMarket: 1
+  aiGoldBaseYieldPerLand: 0
+  aiGoldYieldPerMarket: 0
   aiFoodEconomicReserve: 220
   aiWoodEconomicReserve: 150
   aiStoneEconomicReserve: 120
@@ -426,14 +426,14 @@ MonoBehaviour:
   aiWoodProductionTarget: 8
   aiStoneProductionTarget: 5
   aiIronProductionTarget: 5
-  aiGoldProductionTarget: 8
+  aiGoldProductionTarget: 0
   aiEconomicNeedProductionWeight: 4
   aiEconomicNeedReserveDivisor: 10
   aiFacilityFoodPriorityWeight: 2
   aiFacilityWoodPriorityWeight: 2
   aiFacilityStonePriorityWeight: 1
   aiFacilityIronPriorityWeight: 1
-  aiFacilityGoldPriorityWeight: 2
+  aiFacilityGoldPriorityWeight: 0
   aiFacilityPasturePriorityWeight: 1
   garrisonSpearmenHourlyFoodUpkeep: 1
   garrisonArchersHourlyFoodUpkeep: 1
