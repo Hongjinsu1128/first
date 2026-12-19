@@ -786,7 +786,7 @@ namespace Eldoria.WorldPrototype
 
         private static bool DrawButton(Rect rect, string text, GUIStyle style)
         {
-            return GUI.Button(rect, Localize(text), style);
+            return GUI.Button(rect, LocalizeUiText(text), style);
         }
 
         public bool IsPointerOverHud(Vector2 screenPosition)
