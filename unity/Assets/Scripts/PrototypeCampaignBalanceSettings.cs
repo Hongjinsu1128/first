@@ -232,6 +232,9 @@ namespace Eldoria
         public int aiRealmTargetLoyaltyDivisor = 20, aiRealmTargetApproachWeight = 3;
         public int aiRealmTargetDistanceWeight = 12, aiRealmTargetSiegeWallLevel = 4;
         public int aiRealmTargetSiegePenalty = 18;
+        public int aiPlayerBattleEngagementDistance = 2;
+        public int aiCaptureWarScoreBase = 8, aiCaptureWarScoreTierWeight = 2;
+        public int aiCaptureWarScoreCapitalBonus = 10, aiCaptureWarScoreSettlementBonus = 2;
         public int aiVassalDispatchMinimumMilitaryStrength = 18;
         public float aiVassalDispatchMaximumPolicyShare = 0.32f;
         public int aiVassalDispatchDisloyalThreshold = 70, aiVassalDispatchRestlessThreshold = 45;
