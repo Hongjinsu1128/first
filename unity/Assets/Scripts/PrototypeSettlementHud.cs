@@ -1010,15 +1010,6 @@ namespace Eldoria.WorldPrototype
                         resourceRect.width - 6f, resourceRect.height - 4f),
                         resourceCards[resourceIndex], resourceStyle);
             }
-            if (GUI.tooltip == world.GetPrototypeFoodFlowTooltip() && Event.current != null &&
-                Event.current.type == EventType.Repaint)
-            {
-                Vector2 mouse = Event.current.mousePosition;
-                Rect tip = new Rect(mouse.x + 14f, mouse.y + 14f, 190f, 86f);
-                GUI.Box(tip, GUIContent.none, panelStyle);
-                DrawLabel(new Rect(tip.x + 9f, tip.y + 7f, tip.width - 18f,
-                    tip.height - 14f), world.GetPrototypeFoodFlowTooltip(), bodyStyle);
-            }
             if (screenRouter != null)
             {
                 if (DrawButton(new Rect(controlLeft - 190f, 20f, 90f, 30f),
@@ -1081,6 +1072,15 @@ namespace Eldoria.WorldPrototype
                 DrawCampaignCommandPanel(rects.commandPanel);
             if (showChronicle) DrawCampaignChroniclePanel(rects.chroniclePanel);
             if (confirmNewCampaign) DrawNewCampaignConfirmation(width, height);
+            if (GUI.tooltip == world.GetPrototypeFoodFlowTooltip() && Event.current != null &&
+                Event.current.type == EventType.Repaint)
+            {
+                Vector2 mouse = Event.current.mousePosition;
+                Rect tip = new Rect(mouse.x + 14f, mouse.y + 14f, 190f, 86f);
+                GUI.Box(tip, GUIContent.none, panelStyle);
+                DrawLabel(new Rect(tip.x + 9f, tip.y + 7f, tip.width - 18f,
+                    tip.height - 14f), world.GetPrototypeFoodFlowTooltip(), bodyStyle);
+            }
             if (world.ShouldShowFirstFiveMinutesGuide && !firstFiveMinutesGuideDismissed &&
                 !confirmNewCampaign)
                 DrawFirstFiveMinutesGuide(rects);
