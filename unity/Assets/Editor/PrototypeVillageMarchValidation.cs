@@ -102,6 +102,32 @@ namespace Eldoria.Editor
                 source.garrisonSpearmen == 10 + survivorsExpectedToReturn,
                 "Surviving troops complete their return to the source settlement garrison");
 
+            var staleTargetMarches = new PrototypeVillageMarchSystem();
+            int sourceBeforeStaleTarget = source.garrisonSpearmen;
+            string staleTargetOrderId = string.Empty;
+            bool staleTargetDispatched = staleTargetMarches.TryDispatch(world, "PLAYER",
+                source.x, source.z, target.x, target.z,
+                PrototypeVillageMarchCommand.Raid, new PrototypeForce { spearman = 1 },
+                1, 0, out staleTargetOrderId, out reason);
+            if (staleTargetDispatched) staleTargetMarches.AdvanceHour();
+            target.ownerFactionId = string.Empty;
+            PrototypeVillageMarchBattle staleTargetBattle;
+            bool staleTargetResolved = staleTargetDispatched &&
+                staleTargetMarches.TryResolveArrival(world, staleTargetOrderId,
+                    "plains", 1, out staleTargetBattle, out reason);
+            target.ownerFactionId = "AI_001";
+            PrototypeVillageMarchOrder staleTargetOrder = staleTargetMarches.Find(staleTargetOrderId);
+            bool reroutedToReturn = staleTargetDispatched && !staleTargetResolved &&
+                staleTargetOrder != null &&
+                staleTargetOrder.status == PrototypeVillageMarchStatus.Returning &&
+                staleTargetOrder.hoursRemaining == 1;
+            List<string> staleTargetReturns = staleTargetMarches.AdvanceHour();
+            bool staleTargetReturned = staleTargetReturns.Contains(staleTargetOrderId) &&
+                staleTargetMarches.TryCompleteReturn(world, staleTargetOrderId, out reason);
+            Check(reroutedToReturn && staleTargetReturned &&
+                source.garrisonSpearmen == sourceBeforeStaleTarget,
+                "A target settlement changing ownership before arrival reroutes the surviving dispatch home instead of stranding it");
+
             var invalidMarches = new PrototypeVillageMarchSystem();
             int sourceBeforeInvalid = source.garrisonSpearmen;
             bool invalidAccepted = invalidMarches.TryDispatch(world, "PLAYER",
