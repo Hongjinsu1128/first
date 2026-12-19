@@ -9,6 +9,7 @@ namespace Eldoria.Editor
         [MenuItem("Eldoria/Validation/Run Campaign Diplomacy Checks")]
         public static void Run()
         {
+            PrototypeCampaignBalanceSettings balance = PrototypeCampaignBalanceSettings.Current;
             var hierarchy = new PrototypeFactionHierarchy();
             hierarchy.CreateStartingFactions(45);
             var ids = new List<string>();
@@ -47,7 +48,7 @@ namespace Eldoria.Editor
             Check(diplomacy.TryOfferTreaty(hierarchy, territory, wars, "PLAYER", "AI_001",
                 PrototypeTreatyType.TradePact, 288, out score, out reason),
                 "Improved relations allow a trade pact");
-            Check(diplomacy.GetTradeIncomeBonus("PLAYER", 288) == 2,
+            Check(diplomacy.GetTradeIncomeBonus("PLAYER", 288) == balance.tradeIncomePerPact,
                 "Trade pact grants recurring gold income");
             Check(diplomacy.GetTreaty("PLAYER", "AI_001", 288) == PrototypeTreatyType.TradePact,
                 "Treaty type and duration are tracked");
@@ -93,7 +94,7 @@ namespace Eldoria.Editor
                     "Vassal release commits political independence and cross-system integrity");
                 Check(releaseWars.GetActiveWar("AI_001", "AI_002") == null &&
                     vassalizedWarChanges.Count > 0 &&
-                    releaseDiplomacy.GetRelationScore("AI_001", "AI_002") == -8,
+                    releaseDiplomacy.GetRelationScore("AI_001", "AI_002") == -balance.whitePeaceRelationImpact,
                     "Release preserves the white-peace consequence of the war ended on vassalization");
                 int relationAfterRelease = releaseDiplomacy.GetRelationScore("AI_001", "AI_002");
                 List<string> repeatedReconciliation =
