@@ -183,6 +183,15 @@ namespace Eldoria
         public int aiMaterialGoldReserve = 100, aiMaterialGoldRecoveryOutput = 2;
         public int aiFoodTreasuryReserve = 220;
 
+        [Header("War exhaustion and political submission")]
+        public int aiWarSubmissionScoreThreshold = 35, aiWarPeaceBorderTransferScoreThreshold = 20;
+        public int aiWarProlongedPeaceDuration = 72;
+        public int aiWarStalemateFewBattlesLimit = 48, aiWarStalemateMediumBattlesLimit = 40;
+        public int aiWarStalemateManyBattlesLimit = 32;
+        public int aiWarStalemateMediumBattleThreshold = 3, aiWarStalemateManyBattleThreshold = 6;
+        public int aiWarPlayerRelationDeclarationThreshold = 35;
+        public float aiWarAggressionDeclarationThreshold = 0.82f;
+
         [Header("Construction")]
         [Min(1)] [Tooltip("Campaign hours required for normal facility construction. At the default 60 real seconds per campaign hour, 1 = about 1 minute.")]
         public int constructionWorkHours = 1;
