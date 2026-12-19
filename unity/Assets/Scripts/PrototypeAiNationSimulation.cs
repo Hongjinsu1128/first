@@ -137,6 +137,15 @@ namespace Eldoria
                 if (territoryWorld != null)
                 {
                     PrototypeResourceBundle localStock = territoryWorld.GetFactionLocalResourceTotal(n.factionId);
+                    if (localStock.wood + (long)localStock.stone + localStock.iron + localStock.food == 0 &&
+                        n.wood + (long)n.stone + n.iron + n.food > 0)
+                    {
+                        // Compatibility for isolated AI fixtures and pre-inventory worlds.
+                        territoryWorld.InitializeSettlementInventories(n.factionId,
+                            new PrototypeResourceBundle { wood=n.wood, stone=n.stone,
+                                iron=n.iron, food=n.food, gold=n.gold });
+                        localStock = territoryWorld.GetFactionLocalResourceTotal(n.factionId);
+                    }
                     n.wood = localStock.wood; n.stone = localStock.stone;
                     n.iron = localStock.iron; n.food = localStock.food;
                 }
