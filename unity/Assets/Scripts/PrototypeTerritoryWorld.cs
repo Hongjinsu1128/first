@@ -2727,21 +2727,13 @@ namespace Eldoria
                 reason = "The faction or treasury is unavailable.";
                 return false;
             }
-            PrototypeTerritoryTile best = null;
-            for (int i = 0; i < tiles.Count; i++)
+            int totalMarketLevel = GetFactionMarketLevel(factionId);
+            if (totalMarketLevel < 1)
             {
-                PrototypeTerritoryTile tile = tiles[i];
-                if (!IsValidOwnedSettlement(tile, factionId) || tile.marketLevel < 1) continue;
-                if (best == null || tile.marketLevel > best.marketLevel ||
-                    (tile.marketLevel == best.marketLevel && string.CompareOrdinal(tile.settlementId, best.settlementId) < 0))
-                    best = tile;
-            }
-            if (best == null)
-            {
-                reason = "A completed market is required.";
+                reason = "완공된 시장이 필요합니다.";
                 return false;
             }
-            return PrototypeMarketExchangeRules.TryExchange(treasury, best.marketLevel,
+            return PrototypeMarketExchangeRules.TryExchange(treasury, totalMarketLevel,
                 resourceType, lots, out received, out reason);
         }
 
