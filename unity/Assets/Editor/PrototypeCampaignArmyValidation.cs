@@ -405,6 +405,15 @@ namespace Eldoria.Editor
                 "AI field-army recovery fixture creates a legal sovereign war frontier");
             if (recoveryWorldReady)
             {
+                // The recovery assertion isolates wartime recruitment and army-record
+                // reconciliation; the required barracks is already completed in this fixture.
+                for (int tileIndex = 0; tileIndex < recoveryTerritory.tiles.Count; tileIndex++)
+                {
+                    PrototypeTerritoryTile candidate = recoveryTerritory.tiles[tileIndex];
+                    if (candidate != null && candidate.ownerFactionId == "AI_001" &&
+                        candidate.isCapital && !string.IsNullOrEmpty(candidate.settlementId))
+                    { candidate.barracksLevel = 1; break; }
+                }
                 var recoveryAi = new PrototypeAiNationSimulation();
                 recoveryAi.Initialize(recoveryHierarchy);
                 PrototypeAiNationState recoveryAttacker = null;
