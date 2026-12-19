@@ -8,7 +8,7 @@ namespace Eldoria.WorldPrototype
 
         private void OnGUI()
         {
-            if (!scenarioSetupVisible || GUI.skin == null) return;
+            if ((!scenarioSetupVisible && !startupMenuVisible) || GUI.skin == null) return;
 
             Matrix4x4 previousMatrix = GUI.matrix;
             int previousDepth = GUI.depth;
@@ -20,17 +20,87 @@ namespace Eldoria.WorldPrototype
             GUI.Box(new Rect(0f, 0f, Screen.width, Screen.height), GUIContent.none);
             GUI.color = Color.white;
 
-            float width = Mathf.Min(680f, Screen.width - 32f);
-            float height = Mathf.Min(590f, Screen.height - 32f);
-            scenarioSetupWindow = new Rect(
-                (Screen.width - width) * 0.5f,
-                (Screen.height - height) * 0.5f,
-                width, height);
-            GUI.Window(7861, scenarioSetupWindow, DrawScenarioSetupWindow, GUIContent.none);
+            if (startupMenuVisible)
+            {
+                float menuWidth = Mathf.Min(560f, Screen.width - 32f);
+                float menuHeight = Mathf.Min(390f, Screen.height - 32f);
+                scenarioSetupWindow = new Rect(
+                    (Screen.width - menuWidth) * 0.5f,
+                    (Screen.height - menuHeight) * 0.5f,
+                    menuWidth, menuHeight);
+                GUI.Window(7860, scenarioSetupWindow, DrawStartupMenuWindow, GUIContent.none);
+            }
+            else
+            {
+                float width = Mathf.Min(680f, Screen.width - 32f);
+                float height = Mathf.Min(590f, Screen.height - 32f);
+                scenarioSetupWindow = new Rect(
+                    (Screen.width - width) * 0.5f,
+                    (Screen.height - height) * 0.5f,
+                    width, height);
+                GUI.Window(7861, scenarioSetupWindow, DrawScenarioSetupWindow, GUIContent.none);
+            }
 
             GUI.color = previousColor;
             GUI.matrix = previousMatrix;
             GUI.depth = previousDepth;
+        }
+
+        private void DrawStartupMenuWindow(int windowId)
+        {
+            GUILayout.BeginVertical();
+            GUILayout.Space(22f);
+            GUILayout.Label("ELDORIA", ScenarioTitleStyle());
+            GUILayout.Label("왕국의 역사를 이어가거나 새로운 세계를 만드세요.", ScenarioSubtitleStyle());
+            GUILayout.Space(28f);
+
+            if (startupHasSaveCandidate &&
+                GUILayout.Button("기존 세계 이어하기", GUILayout.Height(54f)))
+                ContinueSavedCampaign();
+
+            if (GUILayout.Button("새 시나리오 만들기", GUILayout.Height(54f)))
+            {
+                startupMenuVisible = false;
+                scenarioSetupVisible = true;
+                scenarioSetupError = string.Empty;
+            }
+
+            if (!string.IsNullOrEmpty(startupMenuError))
+            {
+                GUILayout.Space(12f);
+                GUILayout.Label(startupMenuError, ScenarioErrorStyle());
+            }
+
+            GUILayout.FlexibleSpace();
+            GUILayout.Label("새 시나리오에서는 기존 저장을 백업한 뒤 새 세계로 교체합니다.",
+                ScenarioHintStyle());
+            GUILayout.Space(14f);
+            GUILayout.EndVertical();
+        }
+
+        private void ContinueSavedCampaign()
+        {
+            startupMenuError = string.Empty;
+            Generate();
+            bool restored = LoadPrototypeWorld();
+            if (!restored)
+            {
+                startupMenuError = "저장된 세계를 불러오지 못했습니다. 저장 파일은 유지됩니다.";
+                Debug.LogError("ELDORIA: saved campaign could not be restored from the startup menu.");
+                return;
+            }
+
+            startupMenuVisible = false;
+            SetFirstFiveMinutesGuideVisible(false);
+        }
+
+        private static int GetMinimumScenarioMapSize(int factionCount)
+        {
+            // Reserve enough continent area for four starting tiles per realm,
+            // neutral villages and the fixed number of discovery sites.
+            return Mathf.Clamp(
+                24 + Mathf.CeilToInt(Mathf.Sqrt(Mathf.Max(2, factionCount)) * 5f),
+                32, 96);
         }
 
         private void DrawScenarioSetupWindow(int windowId)
@@ -41,9 +111,7 @@ namespace Eldoria.WorldPrototype
             GUILayout.Label("새로운 세계의 조건을 정합니다.", ScenarioSubtitleStyle());
             GUILayout.Space(20f);
 
-            int minimumMapSize = Mathf.Clamp(
-                24 + Mathf.CeilToInt(Mathf.Sqrt(Mathf.Max(2, startingFactionCount)) * 5f),
-                32, 96);
+            int minimumMapSize = GetMinimumScenarioMapSize(startingFactionCount);
             mapSize = Mathf.Clamp(mapSize, minimumMapSize, 128);
             GUILayout.Label("1. 대륙 크기", ScenarioSectionStyle());
             GUILayout.BeginHorizontal();
@@ -54,7 +122,7 @@ namespace Eldoria.WorldPrototype
                 ScenarioHintStyle());
 
             GUILayout.Space(15f);
-            GUILayout.Label("2. 세력 수", ScenarioSectionStyle());
+            GUILayout.Label("2. 세력 수 (플레이어 포함)", ScenarioSectionStyle());
             GUILayout.BeginHorizontal();
             GUILayout.Label(startingFactionCount + "개 세력", ScenarioValueStyle(), GUILayout.Width(150f));
             int nextFactionCount = Mathf.RoundToInt(GUILayout.HorizontalSlider(
@@ -62,13 +130,15 @@ namespace Eldoria.WorldPrototype
             if (nextFactionCount != startingFactionCount)
             {
                 startingFactionCount = nextFactionCount;
-                int requiredMapSize = Mathf.Clamp(
-                    24 + Mathf.CeilToInt(Mathf.Sqrt(Mathf.Max(2, startingFactionCount)) * 5f),
-                    32, 96);
+                int requiredMapSize = GetMinimumScenarioMapSize(startingFactionCount);
                 mapSize = Mathf.Max(mapSize, requiredMapSize);
             }
             GUILayout.EndHorizontal();
-            GUILayout.Label("모든 세력은 수도 1개와 동일한 시작 자원·초기 영토 조건으로 출발합니다.",
+            GUILayout.Label("플레이어도 세력 수에 포함됩니다. 모든 세력은 수도 1개와 동일한 시작 자원·초기 영토 조건으로 출발합니다.",
+                ScenarioHintStyle());
+            GUILayout.Label("현재 세력 수에 필요한 최소 대륙 크기: " +
+                GetMinimumScenarioMapSize(startingFactionCount) + " x " +
+                GetMinimumScenarioMapSize(startingFactionCount) + " 타일",
                 ScenarioHintStyle());
 
             GUILayout.Space(15f);
@@ -126,8 +196,8 @@ namespace Eldoria.WorldPrototype
         private void BeginScenarioGeneration()
         {
             scenarioSetupError = string.Empty;
-            mapSize = Mathf.Clamp(mapSize, 32, 128);
             startingFactionCount = Mathf.Clamp(startingFactionCount, 2, 100);
+            mapSize = Mathf.Clamp(Mathf.Max(mapSize, GetMinimumScenarioMapSize(startingFactionCount)), 32, 128);
             scenarioDifficulty = Mathf.Clamp(scenarioDifficulty, 0, 2);
 
             Generate();
@@ -135,7 +205,8 @@ namespace Eldoria.WorldPrototype
                 territoryWorld.tiles.Count != mapSize * mapSize ||
                 factionHierarchy == null || factionHierarchy.Factions.Count != startingFactionCount)
             {
-                scenarioSetupError = "이 조건으로 세계를 만들지 못했습니다. 대륙 크기를 키우거나 세력 수를 줄여 주세요.";
+                if (string.IsNullOrEmpty(scenarioSetupError))
+                    scenarioSetupError = "이 조건으로 세계를 만들지 못했습니다. 대륙 크기를 키우거나 세력 수를 줄여 주세요.";
                 return;
             }
 
