@@ -1390,6 +1390,20 @@ namespace Eldoria
             }
         }
 
+        public int GetFactionSmithyLevel(string factionId)
+        {
+            if (string.IsNullOrEmpty(factionId) || tiles == null) return 0;
+            int highestLevel = 0;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                PrototypeTerritoryTile tile = tiles[i];
+                if (tile == null || tile.ownerFactionId != factionId ||
+                    string.IsNullOrEmpty(tile.settlementId)) continue;
+                highestLevel = Math.Max(highestLevel, tile.smithyLevel);
+            }
+            return highestLevel;
+        }
+
         public bool HasFacilityLevel(string factionId, int facilityType, int minimumLevel = 1)
         {
             if (string.IsNullOrEmpty(factionId) || tiles == null || facilityType < 0 ||
