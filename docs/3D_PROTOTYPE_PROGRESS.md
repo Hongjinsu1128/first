@@ -1,3 +1,9 @@
+## 2026-12-19 — Preserve exact army route endpoints during repeated restoration
+
+- Route reconstruction previously accepted a nearby navigation-grid waypoint as the saved destination when it fell within the endpoint tolerance. This subtly shifted X/Z on save and made repeated in-flight frontier-attack restoration fail despite a reachable route.
+- The rebuilt route now always ends at the exact saved X/Z and recomputes only Y from the terrain surface plus the established ground clearance. Nearby grid endpoints are replaced; distant endpoints receive an exact final segment.
+- The existing repeated save/load regression already checks exact destination X/Z, retained attack target, and stable Y. Static source checks only; Unity Campaign Army Checks remain pending.
+
 ## 2026-12-19 — Synchronize AI progress before campaign save snapshots
 
 - AI hourly decisions can change settlement counts and prestige after the initial territory-to-hierarchy reconciliation. A settlement founded during that same hour therefore left the AI ledger newer than the canonical faction ruler profile, causing strict hierarchy restoration to reject the complete campaign save.
