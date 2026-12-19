@@ -23,16 +23,16 @@ namespace Eldoria.WorldPrototype
             {
                 PrototypeSettlementConstructionOrder order = tile.constructionQueue[i];
                 if (order == null || order.facilityType != facilityType) continue;
-                return FormatFacilityConstructionStatus(order.remainingWorkHours, i);
+                return FormatFacilityConstructionStatus(order.remainingWorkHours, i, prototypeHourSeconds);
             }
             return "건설 예약 가능";
         }
 
-        private string FormatFacilityConstructionStatus(int remainingWorkHours,
-            int queuePosition)
+        public static string FormatFacilityConstructionStatus(int remainingWorkHours,
+            int queuePosition, int campaignHourSeconds)
         {
             int hours = Mathf.Max(0, remainingWorkHours);
-            int realMinutes = Mathf.CeilToInt(hours * Mathf.Max(5f, prototypeHourSeconds) / 60f);
+            int realMinutes = Mathf.CeilToInt(hours * Mathf.Max(5f, campaignHourSeconds) / 60f);
             string duration = hours + " 캠페인 시간 · 실제 약 " + realMinutes + "분";
             if (queuePosition > 0)
                 return "건설 대기 " + (queuePosition + 1) + "번째 · " + duration;
