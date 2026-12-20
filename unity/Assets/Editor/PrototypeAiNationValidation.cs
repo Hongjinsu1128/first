@@ -304,7 +304,7 @@ namespace Eldoria.Editor
                     // charges this settlement's garrison once. Seed the actual village
                     // store so the post-tick balance lands between the configured
                     // emergency and expansion reserve thresholds.
-                    reserveCapital.resourceFood = Math.Max(0,
+                    reserveCapital.resourceFood = System.Math.Max(0,
                         reserveFoodAfterTick - reserveHourlyProduction + reserveGarrisonUpkeep);
                 }
             }
