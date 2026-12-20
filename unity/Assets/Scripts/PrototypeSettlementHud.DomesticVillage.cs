@@ -212,13 +212,17 @@ namespace Eldoria.WorldPrototype
                 GUI.backgroundColor = selected
                     ? new Color(0.48f, 0.38f, 0.20f, 1f)
                     : new Color(0.22f, 0.25f, 0.22f, 1f);
-                GUI.enabled = playerSettlement && level >= 0;
+                // Facility rows are navigation/inspection controls, not build commands.
+                // They must remain selectable even when inspecting a neutral or enemy
+                // settlement; ownership is enforced by the construction/recruitment actions.
+                bool previousEnabled = GUI.enabled;
+                GUI.enabled = true;
                 if (GUI.Button(row, GUIContent.none, buttonStyle))
                 {
                     selectedFacilityIndex = i;
                     world.SetSelectedFacilityForPresentation(i);
                 }
-                GUI.enabled = true;
+                GUI.enabled = previousEnabled;
                 GUI.backgroundColor = old;
                 string levelText = level <= 0 ? "미건설" : "레벨 " + level;
                 DrawLabel(new Rect(row.x + 9f, row.y + 2f,
