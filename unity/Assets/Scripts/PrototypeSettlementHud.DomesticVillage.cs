@@ -376,9 +376,12 @@ namespace Eldoria.WorldPrototype
 
         private void DrawDomesticConstructionQueueBar(float screenWidth, float screenHeight)
         {
-            float barWidth = Mathf.Min(720f, screenWidth - 32f);
+            PrototypeHudRects layout = PrototypeHudLayout.Current(showChronicle, true);
+            float availableLeft = layout.settlementPanel.xMax + 12f;
+            float availableWidth = Mathf.Max(220f, screenWidth - availableLeft - 14f);
+            float barWidth = Mathf.Min(720f, availableWidth);
             const float barHeight = 66f;
-            Rect bar = new Rect((screenWidth - barWidth) * 0.5f,
+            Rect bar = new Rect(availableLeft + (availableWidth - barWidth) * 0.5f,
                 screenHeight - barHeight - 14f, barWidth, barHeight);
             Color previous = GUI.backgroundColor;
             GUI.backgroundColor = new Color(0.10f, 0.12f, 0.11f, 0.97f);
