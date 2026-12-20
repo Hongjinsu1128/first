@@ -275,7 +275,7 @@ namespace Eldoria.WorldPrototype
 
             if (hasSelection && selectedLevel > 0)
             {
-                DrawLabel(new Rect(contentLeft, y, 104f, 26f), "모집 수량", bodyStyle);
+                DrawLabel(new Rect(contentLeft, y, 104f, 26f), "모집 인원", bodyStyle);
                 Rect countRect = new Rect(contentLeft + 108f, y, 76f, 26f);
                 domesticRecruitmentCountText = GUI.TextField(countRect,
                     domesticRecruitmentCountText ?? "1", 4);
@@ -284,7 +284,7 @@ namespace Eldoria.WorldPrototype
                     out recruitCount) && recruitCount >= 1 && recruitCount <= 999;
                 DrawLabel(new Rect(countRect.xMax + 8f, y,
                     contentWidth - (countRect.xMax - contentLeft) - 8f, 26f),
-                    validRecruitCount ? "입력한 묶음 수만큼 모집" : "1~999 사이 숫자를 입력하세요.",
+                    validRecruitCount ? "입력한 인원만큼 모집" : "1~999 사이 숫자를 입력하세요.",
                     bodyStyle);
                 y += 30f;
                 float halfRecruit = (contentWidth - 6f) * 0.5f;
@@ -423,7 +423,7 @@ namespace Eldoria.WorldPrototype
                 world.CanRecruitPlayerUnit(unitType, recruitmentCount);
             GUI.enabled = canRecruit;
             string costSummary = GetDomesticRecruitmentCostSummary(unitType, recruitmentCount);
-            if (DrawButton(rect, label + " x" + recruitmentCount + "  ·  " +
+            if (DrawButton(rect, label + " " + recruitmentCount + "명  ·  " +
                 costSummary, campaignControlStyle))
             {
                 string reason;
@@ -439,13 +439,12 @@ namespace Eldoria.WorldPrototype
             int unitAmount;
             if (!PrototypeRecruitmentRules.TryGetTerms(unitType, out unitCost, out unitAmount))
                 return "비용 정보 없음";
-            long wood = (long)unitCost.wood * count;
-            long stone = (long)unitCost.stone * count;
-            long iron = (long)unitCost.iron * count;
-            long food = (long)unitCost.food * count;
-            long gold = (long)unitCost.gold * count;
-            return "총 " + ((long)unitAmount * count).ToString("N0") + "명 · " +
-                FormatCampaignResourceCost((int)wood, (int)stone, (int)iron,
+            long wood = ((long)unitCost.wood * count + unitAmount - 1L) / unitAmount;
+            long iron = ((long)unitCost.iron * count + unitAmount - 1L) / unitAmount;
+            long food = ((long)unitCost.food * count + unitAmount - 1L) / unitAmount;
+            long gold = ((long)unitCost.gold * count + unitAmount - 1L) / unitAmount;
+            return "총 비용: " +
+                FormatCampaignResourceCost((int)wood, 0, (int)iron,
                     (int)food, (int)gold);
         }
     }
