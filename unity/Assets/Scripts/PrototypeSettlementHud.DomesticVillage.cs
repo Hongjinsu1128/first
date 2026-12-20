@@ -10,6 +10,7 @@ namespace Eldoria.WorldPrototype
         private string marketStoneInput = "0";
         private string marketIronInput = "0";
         private string marketFoodInput = "0";
+        private string domesticRecruitmentCountText = "1";
         private Vector2 domesticVillageScrollPosition;
 
         private void DrawDomesticResourceCards(float resourceAreaWidth)
@@ -274,6 +275,18 @@ namespace Eldoria.WorldPrototype
 
             if (hasSelection && selectedLevel > 0)
             {
+                DrawLabel(new Rect(contentLeft, y, 104f, 26f), "모집 수량", bodyStyle);
+                Rect countRect = new Rect(contentLeft + 108f, y, 76f, 26f);
+                domesticRecruitmentCountText = GUI.TextField(countRect,
+                    domesticRecruitmentCountText ?? "1", 4);
+                int recruitCount;
+                bool validRecruitCount = int.TryParse(domesticRecruitmentCountText,
+                    out recruitCount) && recruitCount >= 1 && recruitCount <= 999;
+                DrawLabel(new Rect(countRect.xMax + 8f, y,
+                    contentWidth - (countRect.xMax - contentLeft) - 8f, 26f),
+                    validRecruitCount ? "입력한 묶음 수만큼 모집" : "1~999 사이 숫자를 입력하세요.",
+                    bodyStyle);
+                y += 30f;
                 float halfRecruit = (contentWidth - 6f) * 0.5f;
                 if (selectedFacilityIndex == 6)
                 {
@@ -281,9 +294,9 @@ namespace Eldoria.WorldPrototype
                         "병영 · 보병 모집", titleStyle);
                     y += 22f;
                     DrawDomesticRecruitButton(new Rect(contentLeft, y, halfRecruit, 30f),
-                        "spearmen", "창병 모집");
+                        "spearmen", "창병 모집", recruitCount, validRecruitCount);
                     DrawDomesticRecruitButton(new Rect(contentLeft + halfRecruit + 6f, y,
-                        halfRecruit, 30f), "archers", "궁병 모집");
+                        halfRecruit, 30f), "archers", "궁병 모집", recruitCount, validRecruitCount);
                     y += 34f;
                 }
                 else if (selectedFacilityIndex == 7)
@@ -292,7 +305,7 @@ namespace Eldoria.WorldPrototype
                         "기병대 · 기병 모집", titleStyle);
                     y += 22f;
                     DrawDomesticRecruitButton(new Rect(contentLeft, y, contentWidth, 30f),
-                        "cavalry", "기병 모집");
+                        "cavalry", "기병 모집", recruitCount, validRecruitCount);
                     y += 34f;
                 }
                 else if (selectedFacilityIndex == 8)
@@ -301,9 +314,9 @@ namespace Eldoria.WorldPrototype
                         "공방 · 공성 병기 모집", titleStyle);
                     y += 22f;
                     DrawDomesticRecruitButton(new Rect(contentLeft, y, halfRecruit, 30f),
-                        "ram", "공성추 제작");
+                        "ram", "공성추 제작", recruitCount, validRecruitCount);
                     DrawDomesticRecruitButton(new Rect(contentLeft + halfRecruit + 6f, y,
-                        halfRecruit, 30f), "catapult", "투석기 제작");
+                        halfRecruit, 30f), "catapult", "투석기 제작", recruitCount, validRecruitCount);
                     y += 34f;
                 }
                 else if (selectedFacilityIndex == 9)
@@ -403,17 +416,37 @@ namespace Eldoria.WorldPrototype
                 world.GetSelectedConstructionQueueSummary(), bodyStyle);
         }
 
-        private void DrawDomesticRecruitButton(Rect rect, string unitType, string label)
+        private void DrawDomesticRecruitButton(Rect rect, string unitType, string label,
+            int recruitmentCount, bool validRecruitmentCount)
         {
-            GUI.enabled = world.CanRecruitPlayerUnit(unitType);
-            if (DrawButton(rect, label + "  ·  " +
-                GetRecruitmentCostSummary(unitType), campaignControlStyle))
+            bool canRecruit = validRecruitmentCount &&
+                world.CanRecruitPlayerUnit(unitType, recruitmentCount);
+            GUI.enabled = canRecruit;
+            string costSummary = GetDomesticRecruitmentCostSummary(unitType, recruitmentCount);
+            if (DrawButton(rect, label + " x" + recruitmentCount + "  ·  " +
+                costSummary, campaignControlStyle))
             {
                 string reason;
-                bool recruited = world.TryRecruitPlayerUnit(unitType, out reason);
-                feedback = recruited ? reason : reason;
+                world.TryRecruitPlayerUnit(unitType, recruitmentCount, out reason);
+                feedback = reason;
             }
             GUI.enabled = true;
+        }
+
+        private static string GetDomesticRecruitmentCostSummary(string unitType, int count)
+        {
+            PrototypeResourceBundle unitCost;
+            int unitAmount;
+            if (!PrototypeRecruitmentRules.TryGetTerms(unitType, out unitCost, out unitAmount))
+                return "비용 정보 없음";
+            long wood = (long)unitCost.wood * count;
+            long stone = (long)unitCost.stone * count;
+            long iron = (long)unitCost.iron * count;
+            long food = (long)unitCost.food * count;
+            long gold = (long)unitCost.gold * count;
+            return "총 " + ((long)unitAmount * count).ToString("N0") + "명 · " +
+                FormatCampaignResourceCost((int)wood, (int)stone, (int)iron,
+                    (int)food, (int)gold);
         }
     }
 }
