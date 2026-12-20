@@ -283,20 +283,30 @@ namespace Eldoria.Editor
             int reserveGarrisonUpkeep = reserveFrontierTerritory.GetFactionGarrisonUpkeep("AI_001");
             // Make the starting treasury non-negative even on maps whose hourly
             // food production exceeds the old fixed 400-spearman fixture.
-            int reserveSpearmen = PrototypeMathf.Max(400, reserveHourlyProduction + 200);
-            int reserveFieldArmyUpkeep = reserveSpearmen + reserveGarrisonUpkeep;
             int reserveFoodAfterTick = balance.aiFoodEmergencyThreshold +
                 (balance.aiFoodTreasuryReserve - balance.aiFoodEmergencyThreshold) / 2;
             if (reserveFrontierNation != null)
             {
-                reserveFrontierNation.spearmen = reserveSpearmen;
+                // The territory world owns the starting garrison and its local upkeep.
+                // Do not seed the retired AI field-army ledger in this scenario: doing so
+                // would make a village-economy reserve test depend on a second, obsolete
+                // military food account.
+                reserveFrontierNation.spearmen = 0;
                 reserveFrontierNation.archers = 0;
                 reserveFrontierNation.cavalry = 0;
                 reserveFrontierNation.rams = 0;
                 reserveFrontierNation.catapults = 0;
-                // Position the post-upkeep treasury between the configured emergency
-                // and expansion reserve thresholds, so the test remains valid after tuning.
-                reserveFrontierNation.food = reserveFieldArmyUpkeep + reserveFoodAfterTick - reserveHourlyProduction;
+                PrototypeTerritoryTile reserveCapital =
+                    reserveFrontierTerritory.GetFactionCapitalSettlement("AI_001");
+                if (reserveCapital != null)
+                {
+                    // AdvanceSettlementEconomyHour applies local production first and
+                    // charges this settlement's garrison once. Seed the actual village
+                    // store so the post-tick balance lands between the configured
+                    // emergency and expansion reserve thresholds.
+                    reserveCapital.resourceFood = Math.Max(0,
+                        reserveFoodAfterTick - reserveHourlyProduction + reserveGarrisonUpkeep);
+                }
             }
             int reserveFrontierCooldownBefore = reserveFrontierNation == null
                 ? 0 : reserveFrontierNation.nextExpansionTurn;
@@ -312,7 +322,7 @@ namespace Eldoria.Editor
                 reserveFrontierNation.food == reserveFoodAfterTick &&
                 reserveFrontierNation.nextExpansionTurn == reserveFrontierCooldownBefore &&
                 reserveFrontierNation.currentGoal == PrototypeAiStrategicGoal.ExpandHoldings,
-                "Legacy AI field-army upkeep reserve remains covered until military ownership migration");
+                "AI expansion reserve uses authoritative village food after settlement-garrison upkeep");
 
             var commandTerritory = new PrototypeTerritoryWorld();
             Check(commandTerritory.Generate(60, 60, 271828, factionIds, land, terrain),
