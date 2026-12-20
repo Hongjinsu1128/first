@@ -46,52 +46,90 @@ namespace Eldoria.WorldPrototype
 
         private void DrawDomesticMilitaryOverview(float screenWidth, float scale)
         {
-            float panelWidth = Mathf.Clamp(screenWidth * 0.24f, 350f, 410f);
-            float panelHeight = 330f;
-            Rect rect = new Rect(screenWidth - panelWidth - 14f,
-                PrototypeHudLayout.Margin + PrototypeHudLayout.TopBarHeight + 14f,
-                panelWidth, panelHeight);
-            Color previous = GUI.backgroundColor;
-            GUI.backgroundColor = new Color(0.10f, 0.12f, 0.11f, 0.96f);
-            GUI.Box(rect, GUIContent.none, panelStyle);
-            GUI.backgroundColor = previous;
+            // Keep this panel inside the visible screen at every supported resolution.
+            // The previous fixed 20px text rows clipped wrapped Korean labels.
+            float panelWidth = Mathf.Clamp(screenWidth * 0.25f, 330f, 390f);
+            panelWidth = Mathf.Min(panelWidth, screenWidth - 28f);
+            float xLeft = screenWidth - panelWidth - 14f;
+            float yTop = PrototypeHudLayout.Margin + PrototypeHudLayout.TopBarHeight + 14f;
+            float innerWidth = panelWidth - 24f;
+            float line = 22f;
+            float y = yTop + 9f;
 
-            float x = rect.x + 11f;
-            float y = rect.y + 8f;
-            float w = rect.width - 22f;
             PrototypeForce garrison = world.GetPlayerGarrisonForceSnapshot();
             PrototypeArmyController army = FindFirstObjectByType<PrototypeArmyController>();
             PrototypeForce field = army == null ? new PrototypeForce() : army.GetForceSnapshot();
             int total = garrison.Total + field.Total;
 
-            DrawLabel(new Rect(x, y, w, 22f), "왕국 병력 현황", titleStyle);
-            y += 25f;
-            DrawLabel(new Rect(x, y, w, 20f), "총 보유 병력  " + total.ToString("N0") + "명", bodyStyle);
-            y += 23f;
-            DrawLabel(new Rect(x, y, w, 20f), "야전군 · " + field.Total.ToString("N0") + "명", titleStyle);
-            y += 20f;
-            DrawLabel(new Rect(x, y, w, 20f),
-                "창병 " + field.spearman.ToString("N0") + "  ·  궁병 " + field.archer.ToString("N0"), bodyStyle);
-            y += 19f;
-            DrawLabel(new Rect(x, y, w, 20f),
-                "기병 " + field.cavalry.ToString("N0") + "  ·  공성추 " + field.ram.ToString("N0"), bodyStyle);
-            y += 19f;
-            DrawLabel(new Rect(x, y, w, 20f),
-                "투석기 " + field.catapult.ToString("N0"), bodyStyle);
-            y += 23f;
-            DrawLabel(new Rect(x, y, w, 20f), "이동 상태", titleStyle);
-            y += 19f;
-            DrawLabel(new Rect(x, y, w, 44f),
-                army == null ? "야전군 정보 없음" : army.GetDomesticMovementSummary(), bodyStyle);
-            y += 47f;
-            DrawLabel(new Rect(x, y, w, 20f), "영토 주둔군 · " + garrison.Total.ToString("N0") + "명", titleStyle);
-            y += 20f;
-            DrawLabel(new Rect(x, y, w, 20f),
+            GUIStyle wrapped = new GUIStyle(bodyStyle);
+            wrapped.wordWrap = true;
+            wrapped.clipping = TextClipping.Overflow;
+
+            float contentHeight = 0f;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, 25f), "왕국 병력 현황", titleStyle);
+            y += 28f;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line), "총 보유 병력  " + total.ToString("N0") + "명", bodyStyle);
+            y += line + 3f;
+
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line), "야전군 · " + field.Total.ToString("N0") + "명", titleStyle);
+            y += line;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line),
+                "창병 " + field.spearman.ToString("N0") + "  ·  궁병 " + field.archer.ToString("N0"), wrapped);
+            y += line;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line),
+                "기병 " + field.cavalry.ToString("N0") + "  ·  공성추 " + field.ram.ToString("N0"), wrapped);
+            y += line;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line),
+                "투석기 " + field.catapult.ToString("N0"), wrapped);
+            y += line + 4f;
+
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line), "이동 상태", titleStyle);
+            y += line + 1f;
+            string movement = army == null ? "야전군 정보 없음" : army.GetDomesticMovementSummary();
+            float movementHeight = Mathf.Max(34f, wrapped.CalcHeight(new GUIContent(movement), innerWidth));
+            GUI.Label(new Rect(xLeft + 12f, y, innerWidth, movementHeight), movement, wrapped);
+            y += movementHeight + 5f;
+
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line),
+                "영토 주둔군 · " + garrison.Total.ToString("N0") + "명", titleStyle);
+            y += line + 1f;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line),
                 "창병 " + garrison.spearman.ToString("N0") +
-                "  ·  궁병 " + garrison.archer.ToString("N0"), bodyStyle);
-            y += 20f;
-            DrawLabel(new Rect(x, y, w, 34f),
-                "왕국 내 모든 영토의 주둔 병력 합계", bodyStyle);
+                "  ·  궁병 " + garrison.archer.ToString("N0"), wrapped);
+            y += line + 1f;
+            string note = "왕국 내 모든 영토의 주둔 병력 합계";
+            float noteHeight = Mathf.Max(28f, wrapped.CalcHeight(new GUIContent(note), innerWidth));
+            GUI.Label(new Rect(xLeft + 12f, y, innerWidth, noteHeight), note, wrapped);
+            contentHeight = y + noteHeight + 10f;
+
+            Color previous = GUI.backgroundColor;
+            GUI.backgroundColor = new Color(0.10f, 0.12f, 0.11f, 0.96f);
+            GUI.Box(new Rect(xLeft, yTop, panelWidth, contentHeight), GUIContent.none, panelStyle);
+            GUI.backgroundColor = previous;
+            // Draw the text after the panel background so the panel never covers labels.
+            // Re-enter the same layout once, with a background-free pass.
+            y = yTop + 9f;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, 25f), "왕국 병력 현황", titleStyle);
+            y += 28f;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line), "총 보유 병력  " + total.ToString("N0") + "명", bodyStyle);
+            y += line + 3f;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line), "야전군 · " + field.Total.ToString("N0") + "명", titleStyle);
+            y += line;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line), "창병 " + field.spearman.ToString("N0") + "  ·  궁병 " + field.archer.ToString("N0"), wrapped);
+            y += line;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line), "기병 " + field.cavalry.ToString("N0") + "  ·  공성추 " + field.ram.ToString("N0"), wrapped);
+            y += line;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line), "투석기 " + field.catapult.ToString("N0"), wrapped);
+            y += line + 4f;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line), "이동 상태", titleStyle);
+            y += line + 1f;
+            GUI.Label(new Rect(xLeft + 12f, y, innerWidth, movementHeight), movement, wrapped);
+            y += movementHeight + 5f;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line), "영토 주둔군 · " + garrison.Total.ToString("N0") + "명", titleStyle);
+            y += line + 1f;
+            DrawLabel(new Rect(xLeft + 12f, y, innerWidth, line), "창병 " + garrison.spearman.ToString("N0") + "  ·  궁병 " + garrison.archer.ToString("N0"), wrapped);
+            y += line + 1f;
+            GUI.Label(new Rect(xLeft + 12f, y, innerWidth, noteHeight), note, wrapped);
         }
 
         private void DrawDomesticVillagePanel(Rect rect)
@@ -106,12 +144,15 @@ namespace Eldoria.WorldPrototype
             GUI.backgroundColor = oldBackground;
 
             Rect viewport = new Rect(left + 5f, top + 5f, width - 10f, height - 10f);
-            const float contentHeight = 1040f;
+            const float contentHeight = 1800f;
+            // Disable horizontal scrolling: it steals width from the controls and can
+            // leave the right edge of buttons underneath the vertical scrollbar.
+            float scrollContentWidth = Mathf.Max(180f, viewport.width - 22f);
             domesticVillageScrollPosition = GUI.BeginScrollView(viewport,
                 domesticVillageScrollPosition,
-                new Rect(0f, 0f, viewport.width - 18f, contentHeight));
+                new Rect(0f, 0f, scrollContentWidth, contentHeight), false, true);
             float contentLeft = 8f;
-            float contentWidth = viewport.width - 34f;
+            float contentWidth = Mathf.Max(160f, scrollContentWidth - 16f);
             top = 0f;
             DrawLabel(new Rect(contentLeft, top + 9f, contentWidth, 28f),
                 "마을 관리", titleStyle);
