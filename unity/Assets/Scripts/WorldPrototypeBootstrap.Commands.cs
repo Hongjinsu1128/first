@@ -119,11 +119,14 @@ namespace Eldoria.WorldPrototype
                     int amount;
                     if (!PrototypeRecruitmentRules.TryGetTerms(unitType, out cost, out amount))
                         return false;
-                    return rally.resourceWood >= (long)cost.wood * recruitmentCount &&
-                        rally.resourceStone >= (long)cost.stone * recruitmentCount &&
-                        rally.resourceIron >= (long)cost.iron * recruitmentCount &&
-                        rally.resourceFood >= (long)cost.food * recruitmentCount &&
-                        goldStock >= (long)cost.gold * recruitmentCount;
+                    long woodCost = ((long)cost.wood * recruitmentCount + amount - 1L) / amount;
+                    long ironCost = ((long)cost.iron * recruitmentCount + amount - 1L) / amount;
+                    long foodCost = ((long)cost.food * recruitmentCount + amount - 1L) / amount;
+                    long goldCost = ((long)cost.gold * recruitmentCount + amount - 1L) / amount;
+                    return rally.resourceWood >= woodCost &&
+                        rally.resourceIron >= ironCost &&
+                        rally.resourceFood >= foodCost &&
+                        goldStock >= goldCost;
                 }
 
                 public bool TryRecruitPlayerUnit(string unitType, out string reason)
