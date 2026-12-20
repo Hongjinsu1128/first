@@ -77,7 +77,7 @@ namespace Eldoria.WorldPrototype
             {
                 // The village view owns the remaining right-hand area. Keep the
                 // management column between 20–35% on normal desktop resolutions.
-                float leftWidth = Mathf.Clamp(w * 0.30f, 280f, 480f);
+                float leftWidth = Mathf.Clamp(w * 0.34f, 320f, 520f);
                 leftWidth = Mathf.Min(leftWidth, w - Margin * 2f);
                 rects.leftPanel = new Rect(Margin, top, leftWidth, columnHeight);
                 rects.settlementPanel = rects.leftPanel;
