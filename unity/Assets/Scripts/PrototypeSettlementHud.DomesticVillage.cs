@@ -232,8 +232,13 @@ namespace Eldoria.WorldPrototype
                     row.width * 0.58f - 8f, row.height - 4f),
                     level <= 0 ? "건설 필요" : world.GetSelectedFacilityProductionSummary(i),
                     bodyStyle);
+
+                // Advance the row cursor inside the loop. Without this, every facility
+                // receives the same Rect and the final item (for example, the ranch)
+                // is the only row visible/clickable.
+                y += rowHeight;
             }
-            y += (lastFacility - firstFacility + 1) * rowHeight + 2f;
+            y += 2f;
 
             int selectedLevel = world.GetSelectedFacilityLevel(selectedFacilityIndex);
             int queuedLevel = world.GetSelectedFacilityQueuedLevel(selectedFacilityIndex);
