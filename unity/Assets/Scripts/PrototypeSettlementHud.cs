@@ -919,7 +919,11 @@ namespace Eldoria.WorldPrototype
 
         public bool IsPointerOverHud(Vector2 screenPosition)
         {
-            PrototypeHudRects rects = PrototypeHudLayout.Current(showChronicle);
+            // Use the same layout mode as OnGUI. Domestic mode moves the management
+            // panel to the left; using the world-map layout here leaves its real hit
+            // area unprotected, so map input consumes clicks intended for facility rows.
+            bool domesticScreen = PrototypeScreenPresentation.IsDomestic(screenRouter);
+            PrototypeHudRects rects = PrototypeHudLayout.Current(showChronicle, domesticScreen);
             // Input.mousePosition uses a bottom-left origin; IMGUI rectangles use top-left.
             Vector2 guiPosition = new Vector2(screenPosition.x, Screen.height - screenPosition.y) / rects.scale;
             return rects.topBar.Contains(guiPosition) ||
