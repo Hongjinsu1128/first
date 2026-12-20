@@ -88,31 +88,55 @@ namespace Eldoria
         public static bool TryRecruit(PrototypeResourceBundle treasury, PrototypeForce force,
             string unitType, out string reason)
         {
+            return TryRecruit(treasury, force, unitType, 1, out reason);
+        }
+
+        public static bool TryRecruit(PrototypeResourceBundle treasury, PrototypeForce force,
+            string unitType, int recruitmentCount, out string reason)
+        {
             reason = string.Empty;
             if (treasury == null || force == null)
             {
                 reason = "Recruitment data is unavailable.";
                 return false;
             }
+            if (recruitmentCount < 1 || recruitmentCount > 999)
+            {
+                reason = "모집 수량은 1~999 사이로 입력하세요.";
+                return false;
+            }
 
-            PrototypeResourceBundle cost;
-            int amount;
-            if (!TryGetTerms(unitType, out cost, out amount))
+            PrototypeResourceBundle unitCost;
+            int unitAmount;
+            if (!TryGetTerms(unitType, out unitCost, out unitAmount))
             {
                 reason = "Unknown unit type.";
                 return false;
             }
-            if (treasury.wood < cost.wood || treasury.iron < cost.iron ||
-                treasury.food < cost.food || treasury.gold < cost.gold)
+
+            long wood = (long)unitCost.wood * recruitmentCount;
+            long iron = (long)unitCost.iron * recruitmentCount;
+            long food = (long)unitCost.food * recruitmentCount;
+            long gold = (long)unitCost.gold * recruitmentCount;
+            long totalAmount = (long)unitAmount * recruitmentCount;
+            if (wood > int.MaxValue || iron > int.MaxValue || food > int.MaxValue ||
+                gold > int.MaxValue || totalAmount > int.MaxValue)
             {
-                reason = "Insufficient resources for " + unitType + ".";
+                reason = "모집 수량이 너무 많습니다.";
+                return false;
+            }
+            if (treasury.wood < wood || treasury.iron < iron ||
+                treasury.food < food || treasury.gold < gold)
+            {
+                reason = "Insufficient resources for " + unitType + " x" + recruitmentCount + ".";
                 return false;
             }
 
-            treasury.wood -= cost.wood;
-            treasury.iron -= cost.iron;
-            treasury.food -= cost.food;
-            treasury.gold -= cost.gold;
+            treasury.wood -= (int)wood;
+            treasury.iron -= (int)iron;
+            treasury.food -= (int)food;
+            treasury.gold -= (int)gold;
+            int amount = (int)totalAmount;
             switch ((unitType ?? string.Empty).Trim().ToLowerInvariant())
             {
                 case "spearmen": force.spearman += amount; break;
@@ -121,7 +145,8 @@ namespace Eldoria
                 case "ram": force.ram += amount; break;
                 case "catapult": force.catapult += amount; break;
             }
-            reason = "Recruited " + amount + " " + unitType + ".";
+            reason = "Recruited " + amount + " " + unitType + " (" +
+                recruitmentCount + " batch" + (recruitmentCount == 1 ? "" : "es") + ").";
             return true;
         }
 
