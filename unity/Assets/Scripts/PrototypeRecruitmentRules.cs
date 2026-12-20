@@ -114,11 +114,14 @@ namespace Eldoria
                 return false;
             }
 
-            long wood = (long)unitCost.wood * recruitmentCount;
-            long iron = (long)unitCost.iron * recruitmentCount;
-            long food = (long)unitCost.food * recruitmentCount;
-            long gold = (long)unitCost.gold * recruitmentCount;
-            long totalAmount = (long)unitAmount * recruitmentCount;
+            // Balance costs are authored per configured recruitment packet
+            // (for example, a packet may contain five spearmen). The player enters
+            // the exact troop count, so charge a proportional, rounded-up share.
+            long wood = DivideRoundUp((long)unitCost.wood * recruitmentCount, unitAmount);
+            long iron = DivideRoundUp((long)unitCost.iron * recruitmentCount, unitAmount);
+            long food = DivideRoundUp((long)unitCost.food * recruitmentCount, unitAmount);
+            long gold = DivideRoundUp((long)unitCost.gold * recruitmentCount, unitAmount);
+            long totalAmount = recruitmentCount;
             if (wood > int.MaxValue || iron > int.MaxValue || food > int.MaxValue ||
                 gold > int.MaxValue || totalAmount > int.MaxValue)
             {
@@ -145,9 +148,13 @@ namespace Eldoria
                 case "ram": force.ram += amount; break;
                 case "catapult": force.catapult += amount; break;
             }
-            reason = "Recruited " + amount + " " + unitType + " (" +
-                recruitmentCount + " batch" + (recruitmentCount == 1 ? "" : "es") + ").";
+            reason = "Recruited " + amount + " " + unitType + ".";
             return true;
+        }
+
+        private static long DivideRoundUp(long value, int divisor)
+        {
+            return divisor <= 0 ? 0 : (value + divisor - 1L) / divisor;
         }
 
         private static int NonNegative(int value) { return Math.Max(0, value); }
