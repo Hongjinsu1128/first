@@ -22,6 +22,8 @@ namespace Eldoria
         public string actorFactionId;
         public PrototypeCampaignCommandType type;
         public string unitType;
+        // Number of recruitment batches; zero preserves legacy single-batch AI commands.
+        public int recruitmentCount;
         public int facilityType;
         public int woodCost, stoneCost, ironCost, foodCost, goldCost;
         public int settlementProjectCount;
@@ -183,7 +185,8 @@ namespace Eldoria
                         return false;
                     }
                     return PrototypeRecruitmentRules.TryRecruit(
-                        treasury, force, command.unitType, out reason);
+                        treasury, force, command.unitType,
+                        command.recruitmentCount <= 0 ? 1 : command.recruitmentCount, out reason);
                 case PrototypeCampaignCommandType.UpgradeSpecialistFacility:
                     if (treasury == null || territoryWorld == null)
                     {
