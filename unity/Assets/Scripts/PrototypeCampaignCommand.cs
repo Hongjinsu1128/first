@@ -184,9 +184,10 @@ namespace Eldoria
                             " 건설이 완료되어야 해당 병종을 모집할 수 있습니다.";
                         return false;
                     }
-                    return PrototypeRecruitmentRules.TryRecruit(
-                        treasury, force, command.unitType,
-                        command.recruitmentCount <= 0 ? 1 : command.recruitmentCount, out reason);
+                    return command.recruitmentCount <= 0
+                        ? PrototypeRecruitmentRules.TryRecruit(treasury, force, command.unitType, out reason)
+                        : PrototypeRecruitmentRules.TryRecruit(treasury, force, command.unitType,
+                            command.recruitmentCount, out reason);
                 case PrototypeCampaignCommandType.UpgradeSpecialistFacility:
                     if (treasury == null || territoryWorld == null)
                     {
