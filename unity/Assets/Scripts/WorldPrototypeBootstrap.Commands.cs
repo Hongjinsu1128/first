@@ -81,6 +81,12 @@ namespace Eldoria.WorldPrototype
 
                 public bool CanRecruitPlayerUnit(string unitType)
                 {
+                    return CanRecruitPlayerUnit(unitType, 1);
+                }
+
+                public bool CanRecruitPlayerUnit(string unitType, int recruitmentCount)
+                {
+                    if (recruitmentCount < 1 || recruitmentCount > 999) return false;
                     if (!IsCampaignRunning() || territoryWorld == null ||
                         factionHierarchy == null || factionHierarchy.Find("PLAYER") == null ||
                         factionHierarchy.Find("PLAYER").isEliminated) return false;
@@ -113,13 +119,25 @@ namespace Eldoria.WorldPrototype
                     int amount;
                     if (!PrototypeRecruitmentRules.TryGetTerms(unitType, out cost, out amount))
                         return false;
-                    return rally.resourceWood >= cost.wood && rally.resourceStone >= cost.stone &&
-                        rally.resourceIron >= cost.iron && rally.resourceFood >= cost.food &&
-                        goldStock >= cost.gold;
+                    return rally.resourceWood >= (long)cost.wood * recruitmentCount &&
+                        rally.resourceStone >= (long)cost.stone * recruitmentCount &&
+                        rally.resourceIron >= (long)cost.iron * recruitmentCount &&
+                        rally.resourceFood >= (long)cost.food * recruitmentCount &&
+                        goldStock >= (long)cost.gold * recruitmentCount;
                 }
 
                 public bool TryRecruitPlayerUnit(string unitType, out string reason)
                 {
+                    return TryRecruitPlayerUnit(unitType, 1, out reason);
+                }
+
+                public bool TryRecruitPlayerUnit(string unitType, int recruitmentCount, out string reason)
+                {
+                    if (recruitmentCount < 1 || recruitmentCount > 999)
+                    {
+                        reason = "모집 수량은 1~999 사이로 입력하세요.";
+                        return false;
+                    }
                     if (!IsCampaignRunning() || territoryWorld == null || factionHierarchy == null ||
                         factionHierarchy.Find("PLAYER") == null || factionHierarchy.Find("PLAYER").isEliminated)
                     {
@@ -160,6 +178,7 @@ namespace Eldoria.WorldPrototype
                         actorFactionId = "PLAYER",
                         type = PrototypeCampaignCommandType.Recruit,
                         unitType = unitType,
+                        recruitmentCount = recruitmentCount,
                         settlementX = rally.x,
                         settlementZ = rally.z
                     };
